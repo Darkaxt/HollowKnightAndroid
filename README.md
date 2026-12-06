@@ -9,7 +9,7 @@ the HUD, inventory, map and other pages.
 
 This repository does not contain Team Cherry game files. Signed APKs are
 published on the [Releases](https://github.com/Darkaxt/HollowKnightAndroid/releases)
-page; the current release is **v2.0.78**.
+page; the current release is **v2.0.88**.
 
 <p align="center">
   <img src="docs/icon.png" alt="Dual Souls app icon, combining Hollow Knight and Silksong" width="200" />
@@ -192,6 +192,17 @@ archive in the launcher's **Skins** screen, then choose them in the game at
   </tr>
 </table>
 
+### Controls and latency
+
+- **Direct present** (on by default, in Settings) shows the newest frame at
+  every refresh, cutting about 30 ms of input lag at 60 Hz. Turn it off if a
+  device shows graphical glitches.
+- Quick gamepad taps shorter than a frame are no longer dropped, and gamepad
+  input keeps reaching the game when the lower screen holds focus (touching it,
+  or the Thor's lower-screen focus lock).
+- Pause and inventory work on PlayStation and Xbox pads, whose middle buttons
+  the games never bound on Android.
+
 ### Plugins (beta)
 
 The launcher's **Plugins** screen can install BepInEx 5 mods and compile their
@@ -227,7 +238,12 @@ mixed.
 | Game | Version | Unity |
 | --- | --- | --- |
 | Hollow Knight | `1.5.12620` | `6000.0.61f1` |
-| Hollow Knight: Silksong | `1.0.29980` | `6000.0.50f1` |
+| Hollow Knight: Silksong | `1.0.29980` | `6000.0.52f1` |
+
+The Unity column is the engine the port runs on. Silksong itself was built
+with 6000.0.50f1; it runs on 6000.0.52f1, the first public release that fixes
+re-enabled animators showing only their default pose (gates, toll machines,
+sand worms).
 
 Steam-assisted download is optional. You may instead select a complete,
 legitimately acquired Linux installation.

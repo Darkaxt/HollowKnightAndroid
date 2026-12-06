@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "profile": "silksong",
+  "unityVersion": "6000.0.52f1",
+  "changeset": "9e4086222921",
+  "source": "https://download.unity3d.com/download_unity/9e4086222921/MacEditorTargetInstaller/UnitySetup-Android-Support-for-Editor-6000.0.52f1.pkg",
+  "archive": {
+    "sha256": "cd631e77a43fb5889a7147ed5543400e5f85758ac6560b5b252ec0dd8f5ea407",
+    "size": 673854911,
+    "md5": "cf56c6b46324f8e95f14063b4c5cfea8"
+  },
+  "independentVerification": {
+    "file": "tools/ondevice-il2cpp/fetch-unity.sh",
+    "origin": "jakobkhansen/SilksongAndroid 48692ee (v2.2.0)",
+    "sha256": "a78928500869abb82565ba78f3804c48146feefac68443d88964c1b239bd4385",
+    "pin": "ANDROID_PKG_MD5=cf56c6b46324f8e95f14063b4c5cfea8",
+    "result": "archive MD5 equals the upstream pin"
+  },
+  "payload": {
+    "member": "TargetSupport.pkg.tmp/Payload",
+    "sha256": "89f0a11bed6c5889db6468fe6c048bef9dff9c8266b6a881341aae5387b0b796",
+    "size": 673749651,
+    "memberCount": 872,
+    "memberListingSha256": "f3d7dc34a2926dd58f2eb2d16f8aff9a78d481e2d749f4da827cc932cd61444b",
+    "memberListingDerivation": "sorted `bsdtar -tf Payload` names, LF-joined, trailing LF, UTF-8"
+  },
+  "extraction": "bsdtar -xf android.pkg TargetSupport.pkg.tmp/Payload; bsdtar -xf Payload ./Variations/il2cpp/Managed",
+  "members": [
+    {
+      "file": "UnityEngine.CoreModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.CoreModule.dll",
+      "size": 1757696,
+      "sha256": "096e6bb1a76164471cea81a86e9cbfe81f68eb197c2dc5e14ed6ef62359277b6"
+    },
+    {
+      "file": "UnityEngine.InputLegacyModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.InputLegacyModule.dll",
+      "size": 32256,
+      "sha256": "d59c581cc6b6b3bdebd2550fa381f74158897f351ba8aac25db3b1a0add0340a"
+    },
+    {
+      "file": "UnityEngine.UIModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.UIModule.dll",
+      "size": 34816,
+      "sha256": "7a22212ff460634a639ac050ade8bc6e792e52dcad58959552713c9608c3f3c2"
+    },
+    {
+      "file": "UnityEngine.TextRenderingModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.TextRenderingModule.dll",
+      "size": 34816,
+      "sha256": "98277d1b11c5279add4f5835b655fa8601935432086da1a285386f60b737e539"
+    },
+    {
+      "file": "UnityEngine.IMGUIModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.IMGUIModule.dll",
+      "size": 196096,
+      "sha256": "75247bddc1018767a8f1015f82a7cf3376291980b9e8e4586a0234f809861320"
+    },
+    {
+      "file": "UnityEngine.AndroidJNIModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.AndroidJNIModule.dll",
+      "size": 112640,
+      "sha256": "4e0d1aa80b08eba631d1d2d7eb0d2ad76890a7f2260a458ee58ef49c6fe49187"
+    },
+    {
+      "file": "UnityEngine.Physics2DModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.Physics2DModule.dll",
+      "size": 189952,
+      "sha256": "40f3d9aa8e7e67b4ddf8b61fbf0dadc3aee292a9035f81452cc599f4b1e3d8f7"
+    },
+    {
+      "file": "UnityEngine.AnimationModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.AnimationModule.dll",
+      "size": 203264,
+      "sha256": "fecfbcc79483c4c24348cb60e018b57cd42046d32be0033e30e77df8ffd1994e"
+    },
+    {
+      "file": "UnityEngine.ParticleSystemModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.ParticleSystemModule.dll",
+      "size": 156160,
+      "sha256": "8c24fb5a5f76a02a0cf6d3e0bcee87a455a6359d56bddb34661af0658823db8f"
+    },
+    {
+      "file": "UnityEngine.AudioModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.AudioModule.dll",
+      "size": 91648,
+      "sha256": "7c214b1ad4d016b32250716e190e086189e3f7d1c7a045a282f7f6d4cf6ac627"
+    },
+    {
+      "file": "UnityEngine.UnityWebRequestModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.UnityWebRequestModule.dll",
+      "size": 54784,
+      "sha256": "6a667f19341e5757751de00d086a860f484eb3d252d3e1131fa529b5bcc90e49"
+    },
+    {
+      "file": "UnityEngine.ImageConversionModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.ImageConversionModule.dll",
+      "size": 16896,
+      "sha256": "23b663c8296cba400cafd4e02ddf7a6539c05c14941ae444d20216f0c831c26d"
+    },
+    {
+      "file": "UnityEngine.ScreenCaptureModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.ScreenCaptureModule.dll",
+      "size": 12288,
+      "sha256": "a8ab071a3f1bfaabcfa7cb84f73a93877ef33da5d490dcaf79ab066f596836b9"
+    },
+    {
+      "file": "UnityEngine.JSONSerializeModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.JSONSerializeModule.dll",
+      "size": 12800,
+      "sha256": "59555dc1be92f49ed9aadb093a602073f4147a3c9fc2f27732ca397a9bfe2ec5"
+    },
+    {
+      "file": "UnityEngine.SpriteMaskModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.SpriteMaskModule.dll",
+      "size": 14336,
+      "sha256": "a9b0c7b0461a5f92fbe86aaf04029d59c0805eb30afdbc4ba555aabe4096efa9"
+    },
+    {
+      "file": "UnityEngine.TilemapModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.TilemapModule.dll",
+      "size": 44032,
+      "sha256": "28fcdf65d30c4f3a4c5f1517af416243eaa32c706e592ea2e1fde1b0d0105333"
+    },
+    {
+      "file": "UnityEngine.VideoModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.VideoModule.dll",
+      "size": 44544,
+      "sha256": "1de464583847bcd3f4d811e137c78fcceca908608414bb29063b540a812617b0"
+    },
+    {
+      "file": "UnityEngine.AssetBundleModule.dll",
+      "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.AssetBundleModule.dll",
+      "size": 28160,
+      "sha256": "6b0ced9fac3e8f8c5cb62aa2dcedc8e4df48a22f6dc0cf960fe6f6da13d6f057"
+    }
+  ]
+}

@@ -83,15 +83,30 @@
         android:layout_marginBottom="16dp"
         android:layout_marginStart="4dp" />
 
-    <Switch
-        android:id="@+id/sw_perf_overlay"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/settings_perf_overlay"
-        android:textColor="@color/text_primary"
-        android:textSize="15sp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
         android:layout_marginTop="4dp"
-        android:layout_marginBottom="2dp" />
+        android:layout_marginBottom="2dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/settings_perf_overlay"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp" />
+
+        <Spinner
+            android:id="@+id/sp_perf_overlay"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:spinnerMode="dropdown"
+            android:backgroundTint="@color/text_primary"
+            android:popupBackground="@color/surface_control" />
+    </LinearLayout>
 
     <TextView
         android:layout_width="match_parent"
@@ -166,6 +181,27 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/settings_wide_aspect_subtitle"
+        android:textColor="@color/text_dim"
+        android:textSize="12sp"
+        android:layout_marginBottom="16dp"
+        android:layout_marginStart="4dp" />
+
+    <!-- ───── Direct present ───── -->
+
+    <Switch
+        android:id="@+id/sw_direct_present"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/settings_direct_present"
+        android:textColor="@color/text_primary"
+        android:textSize="15sp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="2dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/settings_direct_present_subtitle"
         android:textColor="@color/text_dim"
         android:textSize="12sp"
         android:layout_marginBottom="24dp"

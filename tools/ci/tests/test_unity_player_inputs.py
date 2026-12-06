@@ -1,6 +1,6 @@
 """Authenticated player input gate tests (no compile).
 
-Executable member/checker cases require UNITY_PLAYER_50, UNITY_PLAYER_61,
+Executable member/checker cases require UNITY_PLAYER_52, UNITY_PLAYER_61,
 HK_ORIGINAL_DEPOT and SS_ORIGINAL_DEPOT, pointing to read-only authentic inputs.
 Fixtures and all child command receipts are retained, never cleaned by this module.
 """
@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[3]
 HELPER = ROOT / "tools/ci/verify_unity_player.py"
 MANIFEST = ROOT / "tools/ci/unity-player-members.json"
 PROFILES = {"hollow-knight": ("6000.0.61f1", "UNITY_PLAYER_61", "HK_ORIGINAL_DEPOT"),
-            "silksong": ("6000.0.50f1", "UNITY_PLAYER_50", "SS_ORIGINAL_DEPOT")}
+            "silksong": ("6000.0.52f1", "UNITY_PLAYER_52", "SS_ORIGINAL_DEPOT")}
 
 
 class UnityPlayerInputContracts(unittest.TestCase):

@@ -27,7 +27,7 @@ class GameProfilesTest {
     @Test
     fun profiles_pin_their_own_unity_versions() {
         assertEquals("6000.0.61f1", GameProfiles.require("hollow-knight").unityVersion)
-        assertEquals("6000.0.50f1", GameProfiles.require("silksong").unityVersion)
+        assertEquals("6000.0.52f1", GameProfiles.require("silksong").unityVersion)
     }
 
     @Test

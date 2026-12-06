@@ -47,7 +47,7 @@ class SilksongRegressionTest {
 
         assertEquals(1030300, profile.steamAppId)
         assertEquals(1030303, profile.steamDepotId)
-        assertEquals("6000.0.50f1", profile.unityVersion)
+        assertEquals("6000.0.52f1", profile.unityVersion)
         assertEquals("Hollow Knight Silksong_Data", profile.dataDirectoryName)
         assertEquals(
             setOf("Hollow Knight Silksong", "Hollow Knight Silksong.x86_64"),

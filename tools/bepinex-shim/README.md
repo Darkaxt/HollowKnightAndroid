@@ -49,7 +49,7 @@ profile depot. It stages that same complete sequence for `mod-weaver`, then
 applies the supplied production-built package directory as the override tier.
 A plugin check fails closed when `PACKAGES` is absent rather than silently
 resolving against the depot's desktop assemblies. It also verifies that the
-Unity class library belongs to the selected profile (`6000.0.50f1` for
+Unity class library belongs to the selected profile (`6000.0.52f1` for
 Silksong, `6000.0.61f1` for Hollow Knight), so pass that profile's fetched root
 with `UNITY_ROOT` when it is not in the default cache. `PROFILE=silksong`
 remains the default.

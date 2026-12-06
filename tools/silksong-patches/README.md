@@ -71,10 +71,10 @@ Android SDK and a JDK, but not a game depot or a running Unity player.
 | `ResolutionConfigurator` | the resolution the player chose, remembered across launches; shape matched to the window; landscape only |
 | `AspectGate` | fill screens the game letterboxes — foldables, 4:3 — when switched on |
 | `IntroSkipper` | optionally skip the studio logos and opening quote |
-| `AnimatorRebindFix` | rebind animators that load disabled, so they play |
-| `WormAnimatorFix` | the off-camera frozen sand worm in Blasted Steps |
 | `TrapProbe` | live on-device diagnosis for stuck props; off unless asked for |
 | `AndroidRumble` | vibration: the game mixes it, Android never played it |
+| `GamepadCommandAlias` | pause and inventory on PlayStation/Xbox pads, whose middle buttons the game never bound (shared with Hollow Knight: `tools/shared-patches/src/Input`) |
+| `TapLatch` | a gamepad tap or quick re-press shorter than a frame is held for one frame instead of lost (shared: `tools/shared-patches/src/Input`) |
 | `InputProbe` | live on-device diagnosis for dropped inputs; off unless asked for |
 | `ShaderWarmup` | prewarm shader variants to cut first-encounter hitches |
 | `InventoryTouchInput` | touch control for the game's own inventory |

@@ -48,7 +48,7 @@ CONTENT_KEY="${CONTENT_KEY:-ss}"
 APP_LABEL="${APP_LABEL:-Dual Souls}"
 # The version the stock engine reports. The depot is stamped with an internal
 # branch build of the same numeric version and must be normalised to this.
-UNITY_VERSION="${UNITY_VERSION:-6000.0.50f1}"
+UNITY_VERSION="${UNITY_VERSION:-6000.0.52f1}"
 # GraphicsDeviceType: 21=Vulkan. Android has no OpenGLCore(17), which is what a
 # Linux build leaves behind.
 GFX_APIS="${GFX_APIS:-21}"
@@ -432,12 +432,14 @@ EOF
     cp -f "$SCRIPT_DIR/shell/PlayerActivity.java" "$sh/src/"
     cp -f "$SCRIPT_DIR/shell/PlayerSurfaceTrace.java" "$sh/src/"
     cp -f "$SCRIPT_DIR/shell/SecondaryDisplay.java" "$sh/src/"
+    cp -f "$SCRIPT_DIR/shell/DirectPresent.java" "$sh/src/"
 
     local unity_classes="$VARIATION/Classes/classes.jar"
     local cp="$unity_classes:$android_jar"
     # fixed: never changes between rebuilds. changed: rebuilt every time.
     local fixed=() changed=()
-    local srcs=("$sh/src/PlayerActivity.java" "$sh/src/PlayerSurfaceTrace.java" "$sh/src/GameActivity.java" "$sh/src/SecondaryDisplay.java")
+    local srcs=("$sh/src/PlayerActivity.java" "$sh/src/PlayerSurfaceTrace.java" "$sh/src/GameActivity.java" "$sh/src/SecondaryDisplay.java"
+                "$sh/src/DirectPresent.java")
     if (( have_launcher )); then
         cp="$cp:$sh/aar/classes.jar"
         changed+=("$sh/aar/classes.jar")

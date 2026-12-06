@@ -11,8 +11,8 @@ from pathlib import Path
 import re
 import sys
 
-MANIFEST_SHA256 = "22bcc49ec73f8741b663e1dcbfdf47809083d5bc52be750c8a755beaf60c86ad"
-PROFILE_VERSIONS = {"hollow-knight": "6000.0.61f1", "silksong": "6000.0.50f1"}
+MANIFEST_SHA256 = "33000c6ffb8ff9d85bc6a9115ab151da033b9bfb36f3db23473d91e48dbe50ad"
+PROFILE_VERSIONS = {"hollow-knight": "6000.0.61f1", "silksong": "6000.0.52f1"}
 
 
 def unique_object(pairs):

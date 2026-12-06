@@ -6,6 +6,7 @@ import dev.silksong.launcher.BuildReset
 import dev.silksong.launcher.SettingsStore
 import java.io.File
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -39,12 +40,15 @@ class ProfileSettingsStoreTest {
         val silksong = SettingsStore(context, GameProfiles.require("silksong"))
 
         hollowKnight.autoPull = true
-        hollowKnight.perfOverlay = true
+        hollowKnight.perfOverlayMode = SettingsStore.PerfOverlayMode.MINIMAL
+        hollowKnight.directPresent = false
 
         assertTrue(hollowKnight.autoPull)
-        assertTrue(hollowKnight.perfOverlay)
+        assertEquals(SettingsStore.PerfOverlayMode.MINIMAL, hollowKnight.perfOverlayMode)
+        assertFalse(hollowKnight.directPresent)
         assertFalse(silksong.autoPull)
-        assertFalse(silksong.perfOverlay)
+        assertEquals(SettingsStore.PerfOverlayMode.OFF, silksong.perfOverlayMode)
+        assertTrue(silksong.directPresent)
     }
 
     @Test

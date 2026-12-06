@@ -13,19 +13,19 @@ object UnityToolchainRegistry {
 
     private val descriptors = listOf(
         UnityToolchainDescriptor(
-            unityVersion = "6000.0.50f1",
-            editorUrl = "https://download.unity3d.com/download_unity/f1ef1dca8bff/" +
-                "LinuxEditorInstaller/Unity-6000.0.50f1.tar.xz",
-            editorSha256 = "076a2f975c9b807f5b9d9c560ac3cbb8202653c71a721ae5ad6e61d9b46e0d9b",
-            androidModuleUrl = "https://download.unity3d.com/download_unity/f1ef1dca8bff/" +
-                "MacEditorTargetInstaller/UnitySetup-Android-Support-for-Editor-6000.0.50f1.pkg",
-            androidModuleSha256 = "839de4ae756852b9f2ae9e193082b6d5d790bece180d616a6f40df3acf841e7d",
-            editorArchiveBytes = 4_501_932_484L,
-            androidModuleBytes = 673_712_656L,
+            unityVersion = "6000.0.52f1",
+            editorUrl = "https://download.unity3d.com/download_unity/9e4086222921/" +
+                "LinuxEditorInstaller/Unity-6000.0.52f1.tar.xz",
+            editorSha256 = "9a51d8e666e7d917db90109da8b039deba2d824ddcded6c1dc21dc677386825b",
+            androidModuleUrl = "https://download.unity3d.com/download_unity/9e4086222921/" +
+                "MacEditorTargetInstaller/UnitySetup-Android-Support-for-Editor-6000.0.52f1.pkg",
+            androidModuleSha256 = "cd631e77a43fb5889a7147ed5543400e5f85758ac6560b5b252ec0dd8f5ea407",
+            editorArchiveBytes = 4_301_350_560L,
+            androidModuleBytes = 673_854_911L,
             editorRequiredSha256 = mapOf(
                 IL2CPP_DLL to "02d9d225cc8968fe39284dfbf2a9912796b3b0666d274294cfa6b90cf5e946bb",
                 IL2CPP_CONFIG to "38d4d2855d372bb2a12de7dce3cde110d1ec9780232a6a298153bee96c352259",
-                MSCORLIB to "2efab59f0bdc59e1242b40203aff1f96e529e880f752585286c2816871e4496c",
+                MSCORLIB to "488cadc98f9d6596ae954e6b9bbfbc72f6e1142ff9fa98de6cc9e8baf2034988",
             ),
         ),
         UnityToolchainDescriptor(
@@ -69,6 +69,25 @@ object UnityToolchainRegistry {
             "Unity toolchain descriptor is not registered: ${descriptor.unityVersion}"
         }
         return File(File(filesDir, "toolchains"), descriptor.contentHash)
+    }
+
+    /**
+     * Delete toolchain roots that no registered descriptor owns any more.
+     *
+     * Roots are content addressed, so an app update that moves a profile to
+     * another engine (Silksong 6000.0.50f1 -> 6000.0.52f1) leaves the old one
+     * behind, about 5 GB nobody can use. Registered roots are never touched.
+     * Returns the bytes freed.
+     */
+    fun pruneUnregistered(filesDir: File): Long {
+        val registered = descriptors.map(UnityToolchainDescriptor::contentHash).toSet()
+        var freed = 0L
+        for (child in File(filesDir, "toolchains").listFiles().orEmpty()) {
+            if (child.name in registered) continue
+            val bytes = child.walkBottomUp().filter(File::isFile).sumOf(File::length)
+            if (child.deleteRecursively()) freed += bytes
+        }
+        return freed
     }
 
     /**

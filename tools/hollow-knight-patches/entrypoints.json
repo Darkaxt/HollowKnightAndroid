@@ -17,6 +17,18 @@
       "className": "ControllerRecovery",
       "methodName": "Bootstrap",
       "loadTypes": 0
+    },
+    {
+      "nameSpace": "DualSouls.Controllers",
+      "className": "GamepadCommandAlias",
+      "methodName": "Bootstrap",
+      "loadTypes": 0
+    },
+    {
+      "nameSpace": "DualSouls.Controllers",
+      "className": "TapLatch",
+      "methodName": "Bootstrap",
+      "loadTypes": 1
     }
   ]
 }

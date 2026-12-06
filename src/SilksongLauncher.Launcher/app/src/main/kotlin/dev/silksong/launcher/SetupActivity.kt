@@ -1163,6 +1163,14 @@ class SetupActivity : Activity() {
                         }
 
                         BuildStage.ResolveToolchain -> {
+                            // An engine change leaves the old engine's root
+                            // unregistered; free it before fetching the new one.
+                            withContext(Dispatchers.IO) {
+                                val freed = UnityToolchainRegistry.pruneUnregistered(filesDir)
+                                if (freed > 0L) {
+                                    LauncherLog.log("toolchains: freed ${freed / 1024 / 1024} MB of retired engines")
+                                }
+                            }
                             if (!UnityFetcher.isPresent(unityDescriptor, unity)) {
                                 UnityFetcher.fetch(
                                     unityDescriptor,

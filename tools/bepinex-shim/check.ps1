@@ -32,7 +32,7 @@ $src = Join-Path $PSScriptRoot 'src'
 . (Join-Path $PSScriptRoot 'package-manifest.ps1')
 $profileSpec = @{
     'silksong' = @{
-        UnityVersion = '6000.0.50f1'
+        UnityVersion = '6000.0.52f1'
         RoslynVersion = '4.12.0'
         MscorlibSha256 = '2efab59f0bdc59e1242b40203aff1f96e529e880f752585286c2816871e4496c'
         DepotId = '1030303'

@@ -36,19 +36,30 @@ class SettingsStore(
         get() = prefs.getBoolean(KEY_AUTO_PUSH, false)
         set(value) { prefs.edit().putBoolean(KEY_AUTO_PUSH, value).apply() }
 
+    enum class PerfOverlayMode { OFF, MINIMAL, DETAILED }
+
     /**
-     * When enabled, an OnGUI overlay rendered in the Unity game shows
-     * live FPS / CPU / GPU / battery stats in the top-left corner.
-     * Read from the launcher process here for the UI; the actual
-     * overlay lives in PerfOverlay.cs (Unity side) which reads the
-     * SAME SharedPreferences key via JNI at startup. We share the
-     * underlying prefs file because the launcher process
-     * (`:launcher`) and the game process (default) share package
-     * data even though they run in separate processes.
+     * The in-game OnGUI overlay (PerfOverlay.cs, Unity side): off, minimal
+     * (just the FPS number) or detailed (FPS, frame breakdown, CPU, GPU, RAM
+     * and battery). Handed to the game by [exportForGame].
+     *
+     * Persisted as the original `perf_overlay` on/off key plus a separate
+     * `perf_overlay_mode`, so a setting saved before the mode existed reads
+     * back as DETAILED -- the only look the overlay had then.
      */
-    var perfOverlay: Boolean
-        get() = prefs.getBoolean(KEY_PERF_OVERLAY, false)
-        set(value) { prefs.edit().putBoolean(KEY_PERF_OVERLAY, value).apply() }
+    var perfOverlayMode: PerfOverlayMode
+        get() = when {
+            !prefs.getBoolean(KEY_PERF_OVERLAY, false) -> PerfOverlayMode.OFF
+            prefs.getString(KEY_PERF_OVERLAY_MODE, MODE_DETAILED) == MODE_MINIMAL -> PerfOverlayMode.MINIMAL
+            else -> PerfOverlayMode.DETAILED
+        }
+        set(value) {
+            val edit = prefs.edit().putBoolean(KEY_PERF_OVERLAY, value != PerfOverlayMode.OFF)
+            if (value != PerfOverlayMode.OFF)
+                edit.putString(KEY_PERF_OVERLAY_MODE,
+                               if (value == PerfOverlayMode.MINIMAL) MODE_MINIMAL else MODE_DETAILED)
+            edit.apply()
+        }
 
     /**
      * When enabled, skip Silksong's startup intro (studio logos +
@@ -111,6 +122,21 @@ class SettingsStore(
         set(value) { prefs.edit().putBoolean(KEY_WIDE_ASPECT, value).apply() }
 
     /**
+     * Direct present: the game shell stamps each frame with a presentation
+     * time, so Android shows the newest frame at every refresh instead of
+     * queueing them one per refresh (shell/DirectPresent.java). Cuts a press
+     * at 60 Hz from 60-80 ms to about 45 ms on screen.
+     *
+     * Defaults ON. The switch is for turning it off if a device shows
+     * glitches: without a queue, a frame that misses a refresh is shown a
+     * refresh late rather than hidden behind a queued one. Read by the game at
+     * launch, so it takes effect on the next one.
+     */
+    var directPresent: Boolean
+        get() = prefs.getBoolean(KEY_DIRECT_PRESENT, true)
+        set(value) { prefs.edit().putBoolean(KEY_DIRECT_PRESENT, value).apply() }
+
+    /**
      * Hands the game the settings it needs, as a file it can read.
      *
      * The launcher runs in its own process, so the game cannot read these
@@ -130,11 +156,15 @@ class SettingsStore(
     fun exportForGame(context: Context) {
         val dir = context.getExternalFilesDir(null) ?: return
         val text = buildString {
-            append(KEY_PERF_OVERLAY).append('=').append(perfOverlay).append('\n')
+            val perf = perfOverlayMode
+            append(KEY_PERF_OVERLAY).append('=').append(perf != PerfOverlayMode.OFF).append('\n')
+            append(KEY_PERF_OVERLAY_MODE).append('=')
+                .append(if (perf == PerfOverlayMode.MINIMAL) MODE_MINIMAL else MODE_DETAILED).append('\n')
             append(KEY_SKIP_INTRO).append('=').append(skipIntro).append('\n')
             append(KEY_DUAL_SCREEN).append('=').append(dualScreen).append('\n')
             append(KEY_SHOW_TOP_HUD).append('=').append(showTopHud).append('\n')
             append(KEY_WIDE_ASPECT).append('=').append(wideAspect).append('\n')
+            append(KEY_DIRECT_PRESENT).append('=').append(directPresent).append('\n')
         }
         try {
             val out = File(dir, "game-settings.txt")
@@ -156,9 +186,13 @@ class SettingsStore(
         const val KEY_AUTO_PULL = "auto_pull"
         const val KEY_AUTO_PUSH = "auto_push"
         const val KEY_PERF_OVERLAY = "perf_overlay"
+        const val KEY_PERF_OVERLAY_MODE = "perf_overlay_mode"
+        const val MODE_MINIMAL = "minimal"
+        const val MODE_DETAILED = "detailed"
         const val KEY_SKIP_INTRO = "skip_intro"
         const val KEY_DUAL_SCREEN = "dualscreen_enabled"
         const val KEY_SHOW_TOP_HUD = "dualscreen_show_top_hud"
         const val KEY_WIDE_ASPECT = "wide_aspect"
+        const val KEY_DIRECT_PRESENT = "direct_present"
     }
 }

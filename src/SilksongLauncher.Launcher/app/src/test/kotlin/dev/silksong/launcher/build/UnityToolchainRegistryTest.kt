@@ -17,16 +17,16 @@ class UnityToolchainRegistryTest {
         val silksong = UnityToolchainRegistry.resolve(GameProfiles.require("silksong"))
         val hollowKnight = UnityToolchainRegistry.resolve(GameProfiles.require("hollow-knight"))
 
-        assertEquals("6000.0.50f1", silksong.unityVersion)
+        assertEquals("6000.0.52f1", silksong.unityVersion)
         assertEquals("6000.0.61f1", hollowKnight.unityVersion)
         assertNotEquals(silksong, hollowKnight)
         assertNotEquals(silksong.contentHash, hollowKnight.contentHash)
         assertEquals(
-            "076a2f975c9b807f5b9d9c560ac3cbb8202653c71a721ae5ad6e61d9b46e0d9b",
+            "9a51d8e666e7d917db90109da8b039deba2d824ddcded6c1dc21dc677386825b",
             silksong.editorSha256,
         )
         assertEquals(
-            "839de4ae756852b9f2ae9e193082b6d5d790bece180d616a6f40df3acf841e7d",
+            "cd631e77a43fb5889a7147ed5543400e5f85758ac6560b5b252ec0dd8f5ea407",
             silksong.androidModuleSha256,
         )
         assertEquals(
@@ -46,7 +46,7 @@ class UnityToolchainRegistryTest {
         }
         assertThrows(IllegalArgumentException::class.java) {
             UnityToolchainRegistry.resolve(
-                GameProfiles.require("hollow-knight").copy(unityVersion = "6000.0.50f1"),
+                GameProfiles.require("hollow-knight").copy(unityVersion = "6000.0.52f1"),
             )
         }
     }
@@ -55,7 +55,7 @@ class UnityToolchainRegistryTest {
     fun `toolchain roots are descriptor content addressed`() {
         val filesDir = File("build/test-unity-toolchains/roots").absoluteFile
         filesDir.deleteRecursively()
-        val silksong = UnityToolchainRegistry.resolve("6000.0.50f1")
+        val silksong = UnityToolchainRegistry.resolve("6000.0.52f1")
         val hollowKnight = UnityToolchainRegistry.resolve("6000.0.61f1")
 
         assertEquals(
@@ -72,6 +72,28 @@ class UnityToolchainRegistryTest {
                 UnityToolchainRegistry.rootFor(filesDir, silksong),
             )
         }
+    }
+
+    @Test
+    fun `retired engine roots are pruned and registered roots kept`() {
+        val filesDir = File("build/test-unity-toolchains/prune").absoluteFile
+        filesDir.deleteRecursively()
+        val kept = listOf("6000.0.52f1", "6000.0.61f1").map {
+            File(UnityToolchainRegistry.rootFor(filesDir, UnityToolchainRegistry.resolve(it)), "editor/x").apply {
+                requireNotNull(parentFile).mkdirs()
+                writeText("keep")
+            }
+        }
+        val retired = File(filesDir, "toolchains/${"a".repeat(64)}/editor/il2cpp.dll").apply {
+            requireNotNull(parentFile).mkdirs()
+            writeText("retired engine")
+        }
+
+        assertEquals(14L, UnityToolchainRegistry.pruneUnregistered(filesDir))
+        assertFalse(File(filesDir, "toolchains/${"a".repeat(64)}").exists())
+        assertFalse(retired.exists())
+        kept.forEach { assertEquals("keep", it.readText()) }
+        assertEquals(0L, UnityToolchainRegistry.pruneUnregistered(filesDir))
     }
 
     @Test
