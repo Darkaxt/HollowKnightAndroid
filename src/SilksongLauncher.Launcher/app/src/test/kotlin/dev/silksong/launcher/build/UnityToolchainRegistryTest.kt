@@ -156,4 +156,36 @@ class UnityToolchainRegistryTest {
         assertEquals(UnityDex.outputDir(filesDir, first), UnityDex.outputDir(filesDir, same))
         assertNotEquals(UnityDex.outputDir(filesDir, first), UnityDex.outputDir(filesDir, second))
     }
+
+    @Test
+    fun `player dex stays found after Clear build cache deletes the engine`() {
+        val descriptor = UnityToolchainRegistry.resolve(GameProfiles.require("hollow-knight"))
+        val base = File("build/test-unity-toolchains/dex-pointer").absoluteFile
+        base.deleteRecursively()
+        val filesDir = File(base, "files")
+        val unityRoot = File(base, "engine")
+        val classes = File(
+            unityRoot,
+            "android/PlaybackEngines/AndroidPlayer/Variations/il2cpp/Release/Classes/classes.jar",
+        ).apply {
+            requireNotNull(parentFile).mkdirs()
+            writeText("player classes")
+        }
+        assertEquals(null, UnityDex.builtPlayerDex(filesDir, descriptor, unityRoot))
+
+        val dex = File(UnityDex.outputDir(filesDir, classes), "classes.jar").apply {
+            requireNotNull(parentFile).mkdirs()
+            writeText("dexed")
+        }
+        assertEquals(dex, UnityDex.builtPlayerDex(filesDir, descriptor, unityRoot))
+
+        unityRoot.deleteRecursively()
+        assertEquals(dex, UnityDex.builtPlayerDex(filesDir, descriptor, unityRoot))
+
+        val other = UnityToolchainRegistry.resolve(GameProfiles.require("silksong"))
+        assertEquals(null, UnityDex.builtPlayerDex(filesDir, other, unityRoot))
+
+        dex.delete()
+        assertEquals(null, UnityDex.builtPlayerDex(filesDir, descriptor, unityRoot))
+    }
 }

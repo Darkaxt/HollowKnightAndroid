@@ -74,9 +74,7 @@ object UnityDex {
         unityRoot: File,
     ): Boolean {
         requireRegistered(descriptor)
-        val src = sourceJar(unityRoot) ?: return false
-        val out = outputJar(context.filesDir, src)
-        return out.isFile && out.length() > 0L
+        return builtPlayerDex(context.filesDir, descriptor, unityRoot) != null
     }
 
     /** Exact already-dexed player artifact for a registered immutable toolchain. */
@@ -86,9 +84,38 @@ object UnityDex {
         unityRoot: File,
     ): File? {
         requireRegistered(descriptor)
-        val source = sourceJar(unityRoot) ?: return null
-        val output = outputJar(filesDir, source)
+        val source = sourceJar(unityRoot)
+        if (source != null) {
+            val sha = UnityToolchainRegistry.sha256(source)
+            val output = File(File(File(filesDir, "unity-dex"), sha), "classes.jar")
+            if (!output.isFile || output.length() == 0L) return null
+            // Dexes built before the pointer existed get one on their next launch.
+            recordSource(filesDir, descriptor, sha)
+            return output
+        }
+        // Clear build cache deletes the engine but keeps the dex: find it
+        // through the pointer this toolchain recorded when it was dexed.
+        val sha = runCatching { sourcePointer(filesDir, descriptor).readText().trim() }.getOrNull()
+            ?.takeIf { it.matches(Regex("[0-9a-f]{64}")) } ?: return null
+        val output = File(File(File(filesDir, "unity-dex"), sha), "classes.jar")
         return output.takeIf { it.isFile && it.length() > 0L }
+    }
+
+    /** Which dex output belongs to one toolchain, so it survives the engine's removal. */
+    private fun sourcePointer(filesDir: File, descriptor: UnityToolchainDescriptor): File =
+        File(File(filesDir, "unity-dex"), "${descriptor.contentHash}.source")
+
+    private fun recordSource(filesDir: File, descriptor: UnityToolchainDescriptor, sha: String) {
+        val pointer = sourcePointer(filesDir, descriptor)
+        if (runCatching { pointer.readText().trim() }.getOrNull() == sha) return
+        runCatching {
+            val tmp = File(pointer.parentFile, "${pointer.name}.tmp")
+            tmp.writeText(sha)
+            if (!tmp.renameTo(pointer)) {
+                pointer.delete()
+                tmp.renameTo(pointer)
+            }
+        }
     }
 
     /**
@@ -129,6 +156,7 @@ object UnityDex {
             throw java.io.IOException("d8 produced nothing for ${src.name}")
         if (!tmp.renameTo(outputJar(context.filesDir, src)))
             throw java.io.IOException("could not move $tmp into place")
+        recordSource(context.filesDir, descriptor, UnityToolchainRegistry.sha256(src))
 
         LauncherLog.log(
             "$TAG: dexed ${src.name} in ${System.currentTimeMillis() - started} ms " +
