@@ -20,7 +20,7 @@
 //                           first-run resolution has been decided
 //           the launcher's settings
 //
-//   kept    depot/          the game, ~8 GB, and the user's own property
+//   kept    depot/          the game, ~8 GB -- unless asked for, below
 //           the game's files wherever the user put them, untouched
 //           source.pointer  the selected profile's path to those game files
 //           unity/          Unity's Android player module, ~640 MB
@@ -33,6 +33,11 @@
 // again or impossible to replace, and none of it is what a bad port is made
 // of -- the depot is verified against Steam's manifest, and the toolchain
 // against a marker written only after a real compile and link succeeded.
+//
+// The game itself goes only when the user ticks the box for it, which is how
+// a new version of Silksong gets in: every depot directory the app holds is
+// deleted, a folder the user picked is forgotten (but never touched), and the
+// porting screen asks for the game again. See removeGameFiles.
 //
 // The sign-in is kept for the same reason: it is a QR scan on a phone, it has
 // nothing to do with how the game was built, and losing it is a worse
@@ -47,33 +52,106 @@
 package dev.silksong.launcher
 
 import android.content.Context
+import dev.silksong.launcher.profiles.GameProfile
 import dev.silksong.launcher.profiles.ProfileBuildPaths
 import dev.silksong.launcher.profiles.ProfileSettingsStore
 import dev.silksong.launcher.build.GenerationPublisher
+import dev.silksong.launcher.build.UnityToolchainRegistry
 import java.io.File
 
 object BuildReset {
 
     /**
-     * Deletes the build. Returns roughly how many bytes it freed.
+     * Deletes the build, and the game's files too when [removeGameFiles].
+     * Returns roughly how many bytes it freed.
      *
      * Slow -- the build is gigabytes across thousands of small files -- so
      * this must not be called on the main thread.
      */
-    fun clear(context: Context, paths: ProfileBuildPaths): Long {
+    fun clear(context: Context, paths: ProfileBuildPaths, removeGameFiles: Boolean = false): Long {
         // Invalidate first so an interrupted reset can never leave a package
         // that the launcher still accepts as complete.
         BuildInstallation.invalidate(paths.packageDir)
-        val freed = clearGenerated(paths)
+        var freed = clearGenerated(paths)
+
+        if (removeGameFiles) {
+            // A folder the user picked is forgotten, never deleted: whatever is
+            // still in it is theirs. The copies in the app's own directories
+            // are the app's, and are what is in the way of a new version.
+            DepotLocation.forget(paths)
+            if (paths.profile.id == GogInstaller.PROFILE_ID) {
+                GogInstaller.forgetChoice(context)
+                GogFetcher.clear(context)
+            }
+            freed += removeGameFiles(context, paths.profile)
+        }
+
         clearPreferences(context, paths)
 
         LauncherLog.log(
             "clear: ${paths.profile.id} freed ${freed / 1024 / 1024} MB; " +
-                "the game will be built again",
+                "the game will be built again" +
+                if (removeGameFiles) " from new game files" else "",
         )
         return freed
     }
 
+    /**
+     * Deletes every copy of [profile]'s game in the app's own depot
+     * directories, on every volume.
+     *
+     * Every volume, because [DepotLocation.resolve] takes the first usable copy
+     * it finds: leaving one behind on a memory card would quietly bring the old
+     * game back. The rest of each external files dir -- the saves above all --
+     * is not touched, and neither is another profile's game.
+     */
+    internal fun removeGameFiles(context: Context, profile: GameProfile): Long {
+        var freed = 0L
+        for (dir in DepotLocation.ownedDirs(context, profile)) freed += remove(dir)
+        return freed
+    }
+
+    /**
+     * Forgets every step that was built from the game's own files, and only
+     * those, for when new ones arrive.
+     *
+     * The steps that read the depot are skipped when THEIR inputs have not
+     * changed, and the conversion's inputs are taken to be our own assemblies
+     * and the mods: the depot was assumed fixed. A new copy of the game -- most
+     * likely a new version -- would otherwise be built with the previous one's
+     * converted code. That code is deleted rather than merely marked stale: it
+     * will be regenerated, and until then it is 1.4 GB in the way of a copy of
+     * the game. Native objects are left alone: they are keyed by content, so
+     * whatever did not change is still reused.
+     */
+    fun clearGameDerived(root: File) {
+        Il2cppConverter.dropSources(root)
+        PackageCompiler.invalidate(root)
+        PlayerImage.invalidateImage(root)
+        PlayerImage.invalidateContent(root)
+    }
+
+    /**
+     * Deletes what a finished build leaves behind and no later build reads,
+     * and returns how much that freed.
+     *
+     * The generated C++ first (see [Il2cppConverter.dropSources]), and once
+     * that is gone the next build converts again, which regenerates the rest of
+     * this list too -- so none of it is a cache any more:
+     *
+     *   asm/            the assemblies staged for the conversion
+     *   data/           the conversion's metadata, copied into the image
+     *   image/          the player image, packed into pkg/data.apk
+     *   libil2cpp.so    relinked by every build, and installed in pkg/
+     *
+     * Kept: obj/, the compile cache that makes a rebuild minutes rather than
+     * twenty, and the stamps and records beside it.
+     */
+    fun clearIntermediates(root: File): Long {
+        var freed = Il2cppConverter.dropSources(root)
+        for (name in listOf("asm", "data", "image", "libil2cpp.so")) freed += remove(File(root, name))
+        return freed
+    }
     /**
      * Removes only generated state owned by one profile.
      *
@@ -94,6 +172,50 @@ object BuildReset {
         )
         return publisher.clearStaged() + publisher.clearPublished() + generated.sumOf(::remove)
     }
+
+    /**
+     * Deletes the porting tools and the compile cache, to give the space back
+     * between ports. The game that was built from them is left alone and still
+     * plays: nothing it runs from lives in any of these.
+     *
+     *   gone    toolchains/<hash>/  each registered Unity engine's IL2CPP,
+     *                           Android module and Input System, ~1 GB each
+     *           toolchain/      clang, lld and the NDK sysroot
+     *           build/obj/      the selected game's compiled objects, which
+     *                           make a rebuild minutes rather than twenty
+     *
+     * The next port fetches the tools again (each fetcher's isPresent goes
+     * false) and compiles everything from cold; build-il2cpp.sh recreates obj/
+     * and its hash manifest on its own. Engines are content-addressed, so there
+     * is no stamp to keep: the next port fetches the one its game needs.
+     *
+     * One thing does depend on the engine after a build: [UnityDex.repair]
+     * redexes the player classes from the module's jar. Without the module it
+     * reports that it cannot, and a re-port fetches it again.
+     */
+    fun clearCache(context: Context, paths: ProfileBuildPaths): Long {
+        var freed = 0L
+        for (root in engineRoots(context)) freed += remove(root)
+        freed += remove(Toolchain.rootFor(context))
+        freed += remove(File(paths.buildRoot, "obj"))
+        LauncherLog.log("clear cache: freed ${freed / 1024 / 1024} MB; the next port fetches the tools again")
+        return freed
+    }
+
+    /** True when [clearCache] would find something to delete. */
+    fun hasCache(context: Context, paths: ProfileBuildPaths): Boolean {
+        if (engineRoots(context).any { it.list().orEmpty().isNotEmpty() }) return true
+        // Not the directory itself: the exec probe recreates toolchain/probe
+        // on every launch, and a few KB is nothing to offer to clear.
+        if (File(Toolchain.rootFor(context), "usr").exists()) return true
+        return File(paths.buildRoot, "obj").exists()
+    }
+
+    /** Every registered engine's content-addressed root. */
+    private fun engineRoots(context: Context): List<File> =
+        UnityToolchainRegistry.registeredVersions.map {
+            UnityToolchainRegistry.rootFor(context.filesDir, UnityToolchainRegistry.resolve(it))
+        }.distinctBy { it.absolutePath }
 
     /**
      * Resets the game's settings and the launcher's, but not the sign-in.
@@ -143,7 +265,8 @@ object BuildReset {
         paths.profilePaths.currentPointer.isFile || paths.profilePaths.generations.isDirectory ||
             File(paths.packageDir, ".built").isFile || paths.buildRoot.isDirectory
 
-    private fun remove(target: File): Long {
+    /** Deletes [target] without following links, and says what it freed. */
+    internal fun remove(target: File): Long {
         val tally = Tally()
         deleteTree(target, tally)
         if (tally.bytes > 0 || tally.failures > 0) {

@@ -92,6 +92,39 @@ object PlayerImage {
     private const val OBB_MAX_BYTES = 2L * 1024L * 1024L * 1024L
 
     /**
+     * The version the engine reports. The game's files may be stamped with
+     * another -- an internal branch build of the same numeric version, which
+     * the engine will not load, or an older release than the engine it is
+     * built with -- so every serialized file is normalised to this.
+     */
+    private fun unityVersion(profile: GameProfile, depot: File): String =
+        UnityFetcher.descriptorFor(profile, depot).unityVersion
+
+    /**
+     * A player's serialized files come numbered -- one levelN per scene in
+     * the build list, one sharedassetsN.assets per scene with assets of its
+     * own -- and how many there are is the game's to decide. This game has
+     * level0 and sharedassets0.assets today; a version that adds a scene to
+     * the build list adds a pair, and naming them here would drop the new
+     * ones from the image without a word.
+     */
+    internal val LEVEL = Regex("""level\d+""")
+    internal val SHARED_ASSETS = Regex("""sharedassets\d+\.assets""")
+
+    /** The names in [data] matching [pattern], in numeric order. */
+    internal fun numbered(data: File, pattern: Regex): List<String> =
+        data.list().orEmpty().filter { pattern.matches(it) }
+            .sortedWith(compareBy({ it.length }, { it }))
+
+    /**
+     * Data the serialized files stream from rather than contain: textures and
+     * meshes in .resS, audio in .resource, each named after the file that
+     * reads it. All of them, for the same reason as [numbered].
+     */
+    internal fun streamedData(data: File): List<String> =
+        data.list().orEmpty().filter { it.endsWith(".resS") || it.endsWith(".resource") }.sorted()
+
+    /**
      * Where the assembled image goes.
      *
      * Deliberately not "Data", which is what it is called once installed.
@@ -195,7 +228,7 @@ object PlayerImage {
         val metadata = File(Il2cppConverter.dataDir(root), "Metadata/global-metadata.dat")
         val ggm = depotData(depot)?.let { File(it, "globalgamemanagers") }
         return buildString {
-            append(profile.unityVersion).append('\n')
+            append(unityVersion(profile, depot)).append('\n')
             append(GRAPHICS_APIS).append('\n')
             append(metadata.length()).append('/').append(metadata.lastModified()).append('\n')
             append(ggm?.length() ?: 0).append('/').append(ggm?.lastModified() ?: 0).append('\n')
@@ -218,6 +251,11 @@ object PlayerImage {
 
     fun markCurrent(profile: GameProfile, root: File, depot: File) {
         imageStampFile(root).writeText(imageStamp(profile, root, depot))
+    }
+
+    /** Makes the next build assemble the player image again, from new game files. */
+    fun invalidateImage(root: File) {
+        imageStampFile(root).delete()
     }
 
     private fun contentStampFile(root: File) = File(root, "content.stamp")
@@ -304,6 +342,7 @@ object PlayerImage {
     ): Flow<Progress> = channelFlow {
         val data = depotData(depot)
             ?: throw IOException("no *_Data directory with globalgamemanagers under $depot")
+        val unityVersion = unityVersion(profile, depot)
         val converted = Il2cppConverter.dataDir(root)
         if (!File(converted, "Metadata/global-metadata.dat").isFile) {
             throw IOException("the conversion has not run: no global-metadata.dat")
@@ -404,11 +443,11 @@ object PlayerImage {
         File(img, "Managed/Metadata").mkdirs()
         File(img, "Managed/Resources").mkdirs()
 
-        // The three top-level .assets files carry the game's shaders, and each
+        // The top-level .assets files carry the game's shaders, and each
         // shader holds a slice per graphics API. Reducing them to the Vulkan
         // slice and retargeting happens in one pass, straight from the depot,
         // so the depot is the only input this step has.
-        val shaderFiles = listOf("globalgamemanagers.assets", "resources.assets", "sharedassets0.assets")
+        val shaderFiles = listOf("globalgamemanagers.assets", "resources.assets") + numbered(data, SHARED_ASSETS)
         for ((n, name) in shaderFiles.withIndex()) {
             coroutineContext.ensureActive()
             val src = File(data, name)
@@ -419,10 +458,9 @@ object PlayerImage {
 
         send(Progress("Assembling the player image", -1f, "copying"))
         for (name in listOf(
-            "globalgamemanagers", "level0", "boot.config", "RuntimeInitializeOnLoads.json",
+            "globalgamemanagers", "boot.config", "RuntimeInitializeOnLoads.json",
             "ScriptingAssemblies.json", "app.info",
-            "globalgamemanagers.assets.resS", "resources.assets.resS",
-        )) {
+        ) + numbered(data, LEVEL) + streamedData(data)) {
             val f = File(data, name)
             if (f.isFile) f.copyTo(File(img, name), overwrite = true)
         }
@@ -442,17 +480,16 @@ object PlayerImage {
 
         send(Progress("Normalising the player image", -1f, "version and platform"))
         for (name in listOf(
-            "globalgamemanagers", "level0", "globalgamemanagers.assets",
-            "resources.assets", "sharedassets0.assets",
-        )) {
+            "globalgamemanagers", "globalgamemanagers.assets", "resources.assets",
+        ) + numbered(data, LEVEL) + numbered(data, SHARED_ASSETS)) {
             val f = File(img, name)
             if (!f.isFile) continue
             coroutineContext.ensureActive()
-            run(surgery, context, listOf("set-unity-version", f.absolutePath, profile.unityVersion))
+            run(surgery, context, listOf("set-unity-version", f.absolutePath, unityVersion))
             retargetToAndroid(f)
         }
         File(img, "Resources/unity_builtin_extra").takeIf { it.isFile }?.let {
-            run(surgery, context, listOf("set-unity-version", it.absolutePath, profile.unityVersion))
+            run(surgery, context, listOf("set-unity-version", it.absolutePath, unityVersion))
             retargetToAndroid(it)
         }
 
@@ -460,7 +497,7 @@ object PlayerImage {
         // the editor-only PlayerSettings table.
         val ggm = File(img, "globalgamemanagers")
         run(surgery, context, listOf("set-graphics-apis", ggm.absolutePath, GRAPHICS_APIS))
-        run(surgery, context, listOf("set-build-version", ggm.absolutePath, profile.unityVersion))
+        run(surgery, context, listOf("set-build-version", ggm.absolutePath, unityVersion))
 
         setScriptingBackend(File(img, "boot.config"))
         registerPatches(profile, img, root)
@@ -1138,6 +1175,7 @@ object PlayerImage {
         val entries = depot.listFiles().orEmpty().sortedBy { it.name }
         if (entries.isEmpty()) return "that folder is empty"
         if (DepotFetcher.isInterrupted(depot)) return "the download from Steam into it did not finish"
+        if (GogInstaller.isUnfinished(depot)) return "unpacking the GOG installer into it did not finish"
 
         // Before anything about what is missing: this folder holds a complete
         // and correct copy of the game, and naming what is absent from it
@@ -1170,6 +1208,7 @@ object PlayerImage {
         !depot.isDirectory -> "that folder does not exist yet"
         depot.listFiles().orEmpty().isEmpty() -> "that folder is empty"
         DepotFetcher.isInterrupted(depot) -> "the download from Steam into it did not finish"
+        GogInstaller.isUnfinished(depot) -> "unpacking the GOG installer into it did not finish"
         foreignBuild(depot) != null -> "that is the ${foreignBuild(depot)?.label} build, not the Linux one"
         partialDataDir(depot) != null -> "a data folder is there, but the copy did not finish"
         else -> "no game data in it"

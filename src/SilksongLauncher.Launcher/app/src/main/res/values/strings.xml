@@ -15,15 +15,12 @@
     <!-- Main launcher action buttons. -->
     <string name="action_log_in">Log in</string>
     <string name="action_log_in_as">Log out</string>
-    <string name="action_pull_saves">Download from Steam Cloud</string>
-    <string name="action_pull_saves_busy">Downloading from Steam Cloud…</string>
-    <string name="action_push_saves">Upload to Steam Cloud</string>
-    <string name="action_push_saves_busy">Uploading to Steam Cloud…</string>
-    <string name="home_section_steam">Steam</string>
+    <string name="home_section_steam">Account</string>
     <string name="home_section_game">Game</string>
-    <string name="home_steam_signed_out">Not signed in. Sign in to sync saves with Steam Cloud.</string>
+    <string name="home_steam_signed_out">Not signed in. Sign in to Steam or GOG to sync saves.</string>
+    <string name="home_gog_signed_in">Signed in to GOG</string>
     <string name="home_steam_signed_in">Signed in as %1$s</string>
-    <string name="home_cloud_unsupported">Steam Cloud sync is available for Silksong only.</string>
+    <string name="home_cloud_unsupported">Cloud save sync is available for Silksong only.</string>
     <string name="home_status_line">Dual Souls %1$s · %2$s</string>
     <string name="home_cloud_off">Cloud: signed out</string>
     <string name="home_cloud_on">Cloud: auto-sync %1$s</string>
@@ -37,6 +34,18 @@
     <string name="card_pinned_suffix">%1$s · Pinned</string>
     <string name="card_long_press_hint">%1$s, %2$s. Long-press to pin a home-screen shortcut</string>
     <string name="lower_display_title">Dual Souls · activity</string>
+    <string name="action_sign_in">Sign in</string>
+    <string name="action_signed_into">Signed into %1$s</string>
+    <string name="sign_in_pick_title">Sign in to</string>
+    <string name="sign_out_title">Sign out of %1$s?</string>
+    <string name="sign_out_message">Cloud saves stop syncing until you sign in again. The saves on this device are kept.</string>
+    <string name="sign_out_confirm">Sign out</string>
+    <string name="sign_in_expired_title">%1$s sign-in has expired</string>
+    <string name="sign_in_expired_message">%1$s no longer accepts the sign-in saved on this device, so cloud saves could not sync. You have been signed out; sign in again to keep syncing. The saves on this device are kept.</string>
+    <string name="action_pull_saves">Download cloud saves</string>
+    <string name="action_pull_saves_busy">Downloading cloud saves…</string>
+    <string name="action_push_saves">Upload cloud saves</string>
+    <string name="action_push_saves_busy">Uploading cloud saves…</string>
     <string name="action_settings">Settings</string>
     <string name="action_logs">View logs</string>
     <string name="action_plugins">Plugins</string>
@@ -140,6 +149,8 @@
 
     <!-- Settings screen. -->
     <string name="settings_title">Launcher settings</string>
+    <string name="settings_auto_launch">Launch game when the app opens</string>
+    <string name="settings_auto_launch_subtitle">Skip this menu and start the game straight away. Cloud saves are still downloaded first if that is on.</string>
     <string name="settings_auto_pull">Download cloud saves before launching</string>
     <string name="settings_auto_pull_subtitle">Download newer cloud saves right before the game starts.</string>
     <string name="settings_auto_push">Upload cloud saves after playing</string>
@@ -157,12 +168,20 @@
     <string name="settings_skip_intro_subtitle">Go straight to the main menu.</string>
 
     <string name="settings_clear_build">Reset and re-port</string>
-    <string name="settings_clear_build_subtitle">Delete the ported game and every setting, then build it again. Your saves and your Steam sign-in are kept.</string>
+    <string name="settings_clear_build_subtitle">Rebuild the game from scratch, or from new game files after a game update. Saves and your Steam or GOG sign-in are kept.</string>
     <string name="settings_clear_build_title">Reset and re-port?</string>
-    <string name="settings_clear_build_message">This deletes the ported game and puts every setting — here and in the game — back to its default. It is then built again from the files already on this device, which takes 20–30 minutes.\n\nYou will be asked where the game\'s files are again. They are not deleted, so pointing at the same folder is all it takes.\n\nYour saves are not touched, the game is not downloaded again, and you stay signed in to Steam.</string>
+    <string name="settings_clear_build_message">Deletes the ported game and resets all settings, then builds it again (20–30 minutes).\n\nYour saves and your Steam or GOG sign-in are kept.</string>
+    <string name="settings_clear_build_remove_files">Also delete the game files\n(tick this when updating the game)</string>
     <string name="settings_clear_build_confirm">Reset and re-port</string>
     <string name="settings_clear_build_working">Resetting…</string>
     <string name="settings_clear_build_failed">Could not reset: %1$s</string>
+    <string name="settings_clear_cache">Clear build cache</string>
+    <string name="settings_clear_cache_title">Clear build cache?</string>
+    <string name="settings_clear_cache_message">Deletes the porting tools (Unity, the C++ compiler and the Android sysroot) and the compiled C++ cache.\n\nThe game stays installed and playable. The next time you port or rebuild, the tools are downloaded again (about 1.4 GB) and everything is compiled from scratch, so it will be a bit slower.</string>
+    <string name="settings_clear_cache_confirm">Clear cache</string>
+    <string name="settings_clear_cache_working">Clearing…</string>
+    <string name="settings_clear_cache_done">Freed %1$d MB.</string>
+    <string name="settings_clear_cache_failed">Could not clear the cache: %1$s</string>
     <string name="settings_cancel">Cancel</string>
 
     <string name="settings_back">Back</string>

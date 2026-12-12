@@ -1,5 +1,8 @@
 package dev.silksong.launcher
 
+import dev.silksong.launcher.build.UnityToolchainRegistry
+import dev.silksong.launcher.build.UnsupportedUnityVersionException
+import dev.silksong.launcher.profiles.GameProfiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -192,5 +195,76 @@ class BuildInstallationTest {
         File(out, "mods.stamp").writeText(Mods.stamp(mods))
         assertThrows(IOException::class.java) { Mods.markInstalled(out) }
         assertFalse(File(out, "mods.installed.stamp").exists())
+    }
+
+    @Test fun aGameMadeWithAnUnregisteredUnityVersionIsRefusedWithTheReason() {
+        // Engines are content-addressed and pinned: one the registry does not
+        // know is never fetched, and the game is refused with the reason.
+        val silksong = GameProfiles.require("silksong")
+        val failure = assertThrows(UnsupportedUnityVersionException::class.java) {
+            UnityToolchainRegistry.resolveForGame(silksong, "6000.0.70f1")
+        }
+        assertEquals("6000.0.70f1", failure.engineVersion)
+        assertTrue(failure.message.orEmpty().contains("6000.0.70f1"))
+        // Readable files of a registered version, and files not readable yet.
+        assertEquals("6000.0.52f1", UnityToolchainRegistry.resolveForGame(silksong, "6000.0.50f1-uum-100966-branch1").unityVersion)
+        assertEquals("6000.0.61f1", UnityToolchainRegistry.resolveForGame(silksong, "6000.0.61f1").unityVersion)
+        assertEquals(
+            UnityToolchainRegistry.resolve(silksong),
+            UnityToolchainRegistry.resolveForGame(silksong, null),
+        )
+        // Hollow Knight's depot is Unity 6000.0.61f1, and keeps that engine.
+        val hollowKnight = GameProfiles.require("hollow-knight")
+        assertEquals("6000.0.61f1", UnityToolchainRegistry.resolveForGame(hollowKnight, "6000.0.61f1").unityVersion)
+    }
+
+    @Test fun buildsEachGameWithTheEngineMappedToItsUnityVersion() {
+        // The game before its 6000.0.61f1 update: a private branch nobody can fetch.
+        assertEquals("6000.0.52f1", UnityToolchainRegistry.engineVersionFor("6000.0.50f1-uum-100966-branch1"))
+        assertEquals("6000.0.61f1", UnityToolchainRegistry.engineVersionFor("6000.0.61f1"))
+        // Anything unmapped gets the public release of its own version.
+        assertEquals("6000.0.70f1", UnityToolchainRegistry.engineVersionFor("6000.0.70f1-uum-1-branch2"))
+    }
+
+    @Test fun readsTheUnityVersionOutOfASerializedFileHeader() {
+        fun header(format: Int, at: Int, version: String) = ByteArray(128).also { h ->
+            java.nio.ByteBuffer.wrap(h, 8, 4).putInt(format)
+            version.toByteArray(Charsets.US_ASCII).copyInto(h, at)
+        }
+        assertEquals(
+            "6000.0.50f1-uum-100966-branch1",
+            UnityToolchainRegistry.serializedFileVersion(header(22, 48, "6000.0.50f1-uum-100966-branch1")),
+        )
+        assertEquals("2020.3.48f1", UnityToolchainRegistry.serializedFileVersion(header(21, 20, "2020.3.48f1")))
+        assertEquals(null, UnityToolchainRegistry.serializedFileVersion(header(22, 20, "6000.0.61f1")))
+        assertEquals(null, UnityToolchainRegistry.serializedFileVersion(ByteArray(8)))
+    }
+
+    @Test fun readsTheAssemblyVersionFromTheVersionResource() {
+        fun utf16(s: String) = s.toByteArray(Charsets.UTF_16LE)
+        val dll = byteArrayOf(0x4d, 0x5a, 1, 2, 3) +
+            utf16("FileVersion\u0000") + utf16("9.9.9.9\u0000") +
+            utf16("Assembly Version\u0000") + ByteArray(2) + utf16("1.15.0.0\u0000") + ByteArray(8)
+
+        assertEquals("1.15.0.0", UnityFetcher.assemblyVersion(dll))
+        assertEquals(null, UnityFetcher.assemblyVersion(utf16("FileVersion\u00001.15.0.0\u0000")))
+    }
+
+    @Test fun takesEveryNumberedPlayerFileInNumericOrder() {
+        val data = temp.newFolder("Game_Data")
+        for (name in listOf(
+            "level0", "level10", "level2", "level0.resS", "sharedassets1.assets", "sharedassets0.assets",
+            "sharedassets0.assets.resS", "resources.assets.resS", "sharedassets0.resource", "globalgamemanagers",
+        )) File(data, name).writeText("x")
+
+        assertEquals(listOf("level0", "level2", "level10"), PlayerImage.numbered(data, PlayerImage.LEVEL))
+        assertEquals(
+            listOf("sharedassets0.assets", "sharedassets1.assets"),
+            PlayerImage.numbered(data, PlayerImage.SHARED_ASSETS),
+        )
+        assertEquals(
+            listOf("level0.resS", "resources.assets.resS", "sharedassets0.assets.resS", "sharedassets0.resource"),
+            PlayerImage.streamedData(data),
+        )
     }
 }

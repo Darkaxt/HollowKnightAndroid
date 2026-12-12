@@ -74,6 +74,9 @@ android {
 
 dependencies {
     implementation("com.google.code.gson:gson:2.11.0")
+    // The real org.json for the JVM tests: android.jar's copy is stubs that
+    // throw, and GOG's cloud listing is parsed with it (GogCloudStoreTest).
+    testImplementation("org.json:json:20240303")
 
     // Commons still provides TarArchiveInputStream for bundle extraction and
     // now also bounded 7z decoding. Junrar handles RAR/RAR5 in pure Java, so

@@ -1,6 +1,9 @@
 // SettingsActivity — a tiny standalone Activity for the launcher's
 // user-tweakable behaviour flags. Currently:
 //
+//   Launch game when the app opens — opening the app from its icon
+//     runs the Launch button's flow straight away (auto-pull included).
+//
 //   Auto-pull before game launch — when enabled AND a Steam token is
 //     on file, tapping Launch runs a pull FIRST and only then starts
 //     the game, so the player always boots on their freshest cloud
@@ -40,6 +43,7 @@ import dev.silksong.launcher.profiles.SelectedGameStore
 class SettingsActivity : Activity() {
 
     private lateinit var settings: SettingsStore
+    private lateinit var swAutoLaunch: Switch
     private lateinit var swAutoPull: Switch
     private lateinit var swAutoPush: Switch
     private lateinit var spPerfOverlay: Spinner
@@ -70,11 +74,14 @@ class SettingsActivity : Activity() {
         lowerDisplay.show()
     }
 
+    private lateinit var btnClearCache: Button
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
         settings = SettingsStore(this, buildPaths.profile)
 
+        swAutoLaunch = findViewById(R.id.sw_auto_launch)
         swAutoPull = findViewById(R.id.sw_auto_pull)
         swAutoPush = findViewById(R.id.sw_auto_push)
         spPerfOverlay = findViewById(R.id.sp_perf_overlay)
@@ -90,6 +97,7 @@ class SettingsActivity : Activity() {
 
         val btnBack: Button = findViewById(R.id.btn_settings_back)
 
+        swAutoLaunch.isChecked = settings.autoLaunch
         swAutoPull.isChecked = settings.autoPull
         swAutoPush.isChecked = settings.autoPush
         spPerfOverlay.adapter = ArrayAdapter.createFromResource(
@@ -109,6 +117,10 @@ class SettingsActivity : Activity() {
         // initial isChecked = ... assignment too, so set listeners
         // AFTER seeding the initial state to avoid logging spurious
         // writes.
+        swAutoLaunch.setOnCheckedChangeListener { _, checked ->
+            settings.autoLaunch = checked
+            LauncherLog.log("Settings: launch game when the app opens → $checked")
+        }
         swAutoPull.setOnCheckedChangeListener { _, checked ->
             settings.autoPull = checked
             LauncherLog.log("Settings: auto-pull → $checked")
@@ -157,6 +169,49 @@ class SettingsActivity : Activity() {
         // button that does nothing is worse than no button.
         btnClearBuild.isEnabled = BuildReset.hasBuild(buildPaths)
         btnClearBuild.alpha = if (btnClearBuild.isEnabled) 1f else 0.4f
+
+        btnClearCache = findViewById(R.id.btn_clear_cache)
+        btnClearCache.setOnClickListener { confirmClearCache() }
+        refreshClearCache()
+    }
+
+    private fun refreshClearCache() {
+        btnClearCache.isEnabled = BuildReset.hasCache(this, buildPaths)
+        btnClearCache.alpha = if (btnClearCache.isEnabled) 1f else 0.4f
+    }
+
+    private fun confirmClearCache() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_clear_cache_title)
+            .setMessage(R.string.settings_clear_cache_message)
+            .setNegativeButton(R.string.settings_cancel, null)
+            .setPositiveButton(R.string.settings_clear_cache_confirm) { _, _ -> clearCache() }
+            .show()
+    }
+
+    private fun clearCache() {
+        val progress = AlertDialog.Builder(this)
+            .setMessage(getString(R.string.settings_clear_cache_working))
+            .setCancelable(false)
+            .show()
+
+        Thread({
+            val result = runCatching { BuildReset.clearCache(this, buildPaths) }
+            result.exceptionOrNull()?.let { LauncherLog.log("could not clear the build cache", it) }
+            runOnUiThread {
+                runCatching { progress.dismiss() }
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                refreshClearCache()
+                val message = result.fold(
+                    { getString(R.string.settings_clear_cache_done, (it / 1024 / 1024).toInt()) },
+                    { getString(R.string.settings_clear_cache_failed, it.message ?: it.javaClass.simpleName) },
+                )
+                AlertDialog.Builder(this)
+                    .setMessage(message)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            }
+        }, "clear-cache").start()
     }
 
     /**
@@ -167,15 +222,10 @@ class SettingsActivity : Activity() {
      * words for a very different thing.
      */
     private fun confirmClearBuild() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.settings_clear_build_title)
-            .setMessage(R.string.settings_clear_build_message)
-            .setNegativeButton(R.string.settings_cancel, null)
-            .setPositiveButton(R.string.settings_clear_build_confirm) { _, _ -> clearBuild() }
-            .show()
+        ResetDialog.show(this) { removeGameFiles -> clearBuild(removeGameFiles) }
     }
 
-    private fun clearBuild() {
+    private fun clearBuild(removeGameFiles: Boolean) {
         // Gigabytes across thousands of small files, so not on the main
         // thread -- and not cancellable either, because a half-deleted build
         // is the state this exists to get out of.
@@ -187,7 +237,7 @@ class SettingsActivity : Activity() {
         Thread({
             var error: Throwable? = null
             try {
-                BuildReset.clear(this, buildPaths)
+                BuildReset.clear(this, buildPaths, removeGameFiles)
             } catch (t: Throwable) {
                 error = t
                 LauncherLog.log("could not clear the build", t)

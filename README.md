@@ -9,7 +9,7 @@ the HUD, inventory, map and other pages.
 
 This repository does not contain Team Cherry game files. Signed APKs are
 published on the [Releases](https://github.com/Darkaxt/HollowKnightAndroid/releases)
-page; the current release is **v2.0.88**.
+page; the current release is **v2.0.89**.
 
 <p align="center">
   <img src="docs/icon.png" alt="Dual Souls app icon, combining Hollow Knight and Silksong" width="200" />
@@ -27,9 +27,15 @@ page; the current release is **v2.0.88**.
   separate profiles, saves, settings, Mods, skins and generated game files.
 - The port runs on the device from the game's Linux files. Choose the folder you
   copied them into, or sign in to Steam and let the launcher download the
-  supported Linux depot.
+  supported Linux depot. Silksong can also be downloaded from GOG.
+- The game's files are copied into the app's own storage, so the folder you
+  chose can be deleted afterwards. A build that needs updating offers
+  **Change game files**, to pick new files before rebuilding.
 - An interrupted port never replaces the last working build of a game.
-- Optional Steam Cloud save sync, manual or automatic.
+- Settings can reset a game, optionally deleting its game files too, or clear
+  the build cache (downloaded tools and engines) without touching the game.
+- Optionally launch the game as soon as the app opens.
+- Optional cloud save sync for Silksong (Steam Cloud or GOG), manual or automatic.
 
 ### The lower screen
 
@@ -219,8 +225,8 @@ Harmony patches into the game build. See [Plugin support](#plugin-support-beta).
    it needs an internet connection and takes roughly 20 minutes on a
    Snapdragon 8 Gen 2. Later updates reuse the cached work and take a few
    minutes.
-5. Keep the game's files where they are. They are needed for repairs and
-   updates, and Silksong reads its large content from that folder while running.
+5. The game's files are copied into the app during the port, so the folder you
+   chose is no longer needed afterwards. Keep enough free space for that copy.
 
 <table>
   <tr>
@@ -294,13 +300,14 @@ profile's `BepInEx.cfg` file.
 - [Bonfire Teleport](https://www.nexusmods.com/hollowknightsilksong/mods/156)
 - [Stakes of Marika – Rebirth Anywhere](https://www.nexusmods.com/hollowknightsilksong/mods/46) — partial; custom spawn points are not supported
 - [Healthbar & Damage Show](https://www.nexusmods.com/hollowknightsilksong/mods/28)
+- [Completionist Map](https://www.nexusmods.com/hollowknightsilksong/mods/675)
 
 Other plugins are not guaranteed to work. Many popular mods are already covered
 by the built-in Mods menu, which needs no plugin at all.
 
-## Steam Cloud saves
+## Cloud saves
 
-Steam sign-in can pull and push the selected profile's Steam Cloud saves, either
+Signing in to Steam or GOG can pull and push Silksong's cloud saves, either
 manually or automatically (see Settings). Save conflicts are reported rather
 than silently choosing a side; keeping an independent backup is still
 recommended.

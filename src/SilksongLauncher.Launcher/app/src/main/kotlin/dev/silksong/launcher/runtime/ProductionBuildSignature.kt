@@ -8,6 +8,16 @@ object ProductionBuildSignature {
         return "1|" + computeSha256(context).take(16)
     }
 
+    /**
+     * The build marker for a game built with Unity [engineVersion]. The engine
+     * is downloaded on the device rather than shipped among the assets, but a
+     * game built against one engine cannot run on another, so a change of
+     * engine (the game's files moving to another Unity version) must count as
+     * a different build.
+     */
+    fun compute(context: Context, engineVersion: String): String =
+        compute(context) + "|" + engineVersion
+
     fun computeSha256(context: Context): String {
         val digest = MessageDigest.getInstance("SHA-256")
         fun walk(path: String) {

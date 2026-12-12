@@ -64,6 +64,89 @@ object UnityToolchainRegistry {
         byVersion[unityVersion]
             ?: throw IllegalArgumentException("Unknown Unity toolchain version: $unityVersion")
 
+    /** Every pinned, verified engine this app can build with. */
+    val registeredVersions: List<String> get() = descriptors.map(UnityToolchainDescriptor::unityVersion)
+
+    /** The registered descriptor a published generation was built with, by its content hash. */
+    fun forContentHash(contentHash: String): UnityToolchainDescriptor? =
+        descriptors.firstOrNull { it.contentHash == contentHash }
+
+    /**
+     * The game's Unity version -> the engine to build it with, for the games
+     * that cannot simply have their own.
+     *
+     * 6000.0.50f1-uum-100966-branch1 is Silksong up to its 6000.0.61f1 update:
+     * a private Unity build (an audio fix, UUM-100966) on none of Unity's
+     * servers. Stock 6000.0.50f1 is no substitute: it has UUM-107650, an
+     * Animator disabled and re-enabled from script writing only its default
+     * pose, which leaves toll machines standing, gates shut and sand worms
+     * frozen. 6000.0.52f1 is the first 6000.0 release with the fix and its
+     * il2cpp.dll is byte-identical to 6000.0.50f1's.
+     */
+    internal val ENGINE_FOR_GAME = mapOf(
+        "6000.0.50f1-uum-100966-branch1" to "6000.0.52f1",
+    )
+
+    /** A public release's version: 6000.0.61f1, without any branch suffix. */
+    private val PUBLIC_VERSION = Regex("""^\d+\.\d+\.\d+[abfp]\d+""")
+
+    /**
+     * Which engine version builds a game made with Unity [gameVersion]: the one
+     * [ENGINE_FOR_GAME] names, otherwise the public release of the game's own
+     * version. Whether that engine is registered is [resolveForGame]'s question.
+     */
+    fun engineVersionFor(gameVersion: String): String =
+        ENGINE_FOR_GAME[gameVersion] ?: PUBLIC_VERSION.find(gameVersion)?.value ?: gameVersion
+
+    /**
+     * The registered engine for [profile]'s game files, made with Unity
+     * [gameVersion] (null when the files cannot be read yet: the profile's own
+     * [GameProfile.unityVersion], its expected engine, is used).
+     *
+     * Only pinned, verified engines are ever used. A game made with any other
+     * Unity version fails with [UnsupportedUnityVersionException] rather than
+     * fetching an unpinned release.
+     */
+    fun resolveForGame(profile: GameProfile, gameVersion: String?): UnityToolchainDescriptor {
+        require(GameProfiles.find(profile.id) == profile) {
+            "Unity toolchains require an exact registered profile: ${profile.id}"
+        }
+        if (gameVersion == null) return resolve(profile)
+        val engine = engineVersionFor(gameVersion)
+        return byVersion[engine] ?: throw UnsupportedUnityVersionException(profile, gameVersion, engine)
+    }
+
+    /**
+     * The Unity version in a serialized file's header (globalgamemanagers).
+     *
+     * The format version is the big-endian int at 8. From 22 the header grew
+     * 64-bit sizes and the version string starts at 48; before that it starts
+     * at 20. Either way it is NUL-terminated ASCII.
+     */
+    fun serializedFileVersion(header: ByteArray): String? {
+        if (header.size < 12) return null
+        val format = java.nio.ByteBuffer.wrap(header, 8, 4).order(java.nio.ByteOrder.BIG_ENDIAN).int
+        val start = if (format >= 22) 48 else 20
+        if (format !in 9..100 || header.size <= start) return null
+        val end = (start until header.size).firstOrNull { header[it].toInt() == 0 } ?: return null
+        return String(header, start, end - start, Charsets.US_ASCII)
+            .takeIf { PUBLIC_VERSION.containsMatchIn(it) }
+    }
+
+    /** The Unity version [globalgamemanagers] was written by, or null when it cannot be read. */
+    fun gameVersion(globalgamemanagers: File): String? = runCatching {
+        globalgamemanagers.inputStream().use { input ->
+            val header = ByteArray(128)
+            var n = 0
+            while (n < header.size) {
+                val r = input.read(header, n, header.size - n)
+                if (r <= 0) break
+                n += r
+            }
+            serializedFileVersion(header.copyOf(n))
+        }
+    }.getOrNull()
+
     fun rootFor(filesDir: File, descriptor: UnityToolchainDescriptor): File {
         require(resolve(descriptor.unityVersion) == descriptor) {
             "Unity toolchain descriptor is not registered: ${descriptor.unityVersion}"
@@ -123,3 +206,19 @@ object UnityToolchainRegistry {
         return normalized
     }
 }
+
+/**
+ * The game's files were made with a Unity version no registered (pinned and
+ * verified) engine builds. An IOException, so the porting screen shows it as
+ * the reason the port stopped.
+ */
+class UnsupportedUnityVersionException(
+    profile: GameProfile,
+    val gameVersion: String,
+    val engineVersion: String,
+) : java.io.IOException(
+    "These ${profile.displayName} files were made with Unity $gameVersion, which needs the " +
+        "Unity $engineVersion engine. This version of Dual Souls can only build with the engines " +
+        "it has verified (${UnityToolchainRegistry.registeredVersions.joinToString()}). " +
+        "Update Dual Souls, or supply game files of a supported version.",
+)

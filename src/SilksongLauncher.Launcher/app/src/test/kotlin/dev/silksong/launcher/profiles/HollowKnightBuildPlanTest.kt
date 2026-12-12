@@ -342,21 +342,6 @@ class HollowKnightBuildPlanTest {
     }
 
     @Test
-    fun `source markers distinguish copied classic data from live addressables`() {
-        val classicSource = temp.newFolder("classic-source")
-        val addressablesSource = temp.newFolder("addressables-source")
-
-        DepotLocation.writeMarker(hollowKnight, classicSource)
-        DepotLocation.writeMarker(silksong, addressablesSource)
-
-        val classicText = requireNotNull(classicSource.listFiles()?.single()).readText()
-        val addressablesText = requireNotNull(addressablesSource.listFiles()?.single()).readText()
-        assertTrue(classicText.contains("build and repair"))
-        assertFalse(classicText.contains("every time it runs"))
-        assertTrue(addressablesText.contains("every time it runs"))
-    }
-
-    @Test
     fun `classic image keeps game data but rejects desktop managed runtimes`() {
         assertTrue(PlayerImage.shouldCopyClassicRelativePath("globalgamemanagers"))
         assertTrue(PlayerImage.shouldCopyClassicRelativePath("StreamingAssets/media/intro.mp4"))

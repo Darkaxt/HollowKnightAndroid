@@ -1,12 +1,16 @@
 // DepotLocation — where the game's own files are, and how the user says so.
 //
-// The app's own external directory is still the answer for a download, and
-// still the first place a hand-copied depot is looked for. What this adds is a
-// second answer: a folder the user picked, anywhere on the device.
+// The profile's own depot directory in the app's external storage
+// (profiles/<id>/depot) is where the game lives: a download goes there, and a
+// folder the user picks anywhere else on the device is copied there (DepotCopy)
+// when the port starts. The picked folder is remembered only until then -- and
+// installs set up before the copy existed, which read it in place, are copied
+// at their next build.
 //
-// Why that needs saying at all is that a picked folder cannot be a Storage
+// Why a picked folder needs saying at all is that it cannot be a Storage
 // Access Framework URI. Everything downstream of here wants a real path:
 //
+//   * DepotCopy reads the data directory with File, gigabytes of it;
 //   * the catalog is repointed at <files>/aa, a symlink to the depot's
 //     StreamingAssets/aa, and the engine open()s bundles through it from
 //     native code that has never heard of a content provider;
@@ -47,30 +51,9 @@ import dev.silksong.launcher.profiles.GameProfiles
 object DepotLocation {
 
     /**
-     * Where the chosen path is written, under the app's external files dir.
-     *
-     * The same directory the game reads its settings from, and for the same
-     * reason: it is what Unity reports as the persistent data path, so the
-     * game side needs no package name and no path convention. Not in
-     * BuildReset's list, so a reset keeps it.
+     * Left in a picked folder by versions that used the folder in place, to
+     * say that it belonged to the game. Removed when the folder is forgotten.
      */
-    private const val POINTER = "depot-path.txt"
-
-    /**
-     * Where the content tree actually is, written for the game's process.
-     *
-     * The game runs in its own process and re-makes the <files>/aa link when
-     * it finds it missing -- internal storage can be cleared without anything
-     * about the build changing. It cannot search for the depot the way the
-     * launcher does, so the launcher leaves it the answer, resolved.
-     *
-     * Separate from POINTER because it names the tree rather than the folder
-     * above it, and because it is written on every build rather than only when
-     * somebody picks something.
-     */
-    private const val CONTENT_POINTER = "content-path.txt"
-
-    /** Left in a picked folder, because the folder now belongs to the game. */
     private const val MARKER = "SILKSONG-DO-NOT-DELETE.txt"
 
     /**
@@ -101,12 +84,18 @@ object DepotLocation {
      * work. An install that predates any of this has no pointer file, so the
      * list is exactly what it always was and nothing about it is rebuilt.
      */
-    fun candidates(context: Context): List<File> =
-        listOfNotNull(picked(context)) + appDirs(context)
-
     fun candidates(context: Context, paths: ProfileBuildPaths): List<File> =
         (listOfNotNull(picked(paths)) + appDirs(context, paths.profile) +
             legacyAppDirs(context, paths.profile)).distinctBy { it.absolutePath }
+
+    /**
+     * Every directory of the app's own that may hold a copy of [profile]'s game:
+     * its depot directory on each volume, and Silksong's single-game depot
+     * from before profiles. What a reset that removes the game's files deletes,
+     * and what is never copied again because it already is the app's.
+     */
+    fun ownedDirs(context: Context, profile: GameProfile): List<File> =
+        (appDirs(context, profile) + legacyAppDirs(context, profile)).distinctBy { it.absolutePath }
 
     private fun legacyAppDirs(context: Context, profile: GameProfile): List<File> =
         if (profile.id == "silksong") {
@@ -114,10 +103,6 @@ object DepotLocation {
         } else {
             emptyList()
         }
-
-    /** The app's own depot directory on each volume. Where a download goes. */
-    fun appDirs(context: Context): List<File> =
-        context.getExternalFilesDirs(null).filterNotNull().map { File(it, "depot") }
 
     fun appDirs(context: Context, profile: GameProfile): List<File> {
         require(GameProfiles.find(profile.id) == profile) {
@@ -140,10 +125,6 @@ object DepotLocation {
      * working Linux copy elsewhere be found instead of being shadowed by the
      * Windows one that happens to be listed first.
      */
-    fun resolve(context: Context): File? =
-        candidates(context).firstOrNull { usable(it) }
-            ?: appDirs(context).firstOrNull()
-
     fun resolve(context: Context, paths: ProfileBuildPaths): File? =
         candidates(context, paths).firstOrNull { usable(paths.profile, it) }
             ?: appDirs(context, paths.profile).firstOrNull()
@@ -154,41 +135,56 @@ object DepotLocation {
      * See the header: the resume path deletes files it did not write, which is
      * only ever safe inside a directory that holds nothing else.
      */
-    fun downloadTarget(context: Context): File? = appDirs(context).firstOrNull()
-
     fun downloadTarget(paths: ProfileBuildPaths): File = paths.downloadDepot
 
     /** True when the game's files are somewhere this app can reach them. */
-    fun present(context: Context): Boolean = candidates(context).any { usable(it) }
-
     fun present(context: Context, paths: ProfileBuildPaths): Boolean =
         candidates(context, paths).any { usable(paths.profile, it) }
 
-    /** A folder holding a copy of the game this port can actually be built from. */
-    fun usable(dir: File): Boolean =
-        !DepotFetcher.isInterrupted(dir) &&
-            PlayerImage.depotData(dir) != null && PlayerImage.foreignBuild(dir) == null
-
+    /**
+     * A folder holding a copy of the game this port can actually be built from.
+     *
+     * Not one that a download, a copy or a GOG unpack is still filling: each
+     * has the game's data directory long before it has all of the game.
+     */
     fun usable(profile: GameProfile, dir: File): Boolean {
-        if (DepotFetcher.isInterrupted(dir)) return false
+        if (DepotFetcher.isInterrupted(dir) || DepotCopy.isUnfinished(dir) ||
+            GogInstaller.isUnfinished(dir)) return false
         val data = PlayerImage.depotData(dir) ?: return false
         return data.name == profile.dataDirectoryName &&
             profile.executableNames.any { File(data.parentFile, it).isFile } &&
             PlayerImage.foreignBuild(dir) == null
     }
 
-    // ── the pointer ────────────────────────────────────────────────────────
-
-    private fun pointerFile(context: Context): File? =
-        context.getExternalFilesDir(null)?.let { File(it, POINTER) }
-
-    /** The folder the user picked, if they have picked one. */
-    fun picked(context: Context): File? {
-        val f = pointerFile(context)?.takeIf { it.isFile } ?: return null
-        val path = runCatching { f.readText().trim() }.getOrNull().orEmpty()
-        return path.takeIf { it.isNotEmpty() }?.let(::File)
+    /** Whether [dir] is in one of [profile]'s own depot directories, and so already the app's. */
+    fun isAppOwned(context: Context, profile: GameProfile, dir: File): Boolean {
+        val path = canonical(dir)
+        return ownedDirs(context, profile).any {
+            val root = canonical(it)
+            path == root || path.startsWith("$root/")
+        }
     }
 
+    /**
+     * [profile]'s depot directory on the same volume as [dir]: where a game in
+     * [dir] is copied to.
+     *
+     * The same volume, so that a game on a memory card stays on the card
+     * rather than needing room on internal storage. The primary directory
+     * otherwise.
+     */
+    fun copyTarget(context: Context, profile: GameProfile, dir: File): File? {
+        val path = canonical(dir)
+        val dirs = appDirs(context, profile)
+        return dirs.firstOrNull { path.startsWith(canonical(it).substringBefore("/Android/data/") + "/") }
+            ?: dirs.firstOrNull()
+    }
+
+    private fun canonical(f: File): String = runCatching { f.canonicalPath }.getOrDefault(f.absolutePath)
+
+    // ── the pointer ────────────────────────────────────────────────────────
+
+    /** The folder the user picked for this profile, if they have picked one. */
     fun picked(paths: ProfileBuildPaths): File? {
         val f = paths.profilePaths.sourcePointer.takeIf { it.isFile } ?: return null
         val path = runCatching { f.readText().trim() }.getOrNull().orEmpty()
@@ -201,11 +197,6 @@ object DepotLocation {
      * Written whole and atomically: a half-written path is a path to nowhere,
      * and the game process reads this without any way to ask again.
      */
-    fun remember(context: Context, dir: File) {
-        val out = pointerFile(context) ?: return
-        writePointer(out, dir)
-    }
-
     fun remember(paths: ProfileBuildPaths, dir: File) {
         writePointer(paths.profilePaths.sourcePointer, dir)
     }
@@ -233,17 +224,14 @@ object DepotLocation {
      * repairs its link from. Leaving the second would have the game linking
      * into a folder the launcher no longer knows about.
      *
-     * Only ever the app's memory of the folder. The folder and its several
-     * gigabytes are the user's own and are not this function's business -- and
-     * a depot the app downloaded itself is not affected at all, since that one
+     * Only ever the app's memory of the folder, and the note an older version
+     * left in it, which stops being true here. The folder and whatever is in
+     * it are the user's own and are not this function's business -- and a
+     * depot in the app's own directory is not affected at all, since that one
      * is found by looking rather than by being remembered.
      */
-    fun forget(context: Context) {
-        pointerFile(context)?.delete()
-        context.getExternalFilesDir(null)?.let { File(it, CONTENT_POINTER).delete() }
-    }
-
     fun forget(paths: ProfileBuildPaths) {
+        picked(paths)?.let { File(it, MARKER).delete() }
         paths.profilePaths.sourcePointer.delete()
         paths.contentPointer.delete()
     }
@@ -257,26 +245,6 @@ object DepotLocation {
      * as well as at the end of a build, so that moving the game to a different
      * folder does not need a rebuild to take effect.
      */
-    fun relink(context: Context, depot: File) {
-        PlayerImage.linkContent(context.filesDir, depot)
-        val content = contentDir(depot) ?: return
-        val out = context.getExternalFilesDir(null)?.let { File(it, CONTENT_POINTER) } ?: return
-        try {
-            if (out.isFile && out.readText().trim() == content.absolutePath) return
-            val tmp = File(out.parentFile, "$CONTENT_POINTER.part")
-            tmp.writeText(content.absolutePath)
-            if (!tmp.renameTo(out)) {
-                tmp.delete()
-                throw java.io.IOException("rename to $out")
-            }
-            LauncherLog.log("content: $content")
-        } catch (t: Throwable) {
-            // The link above is what the game reads; this only helps it repair
-            // that link on its own, so a failure here is not fatal.
-            LauncherLog.log("could not record the content path", t)
-        }
-    }
-
     fun relink(paths: ProfileBuildPaths, depot: File) {
         if (paths.profile.contentLayout != ContentLayout.ADDRESSABLES) return
         PlayerImage.linkContent(paths, depot)
@@ -351,46 +319,10 @@ object DepotLocation {
     /**
      * Why a folder cannot be used, or null when it can.
      *
-     * Both halves matter and they fail differently. Unreadable is usually a
-     * permission that was refused; unwritable matters because the content
-     * retarget rewrites every bundle in place, so a read-only depot fails
-     * minutes into a build rather than here.
-     *
-     * Asked rather than assumed, and that is the point. A removable card is
-     * the obvious suspect -- the platform has spent years narrowing what an
-     * app may do with one -- but a card on a legacy-storage app is not
-     * necessarily read-only: verified on an AYN Thor (Android 13), where the
-     * app wrote its own marker into Documents on the SD card without trouble.
-     * Refusing cards by name would have turned a working setup into an error
-     * message, so the probe decides and the device answers for itself.
+     * Only ever about reading it: the game's files are copied out of the
+     * folder (DepotCopy) and the folder itself is never written to, so a
+     * memory card an app may read and not write is as good as anywhere else.
      */
-    fun problemWith(dir: File): String? {
-        if (!dir.isDirectory) {
-            return "that folder cannot be read. If it is on a memory card or a USB stick, " +
-                "try a folder in internal storage instead."
-        }
-        // First, because this folder holds a complete and correct copy of the
-        // game and every other answer here is about one that does not. It is
-        // also the only one that can be given when [PlayerImage.depotData]
-        // finds nothing: a macOS copy keeps its data a level deeper than that
-        // search goes, so without this it would be turned away as empty.
-        PlayerImage.wrongBuildProblem(dir)?.let {
-            return "$it.\n\nIn Steam, install Silksong for Linux, or download depot " +
-                "${DepotFetcher.DEPOT_ID} with DepotDownloader, and choose that folder instead."
-        }
-        if (PlayerImage.depotData(dir) == null) {
-            return "no game files in there: ${PlayerImage.depotProblem(dir)}.\n\n" +
-                "What has to be in the folder is \"Hollow Knight Silksong_Data\" and " +
-                "everything beside it, from the game's Linux files."
-        }
-        if (!isWritable(contentDir(dir) ?: dir)) {
-            return "that folder cannot be written to, and the game's content has to be " +
-                "converted in place. Some devices keep memory cards read-only for apps; " +
-                "if that folder is on one, copy the game to internal storage instead."
-        }
-        return null
-    }
-
     fun problemWith(profile: GameProfile, dir: File): String? {
         if (!dir.isDirectory) {
             return "that folder cannot be read. If it is on a memory card or a USB stick, " +
@@ -407,78 +339,42 @@ object DepotLocation {
                 "What has to be in the folder is \"${profile.dataDirectoryName}\" and " +
                 "everything beside it, from the game's Linux files."
         }
-        if (requiresWritableContent(profile) && !isWritable(contentDir(profile, dir) ?: dir)) {
-            return "that folder cannot be written to, and the game's content has to be " +
-                "converted in place. Some devices keep memory cards read-only for apps; " +
-                "if that folder is on one, copy the game to internal storage instead."
+        // The data directory is copied into the app whole. With the game's
+        // files loose in the chosen folder, that folder IS the data directory:
+        // fine when it is a folder of their own, and not when it is Documents,
+        // which would be copied into the app with everything else in it.
+        if (data == dir && isTopLevel(dir)) {
+            return "the game's files are loose in that folder rather than in a folder of their " +
+                "own, and the app copies the game's whole folder into itself.\n\n" +
+                "Put them in a folder of their own first, for example " +
+                "${File(dir, profile.dataDirectoryName.removeSuffix("_Data"))}, and choose that."
         }
         return null
     }
 
-    /** The Addressables tree, which is what the retarget rewrites. */
-    private fun contentDir(depot: File): File? =
-        PlayerImage.depotData(depot)?.let { File(it, "StreamingAssets/aa") }?.takeIf { it.isDirectory }
+    /** A volume's root, or a folder directly in it such as Documents. */
+    private fun isTopLevel(dir: File): Boolean {
+        val path = canonical(dir)
+        val primary = Environment.getExternalStorageDirectory()?.let(::canonical)
+        val below = when {
+            primary != null && path == primary -> ""
+            primary != null && path.startsWith("$primary/") -> path.removePrefix("$primary/")
+            path.startsWith("/storage/") -> path.removePrefix("/storage/").substringAfter('/', "")
+            else -> return false
+        }
+        return !below.contains('/')
+    }
 
     private fun contentDir(profile: GameProfile, depot: File): File? =
         PlayerImage.depotData(depot)
             ?.let { PlayerImage.addressablesContainer(profile, it) }
             ?.takeIf { it.isDirectory }
 
+    /**
+     * Whether a build rewrites this layout's content inside the depot. It is
+     * always the app's own copy that is rewritten (see DepotCopy), never a
+     * folder the user picked.
+     */
     fun requiresWritableContent(profile: GameProfile): Boolean =
         profile.contentLayout == ContentLayout.ADDRESSABLES
-
-    /**
-     * Whether we may write in a directory, asked by writing in it.
-     *
-     * canWrite() answers from the mode bits, which say yes on a card the
-     * kernel will refuse anyway, so the only reliable question is the real one.
-     */
-    private fun isWritable(dir: File): Boolean = try {
-        val probe = File(dir, ".silksong-write-probe")
-        probe.delete()
-        val ok = probe.createNewFile()
-        probe.delete()
-        ok
-    } catch (t: Throwable) {
-        false
-    }
-
-    /**
-     * Says, in the folder itself, that the folder is now load-bearing.
-     *
-     * Addressables remain live runtime content; a classic player is copied
-     * into the generated image but still needs its source for rebuilds and
-     * repairs. Somebody tidying up downloads later needs the right warning for
-     * the selected layout rather than a Silksong-only claim.
-     */
-    fun writeMarker(profile: GameProfile, dir: File) {
-        try {
-            val usage = if (profile.contentLayout == ContentLayout.ADDRESSABLES) {
-                "The game reads its content straight out of here every time it runs -- " +
-                    "it was not copied into the app, because it is several gigabytes."
-            } else {
-                "The launcher keeps these source files to build and repair the Android " +
-                    "player image. The running game uses the generated private copy."
-            }
-            val consequence = if (profile.contentLayout == ContentLayout.ADDRESSABLES) {
-                "Deleting or moving this folder will stop the game from starting, and " +
-                    "the app will not be able to update it either."
-            } else {
-                "Deleting or moving this folder will prevent repairs, rebuilds, and " +
-                    "updates, even though the current generated game may keep working."
-            }
-            File(dir, MARKER).writeText(
-                "HollowKnightAndroid is using this folder for ${profile.displayName}.\n" +
-                    "\n" +
-                    "$usage\n" +
-                    "\n" +
-                    "$consequence Restoring the source may require downloading the game " +
-                    "again.\n",
-            )
-        } catch (t: Throwable) {
-            // Advisory. A folder that will not take a text file is worth a log
-            // line and nothing more.
-            LauncherLog.log("could not leave a marker in $dir: ${t.message}")
-        }
-    }
 }

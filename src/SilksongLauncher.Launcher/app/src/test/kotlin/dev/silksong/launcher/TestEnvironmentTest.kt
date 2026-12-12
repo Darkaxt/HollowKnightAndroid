@@ -17,12 +17,12 @@ class TestEnvironmentTest {
     }
 
     @Test
-    fun save_transfer_actions_name_steam_cloud_without_arrows() {
+    fun save_transfer_actions_name_the_cloud_without_arrows() {
         val context = ApplicationProvider.getApplicationContext<Context>()
 
-        assertEquals("Download from Steam Cloud", context.getString(R.string.action_pull_saves))
-        assertEquals("Downloading from Steam Cloud…", context.getString(R.string.action_pull_saves_busy))
-        assertEquals("Upload to Steam Cloud", context.getString(R.string.action_push_saves))
-        assertEquals("Uploading to Steam Cloud…", context.getString(R.string.action_push_saves_busy))
+        assertEquals("Download cloud saves", context.getString(R.string.action_pull_saves))
+        assertEquals("Downloading cloud saves…", context.getString(R.string.action_pull_saves_busy))
+        assertEquals("Upload cloud saves", context.getString(R.string.action_push_saves))
+        assertEquals("Uploading cloud saves…", context.getString(R.string.action_push_saves_busy))
     }
 }

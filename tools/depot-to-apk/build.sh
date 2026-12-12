@@ -46,9 +46,11 @@ PKG="${PKG:-io.github.darkaxt.dualsouls}"
 PROFILE_ID="${PROFILE_ID:-silksong}"
 CONTENT_KEY="${CONTENT_KEY:-ss}"
 APP_LABEL="${APP_LABEL:-Dual Souls}"
-# The version the stock engine reports. The depot is stamped with an internal
-# branch build of the same numeric version and must be normalised to this.
-UNITY_VERSION="${UNITY_VERSION:-6000.0.52f1}"
+# The version the engine reports, which every serialized file is normalised to:
+# the game's files may carry another (the game before its 6000.0.61f1 update
+# was stamped with an internal 6000.0.50f1 branch, and is built with
+# UNITY_VERSION=6000.0.52f1). Must be the engine fetch-unity.sh fetched.
+UNITY_VERSION="${UNITY_VERSION:-6000.0.61f1}"
 # GraphicsDeviceType: 21=Vulkan. Android has no OpenGLCore(17), which is what a
 # Linux build leaves behind.
 GFX_APIS="${GFX_APIS:-21}"
@@ -222,6 +224,10 @@ step_5_apk_shell() {
             </intent-filter>
         </activity>
         <activity android:name="dev.silksong.launcher.LoginActivity"
+            android:exported="false" android:process=":launcher"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <activity android:name="dev.silksong.launcher.GogLoginActivity"
             android:exported="false" android:process=":launcher"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />

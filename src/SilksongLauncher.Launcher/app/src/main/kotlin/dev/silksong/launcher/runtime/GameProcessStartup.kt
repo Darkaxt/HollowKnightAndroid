@@ -89,11 +89,14 @@ object GameProcessStartup {
         }
         val installed = GenerationPublisher(paths.profilePaths).current()
             ?: throw IllegalStateException("No verified current generation for ${profile.id}")
-        val descriptor = UnityToolchainRegistry.resolve(profile)
-        check(installed.toolchainId == descriptor.contentHash) {
-            "Generation toolchain mismatch for ${profile.id}: expected ${descriptor.contentHash}, " +
-                "got ${installed.toolchainId}"
-        }
+        // The engine follows the game's files (UnityFetcher.descriptorFor), so
+        // the generation names the one it was built with; it must still be a
+        // registered, verified toolchain.
+        val descriptor = UnityToolchainRegistry.forContentHash(installed.toolchainId)
+            ?: throw IllegalStateException(
+                "Generation toolchain mismatch for ${profile.id}: ${installed.toolchainId} " +
+                    "is not a registered Unity toolchain",
+            )
         val expectedPatchManifest = ProductionBuildSignature.computeSha256(context)
         check(installed.patchManifestSha256 == expectedPatchManifest) {
             "Generation patch manifest mismatch for ${profile.id}: expected $expectedPatchManifest, " +

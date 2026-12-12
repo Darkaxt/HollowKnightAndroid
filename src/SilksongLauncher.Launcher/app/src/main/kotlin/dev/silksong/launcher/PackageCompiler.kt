@@ -240,6 +240,14 @@ object PackageCompiler {
         }
     }.getOrDefault(false)
 
+    /**
+     * Makes the next build compile the Input System again. It references the
+     * depot's UnityEngine.UI, so new game files can mean a different one.
+     */
+    fun invalidate(root: File) {
+        File(outputDir(root), ASSEMBLY).delete()
+    }
+
     // ── the patches ────────────────────────────────────────────────────────
 
     fun patchAssemblyName(profile: GameProfile): String {
