@@ -69,6 +69,9 @@ docker run --privileged --rm tonistiigi/binfmt --install amd64
 
 ## Releasing
 
+The checks around a release, upstream merges and device testing are in
+[docs/MAINTAINING.md](docs/MAINTAINING.md).
+
 The version lives in one place, `VERSION` at the repo root. `build.sh` reads it
 for the manifest's `versionName`, and derives `versionCode` from it as
 `major*10000 + minor*100 + patch`.
