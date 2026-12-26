@@ -14,6 +14,8 @@ What a maintainer needs beyond the dev loop in [COPILOT.md](../COPILOT.md): rele
 
 If the publish job says "Artifact not found" right after a successful upload, `gh run rerun --failed` fixes it. `gh run watch ... | tail` hides the exit status, so check the status separately.
 
+The title-card logos are generated from `docs/ui-source/steamgriddb` with `tools/title-logos/make_logo_art.py` (needs Pillow).
+
 ## Merging upstream
 
 - Read the whole incoming range, then review how it interacts with both games. Shared features must behave the same in Hollow Knight and Silksong.
