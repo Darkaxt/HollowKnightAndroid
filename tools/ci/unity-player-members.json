@@ -27,6 +27,12 @@
           "sha256": "785746ad5c56ceba5b5a3220cce626f530ade99535951aef91036ca82210e74f"
         },
         {
+          "file": "UnityEngine.AssetBundleModule.dll",
+          "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.AssetBundleModule.dll",
+          "size": 28160,
+          "sha256": "0fa12ea5c5d85863dc7ef9602c05e3db34c2012cd3d3bef4ca909fa949e889b0"
+        },
+        {
           "file": "UnityEngine.InputLegacyModule.dll",
           "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.InputLegacyModule.dll",
           "size": 32256,

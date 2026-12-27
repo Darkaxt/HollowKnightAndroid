@@ -8,7 +8,7 @@ namespace BundleSurgery.Tests;
 public sealed class VoiceBundleTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("voices").FullName;
-    private static readonly byte[] Sound = Enumerable.Range(0, 300_000).Select(i => (byte)(i * 7 % 251)).ToArray();
+    private static readonly byte[] Sound = Noise(300_000);
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
@@ -73,6 +73,14 @@ public sealed class VoiceBundleTests : IDisposable
     {
         var input = Write([.. new byte[(1 << 20) - 3], .. Bundle(0)]);
         Assert.Equal(0, VoiceBundle.Run(input, _folder));
+    }
+
+    // Like real sound data, it hardly packs, so a cut always takes some of it.
+    private static byte[] Noise(int size)
+    {
+        var bytes = new byte[size];
+        new Random(1).NextBytes(bytes);
+        return bytes;
     }
 
     private string Write(byte[] content)

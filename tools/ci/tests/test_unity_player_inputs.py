@@ -80,7 +80,7 @@ class UnityPlayerInputContracts(unittest.TestCase):
         ss_source = (ROOT / "tools/silksong-patches/check.ps1").read_text()
         ss_list = ss_source.split("$engine = @(", 1)[1].split(") | ForEach-Object", 1)[0]
         ss = {name + ".dll" for name in re.findall(r"'(UnityEngine\.[^']+)'", ss_list)}
-        self.assertEqual(6, len(hk))
+        self.assertEqual(7, len(hk))
         self.assertEqual(19, len(ss))
         for profile, expected in (("hollow-knight", hk), ("silksong", ss)):
             authority = doc["profiles"][profile]

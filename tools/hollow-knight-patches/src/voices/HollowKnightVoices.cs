@@ -5,10 +5,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace DualSouls.Voices
 {
+    // The game has a SceneManager of its own.
+    using Scene = UnityEngine.SceneManagement.Scene;
+    using SceneManager = UnityEngine.SceneManagement.SceneManager;
+
     /// <summary>
     /// Plays the voice recordings the player supplied.
     ///
@@ -206,7 +209,11 @@ namespace DualSouls.Voices
                     continue;
                 }
                 _bundles.Add(bundle);
-                foreach (string asset in bundle.GetAllAssetNames())
+                // A few lines are in one file twice. The first counts, always the same one.
+                string[] assets = bundle.GetAllAssetNames();
+                Array.Sort(assets, StringComparer.Ordinal);
+                Array.Reverse(assets);
+                foreach (string asset in assets)
                 {
                     if (!asset.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) &&
                         !asset.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase)) continue;
