@@ -8,6 +8,8 @@ The list behind [the voices specification](2026-12-28-voices.md). One row for ev
 - Files players have: `HKVocal.zip` 0.0.1.3 (theme, credits, pictures) and `Hallownest-Vocalized-AudioLoader.zip` 0.0.1.2 (the recordings, 319,579,769 bytes, SHA-256 `477617257bbe705007a4cbe3fdd7852df42258d82946dea0f98a51d34f653c28`).
 - The original was read, not run: it needs the PC modding API, which our build of the game cannot load. Features the source switches off are listed at the end.
 
+- The code read is newer than the files players have. Only in the code, not in a release: the rule of row 47, several sources of recordings with priorities (row 62), selecting the menu style only once (row 53) and one of the room effects.
+
 "Req" is the requirement in the specification that covers the row.
 
 ## Hearing the recordings
@@ -27,9 +29,9 @@ The list behind [the voices specification](2026-12-28-voices.md). One row for ev
 | 11 | Skipping the opening stops the poem; with Scroll Lock on, the opening cannot be skipped | V5, V12 |
 | 12 | Elderbug's introduction, a separate recording when it follows his second or third greeting | V5 |
 | 13 | The King's last words when Kingsoul is picked up (a key that clashes with another line) | V5 |
-| 14 | The Dreamers' plaque: five recordings in a row, then the closing one | V5 |
-| 15 | The fountain plaque in the City of Tears and its closing line | V5 |
-| 16 | The Abyss climb and the Grimm reminder, spoken as they appear | V5 |
+| 14 | The Dreamers' plaque: six parts in a row. Only the first has a recording; the others are silent, as in the original | V5 |
+| 15 | The fountain plaque in the City of Tears. The Black Egg prompt that the source also names has no recording | V5 |
+| 16 | The Grimm reminder, spoken as it appears. The King's lines in the Abyss climb have no recordings | V5 |
 | 17 | Room sound: nine effects (none, dream, cave, spa, cliffs, room, arena, sewer pipe, fog canyon), chosen from a list of rooms, 0.1 s blend | V6 |
 | 18 | Four sets of tablets with their own effect | V6 |
 | 19 | Original character voices are silent while a recording exists: 40 sounds never start; other sound sources are muted during dialogue except a list of effects that must stay | V7 |
@@ -51,7 +53,7 @@ The list behind [the voices specification](2026-12-28-voices.md). One row for ev
 | 30 | Setting: Dream Nail Dialogue, on by default; also covers the dream dialogue box | V9 |
 | 31 | Boss shouts without the Dream Nail: False Knight, Failed Champion, Oro and Mato, Collector, Soul Tyrant, Grey Prince Zote, Dung Defender, Radiance, Absolute Radiance; at set moments, with the original waits and chances | V10 |
 | 32 | Shouts at health marks: Soul Tyrant, Hornet twice, Oro | V10 |
-| 33 | Up to three random lines at even health marks for 16 more bosses, eight of them only once the Dream Nail is owned | V10 |
+| 33 | Up to three random lines at even health marks for 16 more bosses, eight of them only once the Dream Nail is owned. Broken in the original: it looks for names without the `$Boss$_` prefix, so nothing or a wrong line plays. The right recordings are in the file | V10 |
 | 34 | Setting: Automatic Boss Shouts, off by default, offered when Dream Nail Dialogue is off; the shouts also play while Dream Nail Dialogue is on | V10 |
 
 ## Menus that speak
@@ -60,7 +62,7 @@ The list behind [the voices specification](2026-12-28-voices.md). One row for ev
 | --- | --- | --- |
 | 35 | Inventory and equipment descriptions | V11 |
 | 36 | Charm descriptions | V11 |
-| 37 | Hunter's Journal: description, or the Hunter's note once unlocked, 0.3 s after selection | V11 |
+| 37 | Hunter's Journal: description, or the Hunter's note once unlocked, 0.3 s after selection; all menus wait 1 s after the shop or inventory has opened and 0.3 s after that | V11 |
 | 38 | Shop item descriptions | V11 |
 | 39 | Closing the shop or the inventory stops the voice | V11 |
 | 40 | Settings: Shop (on) and Inventory (on) | V11 |
@@ -74,7 +76,7 @@ The list behind [the voices specification](2026-12-28-voices.md). One row for ev
 | 43 | Auto Scroll turns pages silently and stops at choices and at the end of a conversation | V12 |
 | 44 | Scroll Lock: a page heard for the first time cannot be passed until its recording ends; off by default; remembered per save | V12 |
 | 45 | The "next page" arrow is hidden when both are on | V12 |
-| 46 | Dampen Audio: the game's sound drops by 45 % over 1 s while a voice plays; off by default; dream music and the Dream Nail sound stay | V13 |
+| 46 | Dampen Audio: the game's sound drops by 45 % over 1 s while a voice plays; off by default; dream music and the Dream Nail sound stay; it also holds for as long as the shop or inventory is open | V13 |
 | 47 | Dampen Audio is refused while the game's volumes are below 9 or above the voice volume | V13 |
 
 ## Extras
@@ -83,7 +85,7 @@ The list behind [the voices specification](2026-12-28-voices.md). One row for ev
 | --- | --- | --- |
 | 48 | The grub in Abyss_19 has nine new thoughts, told one by one, then "..." | V14 |
 | 49 | Pale Lurker can be spared: after the fight it talks, takes the Delicate Flower with new animations, and stays in its room afterwards with new idle and dream lines | V15 |
-| 50 | Eternal Ordeal: Zotes shout one of three lines, 40 % of the time | V14 |
+| 50 | Eternal Ordeal: Zotes shout one of three lines, 40 % of the time. Broken in the original: `ZOTE_1` to `ZOTE_3` do not exist, while `EO_ZOTE_…` recordings made for it do | V14 |
 | 51 | Holding 5 and 7 on the keyboard has Zote recite his 57 precepts | V14 |
 | 52 | Achievements: Disdain, Kindness, Alubafar (hidden); Consideration, Ambition, Chronology, Acquisition, Compendium Vocalization (hear every line of each kind), with pictures and progress kept across saves | V16 |
 | 53 | Main menu style "Reclaim Hallownest": a video with its own music, selected once by itself | V17 |
