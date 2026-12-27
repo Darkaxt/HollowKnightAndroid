@@ -704,7 +704,11 @@ class SetupActivity : Activity() {
             // Ahead of "ready to port", and ahead of a Steam download that
             // would otherwise unpack the Linux depot on top of this one and
             // leave a folder that is half of each.
-            foreign != null -> {
+            //
+            // Not once Steam was chosen and its download can replace or avoid
+            // that copy: this screen has no way to start it.
+            foreign != null && !(readyToPort && pendingCreds != null &&
+                DepotFetcher.canDownloadInto(profile, DepotLocation.downloadTarget(buildPaths))) -> {
                 val (where, build) = foreign
                 noteWrongBuild(where, build)
                 status.text = "That is the ${build.label} version of ${profile.displayName}"
@@ -1835,9 +1839,11 @@ class SetupActivity : Activity() {
                         }
 
                         BuildStage.ConvertIl2Cpp -> {
-                            if (!Il2cppConverter.isPresent(profile, out) ||
-                                Il2cppConverter.isStale(profile, out, mods, assets)
-                            ) {
+                            val reuse = withContext(Dispatchers.IO) {
+                                Il2cppConverter.isPresent(profile, out) &&
+                                    !Il2cppConverter.isStale(profile, out, mods, assets, depot)
+                            }
+                            if (!reuse) {
                                 Il2cppConverter.convert(
                                     profile,
                                     unity,

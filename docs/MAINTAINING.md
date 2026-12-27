@@ -19,14 +19,14 @@ The title-card logos are generated from `docs/ui-source/steamgriddb` with `tools
 ## Merging upstream
 
 - Read the whole incoming range, then review how it interacts with both games. Shared features must behave the same in Hollow Knight and Silksong.
-- Keep the fork's choices: the pinned, content-addressed `UnityToolchainRegistry` (never an unpinned engine download), Logs only on the home screen, and neutral cloud-save labels.
+- Keep the fork's choices: the pinned, content-addressed `UnityToolchainRegistry` (never an unpinned engine download), Logs only on the home screen (plus the small row on the setup screen: a port that stops early never reaches the home screen), and neutral cloud-save labels.
 - Upstream commit messages such as "Fixes #33" close the issue with that number in this fork. Check for wrongly closed issues after every merge push.
 - A new Silksong engine version needs a compile-authority file in `tools/ci/evidence/`.
 
 ### Game versions
 
 - Hollow Knight: only 1.5.12620 has a profile. Other builds fail in bundle surgery with `FILE_HASH_MISMATCH`.
-- Silksong: 1.0.29980 is the build we test. Another build still ports when its Unity version has a registered engine. `BridgeSilksongNormalDeath` (skin rotation on death) must reproduce known bytes on 1.0.29980; on any other `Assembly-CSharp.dll` it is injected when the shape of `HeroController.Die` still matches, and otherwise skipped with a `WARNING` in the launcher log. An optional feature must never stop a port.
+- Silksong: 1.0.29980 is the build we test. Another build still ports when its Unity version has a registered engine. `BridgeSilksongNormalDeath` (skin rotation on death) must reproduce known bytes on 1.0.29980; on any other `Assembly-CSharp.dll` it is injected when the shape of `HeroController.Die` still matches, and otherwise skipped with a `WARNING` in the launcher log. If the mods woven afterwards break it, the game is staged again without it. An optional feature must never stop a port.
 - Fully supporting a new Silksong version means updating the pins in that step, the engine registry, `SilksongProfile` and the skin catalog. `tools/ci/compile_receipt.py` and `tools/silksong-patches/check.ps1` pin the SHA-256 of `BridgeSilksongNormalDeath.cs`: update both after every edit to it.
 
 ## The in-game command channel

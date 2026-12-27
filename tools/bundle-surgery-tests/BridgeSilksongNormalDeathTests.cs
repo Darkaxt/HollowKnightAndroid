@@ -1,5 +1,6 @@
 using BundleSurgery;
 using Mono.Cecil;
+using Mono.Cecil.Cil;
 using Xunit;
 
 public sealed class BridgeSilksongNormalDeathTests
@@ -103,6 +104,9 @@ public sealed class BridgeSilksongNormalDeathTests
             module => module.GetType("GameManager").Methods.Single(x => x.Name == "PlayerDead").Name = "PlayerGone",
             module => module.GetType("GameManager").Fields.Single(x => x.Name == "isPaused").Name = "paused",
             module => module.Types.Remove(module.GetType("DemoHelper")),
+            // Same name, type and arity, but the injected code would call them without, or with one too many, objects.
+            module => MakeInstance(module.GetType("DemoHelper").Methods.Single(x => x.Name == "get_IsDemoMode")),
+            module => module.GetType("GameManager").Fields.Single(x => x.Name == "isPaused").IsStatic = true,
         })
         {
             using var game = new OtherBuild(change);
@@ -113,6 +117,64 @@ public sealed class BridgeSilksongNormalDeathTests
             Assert.False(File.Exists(game.Output + ".rewritten"));
             Assert.NotEmpty(File.ReadAllText(game.Skipped));
         }
+    }
+
+    [Fact]
+    public void A_short_branch_over_the_injected_calls_still_reaches_its_target()
+    {
+        // 104 bytes of padding is the most a short branch spans before the calls are inserted.
+        for (int padding = 80; padding <= 104; padding++)
+        {
+            using var game = new OtherBuild(module => SpanDeathCall(module, padding));
+            Assert.Equal(0, BridgeSilksongNormalDeath.Run(game.Input, game.Output));
+            Assert.False(File.Exists(game.Skipped));
+            using var output = AssemblyDefinition.ReadAssembly(game.Output);
+            var guards = MoveNext(output.MainModule).Body.Instructions.Where(x =>
+                x.OpCode.Code is Code.Brtrue or Code.Brtrue_S && x.Previous.OpCode.Code == Code.Ldc_I4_0);
+            var target = Assert.Single(guards).Operand as Instruction;
+            Assert.Equal(SpanMarker, target?.Operand);
+        }
+    }
+
+    [Fact]
+    public void The_final_check_tells_a_missing_bridge_from_a_check_that_could_not_run()
+    {
+        using var game = new OtherBuild(_ => { });
+        Assert.Equal(BridgeSilksongNormalDeath.RejectedExit, BridgeSilksongNormalDeath.VerifyFinal(game.Input));
+        Assert.Equal(1, BridgeSilksongNormalDeath.VerifyFinal(game.Input + ".missing"));
+    }
+
+    const string SpanMarker = "after the death call";
+
+    /// <summary>Puts a never-taken short branch over the death call: guard, padding, the call, then the marker.</summary>
+    static void SpanDeathCall(ModuleDefinition module, int padding)
+    {
+        var body = MoveNext(module).Body;
+        var il = body.GetILProcessor();
+        var call = body.Instructions.Single(x => x.Operand is MethodReference { Name: "PlayerDead" });
+        var start = call.Previous.Previous.Previous.Previous.Previous; // the hero StartCoroutine is called on
+        var after = call.Next.Next;
+        // The method's own short branches across this place would overflow in the input already.
+        int middle = body.Instructions.IndexOf(start);
+        foreach (var x in body.Instructions.Where(x => x.OpCode.OperandType == OperandType.ShortInlineBrTarget))
+            if (body.Instructions.IndexOf(x) < middle != body.Instructions.IndexOf((Instruction)x.Operand) < middle)
+                x.OpCode = BridgeSilksongNormalDeath.LongBranch(x.OpCode.Code);
+
+        var marker = Instruction.Create(OpCodes.Ldstr, SpanMarker);
+        il.InsertBefore(start, Instruction.Create(OpCodes.Ldc_I4_0));
+        il.InsertBefore(start, Instruction.Create(OpCodes.Brtrue_S, marker));
+        for (int i = 0; i < padding; i++) il.InsertBefore(start, Instruction.Create(OpCodes.Nop));
+        il.InsertBefore(after, marker);
+        il.InsertBefore(after, Instruction.Create(OpCodes.Pop));
+    }
+
+    static MethodDefinition MoveNext(ModuleDefinition module) =>
+        module.GetType("HeroController").NestedTypes.Single(x => x.Name.StartsWith("<Die>")).Methods.Single(x => x.Name == "MoveNext");
+
+    static void MakeInstance(MethodDefinition method)
+    {
+        method.IsStatic = false;
+        method.HasThis = true;
     }
 
     static MethodDefinition Die(ModuleDefinition module) =>

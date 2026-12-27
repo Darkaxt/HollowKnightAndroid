@@ -274,7 +274,8 @@ namespace DualSouls.Controllers
 
         // After each update: a button that changed this frame and is back where the
         // game last saw it would show the game nothing, so show it the change for
-        // this one frame.
+        // this one frame. A later update in the same frame may carry the pad's whole
+        // state (a stick moved, say) and write over that, so it is shown again.
         static void AfterUpdate()
         {
             if (InputState.currentUpdateType != InputUpdateType.Dynamic) return;
@@ -284,7 +285,12 @@ namespace DualSouls.Controllers
                 {
                     foreach (Button b in buttons)
                     {
-                        if (b.Forced || b.Changes == 0 || b.Physical != b.AtStart) continue;
+                        if (b.Forced)
+                        {
+                            Show(b);
+                            continue;
+                        }
+                        if (b.Changes == 0 || b.Physical != b.AtStart) continue;
                         b.Forced = true;
                         b.ForcedTo = !b.AtStart;
                         Show(b);

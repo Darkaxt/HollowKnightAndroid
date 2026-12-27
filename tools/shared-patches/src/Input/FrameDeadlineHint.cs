@@ -46,23 +46,24 @@ namespace DualSouls.Controllers
         {
             try
             {
-                _main = Recorder("CPU Main Thread Frame Time");
-                _gpu = Recorder("GPU Frame Time");
-                if (!_main.Valid)
-                {
-                    Debug.LogWarning(Tag + "no main-thread frame time in this player; not reporting");
-                    enabled = false;
-                    return;
-                }
+                // Asked first: where it is off, nothing may be left recording.
                 using (var cls = new AndroidJavaClass("dev.silksong.shell.FrameDeadline"))
                 {
                     // Off with Direct present off, and before Android 13.
                     if (!cls.CallStatic<bool>("enabled"))
                     {
-                        enabled = false;
+                        Stop();
                         return;
                     }
                     _class = AndroidJNI.NewGlobalRef(cls.GetRawClass());
+                }
+                _main = Recorder("CPU Main Thread Frame Time");
+                _gpu = Recorder("GPU Frame Time");
+                if (!_main.Valid)
+                {
+                    Debug.LogWarning(Tag + "no main-thread frame time in this player; not reporting");
+                    Stop();
+                    return;
                 }
                 _report = AndroidJNI.GetStaticMethodID(_class, "report", "(J)V");
                 if (_report == IntPtr.Zero) throw new MissingMethodException("FrameDeadline.report");
@@ -71,8 +72,15 @@ namespace DualSouls.Controllers
             catch (Exception e)
             {
                 Debug.LogWarning(Tag + "off: " + e.Message);
-                enabled = false;
+                Stop();
             }
+        }
+
+        // OnDestroy releases whatever had been started; no LateUpdate before it.
+        void Stop()
+        {
+            enabled = false;
+            Destroy(gameObject);
         }
 
         // Unity's built-in counters are listed by name, not by a fixed category,

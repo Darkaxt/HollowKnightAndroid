@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.isActive
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -120,20 +121,53 @@ object DepotFetcher {
     fun isInterrupted(installDir: File): Boolean =
         startedMarker(installDir).isFile && !completeMarker(installDir).isFile
 
+    /** Hollow Knight's downloads used to be this macOS depot, by mistake (#72). */
+    private const val HOLLOW_KNIGHT_MAC_DEPOT = "367522"
+
     /**
-     * Clears the download folder when it holds another depot of the game.
+     * Whether our own downloader filled [installDir] with the macOS depot.
      *
-     * Hollow Knight's downloads used to be the macOS depot by mistake (#72).
-     * The Linux files must not land on top of those: the leftovers would still
-     * be recognised as the wrong build. Only a folder our own downloader
-     * marked is touched.
+     * Every marker there has to say so. Anything else, including a marker that
+     * makes no sense, means the files may be the user's own.
      */
-    internal fun clearOtherDepot(profile: GameProfile, installDir: File): Boolean {
-        val marked = listOf(startedMarker(installDir), completeMarker(installDir))
-            .firstNotNullOfOrNull { marker -> runCatching { marker.readText().trim() }.getOrNull() }
-        if (marked.isNullOrEmpty() || marked == profile.steamDepotId.toString()) return false
-        LauncherLog.log("depot: removing the files of depot $marked before downloading ${profile.steamDepotId}")
-        installDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
+    internal fun holdsMacDownload(profile: GameProfile, installDir: File): Boolean {
+        if (profile.id != "hollow-knight") return false
+        val markers = listOf(startedMarker(installDir), completeMarker(installDir)).filter { it.exists() }
+        return markers.isNotEmpty() &&
+            markers.all { runCatching { it.readText().trim() }.getOrNull() == HOLLOW_KNIGHT_MAC_DEPOT }
+    }
+
+    /**
+     * Whether a Steam download may go ahead although another platform's copy
+     * of the game was found: not on top of one the user put in [installDir].
+     */
+    internal fun canDownloadInto(profile: GameProfile, installDir: File): Boolean =
+        PlayerImage.foreignBuild(installDir) == null || holdsMacDownload(profile, installDir)
+
+    /**
+     * Removes a macOS download before the Linux one: its leftovers would still
+     * be recognised as the wrong build.
+     *
+     * Only what that depot consists of, the .app bundle, and the downloader's
+     * own state; anything else in the folder was put there by somebody. The
+     * markers go last, so an interrupted removal is finished the next time.
+     */
+    internal fun clearMacDownload(profile: GameProfile, installDir: File, stagingDir: File): Boolean {
+        if (!holdsMacDownload(profile, installDir)) return false
+        LauncherLog.log("depot: removing the macOS files (depot $HOLLOW_KNIGHT_MAC_DEPOT) before downloading ${profile.steamDepotId}")
+        val entries = installDir.listFiles()
+            ?: throw IOException("could not list the old macOS download in $installDir")
+        val old = entries.filter {
+            (it.isDirectory && it.name.endsWith(".app", ignoreCase = true)) || it.name == ".DepotDownloader"
+        }
+        for (file in old + stagingDir) {
+            if (!file.deleteRecursively() || file.exists()) {
+                throw IOException("could not remove the old macOS download: $file")
+            }
+        }
+        for (marker in listOf(completeMarker(installDir), startedMarker(installDir))) {
+            if (marker.exists() && !marker.delete()) throw IOException("could not remove $marker")
+        }
         return true
     }
 
@@ -193,10 +227,7 @@ object DepotFetcher {
         installDir.mkdirs()
         stagingDir.mkdirs()
 
-        if (clearOtherDepot(profile, installDir)) {
-            stagingDir.deleteRecursively()
-            stagingDir.mkdirs()
-        }
+        if (clearMacDownload(profile, installDir, stagingDir)) stagingDir.mkdirs()
 
         // Before anything is asked of Steam: a previous attempt that was
         // cancelled has left holes the resume cannot see. See dropUnwritten.

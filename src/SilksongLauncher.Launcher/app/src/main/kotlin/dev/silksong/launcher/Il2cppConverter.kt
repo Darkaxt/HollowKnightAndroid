@@ -93,6 +93,14 @@ object Il2cppConverter {
      * that (#79).
      */
     internal enum class SilksongDeathMode { CANONICAL, STRUCTURAL, SKIPPED }
+
+    /** The verifier read the assembly and found no intact bridge in it, as opposed to failing to run. */
+    internal class SilksongDeathBridgeRejected(message: String, cause: Throwable? = null) :
+        IOException(message, cause)
+
+    /** What BundleSurgery's structural verifier exits with for [SilksongDeathBridgeRejected]. */
+    private const val SILKSONG_DEATH_REJECTED_EXIT = 3
+
     private val SHA256 = Regex("^[0-9a-f]{64}$")
 
     /** How often the output directory is counted while il2cpp works. */
@@ -207,6 +215,34 @@ object Il2cppConverter {
         }
     }
 
+    /**
+     * Stages the game with the death bridge, and once more without it when the
+     * bridge did not survive the save fix and the mods woven after it. What is
+     * converted therefore either carries a verified bridge or none at all.
+     */
+    internal suspend fun settleSilksongDeathBridge(
+        stage: suspend (bridge: Boolean) -> Unit,
+        verifyFinal: suspend () -> Unit,
+    ) {
+        stage(true)
+        try {
+            verifyFinal()
+        } catch (rejected: SilksongDeathBridgeRejected) {
+            LauncherLog.log(
+                "WARNING: the finished game code no longer carries an intact death bridge; " +
+                    "staging it again without skin rotation on death (${rejected.message})",
+            )
+            stage(false)
+            verifyFinal()
+        }
+    }
+
+    /** Records that the staged game goes on without the death bridge. */
+    internal fun skipSilksongDeathBridge(root: File, surgery: File) {
+        val assembly = File(asmDir(root), "Assembly-CSharp.dll")
+        recordSilksongDeathBridgeProvenance(root, surgery, assembly, sha256(assembly), SilksongDeathMode.SKIPPED)
+    }
+
     internal suspend fun verifyFinalStagedSilksongNormalDeath(
         root: File,
         surgery: File,
@@ -231,17 +267,11 @@ object Il2cppConverter {
         val marker = silksongDeathBridgeMarker(root)
         if (!marker.delete()) throw IOException("could not invalidate provisional Silksong death provenance")
         try {
-            // On another build a mod may have reshaped Die since; the port still goes on.
-            val verification = when (mode) {
-                SilksongDeathMode.CANONICAL -> { runVerify(assembly); "structural-v1" }
-                SilksongDeathMode.STRUCTURAL -> try {
-                    runVerify(assembly)
-                    "structural-v1"
-                } catch (error: IOException) {
-                    LauncherLog.log("WARNING: skins may not rotate on death in this build: ${error.message}")
-                    "unverified"
-                }
-                SilksongDeathMode.SKIPPED -> "none"
+            val verification = if (mode == SilksongDeathMode.SKIPPED) {
+                "none"
+            } else {
+                runVerify(assembly)
+                "structural-v1"
             }
             if (!assembly.isFile || assembly.length() <= 0 || sha256(assembly) != finalHash) {
                 throw IOException("final Silksong death verification input changed during verification")
@@ -283,8 +313,8 @@ object Il2cppConverter {
             SilksongDeathMode.CANONICAL.name ->
                 pinnedInput && output == expectedBridgeSha256 && verification == "structural-v1"
             SilksongDeathMode.STRUCTURAL.name ->
-                !pinnedInput && output != input && verification in setOf("structural-v1", "unverified")
-            SilksongDeathMode.SKIPPED.name -> !pinnedInput && output == input && verification == "none"
+                !pinnedInput && output != input && verification == "structural-v1"
+            SilksongDeathMode.SKIPPED.name -> output == input && verification == "none"
             else -> false
         }
         return bridged && values.getProperty("schema") == SILKSONG_DEATH_SCHEMA &&
@@ -360,8 +390,9 @@ object Il2cppConverter {
     /**
      * Whether the conversion is older than what it was made from.
      *
-     * Only our own assemblies and the mods folder are checked, because only
-     * they change without anything else changing: the depot is fixed and the
+     * The game's own assemblies are compared with what was converted: a new
+     * game version can be copied over the old one after a build that stopped
+     * half-way, and changing only a method body changes nothing else here. The
      * Input System is rebuilt from a pinned version, but the port's own code
      * is edited between builds and a plugin can be dropped in at any time.
      * Without this a changed patch compiles happily, is copied into the
@@ -382,7 +413,13 @@ object Il2cppConverter {
         root: File,
         mods: File? = null,
         assets: android.content.res.AssetManager? = null,
+        depot: File? = null,
     ): Boolean {
+        if (depot != null) {
+            val managed = depotManaged(depot) ?: return true
+            val converted = runCatching { depotInputs(root).readText() }.getOrNull()
+            if (converted != depotInputDigest(managed)) return true
+        }
         if (profile.id == "silksong" && !hasSilksongDeathBridgeProvenance(root)) return true
         if (mods != null && !Mods.candidateMetadataPresent(root)) return true
         if (mods != null && Mods.isStale(mods, root, assets)) return true
@@ -431,6 +468,17 @@ object Il2cppConverter {
         PlayerImage.depotData(depot)?.let { File(it, "Managed") }
             ?.takeIf { File(it, "Assembly-CSharp.dll").isFile }
 
+    /** Which game assemblies the last conversion was made from. */
+    private fun depotInputs(root: File) = File(root, "depot-inputs.sha256")
+
+    private fun depotInputDigest(managed: File): String =
+        managed.listFiles().orEmpty().filter { it.isFile && it.name.endsWith(".dll") }.sortedBy { it.name }
+            .joinToString("") { "${sha256(it)} ${it.name}\n" }
+
+    internal fun recordDepotInputs(root: File, managed: File) {
+        depotInputs(root).writeText(depotInputDigest(managed))
+    }
+
     // ── the run ────────────────────────────────────────────────────────────
 
     fun convert(
@@ -463,21 +511,7 @@ object Il2cppConverter {
         // must convert again instead of compiling a half-written C++ tree.
         invalidateCompletion(root)
 
-        send(Progress("Preparing the converter", -1f, "assemblies"))
-        var assemblies = stageAssemblies(bcl, engine, managed, PackageCompiler.outputDir(root), asmDir(root))
-        LauncherLog.log("il2cpp input: ${assemblies.size} assemblies")
-
-        if (profile.id == "silksong") bridgeSilksongNormalDeath(context, root)
-
-        if (PackageCompiler.requiresSaveIo(profile)) redirectSaveCalls(context, root)
-
-        // Both games: each staged patch assembly brings gameplay hooks that only exist once woven.
-        if (assets != null) {
-            send(Progress("Weaving gameplay tweaks", -1f, "managed damage seam"))
-            Mods.weaveBuiltin(context, root, asmDir(root), assets) { line ->
-                trySend(Progress("Weaving gameplay tweaks", -1f, line.take(80)))
-            }
-        }
+        recordDepotInputs(root, managed)
 
         // The chainloader, run here rather than at game startup: this is the
         // last moment the game exists as IL, so it is the only moment a
@@ -495,22 +529,50 @@ object Il2cppConverter {
         } else {
             null
         }
-        if (modInput != null && assets != null) {
-            val plugins = Mods.all(modInput)
-            if (plugins.isNotEmpty()) {
-                send(Progress("Weaving mods", -1f, "${plugins.size} plugin(s)"))
+        var assemblies = emptyList<File>()
+
+        // From the game's untouched files every time, so it can be repeated.
+        suspend fun stage(bridge: Boolean) {
+            send(Progress("Preparing the converter", -1f, "assemblies"))
+            assemblies = stageAssemblies(bcl, engine, managed, PackageCompiler.outputDir(root), asmDir(root))
+            LauncherLog.log("il2cpp input: ${assemblies.size} assemblies")
+
+            if (profile.id == "silksong") {
+                if (bridge) bridgeSilksongNormalDeath(context, root)
+                else skipSilksongDeathBridge(root, PlayerImage.stageSurgery(root, context.assets))
             }
-            Mods.weave(context, root, modInput, asmDir(root), assets) { line ->
-                trySend(Progress("Weaving mods", -1f, line.take(80)))
+
+            if (PackageCompiler.requiresSaveIo(profile)) redirectSaveCalls(context, root)
+
+            // Both games: each staged patch assembly brings gameplay hooks that only exist once woven.
+            if (assets != null) {
+                send(Progress("Weaving gameplay tweaks", -1f, "managed damage seam"))
+                Mods.weaveBuiltin(context, root, asmDir(root), assets) { line ->
+                    trySend(Progress("Weaving gameplay tweaks", -1f, line.take(80)))
+                }
             }
-            if (plugins.isNotEmpty()) {
-                assemblies = asmDir(root).listFiles().orEmpty()
-                    .filter { it.name.endsWith(".dll") }.sortedBy { it.name }
-                LauncherLog.log("il2cpp input after weaving: ${assemblies.size} assemblies")
+
+            if (modInput != null && assets != null) {
+                val plugins = Mods.all(modInput)
+                if (plugins.isNotEmpty()) {
+                    send(Progress("Weaving mods", -1f, "${plugins.size} plugin(s)"))
+                }
+                Mods.weave(context, root, modInput, asmDir(root), assets) { line ->
+                    trySend(Progress("Weaving mods", -1f, line.take(80)))
+                }
+                if (plugins.isNotEmpty()) {
+                    assemblies = asmDir(root).listFiles().orEmpty()
+                        .filter { it.name.endsWith(".dll") }.sortedBy { it.name }
+                    LauncherLog.log("il2cpp input after weaving: ${assemblies.size} assemblies")
+                }
             }
         }
 
-        if (profile.id == "silksong") verifyFinalSilksongNormalDeath(context, root)
+        if (profile.id == "silksong") {
+            settleSilksongDeathBridge(::stage) { verifyFinalSilksongNormalDeath(context, root) }
+        } else {
+            stage(bridge = false)
+        }
 
         prepareTool(deploy)
 
@@ -781,7 +843,20 @@ object Il2cppConverter {
             if (canonical && outputSha256 != expectedRewrittenSha256) {
                 throw IOException("Silksong death bridge output differs from canonical identity: $outputSha256")
             }
-            runVerify(output, mode)
+            try {
+                runVerify(output, mode)
+            } catch (rejected: SilksongDeathBridgeRejected) {
+                if (canonical) throw rejected
+                // The staged game is still untouched: go on with that.
+                LauncherLog.log(
+                    "WARNING: the death bridge did not verify in this Silksong build; " +
+                        "porting without skin rotation on death (${rejected.message})",
+                )
+                recordSilksongDeathBridgeProvenance(
+                    root, surgery, assembly, inputSha256, SilksongDeathMode.SKIPPED,
+                )
+                return
+            }
             val verifiedSha256 = sha256(output)
             if (verifiedSha256 != outputSha256) {
                 throw IOException("verified Silksong death bridge output identity changed: $verifiedSha256")
@@ -808,9 +883,7 @@ object Il2cppConverter {
             runVerify = { output, mode ->
                 val command = if (mode == SilksongDeathMode.CANONICAL) "verify-silksong-normal-death"
                     else "verify-silksong-normal-death-final"
-                PlayerImage.run(surgery, context, listOf(command, output.absolutePath)) {
-                    line -> LauncherLog.log("Silksong death verification: ${line.trim()}")
-                }
+                runDeathVerifier(surgery, context, command, output, "Silksong death verification")
             },
         )
     }
@@ -821,11 +894,26 @@ object Il2cppConverter {
     ) {
         val surgery = PlayerImage.stageSurgery(root, context.assets)
         verifyFinalStagedSilksongNormalDeath(root, surgery) { assembly ->
-            PlayerImage.run(
-                surgery,
-                context,
-                listOf("verify-silksong-normal-death-final", assembly.absolutePath),
-            ) { line -> LauncherLog.log("Final Silksong death verification: ${line.trim()}") }
+            runDeathVerifier(
+                surgery, context, "verify-silksong-normal-death-final", assembly, "Final Silksong death verification",
+            )
+        }
+    }
+
+    private suspend fun runDeathVerifier(
+        surgery: File,
+        context: android.content.Context,
+        command: String,
+        assembly: File,
+        label: String,
+    ) {
+        try {
+            PlayerImage.run(surgery, context, listOf(command, assembly.absolutePath)) { line ->
+                LauncherLog.log("$label: ${line.trim()}")
+            }
+        } catch (failed: PlayerImage.SurgeryFailed) {
+            if (failed.code != SILKSONG_DEATH_REJECTED_EXIT) throw failed
+            throw SilksongDeathBridgeRejected(failed.message.orEmpty(), failed)
         }
     }
 

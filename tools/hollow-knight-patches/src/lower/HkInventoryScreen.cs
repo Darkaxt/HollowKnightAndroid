@@ -136,6 +136,7 @@ namespace HollowKnightPatches.Lower
                 _root = null;
                 for (int i = 0; i < Nail.Length; i++) Nail[i] = null;
                 ByBool.Clear(); ByName.Clear(); ByFsm.Clear(); Vessel = null;
+                _missingMapArt = null;
                 Fireball = Quake = Scream = Focus = HeartPieces = null;
                 DreamNail = DreamGate = null;
                 GeoIcon = EssenceIcon = null;
@@ -287,7 +288,26 @@ namespace HollowKnightPatches.Lower
                 if (ByFsm.TryGetValue(state, out s) && s != null) return s;
                 s = FsmSprite("Equipment", "Build Equipment List", state);
                 if (s != null) ByFsm[state] = s;
+                _missingMapArt = s == null ? state : null;
                 return s ?? HkSprites.Find("inv_item_map_quill_combined");
+            }
+
+            static string _missingMapArt;
+            static float _nextMapArtTry;
+
+            /// <summary>
+            /// The pane's FSM can be ready later than this page. Until it is, look again
+            /// now and then; the new version makes the page redraw with the real art.
+            /// </summary>
+            public static void RetryMapQuill()
+            {
+                if (_missingMapArt == null || Time.unscaledTime < _nextMapArtTry) return;
+                _nextMapArtTry = Time.unscaledTime + 2f;
+                var s = FsmSprite("Equipment", "Build Equipment List", _missingMapArt);
+                if (s == null) return;
+                ByFsm[_missingMapArt] = s;
+                _missingMapArt = null;
+                Version++;
             }
 
             static readonly Dictionary<string, Sprite> ByFsm = new Dictionary<string, Sprite>(4);
@@ -455,6 +475,7 @@ namespace HollowKnightPatches.Lower
             }
 
             Art.Ensure();
+            Art.RetryMapQuill();
             var pd = PlayerData.instance;
             if (pd == null) return;
 

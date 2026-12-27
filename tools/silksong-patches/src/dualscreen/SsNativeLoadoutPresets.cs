@@ -216,8 +216,19 @@ public static class SsNativeLoadoutPresets
     static string Step(int d)
     {
         int c = DsLoadoutPresets.Count;
-        int to = ((DsLoadoutPresets.Active - 1 + d) % c + c) % c + 1;
-        _last = DsLoadoutPresets.SwitchTo(to);
+        int from = DsLoadoutPresets.Active;
+        int to = ((from - 1 + d) % c + c) % c + 1;
+        bool switched;
+        _last = DsLoadoutPresets.SwitchTo(to, out switched);
+        // A preset that cannot be put on must not hide the ones after it.
+        int next = d < 0 ? c - 1 : 1;
+        for (int i = 1; i < c && !switched; i++)
+        {
+            to = (to - 1 + next) % c + 1;
+            if (to == from) continue;
+            string said = DsLoadoutPresets.SwitchTo(to, out switched);
+            if (switched) _last = said;
+        }
         RefreshPane();
         ShowActive(true);
         return _last;

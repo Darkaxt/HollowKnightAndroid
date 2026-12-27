@@ -1432,10 +1432,13 @@ object PlayerImage {
             val why = said.firstOrNull { it.startsWith("✗") }?.removePrefix("✗")?.trim()
                 ?: said.lastOrNull()
                 ?: "it printed nothing"
-            throw IOException("bundle-surgery $command failed with exit ${r.code}: ${why.take(300)}")
+            throw SurgeryFailed(r.code, "bundle-surgery $command failed with exit ${r.code}: ${why.take(300)}")
         }
         return r
     }
+
+    /** bundle-surgery ran and said no; [code] is its exit code. */
+    internal class SurgeryFailed(val code: Int, message: String) : IOException(message)
 
     private const val FAILURE_TAIL_LINES = 12
 

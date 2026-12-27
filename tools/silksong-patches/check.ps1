@@ -71,7 +71,7 @@ if (-not (Test-Path -LiteralPath $assembly -PathType Leaf)) {
 $authorityPath = Join-Path $repo 'tools/bundle-surgery/BridgeSilksongNormalDeath.cs'
 try {
     # Legitimate authority edits require an explicit reviewed update of this source-integrity pin.
-    if ((Get-FileHash -LiteralPath $authorityPath -Algorithm SHA256).Hash.ToLowerInvariant() -cne 'b69433bb776cedc1395d8948305d212c4cdcc542fe2db5f59bb85607a1fe4bda') {
+    if ((Get-FileHash -LiteralPath $authorityPath -Algorithm SHA256).Hash.ToLowerInvariant() -cne '0b00fe4ac42292aa86077aeb63ae716803e00e1faa056fb6aeeb865052961b4f') {
         throw 'Trusted original-input authority bytes changed'
     }
     $authoritySource = Get-Content -LiteralPath $authorityPath -Raw

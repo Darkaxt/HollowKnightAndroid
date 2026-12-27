@@ -334,6 +334,90 @@ class HollowKnightBuildPlanTest {
     }
 
     @Test
+    fun `a bridge the verifier rejects leaves the staged game as it was`() = runBlocking {
+        val original = byteArrayOf(0x4d, 0x5a, 7)
+        val (root, surgery) = otherSilksongBuild("death-bridge-rejected", original)
+
+        Il2cppConverter.rewriteStagedSilksongNormalDeath(
+            root = root,
+            surgery = surgery,
+            runRewrite = { _, output -> output.writeBytes(byteArrayOf(0x4d, 0x5a, 8)) },
+            runVerify = { _, _ -> throw Il2cppConverter.SilksongDeathBridgeRejected("not intact") },
+        )
+        Il2cppConverter.verifyFinalStagedSilksongNormalDeath(root, surgery) {
+            throw AssertionError("a skipped bridge has nothing to verify")
+        }
+
+        val staged = Il2cppConverter.asmDir(root)
+        assertEquals(listOf("Assembly-CSharp.dll"), staged.list().orEmpty().toList())
+        assertTrue(File(staged, "Assembly-CSharp.dll").readBytes().contentEquals(original))
+        Il2cppConverter.markComplete(root)
+        assertFalse(Il2cppConverter.isStale(silksong, root))
+    }
+
+    @Test
+    fun `a bridge that a mod breaks is taken out and the mods are kept`() = runBlocking {
+        val original = byteArrayOf(0x4d, 0x5a, 7)
+        val (root, surgery) = otherSilksongBuild("death-bridge-broken-by-mod", original)
+        val assembly = File(Il2cppConverter.asmDir(root), "Assembly-CSharp.dll")
+        val stages = mutableListOf<Boolean>()
+
+        Il2cppConverter.settleSilksongDeathBridge(
+            stage = { bridge ->
+                stages += bridge
+                assembly.writeBytes(original)
+                if (bridge) {
+                    Il2cppConverter.rewriteStagedSilksongNormalDeath(
+                        root = root,
+                        surgery = surgery,
+                        runRewrite = { input, output -> output.writeBytes(input.readBytes() + 1) },
+                        runVerify = { _, _ -> },
+                    )
+                } else {
+                    Il2cppConverter.skipSilksongDeathBridge(root, surgery)
+                }
+                assembly.appendBytes(byteArrayOf(9)) // the mod
+            },
+            verifyFinal = {
+                Il2cppConverter.verifyFinalStagedSilksongNormalDeath(root, surgery) {
+                    throw Il2cppConverter.SilksongDeathBridgeRejected("a mod changed Die")
+                }
+            },
+        )
+
+        assertEquals(listOf(true, false), stages)
+        assertTrue(assembly.readBytes().contentEquals(original + 9))
+        Il2cppConverter.markComplete(root)
+        assertFalse(Il2cppConverter.isStale(silksong, root))
+    }
+
+    @Test
+    fun `a verifier that could not run still stops the port`() = runBlocking {
+        var stages = 0
+        val failure = runCatching {
+            Il2cppConverter.settleSilksongDeathBridge({ stages++ }) { throw java.io.IOException("no space left") }
+        }.exceptionOrNull()
+        assertTrue(failure is java.io.IOException)
+        assertEquals(1, stages)
+    }
+
+    @Test
+    fun `replacing the game's assembly makes a finished conversion stale`() {
+        val root = temp.newFolder("depot-input-swap")
+        val depot = temp.newFolder("depot-input-swap-depot")
+        val data = File(depot, hollowKnight.dataDirectoryName).apply { mkdirs() }
+        File(data, "globalgamemanagers").writeText("player")
+        val managed = File(data, "Managed").apply { mkdirs() }
+        val game = File(managed, "Assembly-CSharp.dll").apply { writeText("game 1") }
+
+        assertTrue(Il2cppConverter.isStale(hollowKnight, root, depot = depot))
+        Il2cppConverter.recordDepotInputs(root, managed)
+        assertFalse(Il2cppConverter.isStale(hollowKnight, root, depot = depot))
+        game.writeText("game 2")
+        assertTrue(Il2cppConverter.isStale(hollowKnight, root, depot = depot))
+    }
+
+    @Test
     fun `the pinned Silksong build may not skip its death bridge`() = runBlocking {
         val original = byteArrayOf(0x4d, 0x5a, 7)
         val (root, surgery) = otherSilksongBuild("death-bridge-pinned-skip", original)

@@ -74,15 +74,40 @@ public static class DsLoadoutPresets
     /// #69, from the game's own Tools pane: keep the current loadout in the active
     /// preset, then equip <paramref name="to"/>. A preset never used before starts
     /// as a copy of the current loadout. Refused away from a bench, as the game's
-    /// own crest change is.
+    /// own crest change is. The selection moves only when the switch worked:
+    /// otherwise the next switch would save what is worn over the refused preset.
     /// </summary>
-    public static string SwitchTo(int to)
+    public static string SwitchTo(int to, out bool switched)
     {
+        switched = false;
         string reason = BlockReason();
         if (reason != null) return reason;
         if (DsLoadoutScreen.CrestChangeBlocked()) return "This crest cannot be changed now";
         if (to < 1 || to > Count) return "No such preset";
-        Save(Active);
+        string result;
+        try
+        {
+            Save(Active);
+            if (Exists(to))
+            {
+                bool changed;
+                if (!TryLoad(to, out result, out changed))
+                {
+                    // Stopped half-way: put the loadout just saved back on.
+                    string restored;
+                    if (changed) TryLoad(Active, out restored, out changed);
+                    return result;
+                }
+            }
+            else result = Save(to);
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[DualScreen] preset switch failed: " + e.Message);
+            return "Preset " + to + " could not be used";
+        }
+
+        switched = true;
         int profile = GameManager.instance.profileID;
         _activeProfile = profile;
         _active = to;
@@ -93,8 +118,7 @@ public static class DsLoadoutPresets
             File.WriteAllText(path, to.ToString());
         }
         catch (Exception e) { Debug.LogWarning("[DualScreen] active preset not saved: " + e.Message); }
-        if (!Exists(to)) return Save(to);
-        return Load(to);
+        return result;
     }
 
     public static bool Exists(int preset)
@@ -134,22 +158,38 @@ public static class DsLoadoutPresets
 
     public static string Load(int preset)
     {
-        string reason = BlockReason();
-        if (reason != null) return reason;
-        if (DsLoadoutScreen.CrestChangeBlocked()) return "This crest cannot be changed now";
-        if (preset < 1 || preset > Count) return "No such preset";
+        string result;
+        bool changed;
+        TryLoad(preset, out result, out changed);
+        return result;
+    }
+
+    /// <summary>
+    /// Equip a preset. False when it was not, with the reason in
+    /// <paramref name="result"/>; <paramref name="changed"/> when equipping had begun.
+    /// </summary>
+    static bool TryLoad(int preset, out string result, out bool changed)
+    {
+        changed = false;
+        result = BlockReason();
+        if (result != null) return false;
+        if (DsLoadoutScreen.CrestChangeBlocked()) { result = "This crest cannot be changed now"; return false; }
+        if (preset < 1 || preset > Count) { result = "No such preset"; return false; }
         var pd = PlayerData.instance;
         string path = PathFor(GameManager.instance.profileID, preset);
-        if (!File.Exists(path)) return "Preset " + preset + " is empty";
-        Preset data = JsonUtility.FromJson<Preset>(File.ReadAllText(path));
-        if (data == null || string.IsNullOrEmpty(data.crest)) return "Preset " + preset + " is unreadable";
+        if (!File.Exists(path)) { result = "Preset " + preset + " is empty"; return false; }
+        Preset data = null;
+        try { data = JsonUtility.FromJson<Preset>(File.ReadAllText(path)); }
+        catch (Exception e) { Debug.LogWarning("[DualScreen] preset " + preset + ": " + e.Message); }
+        if (data == null || string.IsNullOrEmpty(data.crest)) { result = "Preset " + preset + " is unreadable"; return false; }
 
         var crest = ToolItemManager.GetCrestByName(data.crest);
-        if (crest == null || !crest.IsUnlocked || crest.Slots == null) return "That crest is not unlocked";
+        if (crest == null || !crest.IsUnlocked || crest.Slots == null) { result = "That crest is not unlocked"; return false; }
         // Saved while a story crest (Cloakless, Cursed) was locked on: never put that back.
-        if (crest.IsHidden) return "Preset " + preset + " holds a crest that cannot be chosen";
+        if (crest.IsHidden) { result = "Preset " + preset + " holds a crest that cannot be chosen"; return false; }
 
         int skipped = 0;
+        changed = true;
         try
         {
             if (pd.CurrentCrestID != data.crest) ToolItemManager.SetEquippedCrest(data.crest);
@@ -184,9 +224,11 @@ public static class DsLoadoutPresets
         catch (Exception e)
         {
             Debug.LogWarning("[DualScreen] preset load failed: " + e.Message);
-            return "Preset " + preset + " could not be loaded";
+            result = "Preset " + preset + " could not be loaded";
+            return false;
         }
-        return "Preset " + preset + " loaded" + (skipped > 0 ? ", " + skipped + " skipped" : "");
+        result = "Preset " + preset + " loaded" + (skipped > 0 ? ", " + skipped + " skipped" : "");
+        return true;
     }
 }
 #endif

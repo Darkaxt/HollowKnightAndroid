@@ -380,23 +380,63 @@ class SilksongRegressionTest {
         assertEquals("shared", File(root, "external/unity/editor/marker").readText())
     }
 
-    @Test
-    fun `a Hollow Knight download holding the macOS depot is cleared before the Linux one`() {
-        val hollowKnight = GameProfiles.require("hollow-knight")
-        assertEquals(367523, hollowKnight.steamDepotId)
+    private val hollowKnight = GameProfiles.require("hollow-knight")
+
+    private fun macDownload(marker: String = ".download-complete", text: String = "367522"): File {
         val root = java.nio.file.Files.createTempDirectory("mac-depot").toFile()
         File(root, "hollow_knight.app/Contents").mkdirs()
-        File(root, ".download-complete").writeText("367522")
+        File(root, marker).writeText(text)
+        return root
+    }
 
-        assertTrue(dev.silksong.launcher.DepotFetcher.clearOtherDepot(hollowKnight, root))
-        assertEquals(0, root.list().orEmpty().size)
+    @Test
+    fun `a Hollow Knight download holding the macOS depot is cleared before the Linux one`() {
+        assertEquals(367523, hollowKnight.steamDepotId)
+        val root = macDownload()
+        val staging = java.nio.file.Files.createTempDirectory("mac-staging").toFile()
+        File(staging, "chunk").writeText("x")
+        File(root, "someone-elses.txt").writeText("x")
+
+        assertTrue(DepotFetcher.clearMacDownload(hollowKnight, root, staging))
+        assertEquals(listOf("someone-elses.txt"), root.list().orEmpty().toList())
+        assertFalse(staging.exists())
 
         // The right depot, resumed, and a folder we never downloaded into both stay.
         File(root, ".download-started").writeText("367523")
-        assertFalse(dev.silksong.launcher.DepotFetcher.clearOtherDepot(hollowKnight, root))
+        assertFalse(DepotFetcher.clearMacDownload(hollowKnight, root, staging))
         File(root, ".download-started").delete()
-        File(root, "someone-elses.txt").writeText("x")
-        assertFalse(dev.silksong.launcher.DepotFetcher.clearOtherDepot(hollowKnight, root))
+        assertFalse(DepotFetcher.clearMacDownload(hollowKnight, root, staging))
         assertTrue(File(root, "someone-elses.txt").isFile)
+    }
+
+    @Test
+    fun `a folder with an unclear download marker is never cleared`() {
+        val staging = java.nio.file.Files.createTempDirectory("mac-staging").toFile()
+        val malformed = macDownload(text = "36752")
+        val conflicting = macDownload().also { File(it, ".download-started").writeText("367523") }
+        for (root in listOf(malformed, conflicting)) {
+            assertFalse(DepotFetcher.clearMacDownload(hollowKnight, root, staging))
+            assertTrue(File(root, "hollow_knight.app/Contents").isDirectory)
+        }
+        assertTrue(staging.isDirectory)
+    }
+
+    @Test
+    fun `clearing the macOS download can be finished after it was interrupted`() {
+        // The files are already gone, the markers are not: they go last.
+        val root = macDownload(marker = ".download-started")
+        File(root, "hollow_knight.app").deleteRecursively()
+        val staging = File(root.parentFile, root.name + "-staging")
+        assertTrue(DepotFetcher.clearMacDownload(hollowKnight, root, staging))
+        assertEquals(0, root.list().orEmpty().size)
+    }
+
+    @Test
+    fun `choosing Steam gets past an old macOS download but not past the user's own copy`() {
+        assertTrue(DepotFetcher.canDownloadInto(hollowKnight, macDownload(marker = ".download-started")))
+        val own = macDownload().also { File(it, ".download-complete").delete() }
+        assertFalse(DepotFetcher.canDownloadInto(hollowKnight, own))
+        // A foreign copy somewhere else does not matter to an empty download folder.
+        assertTrue(DepotFetcher.canDownloadInto(hollowKnight, File(own, "missing")))
     }
 }

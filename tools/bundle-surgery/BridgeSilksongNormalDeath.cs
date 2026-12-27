@@ -63,11 +63,20 @@ internal static class BridgeSilksongNormalDeath
         }
     }
 
+    /// <summary>
+    /// The assembly was read and holds no intact bridge. Any other nonzero exit means the check itself failed;
+    /// the launcher (Il2cppConverter) goes on without the bridge only for this one.
+    /// </summary>
+    internal const int RejectedExit = 3;
+
+    static bool IsRejection(Exception error) => error is AssemblyResolutionException ||
+        error is not (IOException or UnauthorizedAccessException or OutOfMemoryException);
+
     public static int VerifyFinal(string path)
     {
         try
         {
-            if (!File.Exists(path)) throw new InvalidOperationException("final managed assembly input is missing");
+            if (!File.Exists(path)) throw new FileNotFoundException("final managed assembly input is missing");
             RequireStructuralOutput(path);
             Console.WriteLine("  verified final executable strict-death bridge after all managed rewrites");
             return 0;
@@ -75,7 +84,7 @@ internal static class BridgeSilksongNormalDeath
         catch (Exception error)
         {
             Console.Error.WriteLine("  final Silksong normal-death verification failed closed: " + error.Message);
-            return 1;
+            return IsRejection(error) ? RejectedExit : 1;
         }
     }
 
@@ -110,7 +119,7 @@ internal static class BridgeSilksongNormalDeath
                 Console.WriteLine($"  this Assembly-CSharp.dll is not Silksong {PINNED_GAME_VERSION} ({inputHash}); " +
                     "HeroController.Die still matches, so the normal-death bridge was injected and verified by structure");
             }
-            catch (Exception error) when (error is AssemblyResolutionException or not (IOException or UnauthorizedAccessException))
+            catch (Exception error) when (IsRejection(error))
             {
                 File.WriteAllText(skippedPath, error.Message);
                 Console.WriteLine($"  WARNING: this Assembly-CSharp.dll is not Silksong {PINNED_GAME_VERSION} ({inputHash}) " +
@@ -140,6 +149,8 @@ internal static class BridgeSilksongNormalDeath
         if (!AlreadyRewritten(shape))
             throw new InvalidOperationException("in-memory Silksong normal-death bridge did not verify");
 
+        WidenOverflowingBranches(shape.MoveNext.Body);
+
         string staging = outputPath + ".rewritten";
         try
         {
@@ -152,6 +163,45 @@ internal static class BridgeSilksongNormalDeath
             if (File.Exists(staging)) File.Delete(staging);
         }
     }
+
+    /// <summary>
+    /// The inserted calls can push the target of a short branch out of its signed-byte range, and Cecil writes the
+    /// truncated distance without a word. Repeated because a widened branch moves everything after it.
+    /// </summary>
+    static void WidenOverflowingBranches(MethodBody body)
+    {
+        bool widened;
+        do
+        {
+            widened = false;
+            var starts = new Dictionary<Instruction, int>();
+            int offset = 0;
+            foreach (var instruction in body.Instructions)
+            {
+                starts[instruction] = offset;
+                offset += instruction.GetSize();
+            }
+            foreach (var instruction in body.Instructions)
+            {
+                if (instruction.OpCode.OperandType != OperandType.ShortInlineBrTarget) continue;
+                int distance = starts[(Instruction)instruction.Operand] - (starts[instruction] + instruction.GetSize());
+                if (distance is >= sbyte.MinValue and <= sbyte.MaxValue) continue;
+                instruction.OpCode = LongBranch(instruction.OpCode.Code);
+                widened = true;
+            }
+        } while (widened);
+    }
+
+    internal static OpCode LongBranch(Code shortBranch) => shortBranch switch
+    {
+        Code.Br_S => OpCodes.Br, Code.Brfalse_S => OpCodes.Brfalse, Code.Brtrue_S => OpCodes.Brtrue,
+        Code.Beq_S => OpCodes.Beq, Code.Bne_Un_S => OpCodes.Bne_Un,
+        Code.Bge_S => OpCodes.Bge, Code.Bge_Un_S => OpCodes.Bge_Un,
+        Code.Bgt_S => OpCodes.Bgt, Code.Bgt_Un_S => OpCodes.Bgt_Un,
+        Code.Ble_S => OpCodes.Ble, Code.Ble_Un_S => OpCodes.Ble_Un,
+        Code.Blt_S => OpCodes.Blt, Code.Blt_Un_S => OpCodes.Blt_Un, Code.Leave_S => OpCodes.Leave,
+        _ => throw new InvalidOperationException("unknown short branch " + shortBranch),
+    };
 
     internal static void RequireCanonicalOutput(string path)
     {
@@ -196,7 +246,7 @@ internal static class BridgeSilksongNormalDeath
             ? iterator.ConstructorArguments[0].Value as TypeReference : null;
         var state = hero.NestedTypes.SingleOrDefault(x => x.FullName == iteratorType?.FullName)
             ?? throw new InvalidOperationException("HeroController.Die iterator state machine is missing");
-        var moveNext = state.Methods.SingleOrDefault(x => x.Name == "MoveNext" && x.HasBody &&
+        var moveNext = state.Methods.SingleOrDefault(x => x.Name == "MoveNext" && x.HasBody && !x.IsStatic &&
             x.ReturnType.MetadataType == MetadataType.Boolean && x.Parameters.Count == 0)
             ?? throw new InvalidOperationException("exact HeroController.Die MoveNext is missing");
         var calls = moveNext.Body.Instructions.Where(x => x.OpCode.Code == Code.Callvirt &&
@@ -218,9 +268,9 @@ internal static class BridgeSilksongNormalDeath
             heroManager.DeclaringType.FullName != hero.FullName || managerOwner?.OpCode.Code != Code.Ldloc_1 ||
             nativeStart?.OpCode.Code != Code.Ldloc_1 || moveNext.Body.Variables[1].VariableType.FullName != hero.FullName)
             throw new InvalidOperationException("normal PlayerDead ownership site changed");
-        var heroManagerDefinition = hero.Fields.SingleOrDefault(x => x.Name == "gm" && x.FieldType.FullName == manager.FullName)
+        var heroManagerDefinition = hero.Fields.SingleOrDefault(x => x.Name == "gm" && !x.IsStatic && x.FieldType.FullName == manager.FullName)
             ?? throw new InvalidOperationException("HeroController manager owner field changed");
-        var nonLethal = state.Fields.SingleOrDefault(x => x.Name == "nonLethal" &&
+        var nonLethal = state.Fields.SingleOrDefault(x => x.Name == "nonLethal" && !x.IsStatic &&
             x.FieldType.MetadataType == MetadataType.Boolean)
             ?? throw new InvalidOperationException("normalized nonLethal iterator field changed");
         var isMemory = RequireMethod(manager, "IsMemoryScene", module.TypeSystem.Boolean.FullName, 0);
@@ -284,6 +334,8 @@ internal static class BridgeSilksongNormalDeath
             throw new InvalidOperationException("Silksong normal-death bridge members are incomplete");
         RequireFingerprint(classifier, PinnedClassifierSha256, "classifier");
         RequireFingerprint(recorder, PinnedRecorderSha256, "recorder");
+        RequireMatchingReceivers(classifier);
+        RequireMatchingReceivers(recorder);
 
         var classifierCalls = Calls(shape.MoveNext, ClassifierName, shape.Manager.FullName);
         var recorderCalls = Calls(shape.MoveNext, RecorderName, shape.Manager.FullName);
@@ -310,6 +362,30 @@ internal static class BridgeSilksongNormalDeath
             recorderCalls[0].Previous.Previous.Previous.Previous.Previous?.OpCode.Code != Code.Ldloc_1)
             throw new InvalidOperationException("Silksong normal-death recorder call site is incomplete or moved");
         return true;
+    }
+
+    /// <summary>
+    /// The fingerprint compares names and types, which do not say whether a member is static. One that changed
+    /// kind would be called with a missing or a surplus receiver, which is invalid IL.
+    /// </summary>
+    static void RequireMatchingReceivers(MethodDefinition helper)
+    {
+        foreach (var instruction in helper.Body.Instructions)
+        {
+            bool? isStatic = instruction.Operand switch
+            {
+                MethodReference method => (method.Resolve() ?? throw Missing(method)).IsStatic,
+                FieldReference field => (field.Resolve() ?? throw Missing(field)).IsStatic,
+                _ => null,
+            };
+            if (isStatic == null) continue;
+            bool expectsStatic = instruction.OpCode.Code is Code.Call or Code.Ldsfld or Code.Stsfld;
+            if (isStatic != expectsStatic)
+                throw new InvalidOperationException("game member is " + (expectsStatic ? "no longer" : "now") +
+                    " static: " + instruction.Operand);
+        }
+        static Exception Missing(MemberReference member) =>
+            new InvalidOperationException("required game member is missing: " + member.FullName);
     }
 
     static List<Instruction> Calls(MethodDefinition owner, string name, string declaringType) =>
