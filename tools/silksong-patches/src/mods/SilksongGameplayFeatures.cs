@@ -953,7 +953,7 @@ namespace DualSouls.Mods.Silksong
             {
                 string tool = i < saved ? data.Slots[i].EquippedTool : null;
                 sb.Append("\n  ").Append(i).Append(' ').Append(i < crest.Slots.Length ? crest.Slots[i].Type.ToString() : "(no slot)")
-                  .Append(i < saved && !data.Slots[i].IsUnlocked ? " locked" : "")
+                  .Append(i < crest.Slots.Length && crest.Slots[i].IsLocked && !(i < saved && data.Slots[i].IsUnlocked) ? " locked" : "")
                   .Append(" tool=").Append(string.IsNullOrEmpty(tool) ? "-"
                       : tool + (ToolItemManager.IsToolEquipped(tool) ? "(equipped)" : "(not equipped)"));
             }
@@ -991,10 +991,17 @@ namespace DualSouls.Mods.Silksong
             return "ok " + tool.name + " unlocked=" + tool.IsUnlocked + " type=" + tool.Type;
         }
 
-        // QA (#43): unlocked tools of one type, to pick a name for CrestEquip.
+        // QA (#43): unlocked tools of one type, to pick a name for CrestEquip. "all" names every
+        // tool in the game for CrestUnlockTool; * marks one with its own X action (CHANGE LURE).
         public static string CrestTools(string type)
         {
             var sb = new System.Text.StringBuilder("ok");
+            if (type == "all")
+            {
+                foreach (ToolItem tool in ToolItemManager.GetAllTools())
+                    if (tool != null) sb.Append(" | ").Append(tool.name).Append(tool.DisplayTogglePrompt ? "*" : "");
+                return sb.ToString();
+            }
             foreach (ToolItem tool in ToolItemManager.GetUnlockedTools())
                 if (tool != null && string.Equals(tool.Type.ToString(), type, StringComparison.OrdinalIgnoreCase))
                     sb.Append(' ').Append(tool.name);

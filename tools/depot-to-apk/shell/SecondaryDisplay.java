@@ -43,6 +43,30 @@ final class SecondaryDisplay implements SurfaceHolder.Callback
     private boolean discardGesture;
     private View root;
     private SurfaceView surface;
+    private View guarded;
+
+    // Closing the second window on back crashes any game, so this runs for all
+    // of them, including those that never enable the touch monitor below (#98).
+    private final Runnable guard = new Runnable()
+    {
+        @Override public void run()
+        {
+            if (!started || destroyed) return;
+            try
+            {
+                if (guarded == null || !guarded.isAttachedToWindow())
+                {
+                    guarded = secondaryWindow();
+                    if (guarded != null) configureWindow(guarded);
+                }
+                handler.postDelayed(this, 250);
+            }
+            catch (ReflectiveOperationException | RuntimeException e)
+            {
+                Log.w(TAG, "Cannot guard the secondary window", e);
+            }
+        }
+    };
 
     private final Runnable monitor = new Runnable()
     {
@@ -87,12 +111,15 @@ final class SecondaryDisplay implements SurfaceHolder.Callback
     void onStart()
     {
         started = true;
+        handler.removeCallbacks(guard);
+        guard.run();
         if (enabled) setEnabledOnUiThread(true);
     }
 
     void onStop()
     {
         started = false;
+        handler.removeCallbacks(guard);
         handler.removeCallbacks(monitor);
         // Keep Unity's SurfaceView attached. GONE destroys its BufferQueue, but
         // Unity retains that native window across stop/start and cannot safely
@@ -104,6 +131,8 @@ final class SecondaryDisplay implements SurfaceHolder.Callback
     {
         setEnabledOnUiThread(false);
         destroyed = true;
+        handler.removeCallbacks(guard);
+        guarded = null;
         if (surface != null)
         {
             surface.getHolder().removeCallback(this);
@@ -129,25 +158,30 @@ final class SecondaryDisplay implements SurfaceHolder.Callback
         surface = null;
         touches.setSurface(0, 0, false);
 
+        View window = secondaryWindow();
+        if (window == null) return;
+        root = window;
+        surface = findSurfaceView(window);
+        surface.setOnTouchListener(touchListener);
+        surface.setOnGenericMotionListener(motionListener);
+        surface.addOnLayoutChangeListener(layoutListener);
+        surface.getHolder().addCallback(this);
+        discardGesture = false;
+        Log.i(TAG, "Captured secondary surface on display " + window.getDisplay().getDisplayId());
+        configureWindow(window);
+    }
+
+    /** The attached window with a render surface on another display, or null. */
+    private View secondaryWindow() throws ReflectiveOperationException
+    {
         int mainDisplay = activity.getWindowManager().getDefaultDisplay().getDisplayId();
         for (View candidate : windowViews())
         {
             Display display = candidate.getDisplay();
-            if (display == null || display.getDisplayId() == mainDisplay ||
-                !candidate.isAttachedToWindow()) continue;
-            SurfaceView found = findSurfaceView(candidate);
-            if (found == null) continue;
-            root = candidate;
-            surface = found;
-            surface.setOnTouchListener(touchListener);
-            surface.setOnGenericMotionListener(motionListener);
-            surface.addOnLayoutChangeListener(layoutListener);
-            surface.getHolder().addCallback(this);
-            discardGesture = false;
-            Log.i(TAG, "Captured secondary surface on display " + display.getDisplayId());
-            configureWindow(candidate);
-            return;
+            if (display != null && display.getDisplayId() != mainDisplay &&
+                candidate.isAttachedToWindow() && findSurfaceView(candidate) != null) return candidate;
         }
+        return null;
     }
 
     // The secondary window is Unity's Presentation, a Dialog, so a back

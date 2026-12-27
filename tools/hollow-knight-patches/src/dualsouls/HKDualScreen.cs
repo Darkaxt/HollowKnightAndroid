@@ -180,7 +180,9 @@ public partial class HKDualScreen : MonoBehaviour
         if (onUI) WatchTutorialNode(t);
         bool isCredit = onUI && NameHas(nm, "credit");
         bool isTut = (go.layer == UI_LAYER || go.layer == hudLayer || go.layer == layer) &&
-                     (NameHas(nm, "tutorial") || NameHas(nm, "focus_prompt"));
+                     (NameHas(nm, "tutorial") || NameHas(nm, "focus_prompt")) &&
+                     // #74: the map names King's Pass after its scene, Tutorial_01; that is no prompt.
+                     t.GetComponentInParent<GameMap>(true) == null;
         if (isCredit || isTut)
         {
             RouteToLayer(t, layer);

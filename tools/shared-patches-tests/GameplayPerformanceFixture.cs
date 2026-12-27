@@ -23,6 +23,12 @@ namespace UnityEngine
         public string name => gameObject.name;
         public T GetComponent<T>() where T : Component => gameObject.GetComponent<T>();
         public T[] GetComponents<T>() where T : Component => gameObject.GetComponents<T>();
+        public T GetComponentInParent<T>(bool includeInactive) where T : Component
+        {
+            for (var t = transform; t != null; t = t.parent)
+                if ((includeInactive || t.gameObject.activeInHierarchy) && t.GetComponent<T>() is { } found) return found;
+            return null;
+        }
         public T[] GetComponentsInChildren<T>(bool include) where T : Component => gameObject.GetComponentsInChildren<T>(include);
     }
     class MonoBehaviour : Component { public bool enabled = true; }
@@ -121,6 +127,7 @@ namespace TMProOld
         public void ForceMeshUpdate() { if (FailGeneration) throw new InvalidOperationException("fixture generation fault"); Meshes++; havePropertiesChanged = false; }
     }
 }
+class GameMap : MonoBehaviour { }
 class PlayMakerFSM : MonoBehaviour
 {
     public string FsmName = "Area Title Control", ActiveStateName = "Box Up";

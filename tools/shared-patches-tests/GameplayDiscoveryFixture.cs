@@ -89,6 +89,15 @@ partial class HKDualScreen
             var detail=Born(prompt,"late-art");Time.frameCount++;h.ScanTutorials(7);
             Check(detail.gameObject.layer==7,"late art under a known prompt was not routed");
         });
+        Run("GP06_map_room_named_tutorial_stays_on_the_map",h=>
+        {
+            // #74: King's Pass is Tutorial_01 on the map, whose object is inactive while closed.
+            var scene=SceneRoot(1,"root");var ui=Born(scene.Roots[0].transform,"ui");
+            var map=Born(ui,"Game_Map");map.gameObject.AddComponent<GameMap>();map.gameObject.SetActive(false);
+            var room=Born(Born(map,"Town"),"Tutorial_01");var prompt=Born(ui,"attack_tutorial");h.ScanTutorials(7);
+            Check(room.gameObject.layer==5&&!h.tutRoots.Contains(room),"a map room was taken for a tutorial prompt");
+            Check(prompt.gameObject.layer==7,"a real prompt beside the map was not routed");
+        });
         Run("GP06_tutorial_scene_identity_and_load",h=>
         {
             SceneRoot(1,"original");h.ScanTutorials(7);

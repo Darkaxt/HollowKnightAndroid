@@ -48,6 +48,8 @@ Useful details:
 | Same-named objects | `fsm ... <object>#n` picks the n-th one |
 | Silksong mods | `mod` needs a loaded save; it fails on the title screen |
 | Check a Silksong cheat | `mod unlimited_silk on`, then `report` shows `silk=9` |
+| Equip a Silksong tool | `pdset atBench true`, `crest tools all` for the names, `crest unlock <tool>`, `crest equip <slot> <tool>` |
+| Hollow Knight map and Equipment pane | `inv send OPEN INVENTORY MAP`, then `fsm goto Inventory\|Inventory Control\|Next Inv`; `inv send INVENTORY CANCEL` closes it |
 | Lower tab icons (Hollow Knight) | `tabart set <lo> <hi> <minKept>` retunes them live |
 
 ## Device testing
@@ -55,6 +57,7 @@ Useful details:
 - Test with disposable saves. The commands change whichever save is loaded and protect no slot, so never run them on a save someone wants to keep. Hollow Knight saves are in the files root (`user2*`), Silksong's in `files/default`. Hollow Knight only writes a save at a bench or on quitting, so a force-stopped session looks like a lost save.
 - First run: choose the language, then confirm. Plain key events are ignored on that screen; tap it.
 - Injected key presses are often too short for the games' menus. Use `adb shell input keyevent --longpress`.
+- `input tap` cannot make a real touch on the lower screen or a two-finger one. Write the events to its touch device with `sendevent`; an interrupted two-finger touch and Back right after a lower touch are worth repeating after every touch or display change.
 - Silksong's opening scene refuses to pause until Hornet's first Bind. `travel Tut_01 right1` gets past it.
 - Folder picker: the storage root and Download itself cannot be selected, only folders inside them. Scroll the target up before tapping, because the "Use this folder" bar covers the bottom of the list.
 - `adb push` cannot create folders under `Android/data`: push to shared storage, then copy with `adb shell cp`.

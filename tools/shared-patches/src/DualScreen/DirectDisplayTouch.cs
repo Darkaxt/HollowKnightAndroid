@@ -106,13 +106,15 @@ namespace DualSouls.DualScreen
                     var touch = touches[i];
                     var phase = touch.phase.ReadValue();
                     if (touch.displayIndex.ReadValue() != _targetDisplay) continue;
-                    if (phase == UnityEngine.InputSystem.TouchPhase.Canceled)
-                    {
-                        _targetCanceled = true;
-                        continue;
-                    }
                     if (phase == UnityEngine.InputSystem.TouchPhase.None) continue;
                     int id = touch.touchId.ReadValue();
+                    if (phase == UnityEngine.InputSystem.TouchPhase.Canceled)
+                    {
+                        // #74: a slot keeps reading Canceled until another finger reuses it,
+                        // so only a contact seen last frame counts as canceled now.
+                        if (_previousIds.Contains(id)) _targetCanceled = true;
+                        continue;
+                    }
                     // A press and release inside one frame would never be seen held;
                     // report it for this frame so the next frame reads its release.
                     if (phase == UnityEngine.InputSystem.TouchPhase.Ended &&

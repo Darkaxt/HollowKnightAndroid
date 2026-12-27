@@ -635,7 +635,9 @@ namespace HollowKnightPatches.Lower
             if (pd.hasDoubleJump) Add(_secEquip, "doublejump", "DOUBLEJUMP", Art.Name("Double Jump"), null, "Monarch Wings");
             if (pd.hasAcidArmour) Add(_secEquip, "acidarmour", "ACIDARMOUR", Art.Name("Acid Armour"), null, "Isma's Tear");
             if (pd.hasLantern) Add(_secEquip, "lantern", "LANTERN", Art.Name("Lantern"), null, "Lumafly Lantern");
-            if (pd.hasMap || pd.hasQuill) Add(_secEquip, "mapquill", "MAPQUILL", Art.MapQuill(pd.hasMap, pd.hasQuill), null, "Map and Quill", pd.hasQuill ? "QUILL" : "MAP");
+            if (pd.hasMap || pd.hasQuill)
+                Add(_secEquip, "mapquill", pd.hasMap && pd.hasQuill ? "MAPQUILL" : pd.hasQuill ? "QUILL" : "MAP",
+                    Art.MapQuill(pd.hasMap, pd.hasQuill), null, "Map and Quill", "MAPQUILL");
             if (pd.hasKingsBrand) Add(_secEquip, "kingsbrand", "KINGSBRAND", Art.Name("Kings Brand"), null, "King's Brand");
             if (pd.hasTramPass) Add(_secEquip, "trampass", "TRAM_PASS", Art.Name("Tram Pass"), null, "Tram Pass");
             if (pd.hasCityKey) Add(_secEquip, "citykey", "CITYKEY", Art.Name("City Key"), null, "City Crest");
