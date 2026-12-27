@@ -10,7 +10,10 @@ internal static class BridgeSilksongNormalDeath
     internal const string PINNED_GAME_VERSION = "1.0.29980";
     internal const string PINNED_ASSEMBLY_SHA256 = "1af095416b89f73993058f9cbac3a93959d928314b735cc4acbca7bf1a952d2d";
     internal const string PINNED_REWRITTEN_ASSEMBLY_SHA256 = "86e8ffd402bb5e58c57d89ef2e0c3fa8dd3e89a9c1c049d4bf663484434b6a8e";
-    const string StateMachineName = "<Die>d__1101";
+    /// <summary>Written beside the requested output, with the reason, when another game build cannot take the bridge.</summary>
+    internal const string SkippedSuffix = ".skipped";
+    // Prefix only: the compiler numbers hoisted locals and iterator classes, and any edit to the game shifts them.
+    const string DeathWaitPrefix = "<deathWait>5__";
     const string OccurrenceName = "__dsNormalDeathOccurrence";
     const string HeroesName = "__dsNormalDeathHeroes";
     const string ManagersName = "__dsNormalDeathManagers";
@@ -76,49 +79,44 @@ internal static class BridgeSilksongNormalDeath
         }
     }
 
+    /// <summary>
+    /// The pinned game build must reproduce the canonical bytes. Any other build gets the same rewrite when its
+    /// Die code still has the shape this step understands, and otherwise ports without it: the bridge only feeds
+    /// skin rotation on death, so it must never cost anyone the port (#79).
+    /// </summary>
     public static int Run(string inputPath, string outputPath)
     {
         try
         {
             RequireDistinctPaths(inputPath, outputPath);
             if (!File.Exists(inputPath)) throw new InvalidOperationException("managed assembly input is missing");
-            if (File.Exists(outputPath)) throw new InvalidOperationException("refusing to replace an existing output");
+            string skippedPath = outputPath + SkippedSuffix;
+            if (File.Exists(outputPath) || File.Exists(skippedPath))
+                throw new InvalidOperationException("refusing to replace an existing output");
             string inputHash = FileSha256(inputPath);
             var resolver = new DefaultAssemblyResolver();
             resolver.AddSearchDirectory(Path.GetDirectoryName(Path.GetFullPath(inputPath))!);
             var reader = new ReaderParameters { AssemblyResolver = resolver };
             using var assembly = AssemblyDefinition.ReadAssembly(inputPath, reader);
-            var shape = RequireExactDieShape(assembly.MainModule);
-            if (AlreadyRewritten(shape))
+            if (inputHash == PINNED_ASSEMBLY_SHA256 || inputHash == PINNED_REWRITTEN_ASSEMBLY_SHA256)
             {
-                if (!string.Equals(inputHash, PINNED_REWRITTEN_ASSEMBLY_SHA256, StringComparison.Ordinal))
-                    throw new InvalidOperationException("already-bridged Silksong assembly differs from canonical rewritten identity: " + inputHash);
-                File.Copy(inputPath, outputPath, false);
-                Console.WriteLine("  exact Silksong normal-death bridge already present; copied unchanged");
+                Rewrite(assembly, inputPath, outputPath, RequireCanonicalOutput);
+                Console.WriteLine("  injected exact post-normalization HeroController.Die normal-death occurrence bridge");
                 return 0;
             }
-            if (HasAnyBridgeMember(shape))
-                throw new InvalidOperationException("partial or foreign Silksong normal-death bridge is present");
-            if (!string.Equals(inputHash, PINNED_ASSEMBLY_SHA256, StringComparison.Ordinal))
-                throw new InvalidOperationException($"Assembly-CSharp.dll differs from pinned {PINNED_GAME_VERSION}: {inputHash}");
-
-            var bridge = InjectBridge(shape);
-            RewriteMoveNext(shape, bridge);
-            if (!AlreadyRewritten(shape))
-                throw new InvalidOperationException("in-memory Silksong normal-death bridge did not verify");
-
-            string staging = outputPath + ".rewritten";
             try
             {
-                assembly.Write(staging);
-                RequireCanonicalOutput(staging);
-                File.Move(staging, outputPath, false);
+                Rewrite(assembly, inputPath, outputPath, RequireStructuralOutput);
+                Console.WriteLine($"  this Assembly-CSharp.dll is not Silksong {PINNED_GAME_VERSION} ({inputHash}); " +
+                    "HeroController.Die still matches, so the normal-death bridge was injected and verified by structure");
             }
-            finally
+            catch (Exception error) when (error is AssemblyResolutionException or not (IOException or UnauthorizedAccessException))
             {
-                if (File.Exists(staging)) File.Delete(staging);
+                File.WriteAllText(skippedPath, error.Message);
+                Console.WriteLine($"  WARNING: this Assembly-CSharp.dll is not Silksong {PINNED_GAME_VERSION} ({inputHash}) " +
+                    "and its death code is different: " + error.Message);
+                Console.WriteLine("  WARNING: the port continues without the normal-death bridge; skins will not rotate on death");
             }
-            Console.WriteLine("  injected exact post-normalization HeroController.Die normal-death occurrence bridge");
             return 0;
         }
         catch (Exception error)
@@ -128,17 +126,39 @@ internal static class BridgeSilksongNormalDeath
         }
     }
 
+    static void Rewrite(AssemblyDefinition assembly, string inputPath, string outputPath, Action<string> requireOutput)
+    {
+        var shape = RequireDieShape(assembly.MainModule);
+        if (AlreadyRewritten(shape))
+        {
+            requireOutput(inputPath);
+            File.Copy(inputPath, outputPath, false);
+            return;
+        }
+        var bridge = InjectBridge(shape);
+        RewriteMoveNext(shape, bridge);
+        if (!AlreadyRewritten(shape))
+            throw new InvalidOperationException("in-memory Silksong normal-death bridge did not verify");
+
+        string staging = outputPath + ".rewritten";
+        try
+        {
+            assembly.Write(staging);
+            requireOutput(staging);
+            File.Move(staging, outputPath, false);
+        }
+        finally
+        {
+            if (File.Exists(staging)) File.Delete(staging);
+        }
+    }
+
     internal static void RequireCanonicalOutput(string path)
     {
         string hash = FileSha256(path);
         if (hash != PINNED_REWRITTEN_ASSEMBLY_SHA256)
             throw new InvalidOperationException("rewritten assembly differs from canonical rewritten identity: " + hash);
-        var resolver = new DefaultAssemblyResolver();
-        resolver.AddSearchDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        using var assembly = AssemblyDefinition.ReadAssembly(path,
-            new ReaderParameters { AssemblyResolver = resolver });
-        if (!AlreadyRewritten(RequireExactDieShape(assembly.MainModule)))
-            throw new InvalidOperationException("canonical strict death bridge is absent");
+        RequireStructuralOutput(path);
     }
 
     internal static void RequireStructuralOutput(string path)
@@ -147,7 +167,7 @@ internal static class BridgeSilksongNormalDeath
         resolver.AddSearchDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         using var assembly = AssemblyDefinition.ReadAssembly(path,
             new ReaderParameters { AssemblyResolver = resolver });
-        if (!AlreadyRewritten(RequireExactDieShape(assembly.MainModule)))
+        if (!AlreadyRewritten(RequireDieShape(assembly.MainModule)))
             throw new InvalidOperationException("exact structural strict death bridge is absent");
     }
 
@@ -157,23 +177,25 @@ internal static class BridgeSilksongNormalDeath
             throw new InvalidOperationException("input and output must be distinct; original assemblies are read-only");
     }
 
-    static DieShape RequireExactDieShape(ModuleDefinition module)
+    static DieShape RequireDieShape(ModuleDefinition module)
     {
         var hero = module.Types.SingleOrDefault(x => x.FullName == "HeroController")
             ?? throw new InvalidOperationException("exact HeroController type is missing");
         var manager = module.Types.SingleOrDefault(x => x.FullName == "GameManager")
             ?? throw new InvalidOperationException("exact GameManager type is missing");
-        var die = hero.Methods.SingleOrDefault(x => x.Name == "Die" && x.Parameters.Count == 2 &&
-            x.Parameters.All(p => p.ParameterType.MetadataType == MetadataType.Boolean) &&
-            x.ReturnType.FullName == "System.Collections.IEnumerator")
-            ?? throw new InvalidOperationException("exact HeroController.Die(bool,bool) signature is missing");
-        var state = hero.NestedTypes.SingleOrDefault(x => x.Name == StateMachineName)
-            ?? throw new InvalidOperationException("exact HeroController.Die state machine is missing");
-        var iterator = die.CustomAttributes.SingleOrDefault(x =>
+        // Other parameters may come and go between game builds; the checks on the body below decide.
+        var dies = hero.Methods.Where(x => x.Name == "Die" &&
+            x.Parameters.Any(p => p.Name == "nonLethal" && p.ParameterType.MetadataType == MetadataType.Boolean) &&
+            x.ReturnType.FullName == "System.Collections.IEnumerator").ToList();
+        if (dies.Count != 1)
+            throw new InvalidOperationException("expected one HeroController.Die(... bool nonLethal ...) iterator, found " +
+                dies.Count + "; Die overloads: " + string.Join(", ", hero.Methods.Where(x => x.Name == "Die").Select(x => x.FullName)));
+        var iterator = dies[0].CustomAttributes.SingleOrDefault(x =>
             x.AttributeType.FullName == "System.Runtime.CompilerServices.IteratorStateMachineAttribute");
-        if (iterator == null || iterator.ConstructorArguments.Count != 1 ||
-            iterator.ConstructorArguments[0].Value is not TypeReference iteratorType || iteratorType.FullName != state.FullName)
-            throw new InvalidOperationException("HeroController.Die iterator signature changed");
+        var iteratorType = iterator?.ConstructorArguments.Count == 1
+            ? iterator.ConstructorArguments[0].Value as TypeReference : null;
+        var state = hero.NestedTypes.SingleOrDefault(x => x.FullName == iteratorType?.FullName)
+            ?? throw new InvalidOperationException("HeroController.Die iterator state machine is missing");
         var moveNext = state.Methods.SingleOrDefault(x => x.Name == "MoveNext" && x.HasBody &&
             x.ReturnType.MetadataType == MetadataType.Boolean && x.Parameters.Count == 0)
             ?? throw new InvalidOperationException("exact HeroController.Die MoveNext is missing");
@@ -190,11 +212,11 @@ internal static class BridgeSilksongNormalDeath
         var managerOwner = managerLoad?.Previous;
         var nativeStart = managerOwner?.Previous;
         if (waitLoad?.OpCode.Code != Code.Ldfld || waitLoad.Operand is not FieldReference wait ||
-            wait.Name != "<deathWait>5__2" || wait.DeclaringType.FullName != state.FullName ||
+            !wait.Name.StartsWith(DeathWaitPrefix, StringComparison.Ordinal) || wait.DeclaringType.FullName != state.FullName ||
             stateLoad?.OpCode.Code != Code.Ldarg_0 || managerLoad?.OpCode.Code != Code.Ldfld ||
             managerLoad.Operand is not FieldReference heroManager || heroManager.Name != "gm" ||
             heroManager.DeclaringType.FullName != hero.FullName || managerOwner?.OpCode.Code != Code.Ldloc_1 ||
-            nativeStart?.OpCode.Code != Code.Ldloc_1)
+            nativeStart?.OpCode.Code != Code.Ldloc_1 || moveNext.Body.Variables[1].VariableType.FullName != hero.FullName)
             throw new InvalidOperationException("normal PlayerDead ownership site changed");
         var heroManagerDefinition = hero.Fields.SingleOrDefault(x => x.Name == "gm" && x.FieldType.FullName == manager.FullName)
             ?? throw new InvalidOperationException("HeroController manager owner field changed");

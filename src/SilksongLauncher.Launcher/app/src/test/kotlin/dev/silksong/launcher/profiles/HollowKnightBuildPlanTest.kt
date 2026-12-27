@@ -144,11 +144,12 @@ class HollowKnightBuildPlanTest {
             root = root,
             surgery = surgery,
             expectedRewrittenSha256 = sha256(rewritten),
+            pinnedInputSha256 = sha256(original),
             runRewrite = { input, output ->
                 assertTrue(input.readBytes().contentEquals(original))
                 output.writeBytes(rewritten)
             },
-            runVerify = { output ->
+            runVerify = { output, _ ->
                 assertTrue(output.readBytes().contentEquals(rewritten))
                 verified = true
             },
@@ -157,7 +158,7 @@ class HollowKnightBuildPlanTest {
         assertTrue(assembly.readBytes().contentEquals(rewritten))
         val marker = Il2cppConverter.silksongDeathBridgeMarker(root).readText()
         assertTrue(marker.contains("algorithm=${Il2cppConverter.SILKSONG_DEATH_ALGORITHM}"))
-        assertTrue(Il2cppConverter.SILKSONG_DEATH_ALGORITHM.contains("task101-v4"))
+        assertTrue(Il2cppConverter.SILKSONG_DEATH_ALGORITHM.contains("task101-v5"))
         assertTrue(Il2cppConverter.SILKSONG_DEATH_ALGORITHM.contains("site=post-normalization"))
         assertTrue(Il2cppConverter.SILKSONG_DEATH_ALGORITHM.contains("owners=ring32"))
         assertTrue(Il2cppConverter.SILKSONG_DEATH_ALGORITHM.contains("verify=canonical+final-structural"))
@@ -182,8 +183,9 @@ class HollowKnightBuildPlanTest {
             Il2cppConverter.rewriteStagedSilksongNormalDeath(
                 root = root,
                 surgery = surgery,
+                pinnedInputSha256 = sha256(original),
                 runRewrite = { _, output -> output.writeBytes(byteArrayOf(0x4d, 0x5a, 9, 8)) },
-                runVerify = { throw AssertionError("noncanonical output must not reach verification") },
+                runVerify = { _, _ -> throw AssertionError("noncanonical output must not reach verification") },
             )
         }.exceptionOrNull()
 
@@ -209,8 +211,9 @@ class HollowKnightBuildPlanTest {
                 root = root,
                 surgery = surgery,
                 expectedRewrittenSha256 = sha256(rewritten),
+                pinnedInputSha256 = sha256(original),
                 runRewrite = { _, output -> output.writeBytes(rewritten) },
-                runVerify = { throw java.io.IOException("canonical verification failed") },
+                runVerify = { _, _ -> throw java.io.IOException("canonical verification failed") },
             )
         }.exceptionOrNull()
 
@@ -262,11 +265,90 @@ class HollowKnightBuildPlanTest {
                 root = root,
                 surgery = surgery,
                 runRewrite = { _, _ -> throw java.io.IOException("runner failed") },
-                runVerify = { throw AssertionError("failed rewrite must not reach verification") },
+                runVerify = { _, _ -> throw AssertionError("failed rewrite must not reach verification") },
             )
         }.exceptionOrNull()
         assertTrue(failure is java.io.IOException)
         assertTrue(assembly.readBytes().contentEquals(original))
+        assertFalse(Il2cppConverter.silksongDeathBridgeMarker(root).exists())
+    }
+
+    private fun otherSilksongBuild(name: String, original: ByteArray): Pair<File, File> {
+        val root = temp.newFolder(name)
+        File(Il2cppConverter.cppDir(root), "complete.cpp").apply { parentFile.mkdirs(); writeText("// complete") }
+        Il2cppConverter.metadata(root).apply { parentFile.mkdirs(); writeBytes(byteArrayOf(1)) }
+        File(Il2cppConverter.asmDir(root), "Assembly-CSharp.dll").apply {
+            parentFile.mkdirs(); writeBytes(original)
+        }
+        val surgery = File(root, "bundle-surgery/BundleSurgery.dll").apply {
+            parentFile.mkdirs(); writeBytes(byteArrayOf(3, 4, 5))
+        }
+        return root to surgery
+    }
+
+    @Test
+    fun `another Silksong build with matching death code is bridged by structure`() = runBlocking {
+        val original = byteArrayOf(0x4d, 0x5a, 7)
+        val rewritten = byteArrayOf(0x4d, 0x5a, 8)
+        val (root, surgery) = otherSilksongBuild("death-bridge-structural", original)
+        var verifiedAs: Il2cppConverter.SilksongDeathMode? = null
+        var finalVerified = false
+
+        Il2cppConverter.rewriteStagedSilksongNormalDeath(
+            root = root,
+            surgery = surgery,
+            runRewrite = { _, output -> output.writeBytes(rewritten) },
+            runVerify = { _, mode -> verifiedAs = mode },
+        )
+        Il2cppConverter.verifyFinalStagedSilksongNormalDeath(root, surgery) { finalVerified = true }
+
+        assertEquals(Il2cppConverter.SilksongDeathMode.STRUCTURAL, verifiedAs)
+        assertTrue(finalVerified)
+        assertTrue(File(Il2cppConverter.asmDir(root), "Assembly-CSharp.dll").readBytes().contentEquals(rewritten))
+        Il2cppConverter.markComplete(root)
+        assertFalse(Il2cppConverter.isStale(silksong, root))
+    }
+
+    @Test
+    fun `another Silksong build with different death code still ports without the bridge`() = runBlocking {
+        val original = byteArrayOf(0x4d, 0x5a, 7)
+        val (root, surgery) = otherSilksongBuild("death-bridge-skipped", original)
+
+        Il2cppConverter.rewriteStagedSilksongNormalDeath(
+            root = root,
+            surgery = surgery,
+            runRewrite = { _, output ->
+                File(output.path + Il2cppConverter.SILKSONG_DEATH_SKIPPED_SUFFIX).writeText("Die changed")
+            },
+            runVerify = { _, _ -> throw AssertionError("nothing was rewritten") },
+        )
+        Il2cppConverter.verifyFinalStagedSilksongNormalDeath(root, surgery) {
+            throw AssertionError("a skipped bridge has nothing to verify")
+        }
+
+        val staged = Il2cppConverter.asmDir(root)
+        assertEquals(listOf("Assembly-CSharp.dll"), staged.list().orEmpty().toList())
+        assertTrue(File(staged, "Assembly-CSharp.dll").readBytes().contentEquals(original))
+        Il2cppConverter.markComplete(root)
+        assertFalse(Il2cppConverter.isStale(silksong, root))
+    }
+
+    @Test
+    fun `the pinned Silksong build may not skip its death bridge`() = runBlocking {
+        val original = byteArrayOf(0x4d, 0x5a, 7)
+        val (root, surgery) = otherSilksongBuild("death-bridge-pinned-skip", original)
+        val failure = runCatching {
+            Il2cppConverter.rewriteStagedSilksongNormalDeath(
+                root = root,
+                surgery = surgery,
+                pinnedInputSha256 = sha256(original),
+                runRewrite = { _, output ->
+                    File(output.path + Il2cppConverter.SILKSONG_DEATH_SKIPPED_SUFFIX).writeText("Die changed")
+                },
+                runVerify = { _, _ -> },
+            )
+        }.exceptionOrNull()
+        assertTrue(failure is java.io.IOException)
         assertFalse(Il2cppConverter.silksongDeathBridgeMarker(root).exists())
     }
 

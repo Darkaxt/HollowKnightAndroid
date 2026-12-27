@@ -72,13 +72,27 @@ object Il2cppConverter {
     internal fun completionMarker(root: File): File = File(root, "convert.complete")
 
     private const val COMPLETE = "complete"
-    private const val SILKSONG_DEATH_SCHEMA = "2"
+    private const val SILKSONG_DEATH_SCHEMA = "3"
     internal const val SILKSONG_DEATH_ALGORITHM =
-        "task101-v4;game=1.0.29980;assembly=1af095416b89f73993058f9cbac3a93959d928314b735cc4acbca7bf1a952d2d;rewritten=86e8ffd402bb5e58c57d89ef2e0c3fa8dd3e89a9c1c049d4bf663484434b6a8e;site=post-normalization;owners=ring32;verify=canonical+final-structural;order=pre-save-through-post-mod"
+        "task101-v5;game=1.0.29980;assembly=1af095416b89f73993058f9cbac3a93959d928314b735cc4acbca7bf1a952d2d;rewritten=86e8ffd402bb5e58c57d89ef2e0c3fa8dd3e89a9c1c049d4bf663484434b6a8e;site=post-normalization;owners=ring32;verify=canonical+final-structural;order=pre-save-through-post-mod;other-builds=structural-or-skipped"
+    private const val SILKSONG_DEATH_INPUT_SHA256 =
+        "1af095416b89f73993058f9cbac3a93959d928314b735cc4acbca7bf1a952d2d"
     private const val SILKSONG_DEATH_REWRITTEN_SHA256 =
         "86e8ffd402bb5e58c57d89ef2e0c3fa8dd3e89a9c1c049d4bf663484434b6a8e"
     private const val SILKSONG_DEATH_MARKER = "silksong-death-bridge.properties"
     private const val SILKSONG_DEATH_PART_SUFFIX = ".silksong-death-bridge.part"
+
+    /** BundleSurgery writes the reason here when it leaves another game build without the bridge. */
+    internal const val SILKSONG_DEATH_SKIPPED_SUFFIX = ".skipped"
+
+    /**
+     * How the staged game got its death bridge. Only the pinned game build has
+     * known output bytes. Any other build is rewritten by structure, or ported
+     * without the bridge when its death code is different: skin rotation on
+     * death is all that depends on it, and no build should fail to port for
+     * that (#79).
+     */
+    internal enum class SilksongDeathMode { CANONICAL, STRUCTURAL, SKIPPED }
     private val SHA256 = Regex("^[0-9a-f]{64}$")
 
     /** How often the output directory is counted while il2cpp works. */
@@ -169,6 +183,7 @@ object Il2cppConverter {
         surgery: File,
         assembly: File,
         inputSha256: String,
+        mode: SilksongDeathMode = SilksongDeathMode.CANONICAL,
     ) {
         if (!SHA256.matches(inputSha256) || surgery.length() <= 0 || assembly.length() <= 0) {
             throw IOException("invalid Silksong death bridge provenance inputs")
@@ -179,6 +194,7 @@ object Il2cppConverter {
         part.writeText(buildString {
             append("schema=").append(SILKSONG_DEATH_SCHEMA).append('\n')
             append("algorithm=").append(SILKSONG_DEATH_ALGORITHM).append('\n')
+            append("mode=").append(mode.name).append('\n')
             append("inputSha256=").append(inputSha256).append('\n')
             append("bridgeAssemblySha256=").append(sha256(assembly)).append('\n')
             append("toolSha256=").append(sha256(surgery)).append('\n')
@@ -201,8 +217,9 @@ object Il2cppConverter {
         val input = provisional.getProperty("inputSha256") ?: ""
         val bridge = provisional.getProperty("bridgeAssemblySha256") ?: ""
         val tool = provisional.getProperty("toolSha256") ?: ""
+        val mode = SilksongDeathMode.entries.find { it.name == provisional.getProperty("mode") }
         if (provisional.getProperty("schema") != SILKSONG_DEATH_SCHEMA ||
-            provisional.getProperty("algorithm") != SILKSONG_DEATH_ALGORITHM ||
+            provisional.getProperty("algorithm") != SILKSONG_DEATH_ALGORITHM || mode == null ||
             !SHA256.matches(input) || !SHA256.matches(bridge) || !SHA256.matches(tool) ||
             !surgery.isFile || surgery.length() <= 0 || sha256(surgery) != tool
         ) throw IOException("Silksong death bridge provisional provenance is invalid")
@@ -214,7 +231,18 @@ object Il2cppConverter {
         val marker = silksongDeathBridgeMarker(root)
         if (!marker.delete()) throw IOException("could not invalidate provisional Silksong death provenance")
         try {
-            runVerify(assembly)
+            // On another build a mod may have reshaped Die since; the port still goes on.
+            val verification = when (mode) {
+                SilksongDeathMode.CANONICAL -> { runVerify(assembly); "structural-v1" }
+                SilksongDeathMode.STRUCTURAL -> try {
+                    runVerify(assembly)
+                    "structural-v1"
+                } catch (error: IOException) {
+                    LauncherLog.log("WARNING: skins may not rotate on death in this build: ${error.message}")
+                    "unverified"
+                }
+                SilksongDeathMode.SKIPPED -> "none"
+            }
             if (!assembly.isFile || assembly.length() <= 0 || sha256(assembly) != finalHash) {
                 throw IOException("final Silksong death verification input changed during verification")
             }
@@ -223,10 +251,11 @@ object Il2cppConverter {
             part.writeText(buildString {
                 append("schema=").append(SILKSONG_DEATH_SCHEMA).append('\n')
                 append("algorithm=").append(SILKSONG_DEATH_ALGORITHM).append('\n')
+                append("mode=").append(mode.name).append('\n')
                 append("inputSha256=").append(input).append('\n')
                 append("bridgeAssemblySha256=").append(bridge).append('\n')
                 append("finalAssemblySha256=").append(finalHash).append('\n')
-                append("finalVerification=structural-v1\n")
+                append("finalVerification=").append(verification).append('\n')
                 append("toolSha256=").append(tool).append('\n')
             })
             Files.move(part.toPath(), marker.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
@@ -248,11 +277,19 @@ object Il2cppConverter {
         val tool = values.getProperty("toolSha256") ?: return false
         val surgery = File(root, "bundle-surgery/BundleSurgery.dll")
         val assembly = File(asmDir(root), "Assembly-CSharp.dll")
-        return values.getProperty("schema") == SILKSONG_DEATH_SCHEMA &&
+        val pinnedInput = input == SILKSONG_DEATH_INPUT_SHA256
+        val verification = values.getProperty("finalVerification")
+        val bridged = when (values.getProperty("mode")) {
+            SilksongDeathMode.CANONICAL.name ->
+                pinnedInput && output == expectedBridgeSha256 && verification == "structural-v1"
+            SilksongDeathMode.STRUCTURAL.name ->
+                !pinnedInput && output != input && verification in setOf("structural-v1", "unverified")
+            SilksongDeathMode.SKIPPED.name -> !pinnedInput && output == input && verification == "none"
+            else -> false
+        }
+        return bridged && values.getProperty("schema") == SILKSONG_DEATH_SCHEMA &&
             values.getProperty("algorithm") == SILKSONG_DEATH_ALGORITHM &&
-            values.getProperty("finalVerification") == "structural-v1" &&
-            input == "1af095416b89f73993058f9cbac3a93959d928314b735cc4acbca7bf1a952d2d" &&
-            output == expectedBridgeSha256 && SHA256.matches(expectedBridgeSha256) && SHA256.matches(finalOutput) &&
+            SHA256.matches(input) && SHA256.matches(output) && SHA256.matches(finalOutput) &&
             SHA256.matches(tool) && surgery.isFile && surgery.length() > 0 && sha256(surgery) == tool &&
             assembly.isFile && assembly.length() > 0 && sha256(assembly) == finalOutput
     }
@@ -701,9 +738,10 @@ object Il2cppConverter {
         root: File,
         surgery: File,
         expectedRewrittenSha256: String = SILKSONG_DEATH_REWRITTEN_SHA256,
+        pinnedInputSha256: String = SILKSONG_DEATH_INPUT_SHA256,
         replace: (File, File) -> Unit = ::atomicReplaceStaged,
         runRewrite: suspend (input: File, output: File) -> Unit,
-        runVerify: suspend (output: File) -> Unit,
+        runVerify: suspend (output: File, mode: SilksongDeathMode) -> Unit,
     ) {
         val assembly = File(asmDir(root), "Assembly-CSharp.dll")
         if (!assembly.isFile || assembly.length() <= 0) throw IOException("no staged Assembly-CSharp.dll for Silksong death bridge")
@@ -714,26 +752,41 @@ object Il2cppConverter {
         for (stale in listOf(marker, markerPart)) if (stale.exists() && !stale.delete())
             throw IOException("could not invalidate stale Silksong death bridge provenance: $stale")
         val output = File(assembly.parentFile, assembly.name + SILKSONG_DEATH_PART_SUFFIX)
-        if (output.exists() && !output.delete()) throw IOException("could not remove stale Silksong death bridge output: $output")
+        val skipped = File(assembly.parentFile, output.name + SILKSONG_DEATH_SKIPPED_SUFFIX)
+        for (stale in listOf(output, skipped)) if (stale.exists() && !stale.delete())
+            throw IOException("could not remove stale Silksong death bridge output: $stale")
         val inputSha256 = sha256(assembly)
+        val canonical = inputSha256 == pinnedInputSha256
+        val mode = if (canonical) SilksongDeathMode.CANONICAL else SilksongDeathMode.STRUCTURAL
         try {
             runRewrite(assembly, output)
+            if (!canonical && skipped.isFile && !output.exists()) {
+                LauncherLog.log(
+                    "WARNING: this Silksong build has different death code; " +
+                        "porting without skin rotation on death (${skipped.readText().take(300)})",
+                )
+                recordSilksongDeathBridgeProvenance(
+                    root, surgery, assembly, inputSha256, SilksongDeathMode.SKIPPED,
+                )
+                return
+            }
             if (!output.isFile || output.length() <= 0) throw IOException("Silksong death bridge produced no rewritten assembly")
             val managedImage = output.inputStream().use { it.read() == 'M'.code && it.read() == 'Z'.code }
             if (!managedImage) throw IOException("Silksong death bridge produced an invalid managed assembly")
             val outputSha256 = sha256(output)
-            if (outputSha256 != expectedRewrittenSha256) {
+            if (canonical && outputSha256 != expectedRewrittenSha256) {
                 throw IOException("Silksong death bridge output differs from canonical identity: $outputSha256")
             }
-            runVerify(output)
+            runVerify(output, mode)
             val verifiedSha256 = sha256(output)
-            if (verifiedSha256 != expectedRewrittenSha256) {
+            if (verifiedSha256 != outputSha256) {
                 throw IOException("verified Silksong death bridge output identity changed: $verifiedSha256")
             }
             replace(output, assembly)
-            recordSilksongDeathBridgeProvenance(root, surgery, assembly, inputSha256)
+            recordSilksongDeathBridgeProvenance(root, surgery, assembly, inputSha256, mode)
         } finally {
             output.delete()
+            skipped.delete()
         }
     }
 
@@ -748,9 +801,10 @@ object Il2cppConverter {
                     line -> LauncherLog.log("Silksong death bridge: ${line.trim()}")
                 }
             },
-            runVerify = { output ->
-                PlayerImage.run(surgery, context,
-                    listOf("verify-silksong-normal-death", output.absolutePath)) {
+            runVerify = { output, mode ->
+                val command = if (mode == SilksongDeathMode.CANONICAL) "verify-silksong-normal-death"
+                    else "verify-silksong-normal-death-final"
+                PlayerImage.run(surgery, context, listOf(command, output.absolutePath)) {
                     line -> LauncherLog.log("Silksong death verification: ${line.trim()}")
                 }
             },
