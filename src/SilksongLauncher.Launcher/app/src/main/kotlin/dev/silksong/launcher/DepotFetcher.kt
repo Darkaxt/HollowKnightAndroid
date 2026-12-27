@@ -120,6 +120,23 @@ object DepotFetcher {
     fun isInterrupted(installDir: File): Boolean =
         startedMarker(installDir).isFile && !completeMarker(installDir).isFile
 
+    /**
+     * Clears the download folder when it holds another depot of the game.
+     *
+     * Hollow Knight's downloads used to be the macOS depot by mistake (#72).
+     * The Linux files must not land on top of those: the leftovers would still
+     * be recognised as the wrong build. Only a folder our own downloader
+     * marked is touched.
+     */
+    internal fun clearOtherDepot(profile: GameProfile, installDir: File): Boolean {
+        val marked = listOf(startedMarker(installDir), completeMarker(installDir))
+            .firstNotNullOfOrNull { marker -> runCatching { marker.readText().trim() }.getOrNull() }
+        if (marked.isNullOrEmpty() || marked == profile.steamDepotId.toString()) return false
+        LauncherLog.log("depot: removing the files of depot $marked before downloading ${profile.steamDepotId}")
+        installDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
+        return true
+    }
+
     private fun startedMarker(installDir: File) = File(installDir, ".download-started")
 
     /**
@@ -175,6 +192,11 @@ object DepotFetcher {
         val producer = this
         installDir.mkdirs()
         stagingDir.mkdirs()
+
+        if (clearOtherDepot(profile, installDir)) {
+            stagingDir.deleteRecursively()
+            stagingDir.mkdirs()
+        }
 
         // Before anything is asked of Steam: a previous attempt that was
         // cancelled has left holes the resume cannot see. See dropUnwritten.

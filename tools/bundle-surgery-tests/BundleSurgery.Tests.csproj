@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- Fixtures/DeathBridgeGame.cs must compile to the release shape a shipped game has. -->
+    <Optimize>true</Optimize>
     <AssemblyName>BundleSurgery.Tests</AssemblyName>
   </PropertyGroup>
 

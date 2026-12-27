@@ -60,6 +60,11 @@ public class DsLoadoutScreen : IDsScreen, IDsActionBar
     // is offered. Reserved whether or not they are showing: the pair comes and
     // goes with the bench and with the selection, and a description that
     // reflowed each time would be worse than a gap that does not move.
+    //
+    // A tool with its own X action (CHANGE LURE) adds a third at a bench. That
+    // one stacks up into the prose's space rather than taking it from every
+    // other tool; the stack is bottom-aligned and the prose top-aligned, and
+    // the one tool that has it has a short description.
     static readonly float ActionBand = DsActionBar.PaneBand(2);
     const int   ListColumns = 3;
     const float SlotIcon = 96f;
@@ -76,6 +81,7 @@ public class DsLoadoutScreen : IDsScreen, IDsActionBar
 
     readonly DsIconGrid _grid = new DsIconGrid();
     readonly DsToolTween _tween = new DsToolTween();
+    readonly DsCycleRow _cycleRow = new DsCycleRow();
     readonly List<Image> _slots = new List<Image>();
     /// <summary>Whether each drawn slot is still locked, and which crest slot it is.</summary>
     readonly List<bool> _slotLocked = new List<bool>();
@@ -143,19 +149,20 @@ public class DsLoadoutScreen : IDsScreen, IDsActionBar
                     capReach: ListX - (LeftX + LeftW + ListX) * 0.5f);
 
         _tween.Build(host);
+        _cycleRow.Build(host);
 
         Refresh(force: true);
     }
 
     public void OnShow() { Refresh(force: true); }
-    public void OnHide() { ShowCrestPicker(false); _tween.Cancel(); }
+    public void OnHide() { ShowCrestPicker(false); _tween.Cancel(); _cycleRow.Hide(); }
 
     public void Tick(float dt)
     {
         // Standing up from the bench closes it: the picker is a thing you can
         // only act on at one, and leaving it open would offer crests that
         // tapping no longer changes.
-        if (_choosingCrest && !AtBench()) ShowCrestPicker(false);
+        if (_choosingCrest && (!AtBench() || CrestChangeBlocked())) ShowCrestPicker(false);
         if (_choosingCrest) TickCrestPicker(dt);
 
         if (Time.unscaledTime >= _nextRefresh)
@@ -165,6 +172,12 @@ public class DsLoadoutScreen : IDsScreen, IDsActionBar
         }
         _grid.Tick();
         _tween.Tick(dt);
+
+        // The lures under the Linecaster's description, for whichever tool the
+        // description is about.
+        ToolItem described = null;
+        if (!_choosingCrest && DsGameData.InGame && LockedPick() < 0) described = SelectedTool();
+        _cycleRow.Tick(dt, described, DetailX + DetailW * 0.5f, _grid.DetailTextBottom, DetailW);
     }
 
     // ── data ────────────────────────────────────────────────────────────────
@@ -222,7 +235,14 @@ public class DsLoadoutScreen : IDsScreen, IDsActionBar
                 try { left = tool.SavedData.AmountLeft; } catch { }
                 var binding = equipped ? Binding(tool) : null;
                 int bound = binding.HasValue ? 1 + (int)binding.Value : 0;
-                hash = hash * 31 + (unlocked ? 1 : 0) + (equipped ? 2 : 0) + left * 7 + bound * 5;
+                // The art, for a tool whose state picks it: changing the
+                // Linecaster's lure swaps its icon and nothing else.
+                int art = 0;
+                if (unlocked)
+                {
+                    try { var s = tool.InventorySpriteBase; if (s != null) art = s.GetInstanceID(); } catch { }
+                }
+                hash = hash * 31 + (unlocked ? 1 : 0) + (equipped ? 2 : 0) + left * 7 + bound * 5 + art;
             }
             foreach (var extra in DsGameArt.ExtraToolSlots())
                 hash = hash * 31 + extra.Id.GetHashCode() + (int)extra.Type;
@@ -305,6 +325,9 @@ public class DsLoadoutScreen : IDsScreen, IDsActionBar
 
         Vector2 artPx;
         float scale = CrestScale(crest, ringW, ringH, SlotIcon, out artPx);
+
+        if (slots != null)
+            cy -= ExtraRowClearance(slots, cx, cy, scale, artPx);
 
         if (_crestImage != null)
             DsWidgets.Place(_crestImage.rectTransform, cx - artPx.x * 0.5f, cy - artPx.y * 0.5f,
@@ -447,6 +470,45 @@ public class DsLoadoutScreen : IDsScreen, IDsActionBar
         }
     }
 
+    const float ExtraGap = 18f;
+    // The least space kept between a crest socket and the extra-slots row.
+    const float ExtraClearance = 14f;
+
+    /// <summary>Where the extra-slots row goes: centred beneath the crest.</summary>
+    Rect ExtraRow(int count)
+    {
+        float width = count * ExtraIcon + (count - 1) * ExtraGap;
+        return new Rect((LeftW - width) * 0.5f, _crestH - ExtraIcon - 8f, width, ExtraIcon);
+    }
+
+    /// <summary>
+    /// How far to lift the crest so no socket over the extra-slots row comes
+    /// within <see cref="ExtraClearance"/> of it. Zero for most crests; the
+    /// Seafarer has a socket low and central enough to sit on the row. Capped
+    /// so the crest never climbs into its own name.
+    /// </summary>
+    float ExtraRowClearance(ToolCrest.SlotInfo[] slots, float cx, float cy, float scale, Vector2 artPx)
+    {
+        int count = DsGameArt.ExtraToolSlots().Count;
+        if (count == 0) return 0f;
+
+        Rect row = ExtraRow(count);
+        float need = 0f;
+        float top = cy - artPx.y * 0.5f;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            float x = cx + slots[i].Position.x * scale - SlotIcon * 0.5f;
+            float y = cy - slots[i].Position.y * scale - SlotIcon * 0.5f;
+            top = Mathf.Min(top, y);
+            if (x + SlotIcon <= row.xMin - ExtraClearance || x >= row.xMax + ExtraClearance) continue;
+            need = Mathf.Max(need, y + SlotIcon + ExtraClearance - row.yMin);
+        }
+
+        // The crest name ends at 66; keep a little air under it.
+        float room = Mathf.Max(0f, top - 76f);
+        return Mathf.Min(need, room);
+    }
+
     /// <summary>
     /// The tools equipped OUTSIDE the crest's own ring, in a row under it.
     ///
@@ -461,10 +523,9 @@ public class DsLoadoutScreen : IDsScreen, IDsActionBar
         if (extra.Count == 0) return;
 
         // Centred as a row beneath the crest, clear of its lowest slot.
-        const float gap = 18f;
-        float width = extra.Count * ExtraIcon + (extra.Count - 1) * gap;
-        float x = (LeftW - width) * 0.5f;
-        float y = _crestH - ExtraIcon - 8f;
+        Rect row = ExtraRow(extra.Count);
+        float x = row.x;
+        float y = row.y;
 
         for (int i = 0; i < extra.Count; i++)
         {
@@ -478,7 +539,7 @@ public class DsLoadoutScreen : IDsScreen, IDsActionBar
 
             AddSlot(x, y, ExtraIcon, DsTheme.ToolTypeColor(extra[i].Type), tool,
                     extra[i].Type, false, -1, extra[i].Id);
-            x += ExtraIcon + gap;
+            x += ExtraIcon + ExtraGap;
         }
     }
     // Tucked into the top-left corner: near enough to read as part of the
@@ -1209,6 +1270,7 @@ public class DsLoadoutScreen : IDsScreen, IDsActionBar
 
     void ChooseCrest(string crestId)
     {
+        if (CrestChangeBlocked()) { ShowCrestPicker(false); return; }
         try
         {
             ToolItemManager.SetEquippedCrest(crestId);
@@ -1262,9 +1324,14 @@ public class DsLoadoutScreen : IDsScreen, IDsActionBar
 
         bool atBench = AtBench();
 
+        // Greyed rather than withdrawn when the crest is locked in (the Slab's
+        // Cloakless crest, the Cursed crest), as the game dims its prompts.
         if (atBench)
-            into.Add(new DsAction("CREST", () => ShowCrestPicker(true), false,
-                                  DsActionPlace.Pane));
+        {
+            bool crestBlocked = CrestChangeBlocked();
+            into.Add(new DsAction("CREST", crestBlocked ? null : (Action)(() => ShowCrestPicker(true)),
+                                  crestBlocked, DsActionPlace.Pane));
+        }
 
         // A locked socket replaces EQUIP with the only thing that can be done
         // to it. Shown greyed rather than withdrawn when there is nothing to
@@ -1283,19 +1350,29 @@ public class DsLoadoutScreen : IDsScreen, IDsActionBar
             return;
         }
 
-        if (!atBench) return;
-
         var tool = SelectedTool();
         if (tool == null) return;
+
+        // The tool's own X action -- CHANGE LURE on the Linecaster. Greyed off
+        // the bench rather than withdrawn, as the game draws its prompt: it is
+        // a property of the tool worth knowing about, not just a bench control.
+        string toggle = ToggleLabel(tool);
+        if (toggle != null)
+            into.Add(new DsAction(toggle, atBench ? (Action)(() => Toggle(tool)) : null,
+                                  !atBench, DsActionPlace.Pane));
+
+        if (!atBench) return;
 
         bool equipped = false;
         try { equipped = ToolItemManager.IsToolEquipped(tool.name); } catch { }
 
+        bool cursed = HeroCursed();
+
         // Second, so it lands at the BOTTOM of the strip: it is the one that
         // acts on what the cursor is actually on, and the nearest the thumb.
         into.Add(equipped
-            ? new DsAction("UNEQUIP", () => Unequip(tool), false, DsActionPlace.Pane)
-            : new DsAction("EQUIP", () => Equip(tool), false, DsActionPlace.Pane));
+            ? new DsAction("UNEQUIP", cursed ? null : (Action)(() => Unequip(tool)), cursed, DsActionPlace.Pane)
+            : new DsAction("EQUIP", cursed ? null : (Action)(() => Equip(tool)), cursed, DsActionPlace.Pane));
     }
 
     /// <summary>
@@ -1330,6 +1407,40 @@ public class DsLoadoutScreen : IDsScreen, IDsActionBar
     {
         if (!DsGameData.InGame) return false;
         try { return PlayerData.instance.atBench; } catch { return false; }
+    }
+
+    /// <summary>
+    /// The Cursed crest (the curse that later becomes the Witch crest) is on,
+    /// so tools can be neither equipped nor removed:
+    /// InventoryItemToolManager.CanChangeEquips refuses Regular changes while
+    /// Gameplay.CursedCrest.IsEquipped.
+    /// </summary>
+    static bool HeroCursed()
+    {
+        if (!DsGameData.InGame) return false;
+        try
+        {
+            var cursed = GlobalSettings.Gameplay.CursedCrest;
+            return cursed != null && cursed.IsEquipped;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// The equipped crest may not be swapped out. InventoryToolCrestList
+    /// refuses the switch when the current crest IsHidden, which both the
+    /// Slab's Cloakless crest and the Cursed crest are.
+    /// </summary>
+    internal static bool CrestChangeBlocked()
+    {
+        if (!DsGameData.InGame) return false;
+        if (HeroCursed()) return true;
+        try
+        {
+            var crest = ToolItemManager.GetCrestByName(PlayerData.instance.CurrentCrestID);
+            return crest != null && crest.IsHidden;
+        }
+        catch { return false; }
     }
 
     ToolItem SelectedTool()
@@ -1437,6 +1548,78 @@ public class DsLoadoutScreen : IDsScreen, IDsActionBar
 
         _lockedPick = -1;
         Refresh(force: true);
+    }
+
+    // ── CHANGE LURE ─────────────────────────────────────────────────────────
+
+    string _toggleLabelTool, _toggleLabel;
+
+    /// <summary>
+    /// The button for the tool's own X action, in the game's words ("Change
+    /// Lure"), or null for a tool that has none. Cached per tool: this is asked
+    /// every frame, and the label is a localisation lookup.
+    /// </summary>
+    string ToggleLabel(ToolItem tool)
+    {
+        try
+        {
+            // InventoryItemToolBase.Extra's own conditions for offering it.
+            if (!tool.IsUnlockedNotHidden || !tool.DisplayTogglePrompt) return null;
+        }
+        catch { return null; }
+
+        if (_toggleLabelTool != tool.name)
+        {
+            string text = null;
+            try { text = tool.CustomToggleText; } catch { }
+            _toggleLabel = string.IsNullOrEmpty(text) ? "CHANGE" : text.ToUpperInvariant();
+            _toggleLabelTool = tool.name;
+        }
+        return _toggleLabel;
+    }
+
+    /// <summary>
+    /// Do what X does on the tool in the game's own pane.
+    ///
+    /// With that pane open, its item is pressed for real, so the top screen
+    /// plays the change exactly as the game does -- the icon flash, the sound,
+    /// the selector sliding to the next lure. Otherwise the tool is toggled
+    /// directly: InventoryItemToolBase.DoExtraPress is DoToggle plus that
+    /// presentation, and the presentation belongs to a pane nobody is looking at.
+    /// Either way the HUD is told, since the bound tool's icon is the lure's.
+    /// </summary>
+    void Toggle(ToolItem tool)
+    {
+        try
+        {
+            if (!AtBench() || !tool.CanToggle) return;
+
+            bool done = PressInGamePane(tool);
+            if (!done)
+            {
+                bool changedVisually;
+                done = tool.DoToggle(out changedVisually);
+            }
+            if (!done) return;
+
+            ToolItemManager.SendEquippedChangedEvent(force: true);
+            Refresh(force: true);
+        }
+        catch (Exception e) { Debug.LogWarning("[DualScreen] toggle failed: " + e.Message); }
+    }
+
+    static bool PressInGamePane(ToolItem tool)
+    {
+        // Extra() on a one-for-one tool starts a hold-to-reload instead.
+        if (tool.ReplenishUsage == ToolItem.ReplenishUsages.OneForOne) return false;
+
+        // Active objects only, so this finds the pane only while it is open.
+        foreach (var item in UnityEngine.Object.FindObjectsOfType<InventoryItemTool>())
+        {
+            if (item == null || item.ItemData != tool || !item.isActiveAndEnabled) continue;
+            return item.Extra();
+        }
+        return false;
     }
 
     void Unequip(ToolItem tool)

@@ -26,7 +26,8 @@ The title-card logos are generated from `docs/ui-source/steamgriddb` with `tools
 ### Game versions
 
 - Hollow Knight: only 1.5.12620 has a profile. Other builds fail in bundle surgery with `FILE_HASH_MISMATCH`.
-- Silksong: `BridgeSilksongNormalDeath` is pinned to the exact 1.0.29980 `Assembly-CSharp.dll`, and stops the port on any other build. Supporting a new game version means updating this step as well as the engine registry, `SilksongProfile` and the skin catalog.
+- Silksong: 1.0.29980 is the build we test. Another build still ports when its Unity version has a registered engine. `BridgeSilksongNormalDeath` (skin rotation on death) must reproduce known bytes on 1.0.29980; on any other `Assembly-CSharp.dll` it is injected when the shape of `HeroController.Die` still matches, and otherwise skipped with a `WARNING` in the launcher log. An optional feature must never stop a port.
+- Fully supporting a new Silksong version means updating the pins in that step, the engine registry, `SilksongProfile` and the skin catalog. `tools/ci/compile_receipt.py` and `tools/silksong-patches/check.ps1` pin the SHA-256 of `BridgeSilksongNormalDeath.cs`: update both after every edit to it.
 
 ## The in-game command channel
 

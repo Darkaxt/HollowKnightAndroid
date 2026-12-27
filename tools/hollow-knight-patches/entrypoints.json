@@ -29,6 +29,24 @@
       "className": "TapLatch",
       "methodName": "Bootstrap",
       "loadTypes": 1
+    },
+    {
+      "nameSpace": "DualSouls.Controllers",
+      "className": "TriggerClick",
+      "methodName": "Bootstrap",
+      "loadTypes": 1
+    },
+    {
+      "nameSpace": "DualSouls.Controllers",
+      "className": "PadEventOrder",
+      "methodName": "Bootstrap",
+      "loadTypes": 1
+    },
+    {
+      "nameSpace": "DualSouls.Controllers",
+      "className": "FrameDeadlineHint",
+      "methodName": "Bootstrap",
+      "loadTypes": 0
     }
   ]
 }

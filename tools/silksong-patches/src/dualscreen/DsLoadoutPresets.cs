@@ -80,6 +80,7 @@ public static class DsLoadoutPresets
     {
         string reason = BlockReason();
         if (reason != null) return reason;
+        if (DsLoadoutScreen.CrestChangeBlocked()) return "This crest cannot be changed now";
         if (to < 1 || to > Count) return "No such preset";
         Save(Active);
         int profile = GameManager.instance.profileID;
@@ -135,6 +136,7 @@ public static class DsLoadoutPresets
     {
         string reason = BlockReason();
         if (reason != null) return reason;
+        if (DsLoadoutScreen.CrestChangeBlocked()) return "This crest cannot be changed now";
         if (preset < 1 || preset > Count) return "No such preset";
         var pd = PlayerData.instance;
         string path = PathFor(GameManager.instance.profileID, preset);
@@ -144,6 +146,8 @@ public static class DsLoadoutPresets
 
         var crest = ToolItemManager.GetCrestByName(data.crest);
         if (crest == null || !crest.IsUnlocked || crest.Slots == null) return "That crest is not unlocked";
+        // Saved while a story crest (Cloakless, Cursed) was locked on: never put that back.
+        if (crest.IsHidden) return "Preset " + preset + " holds a crest that cannot be chosen";
 
         int skipped = 0;
         try

@@ -71,7 +71,7 @@ if (-not (Test-Path -LiteralPath $assembly -PathType Leaf)) {
 $authorityPath = Join-Path $repo 'tools/bundle-surgery/BridgeSilksongNormalDeath.cs'
 try {
     # Legitimate authority edits require an explicit reviewed update of this source-integrity pin.
-    if ((Get-FileHash -LiteralPath $authorityPath -Algorithm SHA256).Hash.ToLowerInvariant() -cne 'c33c6fa2bb4c9791a6c10c8b653a68aeffecfc468d05dcc5dc2945f6c613ee7b') {
+    if ((Get-FileHash -LiteralPath $authorityPath -Algorithm SHA256).Hash.ToLowerInvariant() -cne 'b69433bb776cedc1395d8948305d212c4cdcc542fe2db5f59bb85607a1fe4bda') {
         throw 'Trusted original-input authority bytes changed'
     }
     $authoritySource = Get-Content -LiteralPath $authorityPath -Raw
@@ -136,7 +136,8 @@ $engine = @(
     'UnityEngine.Physics2DModule','UnityEngine.AnimationModule','UnityEngine.ParticleSystemModule',
     'UnityEngine.AudioModule','UnityEngine.UnityWebRequestModule','UnityEngine.ImageConversionModule',
     'UnityEngine.ScreenCaptureModule','UnityEngine.JSONSerializeModule','UnityEngine.SpriteMaskModule',
-    'UnityEngine.TilemapModule','UnityEngine.VideoModule','UnityEngine.AssetBundleModule'
+    'UnityEngine.TilemapModule','UnityEngine.VideoModule','UnityEngine.AssetBundleModule',
+    'UnityEngine.InputModule'
 ) | ForEach-Object {
     $p = Join-Path $Player "$_.dll"
     if (Test-Path $p) { "    <Reference Include=`"$_`"><HintPath>$p</HintPath><Private>false</Private></Reference>" }
@@ -163,6 +164,7 @@ $game = @(
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>9.0</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <DefineConstants>UNITY_ANDROID;ENABLE_INPUT_SYSTEM</DefineConstants>
     <AssemblyName>SilksongPatches</AssemblyName>

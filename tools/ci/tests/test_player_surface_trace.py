@@ -24,7 +24,13 @@ STUBS = {
     "android/os/SystemClock.java": "package android.os; public class SystemClock { public static long elapsedRealtimeNanos(){return 9000000001L;} }",
     "android/graphics/Rect.java": "package android.graphics; public class Rect { public int width(){return 1920;} public int height(){return 1080;} }",
     "android/view/InputEvent.java": "package android.view; public class InputEvent {}",
-    "android/view/KeyEvent.java": "package android.view; public class KeyEvent extends InputEvent {}",
+    "android/view/InputDevice.java": "package android.view; public class InputDevice { public static final int SOURCE_GAMEPAD=0x401, SOURCE_JOYSTICK=0x1000010; }",
+    "android/view/KeyEvent.java": """package android.view; public class KeyEvent extends InputEvent {
+        public static final int ACTION_DOWN=0, KEYCODE_BUTTON_A=96, KEYCODE_BUTTON_MODE=110, KEYCODE_BUTTON_1=188, KEYCODE_BUTTON_16=203;
+        final int action, repeat, source, code; public KeyEvent(int a,int r,int s,int c){action=a;repeat=r;source=s;code=c;}
+        public int getAction(){return action;} public int getRepeatCount(){return repeat;}
+        public int getSource(){return source;} public int getKeyCode(){return code;}
+    }""",
     "android/view/MotionEvent.java": "package android.view; public class MotionEvent extends InputEvent {}",
     "android/view/Surface.java": """package android.view; public class Surface {
         public boolean valid=true; public boolean isValid(){return valid;}
@@ -58,6 +64,7 @@ STUBS = {
             public void onConfigurationChanged(Configuration c){} public void onWindowFocusChanged(boolean f){}
             public void onRequestPermissionsResult(int r,String[] p,int[] g){} public void setContentView(Object v){}
             public void setIntent(Intent i){} public boolean moveTaskToBack(boolean b){return true;}
+            public boolean dispatchKeyEvent(KeyEvent e){return e.getAction()==KeyEvent.ACTION_DOWN?onKeyDown(e.getKeyCode(),e):onKeyUp(e.getKeyCode(),e);}
             public boolean onKeyDown(int k,KeyEvent e){return false;} public boolean onKeyUp(int k,KeyEvent e){return false;}
             public boolean onGenericMotionEvent(MotionEvent e){return false;} public boolean onTouchEvent(MotionEvent e){return false;}
         }""",
@@ -81,7 +88,7 @@ STUBS = {
             public void onResume(){calls.add("resume");} public void onPause(){calls.add("pause");}
             public void destroy(){calls.add("destroy");} public void newIntent(Intent i){} public void configurationChanged(Configuration c){}
             public void windowFocusChanged(boolean f){calls.add("focus="+f);} public void permissionResponse(Activity a,int r,String[] p,int[] g){}
-            public boolean injectEvent(InputEvent e){return true;}
+            public boolean injectEvent(InputEvent e){calls.add("inject");return true;}
         }""",
     "dev/silksong/shell/SecondaryDisplay.java": """package dev.silksong.shell; import android.app.Activity;
         public class SecondaryDisplay { public SecondaryDisplay(Activity a){} void onStart(){} void onStop(){} void onDestroy(){}
@@ -115,6 +122,13 @@ STUBS = {
                 } else if(args[0].equals("failure")){
                     Log.fail=true;h.created();a.onResume();a.onPause();a.onStop();a.onDestroy();
                     check(a.mUnityPlayer.calls.equals(Arrays.asList("surfaceCreated","resume","pause","stop","destroy")),"Diagnostic failure blocked engine lifecycle");
+                } else if(args[0].equals("repeat")){
+                    // A held pad button repeats; only its press and release may reach the engine.
+                    int pad=InputDevice.SOURCE_GAMEPAD;
+                    a.dispatchKeyEvent(new KeyEvent(0,0,pad,96));a.dispatchKeyEvent(new KeyEvent(0,1,pad,96));a.dispatchKeyEvent(new KeyEvent(1,0,pad,96));
+                    check(Collections.frequency(a.mUnityPlayer.calls,"inject")==2,"Controller repeat reached the engine, or a press or release was lost");
+                    a.dispatchKeyEvent(new KeyEvent(0,1,0x101,29));
+                    check(Collections.frequency(a.mUnityPlayer.calls,"inject")==3,"Keyboard repeat was dropped");
                 } else throw new AssertionError("Unknown scenario");
                 System.out.println("PASS "+args[0]);
             }
@@ -143,7 +157,7 @@ class PlayerSurfaceTraceTest(unittest.TestCase):
         observer = SHELL / "PlayerSurfaceTrace.java"
         if observer.exists():
             files.append(str(observer))
-        result = subprocess.run([cls.javac, "--release", "17", "-d", str(cls.root / "out"), *files],
+        result = subprocess.run([cls.javac, "-J-Xmx512m", "--release", "17", "-d", str(cls.root / "out"), *files],
                                 capture_output=True, text=True, timeout=60)
         if result.returncode:
             raise AssertionError(result.stdout + result.stderr)
@@ -153,7 +167,7 @@ class PlayerSurfaceTraceTest(unittest.TestCase):
         cls.work.cleanup()
 
     def scenario(self, name):
-        result = subprocess.run([self.java, "-cp", str(self.root / "out"),
+        result = subprocess.run([self.java, "-Xmx256m", "-cp", str(self.root / "out"),
                                  "dev.silksong.shell.PlayerSurfaceTraceTest", name],
                                 capture_output=True, text=True, timeout=30)
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
@@ -209,7 +223,7 @@ class PlayerSurfaceTraceTest(unittest.TestCase):
             if real_shell:
                 files.extend(str(SHELL / name) for name in
                              ("PlayerActivity.java", "PlayerSurfaceTrace.java"))
-            command = [self.javac, "--release", "17", "-d", str(directory / "out")]
+            command = [self.javac, "-J-Xmx512m", "--release", "17", "-d", str(directory / "out")]
             if classpath is not None:
                 command.extend(("-cp", str(classpath)))
             result = subprocess.run(command + files, capture_output=True, text=True, timeout=60)
@@ -223,7 +237,7 @@ class PlayerSurfaceTraceTest(unittest.TestCase):
                 classes = compile_sources(directory, {**STUBS, **player_sources(compiled_return)},
                                           real_shell=True)
                 baseline = subprocess.run(
-                    [self.java, "-cp", str(classes),
+                    [self.java, "-Xmx256m", "-cp", str(classes),
                      "dev.silksong.shell.PlayerSurfaceTraceTest", "surface"],
                     capture_output=True, text=True, timeout=30)
                 self.assertEqual(0, baseline.returncode, baseline.stdout + baseline.stderr)
@@ -231,7 +245,7 @@ class PlayerSurfaceTraceTest(unittest.TestCase):
                                           classpath=classes)
                 for scenario in ("surface", "lifecycle", "failure"):
                     result = subprocess.run(
-                        [self.java, "-cp", os.pathsep.join((str(runtime), str(classes))),
+                        [self.java, "-Xmx256m", "-cp", os.pathsep.join((str(runtime), str(classes))),
                          "dev.silksong.shell.PlayerSurfaceTraceTest", scenario],
                         capture_output=True, text=True, timeout=30)
                     self.assertEqual(0, result.returncode, result.stdout + result.stderr)
@@ -244,6 +258,9 @@ class PlayerSurfaceTraceTest(unittest.TestCase):
 
     def test_trace_failure_does_not_intercept_unity_callbacks(self):
         self.scenario("failure")
+
+    def test_controller_repeats_never_reach_the_engine(self):
+        self.scenario("repeat")
 
 
 if __name__ == "__main__":

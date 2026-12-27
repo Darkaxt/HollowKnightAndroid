@@ -40,6 +40,9 @@
     { "className": "AndroidRumble", "methodName": "Bootstrap", "loadTypes": 0 },
     { "nameSpace": "DualSouls.Controllers", "className": "GamepadCommandAlias", "methodName": "Bootstrap", "loadTypes": 0 },
     { "nameSpace": "DualSouls.Controllers", "className": "TapLatch", "methodName": "Bootstrap", "loadTypes": 1 },
+    { "nameSpace": "DualSouls.Controllers", "className": "TriggerClick", "methodName": "Bootstrap", "loadTypes": 1 },
+    { "nameSpace": "DualSouls.Controllers", "className": "PadEventOrder", "methodName": "Bootstrap", "loadTypes": 1 },
+    { "nameSpace": "DualSouls.Controllers", "className": "FrameDeadlineHint", "methodName": "Bootstrap", "loadTypes": 0 },
     { "className": "InputProbe", "methodName": "Bootstrap", "loadTypes": 0 },
     { "nameSpace": "DualSouls.Controllers", "className": "ControllerRecovery", "methodName": "Bootstrap", "loadTypes": 0 }
   ]

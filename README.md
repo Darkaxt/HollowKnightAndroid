@@ -203,9 +203,14 @@ archive in the launcher's **Skins** screen, then choose them in the game at
 - **Direct present** (on by default, in Settings) shows the newest frame at
   every refresh, cutting about 30 ms of input lag at 60 Hz. Turn it off if a
   device shows graphical glitches.
-- Quick gamepad taps shorter than a frame are no longer dropped, and gamepad
-  input keeps reaching the game when the lower screen holds focus (touching it,
-  or the Thor's lower-screen focus lock).
+- On Android 13 and later, Direct present also tells the system how long each
+  frame may take, so 60 Hz frames are ready in time more often.
+- Quick gamepad taps shorter than a frame are no longer dropped, including on
+  the d-pad, and buttons pressed or released together are both seen.
+- Triggers that only click (Switch-style ZL/ZR, or the Thor's "Digital" trigger
+  mode) work, and a light tap on an analog trigger counts as a pull.
+- Gamepad input keeps reaching the game when the lower screen holds focus
+  (touching it, or the Thor's lower-screen focus lock).
 - Pause and inventory work on PlayStation and Xbox pads, whose middle buttons
   the games never bound on Android.
 
@@ -250,6 +255,10 @@ The Unity column is the engine the port runs on. Silksong itself was built
 with 6000.0.50f1; it runs on 6000.0.52f1, the first public release that fixes
 re-enabled animators showing only their default pose (gates, toll machines,
 sand worms).
+
+Other Silksong builds can be ported when their Unity version is supported, but
+they are not tested. If a build changed the code that handles death, skins do
+not rotate on death in it.
 
 Steam-assisted download is optional. You may instead select a complete,
 legitimately acquired Linux installation.

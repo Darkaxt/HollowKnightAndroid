@@ -15,6 +15,7 @@
     <Compile Include="..\..\shared-patches\src\DsFrame\DsLayout.cs" Link="DsLayout.cs" />
     <Compile Include="..\src\dualscreen\DsHudRouting.cs" Link="DsHudRouting.cs" />
     <Compile Include="..\..\shared-patches\src\DsFrame\DsZoomSlider.cs" Link="DsZoomSlider.cs" />
+    <Compile Include="..\src\dualscreen\DsCycleLayout.cs" Link="DsCycleLayout.cs" />
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(Player)\UnityEngine.CoreModule.dll</HintPath>
     </Reference>

@@ -1097,9 +1097,9 @@ object PlayerImage {
      * depot makes a set of 186 assemblies, and the report that provoked this
      * had 200.
      */
-    enum class ForeignBuild(val depot: Int, val label: String) {
-        WINDOWS(1030301, "Windows"),
-        MACOS(1030302, "macOS"),
+    enum class ForeignBuild(val label: String) {
+        WINDOWS("Windows"),
+        MACOS("macOS"),
     }
 
     /**
@@ -1158,8 +1158,7 @@ object PlayerImage {
      * is what they typed and the platform is what they got wrong.
      */
     fun wrongBuildProblem(depot: File): String? = foreignBuild(depot)?.let {
-        "that is the ${it.label} version of Silksong (depot ${it.depot}). " +
-            "This port is built from the Linux version, depot ${DepotFetcher.DEPOT_ID}"
+        "that is the ${it.label} version of the game. This port is built from the Linux version"
     }
 
     /**

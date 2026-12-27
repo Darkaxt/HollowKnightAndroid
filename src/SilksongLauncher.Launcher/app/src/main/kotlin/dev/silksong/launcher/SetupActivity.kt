@@ -436,11 +436,11 @@ class SetupActivity : Activity() {
     private var notedWrongBuild: String? = null
 
     private fun noteWrongBuild(where: File, build: PlayerImage.ForeignBuild) {
-        val key = "${where.absolutePath}:${build.depot}"
+        val key = "${where.absolutePath}:${build.label}"
         if (notedWrongBuild == key) return
         notedWrongBuild = key
         LauncherLog.log(
-            "depot: ${build.label} build (depot ${build.depot}) in ${where.absolutePath}; " +
+            "depot: ${build.label} build in ${where.absolutePath}; " +
                 "this port needs the Linux depot ${profile.steamDepotId}",
         )
     }

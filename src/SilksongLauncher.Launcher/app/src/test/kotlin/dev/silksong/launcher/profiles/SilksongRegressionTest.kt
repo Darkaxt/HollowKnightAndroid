@@ -379,4 +379,24 @@ class SilksongRegressionTest {
         assertEquals("shared", File(root, "internal/toolchain/verified").readText())
         assertEquals("shared", File(root, "external/unity/editor/marker").readText())
     }
+
+    @Test
+    fun `a Hollow Knight download holding the macOS depot is cleared before the Linux one`() {
+        val hollowKnight = GameProfiles.require("hollow-knight")
+        assertEquals(367523, hollowKnight.steamDepotId)
+        val root = java.nio.file.Files.createTempDirectory("mac-depot").toFile()
+        File(root, "hollow_knight.app/Contents").mkdirs()
+        File(root, ".download-complete").writeText("367522")
+
+        assertTrue(dev.silksong.launcher.DepotFetcher.clearOtherDepot(hollowKnight, root))
+        assertEquals(0, root.list().orEmpty().size)
+
+        // The right depot, resumed, and a folder we never downloaded into both stay.
+        File(root, ".download-started").writeText("367523")
+        assertFalse(dev.silksong.launcher.DepotFetcher.clearOtherDepot(hollowKnight, root))
+        File(root, ".download-started").delete()
+        File(root, "someone-elses.txt").writeText("x")
+        assertFalse(dev.silksong.launcher.DepotFetcher.clearOtherDepot(hollowKnight, root))
+        assertTrue(File(root, "someone-elses.txt").isFile)
+    }
 }

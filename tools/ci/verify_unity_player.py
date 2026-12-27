@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 import sys
 
-MANIFEST_SHA256 = "33000c6ffb8ff9d85bc6a9115ab151da033b9bfb36f3db23473d91e48dbe50ad"
+MANIFEST_SHA256 = "4b15276799d616c87a53f39db7e185a8ecd67d95e465f8d0f93f733f79a6e89c"
 PROFILE_VERSIONS = {"hollow-knight": "6000.0.61f1", "silksong": "6000.0.52f1"}
 
 

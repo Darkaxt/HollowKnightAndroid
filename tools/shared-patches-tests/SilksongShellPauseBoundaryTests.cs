@@ -215,6 +215,19 @@ public partial class SilksongShellProductionTests
         Assert.True(Field<RectTransform>(loadout,"_picker").gameObject.activeSelf);
     }
 
+    [Fact]
+    public void Locked_crest_closes_the_picker_and_the_lure_row_follows_the_described_tool()
+    {
+        using var live=new Live();var shell=live.Shell;shell.Show(1);shell.Tick(.3f);
+        var loadout=(DsLoadoutScreen)Page(shell,1);
+        loadout.Tick(.1f);Assert.Same(loadout.Selected,loadout.Lures.Shown);
+        Call(loadout,"ShowCrestPicker",true);
+        loadout.Tick(.1f);Assert.True(Field<bool>(loadout,"_choosingCrest"));Assert.Null(loadout.Lures.Shown);
+        loadout.CrestLocked=true;
+        loadout.Tick(.1f);Assert.False(Field<bool>(loadout,"_choosingCrest"));Assert.Same(loadout.Selected,loadout.Lures.Shown);
+        int hides=loadout.Lures.Hides;loadout.OnHide();Assert.Equal(hides+1,loadout.Lures.Hides);
+    }
+
     public static IEnumerable<object[]> OutgoingPauseCases()
     {
         foreach(int from in new[]{4,1})foreach(float elapsed in new[]{0f,.15f,.299f})

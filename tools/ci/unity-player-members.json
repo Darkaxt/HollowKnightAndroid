@@ -43,6 +43,12 @@
           "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.TextRenderingModule.dll",
           "size": 34816,
           "sha256": "c934c0c25c570ea080506b42f96d00645a6f3a805e1c55ce32a4533ac49c2d44"
+        },
+        {
+          "file": "UnityEngine.InputModule.dll",
+          "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.InputModule.dll",
+          "size": 14336,
+          "sha256": "590252d0b309c7510de2ddd86330bd10d257c01d58f9706fb55f27ec9ad8bc1e"
         }
       ]
     },
@@ -166,6 +172,12 @@
           "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.AssetBundleModule.dll",
           "size": 28160,
           "sha256": "6b0ced9fac3e8f8c5cb62aa2dcedc8e4df48a22f6dc0cf960fe6f6da13d6f057"
+        },
+        {
+          "file": "UnityEngine.InputModule.dll",
+          "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.InputModule.dll",
+          "size": 14336,
+          "sha256": "8bf6b9b9d937df3cb786533bff69e8ac81ba208b1ae0397379954ee1342f0188"
         }
       ]
     }

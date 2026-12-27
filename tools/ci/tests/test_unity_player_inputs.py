@@ -34,7 +34,8 @@ class UnityPlayerInputContracts(unittest.TestCase):
 
     def authentic(self, profile):
         name = PROFILES[profile][1]
-        self.assertIn(name, os.environ, f"Set {name} to authenticated Android managed members")
+        # Not assertIn: its failure message prints the whole environment.
+        self.assertTrue(name in os.environ, f"Set {name} to authenticated Android managed members")
         path = Path(os.environ[name])
         self.assertTrue(path.is_dir(), str(path))
         return path
@@ -79,8 +80,8 @@ class UnityPlayerInputContracts(unittest.TestCase):
         ss_source = (ROOT / "tools/silksong-patches/check.ps1").read_text()
         ss_list = ss_source.split("$engine = @(", 1)[1].split(") | ForEach-Object", 1)[0]
         ss = {name + ".dll" for name in re.findall(r"'(UnityEngine\.[^']+)'", ss_list)}
-        self.assertEqual(5, len(hk))
-        self.assertEqual(18, len(ss))
+        self.assertEqual(6, len(hk))
+        self.assertEqual(19, len(ss))
         for profile, expected in (("hollow-knight", hk), ("silksong", ss)):
             authority = doc["profiles"][profile]
             self.assertEqual(PROFILES[profile][0], authority["unityVersion"])
@@ -94,7 +95,7 @@ class UnityPlayerInputContracts(unittest.TestCase):
         core = {p: next(m["sha256"] for m in doc["profiles"][p]["members"]
                        if m["file"] == "UnityEngine.CoreModule.dll") for p in PROFILES}
         self.assertEqual("4cfe70da33508fc85098cc33e64b778deffc3a00050da2d0031b227652fed8aa", core["hollow-knight"])
-        self.assertEqual("618f0a5627321cd3241523257941a1fa9c686538f2548094f42a29977e63c2fd", core["silksong"])
+        self.assertEqual("096e6bb1a76164471cea81a86e9cbfe81f68eb197c2dc5e14ed6ef62359277b6", core["silksong"])
 
     def test_missing_player_and_unknown_profile_fail_closed(self):
         for profile in (*PROFILES, "caller-selected-profile"):
@@ -173,7 +174,7 @@ class UnityPlayerInputContracts(unittest.TestCase):
         self.assertIsNotNone(pwsh, "PowerShell 7 is required")
         for profile, other in (("hollow-knight", "silksong"), ("silksong", "hollow-knight")):
             with self.subTest(profile=profile):
-                self.assertIn(PROFILES[profile][2], os.environ)
+                self.assertTrue(PROFILES[profile][2] in os.environ, f"Set {PROFILES[profile][2]}")
                 depot = Path(os.environ[PROFILES[profile][2]])
                 self.assertTrue((depot / "Assembly-CSharp.dll").is_file())
                 root = self.fixture()

@@ -361,7 +361,7 @@ def admit_contract(repo, path):
                 raise ValueError('Hollow Knight original input mismatch')
         else:
             authority = Path(repo) / 'tools/bundle-surgery/BridgeSilksongNormalDeath.cs'
-            if identity(authority)['sha256'] != 'c33c6fa2bb4c9791a6c10c8b653a68aeffecfc468d05dcc5dc2945f6c613ee7b':
+            if identity(authority)['sha256'] != 'b69433bb776cedc1395d8948305d212c4cdcc542fe2db5f59bb85607a1fe4bda':
                 raise ValueError('Silksong original authority changed')
             text = authority.read_text()
             pins = re.findall(r'(?m)^[ \t]*internal const string PINNED_ASSEMBLY_SHA256 = "([0-9a-f]{64})";', text)

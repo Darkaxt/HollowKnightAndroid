@@ -345,6 +345,9 @@ object PackageCompiler {
             w.println("-langversion:9.0")
             w.println("-deterministic+")
             w.println("-nowarn:0169,0414,0649")
+            // TriggerClick, TapLatch and PadEventOrder read and write raw
+            // Input System state and events.
+            w.println("-unsafe+")
             w.println("-define:$PATCH_COMPILE_DEFINES")
             // Everything: the class library, the Android engine, and the
             // depot's own assemblies. The last of those is what a prebuilt

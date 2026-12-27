@@ -74,7 +74,7 @@ class ProfileModPipelineContractTest(unittest.TestCase):
             "profile": "hollow-knight",
             "unityVersion": "6000.0.61f1",
             "roslynVersion": "4.12.0",
-            "steamDepotId": "367522",
+            "steamDepotId": "367523",
             "gameVersion": "1.5.12620",
             "unityMscorlibSha256": digest(authorities["bcl.dll"]),
             "androidCoreModuleSha256": digest(authorities["core.dll"]),
@@ -93,7 +93,7 @@ class ProfileModPipelineContractTest(unittest.TestCase):
             "try { Test-ProductionPackageManifest "
             f"-PackageDirectory {quote(packages)} -Profile 'hollow-knight' "
             "-UnityVersion '6000.0.61f1' -RoslynVersion '4.12.0' "
-            "-DepotId '367522' -GameVersion '1.5.12620' "
+            "-DepotId '367523' -GameVersion '1.5.12620' "
             f"-BclPath {quote(authorities['bcl.dll'])} "
             f"-PlayerCorePath {quote(authorities['core.dll'])} "
             f"-DepotAssemblyPath {quote(authorities['Assembly-CSharp.dll'])} | Out-Null; exit 0 "

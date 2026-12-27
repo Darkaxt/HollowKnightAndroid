@@ -75,6 +75,9 @@ Android SDK and a JDK, but not a game depot or a running Unity player.
 | `AndroidRumble` | vibration: the game mixes it, Android never played it |
 | `GamepadCommandAlias` | pause and inventory on PlayStation/Xbox pads, whose middle buttons the game never bound (shared with Hollow Knight: `tools/shared-patches/src/Input`) |
 | `TapLatch` | a gamepad tap or quick re-press shorter than a frame is held for one frame instead of lost (shared: `tools/shared-patches/src/Input`) |
+| `TriggerClick` | a trigger's digital click (ZL/ZR on Switch pads, Thor "Digital" triggers, a light tap) counts as a full pull (shared: `tools/shared-patches/src/Input`) |
+| `PadEventOrder` | an Android pad's events are applied in arrival order, so two buttons changing at once are never dropped as "stale" (shared: `tools/shared-patches/src/Input`) |
+| `FrameDeadlineHint` | with Direct present on, reports each frame's work to Android's performance hints so frames make the compositor's deadline (shared: `tools/shared-patches/src/Input`) |
 | `InputProbe` | live on-device diagnosis for dropped inputs; off unless asked for |
 | `ShaderWarmup` | prewarm shader variants to cut first-encounter hitches |
 | `InventoryTouchInput` | touch control for the game's own inventory |

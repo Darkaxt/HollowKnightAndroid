@@ -110,7 +110,7 @@ namespace HollowKnightPatches.Lower
             static readonly string[] Named =
             {
                 "Dash Cloak", "Mantis Claw", "Super Dash", "Double Jump", "Acid Armour", "Lantern",
-                "Map and Quill", "Kings Brand", "Tram Pass", "City Key", "Store Key", "White Key",
+                "Kings Brand", "Tram Pass", "City Key", "Store Key", "White Key",
                 "Love Key", "Xun Flower", "Simple Key", "Ore", "Rancid Egg",
                 "Trinket1", "Trinket2", "Trinket3", "Trinket4", "Geo", "Godfinder",
             };
@@ -135,7 +135,7 @@ namespace HollowKnightPatches.Lower
             {
                 _root = null;
                 for (int i = 0; i < Nail.Length; i++) Nail[i] = null;
-                ByBool.Clear(); ByName.Clear(); Vessel = null;
+                ByBool.Clear(); ByName.Clear(); ByFsm.Clear(); Vessel = null;
                 Fireball = Quake = Scream = Focus = HeartPieces = null;
                 DreamNail = DreamGate = null;
                 GeoIcon = EssenceIcon = null;
@@ -274,6 +274,52 @@ namespace HollowKnightPatches.Lower
             }
 
             static int Id(Sprite s) { return s != null ? s.GetInstanceID() : 0; }
+
+            /// <summary>
+            /// The map entry has no art of its own: the object holds a placeholder (the
+            /// Delicate Flower, #74), and the pane's own FSM sets the map, the quill or
+            /// both on it. Read from that FSM's actions, which skins repaint too.
+            /// </summary>
+            public static Sprite MapQuill(bool map, bool quill)
+            {
+                string state = map && quill ? "Map and Quill" : quill ? "Quill" : "Map";
+                Sprite s;
+                if (ByFsm.TryGetValue(state, out s) && s != null) return s;
+                s = FsmSprite("Equipment", "Build Equipment List", state);
+                if (s != null) ByFsm[state] = s;
+                return s ?? HkSprites.Find("inv_item_map_quill_combined");
+            }
+
+            static readonly Dictionary<string, Sprite> ByFsm = new Dictionary<string, Sprite>(4);
+
+            static Sprite FsmSprite(string owner, string fsmName, string stateName)
+            {
+                if (_root == null) return null;
+                try
+                {
+                    foreach (var fsm in _root.GetComponentsInChildren<PlayMakerFSM>(true))
+                    {
+                        if (fsm == null || fsm.name != owner || fsm.FsmName != fsmName) continue;
+                        // States and actions exist only once the game has initialised the pane's FSM.
+                        if (fsm.Fsm == null || !fsm.Fsm.Initialized) continue;
+                        var state = Array.Find(fsm.Fsm.States, x => x != null && x.Name == stateName);
+                        if (state == null || !state.ActionsLoaded) continue;
+                        foreach (var action in state.Actions)
+                        {
+                            if (action == null) continue;
+                            foreach (var field in action.GetType().GetFields())
+                            {
+                                object value = field.GetValue(action);
+                                var wrapper = value as HutongGames.PlayMaker.FsmObject;
+                                var sprite = (wrapper != null ? wrapper.Value : value) as Sprite;
+                                if (sprite != null) return sprite;
+                            }
+                        }
+                    }
+                }
+                catch (Exception e) { Debug.LogWarning("[HkInventory] " + stateName + " art: " + e.Message); }
+                return null;
+            }
 
             public static Sprite Bool(string key)
             {
@@ -568,7 +614,7 @@ namespace HollowKnightPatches.Lower
             if (pd.hasDoubleJump) Add(_secEquip, "doublejump", "DOUBLEJUMP", Art.Name("Double Jump"), null, "Monarch Wings");
             if (pd.hasAcidArmour) Add(_secEquip, "acidarmour", "ACIDARMOUR", Art.Name("Acid Armour"), null, "Isma's Tear");
             if (pd.hasLantern) Add(_secEquip, "lantern", "LANTERN", Art.Name("Lantern"), null, "Lumafly Lantern");
-            if (pd.hasMap || pd.hasQuill) Add(_secEquip, "mapquill", "MAPQUILL", Art.Name("Map and Quill"), null, "Map and Quill", pd.hasQuill ? "QUILL" : "MAP");
+            if (pd.hasMap || pd.hasQuill) Add(_secEquip, "mapquill", "MAPQUILL", Art.MapQuill(pd.hasMap, pd.hasQuill), null, "Map and Quill", pd.hasQuill ? "QUILL" : "MAP");
             if (pd.hasKingsBrand) Add(_secEquip, "kingsbrand", "KINGSBRAND", Art.Name("Kings Brand"), null, "King's Brand");
             if (pd.hasTramPass) Add(_secEquip, "trampass", "TRAM_PASS", Art.Name("Tram Pass"), null, "Tram Pass");
             if (pd.hasCityKey) Add(_secEquip, "citykey", "CITYKEY", Art.Name("City Key"), null, "City Crest");

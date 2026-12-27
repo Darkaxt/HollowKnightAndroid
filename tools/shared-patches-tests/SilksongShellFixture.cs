@@ -162,10 +162,18 @@ public class DsHornetPanel
     }
     public void Refresh(){}public bool OnTap(Vector2 p)=>false;
 }
+// The lure art is read off the game's own prefab, so only what the page asks of the row is modeled.
+public class DsCycleRow
+{
+    public int Hides;public ToolItem Shown;
+    public void Build(RectTransform host){}public void Hide(){Hides++;Shown=null;}
+    public void Tick(float dt,ToolItem tool,float centreX,float textBottom,float maxWidth){Shown=tool;}
+}
 public class DsToolTween{public int Cancels;public void Build(RectTransform host){}public void Cancel(){Cancels++;}public void Tick(float dt){}}
 public partial class DsIconGrid
 {
     public int Ticks,Gestures;public string SelectedKey=>_selectedKey;
+    float _descTop,_descW;public float DetailTextBottom=>_descTop;
     public void SetItems(IEnumerable<DsItem> items){}
     public void SetSections(List<DsSection> items){}
     public void Tick(){Ticks++;}public void OnGesture(DsGesture gesture){Gestures++;}
@@ -180,7 +188,9 @@ public partial class DsInventoryScreen
 public partial class DsLoadoutScreen
 {
     public int NativeRefreshes;
-    bool AtBench()=>true;
+    public bool CrestLocked;public ToolItem Selected=new();public DsCycleRow Lures=>_cycleRow;
+    bool AtBench()=>true;bool CrestChangeBlocked()=>CrestLocked;
+    int LockedPick()=>-1;ToolItem SelectedTool()=>Selected;
     void Refresh(bool force){NativeRefreshes++;}
     void TickCrestPicker(float dt){}
     void BuildCrestPicker()

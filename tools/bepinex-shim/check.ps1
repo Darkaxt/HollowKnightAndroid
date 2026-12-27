@@ -42,7 +42,7 @@ $profileSpec = @{
         UnityVersion = '6000.0.61f1'
         RoslynVersion = '4.12.0'
         MscorlibSha256 = 'ac34797a4113d642776394e192cededc7de5b781761de8fac3725a75aa783e9b'
-        DepotId = '367522'
+        DepotId = '367523'
         GameVersion = '1.5.12620'
     }
 }[$Profile]
