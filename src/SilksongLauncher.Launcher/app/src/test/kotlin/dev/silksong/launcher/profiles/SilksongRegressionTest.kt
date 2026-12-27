@@ -422,6 +422,23 @@ class SilksongRegressionTest {
     }
 
     @Test
+    fun `another app beside the macOS download is kept and nothing is removed`() {
+        val root = macDownload()
+        val backup = File(root, "MyBackup.app/keep.txt").apply { parentFile!!.mkdirs(); writeText("x") }
+        val staging = java.nio.file.Files.createTempDirectory("mac-staging").toFile()
+        val failure = assertThrows(java.io.IOException::class.java) {
+            DepotFetcher.clearMacDownload(hollowKnight, root, staging)
+        }
+        assertTrue(failure.message!!.contains("MyBackup.app"))
+        assertTrue(backup.isFile)
+        assertTrue(File(root, "hollow_knight.app/Contents").isDirectory)
+        assertTrue(File(root, ".download-complete").isFile)
+
+        backup.parentFile!!.deleteRecursively()
+        assertTrue(DepotFetcher.clearMacDownload(hollowKnight, root, staging))
+    }
+
+    @Test
     fun `clearing the macOS download can be finished after it was interrupted`() {
         // The files are already gone, the markers are not: they go last.
         val root = macDownload(marker = ".download-started")

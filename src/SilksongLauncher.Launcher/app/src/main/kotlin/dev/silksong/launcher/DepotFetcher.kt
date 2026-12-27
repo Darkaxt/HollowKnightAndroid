@@ -124,6 +124,9 @@ object DepotFetcher {
     /** Hollow Knight's downloads used to be this macOS depot, by mistake (#72). */
     private const val HOLLOW_KNIGHT_MAC_DEPOT = "367522"
 
+    /** The one thing that depot puts in the download folder. */
+    private const val HOLLOW_KNIGHT_MAC_BUNDLE = "hollow_knight.app"
+
     /**
      * Whether our own downloader filled [installDir] with the macOS depot.
      *
@@ -148,17 +151,20 @@ object DepotFetcher {
      * Removes a macOS download before the Linux one: its leftovers would still
      * be recognised as the wrong build.
      *
-     * Only what that depot consists of, the .app bundle, and the downloader's
-     * own state; anything else in the folder was put there by somebody. The
-     * markers go last, so an interrupted removal is finished the next time.
+     * Only what that depot consists of, its .app bundle, and the downloader's
+     * own state; anything else in the folder was put there by somebody. When
+     * that includes another .app, which would make the finished download
+     * unusable, nothing is removed and the user is told. The markers go
+     * last, so an interrupted removal is finished the next time.
      */
     internal fun clearMacDownload(profile: GameProfile, installDir: File, stagingDir: File): Boolean {
         if (!holdsMacDownload(profile, installDir)) return false
         LauncherLog.log("depot: removing the macOS files (depot $HOLLOW_KNIGHT_MAC_DEPOT) before downloading ${profile.steamDepotId}")
         val entries = installDir.listFiles()
             ?: throw IOException("could not list the old macOS download in $installDir")
-        val old = entries.filter {
-            (it.isDirectory && it.name.endsWith(".app", ignoreCase = true)) || it.name == ".DepotDownloader"
+        val old = entries.filter { it.name == HOLLOW_KNIGHT_MAC_BUNDLE || it.name == ".DepotDownloader" }
+        entries.firstOrNull { it !in old && it.isDirectory && it.name.endsWith(".app", ignoreCase = true) }?.let {
+            throw IOException("\"${it.name}\" is in the download folder $installDir. Move it somewhere else, then try again")
         }
         for (file in old + stagingDir) {
             if (!file.deleteRecursively() || file.exists()) {

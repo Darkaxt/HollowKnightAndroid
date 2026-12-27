@@ -7,6 +7,7 @@ import dev.silksong.launcher.PackageCompiler
 import dev.silksong.launcher.PlayerImage
 import dev.silksong.launcher.DepotLocation
 import dev.silksong.launcher.Il2cppConverter
+import dev.silksong.launcher.SilksongDeathBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -140,7 +141,7 @@ class HollowKnightBuildPlanTest {
             parentFile.mkdirs(); writeBytes(byteArrayOf(3, 4, 5))
         }
         var verified = false
-        Il2cppConverter.rewriteStagedSilksongNormalDeath(
+        SilksongDeathBridge.rewriteStagedSilksongNormalDeath(
             root = root,
             surgery = surgery,
             expectedRewrittenSha256 = sha256(rewritten),
@@ -156,13 +157,13 @@ class HollowKnightBuildPlanTest {
         )
         assertTrue(verified)
         assertTrue(assembly.readBytes().contentEquals(rewritten))
-        val marker = Il2cppConverter.silksongDeathBridgeMarker(root).readText()
-        assertTrue(marker.contains("algorithm=${Il2cppConverter.SILKSONG_DEATH_ALGORITHM}"))
-        assertTrue(Il2cppConverter.SILKSONG_DEATH_ALGORITHM.contains("task101-v5"))
-        assertTrue(Il2cppConverter.SILKSONG_DEATH_ALGORITHM.contains("site=post-normalization"))
-        assertTrue(Il2cppConverter.SILKSONG_DEATH_ALGORITHM.contains("owners=ring32"))
-        assertTrue(Il2cppConverter.SILKSONG_DEATH_ALGORITHM.contains("verify=canonical+final-structural"))
-        assertTrue(Il2cppConverter.SILKSONG_DEATH_ALGORITHM.contains("rewritten=86e8ffd402bb5e58c57d89ef2e0c3fa8dd3e89a9c1c049d4bf663484434b6a8e"))
+        val marker = SilksongDeathBridge.silksongDeathBridgeMarker(root).readText()
+        assertTrue(marker.contains("algorithm=${SilksongDeathBridge.SILKSONG_DEATH_ALGORITHM}"))
+        assertTrue(SilksongDeathBridge.SILKSONG_DEATH_ALGORITHM.contains("task101-v5"))
+        assertTrue(SilksongDeathBridge.SILKSONG_DEATH_ALGORITHM.contains("site=post-normalization"))
+        assertTrue(SilksongDeathBridge.SILKSONG_DEATH_ALGORITHM.contains("owners=ring32"))
+        assertTrue(SilksongDeathBridge.SILKSONG_DEATH_ALGORITHM.contains("verify=canonical+final-structural"))
+        assertTrue(SilksongDeathBridge.SILKSONG_DEATH_ALGORITHM.contains("rewritten=86e8ffd402bb5e58c57d89ef2e0c3fa8dd3e89a9c1c049d4bf663484434b6a8e"))
         assertTrue(marker.contains("inputSha256=${sha256(original)}"))
         assertTrue(marker.contains("bridgeAssemblySha256=${sha256(rewritten)}"))
         assertTrue(marker.contains("toolSha256=${sha256(byteArrayOf(3, 4, 5))}"))
@@ -180,7 +181,7 @@ class HollowKnightBuildPlanTest {
         }
 
         val failure = runCatching {
-            Il2cppConverter.rewriteStagedSilksongNormalDeath(
+            SilksongDeathBridge.rewriteStagedSilksongNormalDeath(
                 root = root,
                 surgery = surgery,
                 pinnedInputSha256 = sha256(original),
@@ -191,7 +192,7 @@ class HollowKnightBuildPlanTest {
 
         assertTrue(failure is java.io.IOException)
         assertTrue(assembly.readBytes().contentEquals(original))
-        assertFalse(Il2cppConverter.silksongDeathBridgeMarker(root).exists())
+        assertFalse(SilksongDeathBridge.silksongDeathBridgeMarker(root).exists())
     }
 
     @Test
@@ -207,7 +208,7 @@ class HollowKnightBuildPlanTest {
         }
 
         val failure = runCatching {
-            Il2cppConverter.rewriteStagedSilksongNormalDeath(
+            SilksongDeathBridge.rewriteStagedSilksongNormalDeath(
                 root = root,
                 surgery = surgery,
                 expectedRewrittenSha256 = sha256(rewritten),
@@ -219,7 +220,7 @@ class HollowKnightBuildPlanTest {
 
         assertTrue(failure is java.io.IOException)
         assertTrue(assembly.readBytes().contentEquals(original))
-        assertFalse(Il2cppConverter.silksongDeathBridgeMarker(root).exists())
+        assertFalse(SilksongDeathBridge.silksongDeathBridgeMarker(root).exists())
     }
 
     @Test
@@ -233,19 +234,19 @@ class HollowKnightBuildPlanTest {
         val surgery = File(root, "bundle-surgery/BundleSurgery.dll").apply {
             parentFile.mkdirs(); writeBytes(byteArrayOf(3, 4, 5))
         }
-        Il2cppConverter.recordSilksongDeathBridgeProvenance(
+        SilksongDeathBridge.recordSilksongDeathBridgeProvenance(
             root, surgery, assembly,
             "1af095416b89f73993058f9cbac3a93959d928314b735cc4acbca7bf1a952d2d",
         )
 
         val failure = runCatching {
-            Il2cppConverter.verifyFinalStagedSilksongNormalDeath(root, surgery) {
+            SilksongDeathBridge.verifyFinalStagedSilksongNormalDeath(root, surgery) {
                 throw java.io.IOException("final structural verification failed")
             }
         }.exceptionOrNull()
 
         assertTrue(failure is java.io.IOException)
-        assertFalse(Il2cppConverter.silksongDeathBridgeMarker(root).exists())
+        assertFalse(SilksongDeathBridge.silksongDeathBridgeMarker(root).exists())
         Il2cppConverter.markComplete(root)
         assertTrue(Il2cppConverter.isStale(silksong, root))
     }
@@ -261,7 +262,7 @@ class HollowKnightBuildPlanTest {
             parentFile.mkdirs(); writeBytes(byteArrayOf(3))
         }
         val failure = runCatching {
-            Il2cppConverter.rewriteStagedSilksongNormalDeath(
+            SilksongDeathBridge.rewriteStagedSilksongNormalDeath(
                 root = root,
                 surgery = surgery,
                 runRewrite = { _, _ -> throw java.io.IOException("runner failed") },
@@ -270,7 +271,7 @@ class HollowKnightBuildPlanTest {
         }.exceptionOrNull()
         assertTrue(failure is java.io.IOException)
         assertTrue(assembly.readBytes().contentEquals(original))
-        assertFalse(Il2cppConverter.silksongDeathBridgeMarker(root).exists())
+        assertFalse(SilksongDeathBridge.silksongDeathBridgeMarker(root).exists())
     }
 
     private fun otherSilksongBuild(name: String, original: ByteArray): Pair<File, File> {
@@ -291,18 +292,18 @@ class HollowKnightBuildPlanTest {
         val original = byteArrayOf(0x4d, 0x5a, 7)
         val rewritten = byteArrayOf(0x4d, 0x5a, 8)
         val (root, surgery) = otherSilksongBuild("death-bridge-structural", original)
-        var verifiedAs: Il2cppConverter.SilksongDeathMode? = null
+        var verifiedAs: SilksongDeathBridge.SilksongDeathMode? = null
         var finalVerified = false
 
-        Il2cppConverter.rewriteStagedSilksongNormalDeath(
+        SilksongDeathBridge.rewriteStagedSilksongNormalDeath(
             root = root,
             surgery = surgery,
             runRewrite = { _, output -> output.writeBytes(rewritten) },
             runVerify = { _, mode -> verifiedAs = mode },
         )
-        Il2cppConverter.verifyFinalStagedSilksongNormalDeath(root, surgery) { finalVerified = true }
+        SilksongDeathBridge.verifyFinalStagedSilksongNormalDeath(root, surgery) { finalVerified = true }
 
-        assertEquals(Il2cppConverter.SilksongDeathMode.STRUCTURAL, verifiedAs)
+        assertEquals(SilksongDeathBridge.SilksongDeathMode.STRUCTURAL, verifiedAs)
         assertTrue(finalVerified)
         assertTrue(File(Il2cppConverter.asmDir(root), "Assembly-CSharp.dll").readBytes().contentEquals(rewritten))
         Il2cppConverter.markComplete(root)
@@ -314,15 +315,15 @@ class HollowKnightBuildPlanTest {
         val original = byteArrayOf(0x4d, 0x5a, 7)
         val (root, surgery) = otherSilksongBuild("death-bridge-skipped", original)
 
-        Il2cppConverter.rewriteStagedSilksongNormalDeath(
+        SilksongDeathBridge.rewriteStagedSilksongNormalDeath(
             root = root,
             surgery = surgery,
             runRewrite = { _, output ->
-                File(output.path + Il2cppConverter.SILKSONG_DEATH_SKIPPED_SUFFIX).writeText("Die changed")
+                File(output.path + SilksongDeathBridge.SILKSONG_DEATH_SKIPPED_SUFFIX).writeText("Die changed")
             },
             runVerify = { _, _ -> throw AssertionError("nothing was rewritten") },
         )
-        Il2cppConverter.verifyFinalStagedSilksongNormalDeath(root, surgery) {
+        SilksongDeathBridge.verifyFinalStagedSilksongNormalDeath(root, surgery) {
             throw AssertionError("a skipped bridge has nothing to verify")
         }
 
@@ -338,13 +339,13 @@ class HollowKnightBuildPlanTest {
         val original = byteArrayOf(0x4d, 0x5a, 7)
         val (root, surgery) = otherSilksongBuild("death-bridge-rejected", original)
 
-        Il2cppConverter.rewriteStagedSilksongNormalDeath(
+        SilksongDeathBridge.rewriteStagedSilksongNormalDeath(
             root = root,
             surgery = surgery,
             runRewrite = { _, output -> output.writeBytes(byteArrayOf(0x4d, 0x5a, 8)) },
-            runVerify = { _, _ -> throw Il2cppConverter.SilksongDeathBridgeRejected("not intact") },
+            runVerify = { _, _ -> throw SilksongDeathBridge.SilksongDeathBridgeRejected("not intact") },
         )
-        Il2cppConverter.verifyFinalStagedSilksongNormalDeath(root, surgery) {
+        SilksongDeathBridge.verifyFinalStagedSilksongNormalDeath(root, surgery) {
             throw AssertionError("a skipped bridge has nothing to verify")
         }
 
@@ -362,25 +363,25 @@ class HollowKnightBuildPlanTest {
         val assembly = File(Il2cppConverter.asmDir(root), "Assembly-CSharp.dll")
         val stages = mutableListOf<Boolean>()
 
-        Il2cppConverter.settleSilksongDeathBridge(
+        SilksongDeathBridge.settleSilksongDeathBridge(
             stage = { bridge ->
                 stages += bridge
                 assembly.writeBytes(original)
                 if (bridge) {
-                    Il2cppConverter.rewriteStagedSilksongNormalDeath(
+                    SilksongDeathBridge.rewriteStagedSilksongNormalDeath(
                         root = root,
                         surgery = surgery,
                         runRewrite = { input, output -> output.writeBytes(input.readBytes() + 1) },
                         runVerify = { _, _ -> },
                     )
                 } else {
-                    Il2cppConverter.skipSilksongDeathBridge(root, surgery)
+                    SilksongDeathBridge.skipSilksongDeathBridge(root, surgery)
                 }
                 assembly.appendBytes(byteArrayOf(9)) // the mod
             },
             verifyFinal = {
-                Il2cppConverter.verifyFinalStagedSilksongNormalDeath(root, surgery) {
-                    throw Il2cppConverter.SilksongDeathBridgeRejected("a mod changed Die")
+                SilksongDeathBridge.verifyFinalStagedSilksongNormalDeath(root, surgery) {
+                    throw SilksongDeathBridge.SilksongDeathBridgeRejected("a mod changed Die")
                 }
             },
         )
@@ -395,10 +396,25 @@ class HollowKnightBuildPlanTest {
     fun `a verifier that could not run still stops the port`() = runBlocking {
         var stages = 0
         val failure = runCatching {
-            Il2cppConverter.settleSilksongDeathBridge({ stages++ }) { throw java.io.IOException("no space left") }
+            SilksongDeathBridge.settleSilksongDeathBridge({ stages++ }) { throw java.io.IOException("no space left") }
         }.exceptionOrNull()
         assertTrue(failure is java.io.IOException)
         assertEquals(1, stages)
+    }
+
+    @Test
+    fun `staging stops when a file of the previous attempt cannot be removed`() {
+        val sources = temp.newFolder("staging-sources")
+        File(sources, "Assembly-CSharp.dll").writeText("game")
+        // Stands where the staging folder has to be and cannot be deleted: its parent is a file.
+        val blocked = File(temp.newFile("staging-blocked"), "asm")
+        val none = File(sources, "none")
+        assertThrows(java.io.IOException::class.java) {
+            Il2cppConverter.stageAssemblies(none, none, sources, none, blocked)
+        }
+        val out = temp.newFolder("staging-out").also { File(it, "Assembly-CSharp.dll").writeText("rejected") }
+        Il2cppConverter.stageAssemblies(none, none, sources, none, out)
+        assertEquals("game", File(out, "Assembly-CSharp.dll").readText())
     }
 
     @Test
@@ -422,18 +438,18 @@ class HollowKnightBuildPlanTest {
         val original = byteArrayOf(0x4d, 0x5a, 7)
         val (root, surgery) = otherSilksongBuild("death-bridge-pinned-skip", original)
         val failure = runCatching {
-            Il2cppConverter.rewriteStagedSilksongNormalDeath(
+            SilksongDeathBridge.rewriteStagedSilksongNormalDeath(
                 root = root,
                 surgery = surgery,
                 pinnedInputSha256 = sha256(original),
                 runRewrite = { _, output ->
-                    File(output.path + Il2cppConverter.SILKSONG_DEATH_SKIPPED_SUFFIX).writeText("Die changed")
+                    File(output.path + SilksongDeathBridge.SILKSONG_DEATH_SKIPPED_SUFFIX).writeText("Die changed")
                 },
                 runVerify = { _, _ -> },
             )
         }.exceptionOrNull()
         assertTrue(failure is java.io.IOException)
-        assertFalse(Il2cppConverter.silksongDeathBridgeMarker(root).exists())
+        assertFalse(SilksongDeathBridge.silksongDeathBridgeMarker(root).exists())
     }
 
     @Test
@@ -455,12 +471,12 @@ class HollowKnightBuildPlanTest {
             parentFile.mkdirs()
             writeBytes(byteArrayOf(2))
         }
-        Il2cppConverter.recordSilksongDeathBridgeProvenance(
+        SilksongDeathBridge.recordSilksongDeathBridgeProvenance(
             root, surgery, assembly,
             "1af095416b89f73993058f9cbac3a93959d928314b735cc4acbca7bf1a952d2d",
         )
         runBlocking {
-            Il2cppConverter.verifyFinalStagedSilksongNormalDeath(root, surgery) { }
+            SilksongDeathBridge.verifyFinalStagedSilksongNormalDeath(root, surgery) { }
         }
 
         Il2cppConverter.markComplete(root)
