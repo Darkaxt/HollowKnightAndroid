@@ -31,7 +31,7 @@ The list behind [the voices specification](2026-12-28-voices.md). One row for ev
 | 13 | The King's last words when Kingsoul is picked up (a key that clashes with another line) | V5 |
 | 14 | The Dreamers' plaque: six parts in a row. Only the first has a recording; the others are silent, as in the original | V5 |
 | 15 | The fountain plaque in the City of Tears. The Black Egg prompt that the source also names has no recording | V5 |
-| 16 | The Grimm reminder, spoken as it appears. The King's lines in the Abyss climb have no recordings | V5 |
+| 16 | The Grimm reminder and the King's lines in the Abyss climb, spoken as they appear | V5 |
 | 17 | Room sound: nine effects (none, dream, cave, spa, cliffs, room, arena, sewer pipe, fog canyon), chosen from a list of rooms, 0.1 s blend | V6 |
 | 18 | Four sets of tablets with their own effect | V6 |
 | 19 | Original character voices are silent while a recording exists: 40 sounds never start; other sound sources are muted during dialogue except a list of effects that must stay | V7 |
@@ -98,6 +98,30 @@ The list behind [the voices specification](2026-12-28-voices.md). One row for ev
 | 60 | Link to the mod's Discord | V2 |
 | 61 | Developer page: choose an effect, type a name, play it | V18 |
 | 62 | Extra recordings: a loose `audiobundle` file wins over the built-in one; other mods can add their own | V1 |
+
+## Recordings behind the rows
+
+Looked up in the recordings file named above (4,479 different names). A row that is not here follows the general rule of its section, and a line without a recording stays silent.
+
+| Rows | Names | Found |
+| --- | --- | --- |
+| 5 to 8 | `JINN_OFFER_TALK_0`; `DREAM_JIJI_0` and `_1`; `<warrior>_INSPECT_0` and `_ALT_0` for all seven; `WHITE_DEFENDER_OUTRO_1A_0` and `_1B_0` | all |
+| 9 | `GRUB_BOTTLE_DREAM_0_1` to `_45` | all 45 |
+| 10, 12, 13 | `RANDOM_POEM_STUFF_0`; `ELDERBUG_INTRO_MAIN_0` to `_4` and `ELDERBUG_INTRO_MAIN_ALT_0` to `_4`; `KING_SOUL_PICKUP_KING_FINAL_WORDS_0` | all |
+| 14 | `DREAMERS_INSPECT_RG1`, without a page number; `RG2` to `RG6` | the first only |
+| 15 | `RUINS_FOUNTAIN`, without a page number; `PROMPT_MAP_BLACKEGG` | the first only |
+| 16 | `GRIMM_REMINDER_1_0`; `KING_ABYSS_01_0` to `_05_0`, `KING_ABYSS_FINAL_A_0` to `_C_0` | all |
+| 22 | first page of each of the five changed texts | all |
+| 24, 26 | `$<enemy>$_<key>_0_<voice>`; 135 names have voices of their own, the groups included (GB1 136 recordings, GB2 48, GH 156) | |
+| 27, 28 | `$MACE HEAD BUG$_FK_MACE_1_0_1` to `_4_0_1`; `$ORO$_ORO_2_0_1` and `$ORO$_ORO_ALT_2_0_1` | all |
+| 31, 32 | every shout, as `$<boss without its number>$_<key>_0_1` | all 42 |
+| 33 | `$<boss>$_<key>_…`: three each; six for Mage Knight, Grimm and Nightmare Grimm; eight for the Lobster and the Massive Moss Charger; ten for the Lancer | all 16 bosses |
+| 35, 36, 38 | `INV_DESC_…` 56, `CHARM_DESC_…` 50, `SHOP_DESC_…` 40 | |
+| 37 | `DESC_…` and `NOTE_…`, 340 together | |
+| 48 | `GRUB_BOTTLE_DREAM_S_0`, then `GRUB_BOTTLE_DREAM_S_1_0` to `_8_0`; the final "..." has none | all nine |
+| 49 | `LURKER_…`, 24 recordings | all |
+| 51 | `ZOTE_EO_PATIENCE_0`, `PRECEPT_1_R_0`, `PRECEPT_2_0` to `PRECEPT_57_1` | all 57 precepts |
+| 56 | `CREDITAUDIO`, the sound of the credits; it is in the recordings file, not with the credits' pictures | yes |
 
 ## Left out
 
