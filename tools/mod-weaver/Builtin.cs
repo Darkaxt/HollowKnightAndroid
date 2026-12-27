@@ -168,6 +168,7 @@ internal static class Builtin
             mandatoryHollowKnightGameplayChanged =
                 WeaveHollowKnightRequiredHooks(assembly, patches, notes);
             changed |= mandatoryHollowKnightGameplayChanged;
+            changed |= WeaveHollowKnightVoiceHooks(assembly, patches, notes);
         }
 
         if (!changed) return notes;
@@ -427,16 +428,7 @@ internal static class Builtin
             TryStart = tryStart, TryEnd = handlerStart,
             HandlerStart = handlerStart, HandlerEnd = continuationLoad,
         });
-        // Added epilogues may lengthen a native short branch; preserve its target.
-        foreach (var instruction in map.Body.Instructions)
-            instruction.OpCode = instruction.OpCode.Code switch
-            {
-                Code.Br_S => OpCodes.Br, Code.Brfalse_S => OpCodes.Brfalse, Code.Brtrue_S => OpCodes.Brtrue,
-                Code.Beq_S => OpCodes.Beq, Code.Bge_S => OpCodes.Bge, Code.Bge_Un_S => OpCodes.Bge_Un,
-                Code.Bgt_S => OpCodes.Bgt, Code.Bgt_Un_S => OpCodes.Bgt_Un, Code.Ble_S => OpCodes.Ble,
-                Code.Ble_Un_S => OpCodes.Ble_Un, Code.Blt_S => OpCodes.Blt, Code.Blt_Un_S => OpCodes.Blt_Un,
-                Code.Bne_Un_S => OpCodes.Bne_Un, Code.Leave_S => OpCodes.Leave, _ => instruction.OpCode,
-            };
+        LengthenBranches(map);
         foreach (var (target, hook, loads) in prefixes)
         {
             var il = target.Body.GetILProcessor();
@@ -452,6 +444,82 @@ internal static class Builtin
         gate.Methods.Add(getter);
         module.Types.Add(gate);
         notes.Add("Hollow Knight one-hit/gameplay hooks: all ten exact sites woven; damage, Geo, journal, death, map rebase, and save-baseline capability verified");
+        return true;
+    }
+
+    // Added instructions may lengthen a native short branch; preserve its target.
+    static void LengthenBranches(MethodDefinition method)
+    {
+        foreach (var instruction in method.Body.Instructions)
+            instruction.OpCode = instruction.OpCode.Code switch
+            {
+                Code.Br_S => OpCodes.Br, Code.Brfalse_S => OpCodes.Brfalse, Code.Brtrue_S => OpCodes.Brtrue,
+                Code.Beq_S => OpCodes.Beq, Code.Bge_S => OpCodes.Bge, Code.Bge_Un_S => OpCodes.Bge_Un,
+                Code.Bgt_S => OpCodes.Bgt, Code.Bgt_Un_S => OpCodes.Bgt_Un, Code.Ble_S => OpCodes.Ble,
+                Code.Ble_Un_S => OpCodes.Ble_Un, Code.Blt_S => OpCodes.Blt, Code.Blt_Un_S => OpCodes.Blt_Un,
+                Code.Bne_Un_S => OpCodes.Bne_Un, Code.Leave_S => OpCodes.Leave, _ => instruction.OpCode,
+            };
+    }
+
+    const string HollowKnightVoiceHooks = "DualSouls.Voices.HollowKnightVoiceHooks";
+    const string HollowKnightVoiceGate = "DualSoulsHollowKnightVoiceGate";
+
+    /// <summary>
+    /// Lets the voices know when a page of dialogue appears and goes.
+    ///
+    /// Unlike the gameplay hooks these are optional. When the game does not look
+    /// as expected nothing is changed, the port goes on, and the missing gate
+    /// type tells the patches that voices are unavailable.
+    /// </summary>
+    static bool WeaveHollowKnightVoiceHooks(
+        AssemblyDefinition game, AssemblyDefinition patches, List<string> notes)
+    {
+        var module = game.MainModule;
+        if (module.GetType(HollowKnightVoiceGate) is not null)
+        {
+            notes.Add("Hollow Knight voices: already woven; nothing to do");
+            return false;
+        }
+        MethodDefinition? Find(TypeDefinition? type, string name, bool isStatic, params string[] parameters)
+        {
+            var matches = (type?.Methods ?? Enumerable.Empty<MethodDefinition>()).Where(method =>
+                method.Name == name && method.HasBody && method.IsStatic == isStatic && !method.HasGenericParameters &&
+                method.ReturnType.MetadataType == MetadataType.Void &&
+                method.Body.Instructions.Any(instruction => instruction.OpCode == OpCodes.Ret) &&
+                method.Parameters.Select(parameter => parameter.ParameterType.FullName).SequenceEqual(parameters)).ToList();
+            return matches.Count == 1 ? matches[0] : null;
+        }
+        var box = module.GetType("DialogueBox");
+        var hooks = patches.MainModule.GetType(HollowKnightVoiceHooks);
+        var show = Find(box, "ShowPage", false, "System.Int32");
+        var hide = Find(box, "HideText", false);
+        var shown = Find(hooks, "AfterShowPage", true, "DialogueBox", "System.Int32");
+        var hidden = Find(hooks, "BeforeHideText", true);
+        if (show is null || hide is null || shown is null || hidden is null)
+        {
+            notes.Add("Hollow Knight voices: the dialogue box is not as expected; ported without voices");
+            return false;
+        }
+
+        var shownReference = module.ImportReference(shown);
+        var hiddenReference = module.ImportReference(hidden);
+        LengthenBranches(show);
+        var il = show.Body.GetILProcessor();
+        foreach (var exit in show.Body.Instructions.Where(instruction => instruction.OpCode == OpCodes.Ret).ToList())
+        {
+            // The return itself becomes the first new instruction, so whatever jumped to it runs the hook too.
+            var page = il.Create(OpCodes.Ldarg, show.Parameters[0]);
+            var call = il.Create(OpCodes.Call, shownReference);
+            exit.OpCode = OpCodes.Ldarg_0;
+            il.InsertAfter(exit, page);
+            il.InsertAfter(page, call);
+            il.InsertAfter(call, il.Create(OpCodes.Ret));
+        }
+        hide.Body.GetILProcessor().InsertBefore(hide.Body.Instructions[0],
+            Instruction.Create(OpCodes.Call, hiddenReference));
+        module.Types.Add(new TypeDefinition("", HollowKnightVoiceGate,
+            TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed, module.TypeSystem.Object));
+        notes.Add("Hollow Knight voices: dialogue pages woven");
         return true;
     }
 

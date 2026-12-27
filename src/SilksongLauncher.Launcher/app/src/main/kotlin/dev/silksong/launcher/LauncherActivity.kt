@@ -136,6 +136,7 @@ class LauncherActivity : Activity() {
             LauncherLog.log("port: the last port of $game was cut off before it finished")
             lastResult = "Port of $game was interrupted by Android · prepare again to resume"
         }
+        VoiceImport.resume(this)
         val directLaunch = acceptDirectLaunch(intent)
         if (profile.id == "silksong") {
             val adoption = LegacySilksongAdopter.adopt(

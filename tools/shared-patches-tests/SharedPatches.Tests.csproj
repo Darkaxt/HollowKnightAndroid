@@ -40,6 +40,7 @@
     <Compile Include="..\shared-patches\src\**\*.cs" Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../silksong-patches/src/dualscreen/DsHudLifecycle.cs" Link="Silksong/DsHudLifecycle.cs" />
     <Compile Include="../hollow-knight-patches/src/lower/HkShellPolicy.cs" Link="HollowKnight/HkShellPolicy.cs" />
+    <Compile Include="../hollow-knight-patches/src/voices/VoiceRooms.cs" Link="HollowKnight/VoiceRooms.cs" />
     <Compile Include="../hollow-knight-patches/src/lower/HkCollectibleData.cs" Link="HollowKnight/HkCollectibleData.cs" />
     <Compile Include="../silksong-patches/src/dualscreen/SsCollectibleData.cs" Link="Silksong/SsCollectibleData.cs" />
     <Compile Include="../hollow-knight-patches/src/skins/runtime/*.cs" Link="HollowKnightSkins/Runtime/%(Filename)%(Extension)" />

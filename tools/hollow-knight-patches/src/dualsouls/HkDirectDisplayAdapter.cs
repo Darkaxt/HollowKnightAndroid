@@ -69,6 +69,7 @@ namespace HollowKnightPatches
         public static void Bootstrap()
         {
             HollowKnightModsRuntime.EnsureStarted();
+            DualSouls.Voices.HollowKnightVoices.EnsureStarted();
             if (!IsProductionEnabled() || _instance != null) return;
 
             var go = new GameObject("__HollowKnightDualSoulsTransport__");

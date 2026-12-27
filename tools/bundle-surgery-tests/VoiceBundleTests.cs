@@ -1,0 +1,152 @@
+using System.Buffers.Binary;
+using System.Text;
+using Xunit;
+
+namespace BundleSurgery.Tests;
+
+/// <summary>The recordings arrive as a bundle somewhere inside a file the player chose.</summary>
+public sealed class VoiceBundleTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("voices").FullName;
+    private static readonly byte[] Sound = Enumerable.Range(0, 300_000).Select(i => (byte)(i * 7 % 251)).ToArray();
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Bundle_inside_another_file_is_unpacked_and_stamped_for_android(int packing)
+    {
+        // The signature as text, as in an assembly that loads bundles, must not confuse the search.
+        byte[] before = [.. Encoding.ASCII.GetBytes("MZ UnityFS\0 is only text here"), .. new byte[5000]];
+        var input = Write([.. before, .. Bundle(packing), .. new byte[77]]);
+
+        Assert.Equal(0, VoiceBundle.Run(input, _folder));
+
+        var output = File.ReadAllBytes(Path.Combine(_folder, "bundle-0"));
+        using var stream = new MemoryStream(output);
+        var again = Assert.Single(VoiceBundle.Find(stream));
+        Assert.Equal((0L, (long)output.Length), (again.Offset, again.Size));
+        Assert.Equal(Sound, output[^Sound.Length..]);
+        var file = SerializedFile();
+        var stamped = output[^(Sound.Length + file.Length)..^Sound.Length];
+        Assert.Equal(13, BinaryPrimitives.ReadInt32LittleEndian(stamped.AsSpan(59)));
+        BinaryPrimitives.WriteInt32LittleEndian(stamped.AsSpan(59), 5);
+        Assert.Equal(file, stamped);
+        Assert.Empty(Directory.GetFiles(_folder, "*.part"));
+    }
+
+    [Fact]
+    public void Converting_a_converted_bundle_changes_nothing()
+    {
+        Assert.Equal(0, VoiceBundle.Run(Write(Bundle(1)), _folder));
+        var first = File.ReadAllBytes(Path.Combine(_folder, "bundle-0"));
+        var second = Path.Combine(_folder, "again");
+        Assert.Equal(0, VoiceBundle.Run(Path.Combine(_folder, "bundle-0"), second));
+        Assert.Equal(first, File.ReadAllBytes(Path.Combine(second, "bundle-0")));
+    }
+
+    [Fact]
+    public void File_without_a_bundle_has_its_own_result() =>
+        Assert.Equal(VoiceBundle.NoBundle, VoiceBundle.Run(Write(new byte[2_500_000]), _folder));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Cut_or_corrupted_file_is_refused_and_keeps_the_earlier_recordings(int packing)
+    {
+        var kept = Path.Combine(_folder, "bundle-0");
+        File.WriteAllText(kept, "earlier");
+        var bundle = Bundle(packing);
+        Assert.Equal(VoiceBundle.Damaged, VoiceBundle.Run(Write(bundle[..^1000]), _folder));
+        var corrupted = (byte[])bundle.Clone();
+        for (int i = 64; i < 100; i++) corrupted[i] = 0xFF;
+        Assert.Equal(VoiceBundle.Damaged, VoiceBundle.Run(Write(corrupted), _folder));
+        Assert.Equal("earlier", File.ReadAllText(kept));
+        Assert.Empty(Directory.GetFiles(_folder, "*.part"));
+    }
+
+    [Fact]
+    public void Signature_across_a_read_boundary_is_found()
+    {
+        var input = Write([.. new byte[(1 << 20) - 3], .. Bundle(0)]);
+        Assert.Equal(0, VoiceBundle.Run(input, _folder));
+    }
+
+    private string Write(byte[] content)
+    {
+        var path = Path.Combine(_folder, "input.dll");
+        File.WriteAllBytes(path, content);
+        return path;
+    }
+
+    // Header, engine version text, platform 5 (Windows), some metadata.
+    private static byte[] SerializedFile()
+    {
+        var file = new byte[400];
+        BinaryPrimitives.WriteUInt32BigEndian(file.AsSpan(8), 22);
+        Encoding.ASCII.GetBytes("2020.2.2f1\0").CopyTo(file, 48);
+        BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(59), 5);
+        return file;
+    }
+
+    private static byte[] Bundle(int packing)
+    {
+        byte[] data = [.. SerializedFile(), .. Sound];
+        byte[] packed = Pack(data, packing);
+        using var info = new MemoryStream();
+        info.Write(new byte[16]);
+        Big(info, 1u); Big(info, (uint)data.Length); Big(info, (uint)packed.Length);
+        info.Write([0, (byte)packing]);
+        Big(info, 2u);
+        Big(info, 0L); Big(info, 400L); Big(info, 4u); info.Write("CAB-voices\0"u8);
+        Big(info, 400L); Big(info, (long)Sound.Length); Big(info, 0u); info.Write("CAB-voices.resource\0"u8);
+        using var bundle = new MemoryStream();
+        bundle.Write("UnityFS\0"u8);
+        Big(bundle, 7u);
+        bundle.Write("5.x.x\02020.2.2f1\0"u8);
+        long header = (bundle.Position + 20 + 15) & ~15L;
+        Big(bundle, header + info.Length + packed.Length);
+        Big(bundle, (uint)info.Length); Big(bundle, (uint)info.Length); Big(bundle, 0x40u);
+        bundle.Write(new byte[header - bundle.Position]);
+        bundle.Write(info.ToArray());
+        bundle.Write(packed);
+        return bundle.ToArray();
+    }
+
+    private static byte[] Pack(byte[] data, int packing)
+    {
+        using var output = new MemoryStream();
+        if (packing == 0) return data;
+        if (packing == 1)
+        {
+            var encoder = new SevenZip.Compression.LZMA.Encoder();
+            encoder.WriteCoderProperties(output);
+            encoder.Code(new MemoryStream(data), output, -1, -1, null);
+            return output.ToArray();
+        }
+        // LZ4 with literals only: one sequence.
+        output.WriteByte(0xF0);
+        int rest = data.Length - 15;
+        for (; rest >= 255; rest -= 255) output.WriteByte(255);
+        output.WriteByte((byte)rest);
+        output.Write(data);
+        return output.ToArray();
+    }
+
+    private static void Big(Stream stream, uint value)
+    {
+        var bytes = new byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(bytes, value);
+        stream.Write(bytes);
+    }
+
+    private static void Big(Stream stream, long value)
+    {
+        var bytes = new byte[8];
+        BinaryPrimitives.WriteInt64BigEndian(bytes, value);
+        stream.Write(bytes);
+    }
+}

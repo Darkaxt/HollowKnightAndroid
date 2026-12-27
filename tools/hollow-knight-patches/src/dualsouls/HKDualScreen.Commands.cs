@@ -13,7 +13,7 @@ public partial class HKDualScreen
         "help | report | state | pause | mods | skins | skin <list|detail|row N|left N|right N|close> | tab <inventory|charms|guide|journal|map> | tabart [dump|set <lo> <hi> <minKept>] | companion <0|1|config> | " +
         "mods-list | mod <id> <value> | pd <field>... | pdset <bool|int|enum field> <value> | pdlist <list field> <value>... | charm give <id>... | geo <amount> | die | hit <damage> [hp] [near] | hurt <n> | hazard | fly <x> <y> | dash | travel <scene> <gate> | " +
         "inv [fsm|send <event>] | fsm find <text> | fsm show|send|set|goto <object>[#n]|<fsm>|<arg>[|<value>] | gates <scene> | pdtests <scene> [text] | " +
-        "save | load <slot> | newgame <slot> | quit-menu | fonts | hudfit | sprites <text> | assists | collect [why <scene>] | mapsetup | mapdump\n";
+        "save | load <slot> | newgame <slot> | quit-menu | fonts | hudfit | sprites <text> | voice [on|off|stop|list <text>|play <name>[|effect[|trim]]] | assists | collect [why <scene>] | mapsetup | mapdump\n";
 
     // QA: one hero nail hit on the nearest live enemy through HealthManager.Hit, as a slash
     // would land. The optional hp first sets the target's health, e.g. above the boss threshold.
@@ -237,6 +237,7 @@ public partial class HKDualScreen
                 if (ui == null) return "error no UIManager";
                 ui.StartCoroutine(ui.ReturnToMainMenu());
                 return "ok";
+            case "voice": return DualSouls.Voices.HollowKnightVoices.Command(line);
             case "fonts": return DsTheme.Report();
             case "hudfit": return CommandHudFit();
             case "sprites": return a.Length < 2 ? "error sprites <text>" : HollowKnightPatches.Lower.HkSprites.List(a[1], 60);
@@ -281,6 +282,7 @@ public partial class HKDualScreen
           .Append(" pack: ").Append(skins != null ? DsQaReport.Fields(skins.CurrentPack, "Id", "Mode", "SpriteScope") : "none").Append('\n');
         sb.Append(DualSouls.Mods.HeroTint.Diagnostics).Append('\n');
         sb.Append(DualSouls.Mods.CombatOverlay.Describe()).Append('\n');
+        sb.Append(DualSouls.Voices.HollowKnightVoices.Describe()).Append('\n');
         sb.Append(DsQaReport.Frames()).Append('\n');
         sb.Append(DsQaReport.Errors());
         return sb.ToString();

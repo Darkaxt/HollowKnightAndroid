@@ -1,0 +1,510 @@
+#if UNITY_ANDROID && !UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace DualSouls.Voices
+{
+    /// <summary>
+    /// Plays the voice recordings the player supplied.
+    ///
+    /// Does the work of Hallownest Vocalized's AudioPlayer, AudioAPI and MixerLoader
+    /// (https://github.com/Hallownest-Vocalized/Hallownest-Vocalized, MIT) without a
+    /// mixer: one source with Unity's reverb and low pass beside it. The recordings
+    /// are bundles in the "voices" folder, already converted by the launcher; a line
+    /// is read from storage when it is needed and dropped when it ends.
+    /// </summary>
+    public sealed class HollowKnightVoices : MonoBehaviour
+    {
+        const string ObjectName = "__HollowKnightVoices__";
+        const string Folder = "voices";
+        const string MainFile = "recordings.bundle";
+        const string SettingsFile = "game-settings.txt";
+        const string EnabledKey = "voices";
+        const float BlendSeconds = 0.1f;
+        const float VolumeSteps = 10f;
+
+        struct Recording { public AssetBundle Bundle; public string Asset; }
+
+        static HollowKnightVoices _current;
+        static bool _hookFailed;
+
+        readonly Dictionary<string, Recording> _recordings =
+            new Dictionary<string, Recording>(StringComparer.OrdinalIgnoreCase);
+        readonly List<AssetBundle> _bundles = new List<AssetBundle>();
+
+        AudioSource _source;
+        AudioReverbFilter _reverb;
+        AudioLowPassFilter _lowPass;
+        GameManager _game;
+        AudioClip _clip;
+        string _wanted;
+        int _request;
+        bool _started, _held;
+        VoiceEffect _effect = VoiceEffect.None;
+        VoiceReverb _from, _now, _to;
+        float _blend = 1f;
+        string _status = "loading";
+        float _loadSeconds, _startSeconds;
+
+        bool _measuring;
+        float _voicePeak, _outputPeak;
+        float[] _samples;
+
+        /// <summary>The voices are on and running. Every hook asks this first.</summary>
+        public static bool Active { get { return _current != null; } }
+
+        /// <summary>A line is being read or heard, or waits for the game to go on.</summary>
+        public static bool IsPlaying { get { return _current != null && _current._wanted != null; } }
+
+        public static void EnsureStarted()
+        {
+            if (_current != null || !EnabledInSettings()) return;
+            StartNow();
+        }
+
+        static void StartNow()
+        {
+            var go = new GameObject(ObjectName);
+            DontDestroyOnLoad(go);
+            go.AddComponent<HollowKnightVoices>();
+        }
+
+        static bool EnabledInSettings()
+        {
+            try
+            {
+                string path = Path.Combine(Application.persistentDataPath, SettingsFile);
+                if (!File.Exists(path)) return false;
+                foreach (string line in File.ReadAllLines(path))
+                {
+                    int separator = line.IndexOf('=');
+                    if (separator <= 0 || line.Substring(0, separator).Trim() != EnabledKey) continue;
+                    return string.Equals(line.Substring(separator + 1).Trim(), "true", StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("[HK voices] settings: " + e.Message); }
+            return false;
+        }
+
+        public static bool Has(string name)
+        {
+            return _current != null && name != null && _current._recordings.ContainsKey(name);
+        }
+
+        /// <summary>
+        /// Plays a recording from [trim] seconds on, replacing the one that plays.
+        /// False, and nothing changes, when there is no such recording.
+        /// </summary>
+        public static bool Play(string name, VoiceEffect effect, float trim)
+        {
+            Recording recording;
+            if (_current == null || name == null || !_current._recordings.TryGetValue(name, out recording)) return false;
+            _current.Begin(name, recording, effect, trim);
+            return true;
+        }
+
+        public static void Stop()
+        {
+            if (_current != null) _current.End();
+        }
+
+        // ── Hooks ──────────────────────────────────────────────────────────
+
+        internal static void PageShown(DialogueBox box)
+        {
+            if (_current == null || box == null || string.IsNullOrEmpty(box.currentConversation)) return;
+            try
+            {
+                int page = box.currentPage - 1;
+                string scene = SceneManager.GetActiveScene().name;
+                VoiceEffect effect = VoiceRooms.ForConversation(box.currentConversation,
+                    InDreamBox(box) ? VoiceEffect.Dream : VoiceRooms.ForScene(scene));
+                // A page without a recording is silent, never the end of the page before it.
+                if (!Play(box.currentConversation + "_" + page, effect, VoiceRooms.TrimForPage(page))) Stop();
+            }
+            catch (Exception e) { HookFailed(e); }
+        }
+
+        internal static void PageHidden()
+        {
+            if (_current == null) return;
+            try { Stop(); }
+            catch (Exception e) { HookFailed(e); }
+        }
+
+        static bool InDreamBox(DialogueBox box)
+        {
+            Transform manager = box.transform.parent;
+            Transform dream = manager != null ? manager.Find("Box Dream") : null;
+            var shown = dream != null ? dream.GetComponent<MeshRenderer>() : null;
+            return shown != null && shown.enabled;
+        }
+
+        // A voice must never break the dialogue it belongs to.
+        static void HookFailed(Exception e)
+        {
+            if (_hookFailed) return;
+            _hookFailed = true;
+            Debug.LogError("[HK voices] " + e);
+        }
+
+        // ── Life ───────────────────────────────────────────────────────────
+
+        void Awake()
+        {
+            if (_current != null) { Destroy(gameObject); return; }
+            _current = this;
+            _source = gameObject.AddComponent<AudioSource>();
+            _source.playOnAwake = false;
+            _source.spatialBlend = 0f;
+            _lowPass = gameObject.AddComponent<AudioLowPassFilter>();
+            _reverb = gameObject.AddComponent<AudioReverbFilter>();
+            if (_reverb != null) _reverb.reverbPreset = AudioReverbPreset.User;
+            _now = _to = VoiceRooms.Reverb(VoiceEffect.None);
+            ShowEffect();
+            SceneManager.activeSceneChanged += SceneChanged;
+            StartCoroutine(LoadRecordings());
+        }
+
+        void OnDestroy()
+        {
+            if (!ReferenceEquals(_current, this)) return;
+            SceneManager.activeSceneChanged -= SceneChanged;
+            End();
+            foreach (AssetBundle bundle in _bundles)
+                if (bundle != null) bundle.Unload(true);
+            _bundles.Clear();
+            _current = null;
+        }
+
+        void SceneChanged(Scene from, Scene to) { End(); }
+
+        IEnumerator LoadRecordings()
+        {
+            float began = Time.realtimeSinceStartup;
+            string folder = Path.Combine(Application.persistentDataPath, Folder);
+            string[] files = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.bundle") : new string[0];
+            // The main file first: what comes later replaces the same line.
+            Array.Sort(files, (a, b) =>
+            {
+                bool mainA = Path.GetFileName(a) == MainFile, mainB = Path.GetFileName(b) == MainFile;
+                return mainA != mainB ? (mainA ? -1 : 1) : string.CompareOrdinal(a, b);
+            });
+            foreach (string file in files)
+            {
+                AssetBundleCreateRequest request = AssetBundle.LoadFromFileAsync(file);
+                yield return request;
+                AssetBundle bundle = request.assetBundle;
+                if (bundle == null)
+                {
+                    Debug.LogError("[HK voices] cannot read " + Path.GetFileName(file));
+                    continue;
+                }
+                _bundles.Add(bundle);
+                foreach (string asset in bundle.GetAllAssetNames())
+                {
+                    if (!asset.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) &&
+                        !asset.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase)) continue;
+                    _recordings[Path.GetFileNameWithoutExtension(asset)] =
+                        new Recording { Bundle = bundle, Asset = asset };
+                }
+            }
+            _loadSeconds = Time.realtimeSinceStartup - began;
+            _status = _recordings.Count > 0 ? "ready" : files.Length > 0 ? "no usable recordings" : "no recordings installed";
+            Debug.Log("[HK voices] " + _status + ": " + _recordings.Count + " lines in " + _loadSeconds.ToString("0.00") + " s");
+        }
+
+        // ── One line ───────────────────────────────────────────────────────
+
+        void Begin(string name, Recording recording, VoiceEffect effect, float trim)
+        {
+            End();
+            _wanted = name;
+            _voicePeak = _outputPeak = 0f;
+            SetEffect(effect);
+            StartCoroutine(ReadAndPlay(++_request, recording, trim));
+        }
+
+        IEnumerator ReadAndPlay(int request, Recording recording, float trim)
+        {
+            float began = Time.realtimeSinceStartup;
+            AssetBundleRequest load = recording.Bundle.LoadAssetAsync<AudioClip>(recording.Asset);
+            yield return load;
+            var clip = load.asset as AudioClip;
+            if (clip != null && request == _request)
+            {
+                if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
+                while (clip.loadState == AudioDataLoadState.Loading && request == _request) yield return null;
+            }
+            if (request != _request)
+            {
+                // Replaced while it was read. The same line may have been asked for again.
+                if (clip != null && clip != _clip && !IsWanted(recording)) Resources.UnloadAsset(clip);
+                yield break;
+            }
+            if (clip == null || clip.loadState != AudioDataLoadState.Loaded)
+            {
+                Debug.LogError("[HK voices] cannot read the recording " + _wanted);
+                if (clip != null) Resources.UnloadAsset(clip);
+                _wanted = null;
+                yield break;
+            }
+            _clip = clip;
+            _source.clip = clip;
+            _source.volume = Volume();
+            // A line shorter than its trim still has to be heard.
+            _source.time = trim < clip.length ? trim : 0f;
+            _source.Play();
+            _started = true;
+            _held = false;
+            _startSeconds = Time.realtimeSinceStartup - began;
+        }
+
+        bool IsWanted(Recording recording)
+        {
+            Recording current;
+            return _wanted != null && _recordings.TryGetValue(_wanted, out current) &&
+                current.Bundle == recording.Bundle && current.Asset == recording.Asset;
+        }
+
+        void End()
+        {
+            _request++;
+            _wanted = null;
+            _started = _held = false;
+            if (_source != null)
+            {
+                _source.Stop();
+                _source.clip = null;
+            }
+            if (_clip != null) Resources.UnloadAsset(_clip);
+            _clip = null;
+        }
+
+        void Update()
+        {
+            Blend();
+            if (!_started) return;
+            bool hold = AudioListener.pause || GamePaused();
+            if (hold != _held)
+            {
+                _held = hold;
+                if (hold) _source.Pause(); else _source.UnPause();
+            }
+            if (_held) return;
+            _source.volume = Volume();
+            if (!_source.isPlaying) { End(); return; }
+            if (_measuring) Measure();
+        }
+
+        bool GamePaused()
+        {
+            if (_game == null) _game = GameManager.instance;
+            return _game != null && _game.IsGamePaused();
+        }
+
+        // The source is outside the game's mixer, so the master volume is applied here.
+        float Volume()
+        {
+            if (_game == null) _game = GameManager.instance;
+            float master = _game != null && _game.gameSettings != null ? _game.gameSettings.masterVolume : VolumeSteps;
+            return Mathf.Clamp01(master / VolumeSteps);
+        }
+
+        // ── Room sound ─────────────────────────────────────────────────────
+
+        void SetEffect(VoiceEffect effect)
+        {
+            if (effect == _effect) return;
+            // From silence there is nothing to blend from: only the levels fade in.
+            VoiceReverb target = VoiceRooms.Reverb(effect);
+            _from = _now;
+            if (_effect == VoiceEffect.None)
+            {
+                float reflections = _now.Reflections, reverb = _now.Reverb;
+                _from = target;
+                _from.Reflections = reflections;
+                _from.Reverb = reverb;
+            }
+            else if (effect == VoiceEffect.None)
+            {
+                float reflections = target.Reflections, reverb = target.Reverb;
+                target = _now;
+                target.Reflections = reflections;
+                target.Reverb = reverb;
+                target.Cutoff = VoiceRooms.OpenCutoff;
+            }
+            _effect = effect;
+            _to = target;
+            _blend = 0f;
+        }
+
+        void Blend()
+        {
+            if (_blend >= 1f) return;
+            _blend = Mathf.Min(1f, _blend + Time.unscaledDeltaTime / BlendSeconds);
+            _now = new VoiceReverb(
+                Mathf.Lerp(_from.Reflections, _to.Reflections, _blend),
+                Mathf.Lerp(_from.ReflectionsDelay, _to.ReflectionsDelay, _blend),
+                Mathf.Lerp(_from.Reverb, _to.Reverb, _blend),
+                Mathf.Lerp(_from.ReverbDelay, _to.ReverbDelay, _blend),
+                Mathf.Lerp(_from.DecayTime, _to.DecayTime, _blend),
+                Mathf.Lerp(_from.DecayHfRatio, _to.DecayHfRatio, _blend),
+                Mathf.Lerp(_from.RoomHf, _to.RoomHf, _blend),
+                Mathf.Lerp(_from.Diffusion, _to.Diffusion, _blend),
+                Mathf.Lerp(_from.Density, _to.Density, _blend),
+                Mathf.Lerp(_from.Cutoff, _to.Cutoff, _blend));
+            ShowEffect();
+        }
+
+        void ShowEffect()
+        {
+            bool dry = _effect == VoiceEffect.None && _blend >= 1f;
+            if (_lowPass != null)
+            {
+                _lowPass.enabled = _now.Cutoff < VoiceRooms.OpenCutoff;
+                _lowPass.cutoffFrequency = _now.Cutoff;
+            }
+            if (_reverb == null) return;
+            _reverb.enabled = !dry;
+            if (dry) return;
+            _reverb.dryLevel = 0f;
+            _reverb.room = -1000f;
+            _reverb.roomHF = _now.RoomHf;
+            _reverb.roomLF = 0f;
+            _reverb.decayTime = _now.DecayTime;
+            _reverb.decayHFRatio = _now.DecayHfRatio;
+            _reverb.reflectionsLevel = _now.Reflections;
+            _reverb.reflectionsDelay = _now.ReflectionsDelay;
+            _reverb.reverbLevel = _now.Reverb;
+            _reverb.reverbDelay = _now.ReverbDelay;
+            _reverb.hfReference = 5000f;
+            _reverb.lfReference = 250f;
+            _reverb.diffusion = _now.Diffusion;
+            _reverb.density = _now.Density;
+        }
+
+        // ── Testing ────────────────────────────────────────────────────────
+
+        void Measure()
+        {
+            if (_samples == null) _samples = new float[512];
+            _source.GetOutputData(_samples, 0);
+            _voicePeak = Mathf.Max(_voicePeak, Peak(_samples));
+            AudioListener.GetOutputData(_samples, 0);
+            _outputPeak = Mathf.Max(_outputPeak, Peak(_samples));
+        }
+
+        static float Peak(float[] samples)
+        {
+            float peak = 0f;
+            foreach (float sample in samples) peak = Mathf.Max(peak, Mathf.Abs(sample));
+            return peak;
+        }
+
+        /// <summary>voice [on | off | list &lt;text&gt; | play &lt;name&gt;[|effect[|trim]] | stop]</summary>
+        public static string Command(string line)
+        {
+            string rest = line.Trim().Substring("voice".Length).Trim();
+            int space = rest.IndexOf(' ');
+            string verb = (space < 0 ? rest : rest.Substring(0, space)).ToLowerInvariant();
+            string argument = space < 0 ? "" : rest.Substring(space + 1).Trim();
+            if (verb == "on")
+            {
+                if (_current == null) StartNow();
+                return Describe();
+            }
+            if (verb == "" || verb == "state") return Describe();
+            if (_current == null) return "error voices are off";
+            switch (verb)
+            {
+                case "off":
+                    Destroy(_current.gameObject);
+                    return "ok";
+                case "stop":
+                    Stop();
+                    return "ok";
+                case "list":
+                {
+                    var found = new StringBuilder();
+                    int count = 0;
+                    foreach (string name in _current._recordings.Keys)
+                        if (name.IndexOf(argument, StringComparison.OrdinalIgnoreCase) >= 0 && ++count <= 40)
+                            found.Append('\n').Append(name);
+                    return count + " lines" + found;
+                }
+                case "play":
+                {
+                    string[] parts = argument.Split('|');
+                    VoiceEffect effect = VoiceEffect.None;
+                    float trim = 0f;
+                    if (parts.Length > 1 && !Enum.TryParse(parts[1].Trim(), true, out effect)) return "error effect " + parts[1];
+                    if (parts.Length > 2 && !float.TryParse(parts[2], System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out trim)) return "error trim " + parts[2];
+                    _current._measuring = true;
+                    return Play(parts[0].Trim(), effect, Mathf.Max(0f, trim)) ? "ok" : "error no recording " + parts[0];
+                }
+                default:
+                    return "error voice [on|off|state|stop|list <text>|play <name>[|effect[|trim]]]";
+            }
+        }
+
+        public static string Describe()
+        {
+            HollowKnightVoices v = _current;
+            string hooks = " hooks=" + (HollowKnightVoiceHooks.Woven ? "yes" : "no") + " pages=" + HollowKnightVoiceHooks.Pages;
+            if (v == null) return "voices: off" + hooks;
+            var text = new StringBuilder("voices: ").Append(v._status).Append(" lines=").Append(v._recordings.Count)
+                .Append(" load=").Append(v._loadSeconds.ToString("0.00")).Append('s').Append(hooks)
+                .Append(" line=").Append(v._wanted ?? "-").Append(" effect=").Append(v._effect)
+                .Append(" held=").Append(v._held).Append(" volume=").Append(v._source.volume.ToString("0.00"))
+                .Append(" start=").Append((v._startSeconds * 1000f).ToString("0")).Append("ms")
+                .Append(" peak=").Append(v._voicePeak.ToString("0.000")).Append(" output=").Append(v._outputPeak.ToString("0.000"));
+            if (v._clip != null)
+                text.Append(" at=").Append(v._source.time.ToString("0.00")).Append('/').Append(v._clip.length.ToString("0.00"))
+                    .Append(' ').Append(v._clip.frequency).Append("Hz/").Append(v._clip.channels);
+            if (v._reverb == null || v._lowPass == null) text.Append(" NO ROOM SOUND");
+            return text.ToString();
+        }
+    }
+
+    /// <summary>
+    /// What the weaver calls from the game. These hooks are optional: when they do
+    /// not fit a build of the game, it is ported without them.
+    /// </summary>
+    public static class HollowKnightVoiceHooks
+    {
+        const string GateType = "DualSoulsHollowKnightVoiceGate";
+
+        internal static int Pages;
+
+        static bool? _woven;
+        public static bool Woven
+        {
+            get
+            {
+                if (_woven == null) _woven = typeof(DialogueBox).Assembly.GetType(GateType, false) != null;
+                return _woven.Value;
+            }
+        }
+
+        public static void AfterShowPage(DialogueBox box, int page)
+        {
+            // Asked for a page that does not exist, the box only ends the conversation.
+            if (!HollowKnightVoices.Active || box == null || box.currentPage != page) return;
+            Pages++;
+            HollowKnightVoices.PageShown(box);
+        }
+
+        public static void BeforeHideText()
+        {
+            if (HollowKnightVoices.Active) HollowKnightVoices.PageHidden();
+        }
+    }
+}
+#endif

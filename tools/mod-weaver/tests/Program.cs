@@ -34,6 +34,8 @@ internal static class Program
             ("builtin Hollow Knight one-hit prefix", HollowKnightOneHitBuiltin),
             ("builtin Hollow Knight gameplay event hooks", HollowKnightGameplayBuiltins),
             ("builtin HK map authority uses singleton and outer finally", HollowKnightMapAuthorityBuiltin),
+            ("builtin HK voices follow every page and survive a second run", HollowKnightVoiceBuiltin),
+            ("builtin HK voices never stop a port", HollowKnightVoiceMisfit),
             ("builtin HK missing game assembly fails closed", () => HollowKnightUnreadableGame(false)),
             ("builtin HK unreadable game assembly fails closed", () => HollowKnightUnreadableGame(true)),
             ("builtin HK missing required target preserves files", () => HollowKnightRequiredFailure("missing")),
@@ -442,6 +444,73 @@ internal static class Program
         var before = File.ReadAllBytes(Path.Combine(fixture.Staged,"Assembly-CSharp.dll"));
         Builtin.Apply(fixture.Staged);
         True(before.SequenceEqual(File.ReadAllBytes(Path.Combine(fixture.Staged,"Assembly-CSharp.dll"))), "complete map weave idempotent bytes");
+    }
+
+    // A dialogue box with an early return, reached by a branch, like the game's own.
+    static void AddVoiceFixture(Fixture fixture, bool matching)
+    {
+        var gamePath = Path.Combine(fixture.Staged, "Assembly-CSharp.dll");
+        var patchPath = Path.Combine(fixture.Staged, "HollowKnightPatches.dll");
+        using var game = AssemblyDefinition.ReadAssembly(gamePath, new ReaderParameters { InMemory = true });
+        using var patch = AssemblyDefinition.ReadAssembly(patchPath, new ReaderParameters { InMemory = true });
+        var box = new TypeDefinition("", "DialogueBox", TypeAttributes.Public, game.MainModule.TypeSystem.Object);
+        game.MainModule.Types.Add(box);
+        var show = Fixture.Method(box, "ShowPage", game.MainModule.TypeSystem.Void, isStatic: false);
+        Fixture.Parameter(show, "pageNum", matching ? game.MainModule.TypeSystem.Int32 : game.MainModule.TypeSystem.String);
+        var il = show.Body.GetILProcessor();
+        var last = il.Create(OpCodes.Ret);
+        il.Emit(OpCodes.Ldarg_1);
+        il.Emit(OpCodes.Brtrue_S, last);
+        il.Emit(OpCodes.Ret);
+        il.Append(last);
+        Fixture.Method(box, "HideText", game.MainModule.TypeSystem.Void, isStatic: false).Body.GetILProcessor().Emit(OpCodes.Ret);
+        game.Write(gamePath);
+        var hooks = new TypeDefinition("DualSouls.Voices", "HollowKnightVoiceHooks",
+            TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed, patch.MainModule.TypeSystem.Object);
+        patch.MainModule.Types.Add(hooks);
+        var shown = Fixture.Method(hooks, "AfterShowPage", patch.MainModule.TypeSystem.Void);
+        Fixture.Parameter(shown, "box", patch.MainModule.ImportReference(box));
+        Fixture.Parameter(shown, "page", patch.MainModule.TypeSystem.Int32);
+        shown.Body.GetILProcessor().Emit(OpCodes.Ret);
+        Fixture.Method(hooks, "BeforeHideText", patch.MainModule.TypeSystem.Void).Body.GetILProcessor().Emit(OpCodes.Ret);
+        patch.Write(patchPath);
+    }
+
+    static void HollowKnightVoiceBuiltin()
+    {
+        using var fixture = new Fixture();
+        PrepareHollowKnightRequiredFixture(fixture);
+        AddVoiceFixture(fixture, matching: true);
+        Builtin.Apply(fixture.Staged);
+        var path = Path.Combine(fixture.Staged, "Assembly-CSharp.dll");
+        using (var game = AssemblyDefinition.ReadAssembly(path, new ReaderParameters { InMemory = true }))
+        {
+            var box = game.MainModule.GetType("DialogueBox");
+            var show = box.Methods.Single(m => m.Name == "ShowPage").Body.Instructions;
+            var exits = show.Where(i => i.OpCode == OpCodes.Ret).ToList();
+            Equal(2, exits.Count, "both returns are kept");
+            True(exits.All(i => i.Previous.Operand is MethodReference { Name: "AfterShowPage" }), "every return tells the voices");
+            var target = (Instruction)show.Single(i => i.OpCode == OpCodes.Brtrue || i.OpCode == OpCodes.Brtrue_S).Operand;
+            True(target.OpCode == OpCodes.Ldarg_0 && target.Next.Next.Operand is MethodReference { Name: "AfterShowPage" },
+                "a jump to a return runs the hook");
+            True(box.Methods.Single(m => m.Name == "HideText").Body.Instructions[0].Operand is MethodReference { Name: "BeforeHideText" },
+                "hiding the text stops the voice");
+            True(game.MainModule.GetType("DualSoulsHollowKnightVoiceGate") != null, "voices report themselves available");
+        }
+        var before = File.ReadAllBytes(path);
+        Builtin.Apply(fixture.Staged);
+        True(before.SequenceEqual(File.ReadAllBytes(path)), "second run changes nothing");
+    }
+
+    static void HollowKnightVoiceMisfit()
+    {
+        using var fixture = new Fixture();
+        PrepareHollowKnightRequiredFixture(fixture);
+        AddVoiceFixture(fixture, matching: false);
+        True(Builtin.Apply(fixture.Staged).Any(n => n.Contains("ported without voices", StringComparison.Ordinal)), "the misfit is reported");
+        using var game = AssemblyDefinition.ReadAssembly(Path.Combine(fixture.Staged, "Assembly-CSharp.dll"));
+        True(game.MainModule.GetType("DualSoulsHollowKnightHookGate") != null, "the gameplay hooks are woven all the same");
+        True(game.MainModule.GetType("DualSoulsHollowKnightVoiceGate") == null, "voices report themselves unavailable");
     }
 
     static void HollowKnightUnreadableGame(bool corrupt)
