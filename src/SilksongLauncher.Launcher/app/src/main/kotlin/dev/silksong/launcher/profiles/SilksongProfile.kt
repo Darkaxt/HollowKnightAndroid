@@ -9,11 +9,11 @@ internal val SilksongProfile = GameProfile(
     gogProductId = "1558393671",
     gogInstallerGb = 3.0,
     gameFilesGb = 9.0,
-    // A folder of the game's own, whose set of files has grown with its updates (backups, restore
-    // points, shared.dat), so all of it counts except hidden files and half-written ones.
+    // The four slots, the copy the game writes of each per game version, its restore points, and what all
+    // slots share: every *.dat, as Steam's own rule has it, but for our extra slots and files of others.
     saves = SaveLayout(
         folder = "default",
-        synced = Regex("""[^.].*(?<!\.new)(?<!\.part)"""),
+        synced = Regex("""user[1-4](_[0-9]+(\.[0-9]+)*)?\.dat|shared\.dat|Restore_Points[1-4]/(NODEL)?restoreData[0-9]+\.dat"""),
         steamFolder = "%WinAppDataLocalLow%Team Cherry/Hollow Knight Silksong/",
         steamAccountFolder = true,
         steamMaximumFiles = 256,

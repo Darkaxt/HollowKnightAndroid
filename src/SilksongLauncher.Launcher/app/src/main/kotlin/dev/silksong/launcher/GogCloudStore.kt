@@ -54,8 +54,16 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import java.util.zip.InflaterInputStream
 
+/** The GOG sign-in as cloud saves use it: whoever is signed in now, which can change during a transfer. */
+internal interface GogSignIn {
+    fun userId(): String
+    suspend fun gameToken(clientId: String, clientSecret: String, force: Boolean): GogAuth.Credentials
+    fun signOut(userId: String)
+}
+
+/** Belongs to one account from the first request to the last; see [tokenFor]. */
 class GogCloudStore private constructor(
-    private val context: Context,
+    private val signIn: GogSignIn,
     private val userId: String,
     private val clientId: String,
     private val clientSecret: String,
@@ -130,7 +138,7 @@ class GogCloudStore private constructor(
             }
             if (attempt == 0) renew(used)
         }
-        GogAuth.signOut(context)
+        signIn.signOut(userId)
         throw GogAuth.SignInNeeded("GOG did not accept the sign-in for cloud saves. Sign in to GOG again")
     }
 
@@ -142,7 +150,7 @@ class GogCloudStore private constructor(
     private fun renew(rejected: String) = synchronized(renewing) {
         if (token == rejected) {
             LauncherLog.log("gog: cloud token refused; renewing it")
-            token = runBlocking { GogAuth.gameCredentials(context, clientId, clientSecret, force = true) }.accessToken
+            token = runBlocking { tokenFor(signIn, userId, clientId, clientSecret, force = true) }
         }
     }
 
@@ -173,12 +181,33 @@ class GogCloudStore private constructor(
         /** What GOG lists for a deleted file: the MD5 of an empty gzip. */
         internal const val DELETED_MD5 = "aadd86936a80ee8a369579c3926f1b3c"
 
-        /** Signs in to the game's cloud storage with the GOG sign-in. */
-        suspend fun open(context: Context, profile: GameProfile): GogCloudStore = withContext(Dispatchers.IO) {
-            val galaxy = GogAuth.credentials(context)
+        /** Signs in to the game's cloud storage of [userId], if that is still who is signed in to GOG. */
+        suspend fun open(context: Context, profile: GameProfile, userId: String): GogCloudStore = withContext(Dispatchers.IO) {
+            val app = context.applicationContext
+            val signIn = object : GogSignIn {
+                override fun userId() = GogAuth.userId(app)
+                override suspend fun gameToken(clientId: String, clientSecret: String, force: Boolean) =
+                    GogAuth.gameCredentials(app, clientId, clientSecret, force)
+                override fun signOut(userId: String) = GogAuth.signOut(app, userId)
+            }
             val (clientId, clientSecret) = gameClient(context, profile)
-            val game = GogAuth.gameCredentials(context, clientId, clientSecret)
-            GogCloudStore(context.applicationContext, galaxy.userId, clientId, clientSecret, game.accessToken)
+            GogCloudStore(signIn, userId, clientId, clientSecret, tokenFor(signIn, userId, clientId, clientSecret))
+        }
+
+        /**
+         * A token for the game's cloud storage of [userId] and nobody else.
+         *
+         * Another screen can sign in to another account while a transfer runs. The
+         * record of the last sync and the player's answers are then the first
+         * account's, and nothing decided by them may reach the second one's saves.
+         */
+        internal suspend fun tokenFor(
+            signIn: GogSignIn, userId: String, clientId: String, clientSecret: String, force: Boolean = false,
+        ): String {
+            if (signIn.userId() != userId) throw GogAuth.AccountChanged()
+            val token = signIn.gameToken(clientId, clientSecret, force)
+            if (token.userId != userId || signIn.userId() != userId) throw GogAuth.AccountChanged()
+            return token.accessToken
         }
 
         /**
@@ -223,7 +252,7 @@ class GogCloudStore private constructor(
                 val name = item.optString("name")
                 val hash = item.optString("hash")
                 val rest = name.removePrefix("$LOCATION/")
-                if (rest == name || rest.isEmpty() || '/' in rest || hash.isEmpty() || hash == DELETED_MD5) {
+                if (rest == name || rest.isEmpty() || hash.isEmpty() || hash == DELETED_MD5) {
                     return@mapNotNull null
                 }
                 val time = parseTimestamp(item.optString("last_modified")) ?: return@mapNotNull null

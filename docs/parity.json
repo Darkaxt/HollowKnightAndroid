@@ -1,433 +1,2185 @@
 {
-  "features": [
+ "games": {
+  "hollow-knight": "1.5.12620",
+  "silksong": "1.1.33502"
+ },
+ "features": [
+  {
+   "id": "startup",
+   "name": "Our code starts inside the game with the launcher's settings",
+   "sources": [
+    "tools/hollow-knight-patches/src/InjectionProbe.cs",
+    "tools/silksong-patches/src/InjectionProbe.cs",
+    "tools/shared-patches/src/Port/PortSettings.cs",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
+    "tools/hollow-knight-patches/entrypoints.json",
+    "tools/silksong-patches/entrypoints.json"
+   ],
+   "checks": [
     {
-      "id": "startup",
-      "name": "Our code starts inside the game with the launcher's settings",
-      "sources": [
-        "tools/hollow-knight-patches/src/InjectionProbe.cs",
-        "tools/silksong-patches/src/InjectionProbe.cs",
-        "tools/shared-patches/src/Port/PortSettings.cs",
-        "tools/hollow-knight-patches/entrypoints.json",
-        "tools/silksong-patches/entrypoints.json"
-      ],
-      "verified": {}
+     "id": "startup-methods",
+     "name": "Every startup method runs, and the log says so",
+     "verified": {}
     },
     {
-      "id": "skip-intro",
-      "name": "Skip intro on startup",
-      "sources": [
-        "tools/shared-patches/src/Port/IntroSkipper.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "performance-overlay",
-      "name": "Performance overlay: off, minimal, detailed",
-      "sources": [
-        "tools/shared-patches/src/Port/PerfOverlay.cs",
-        "tools/shared-patches/src/Port/ProfilerTopMarkers.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "aspect-ratio",
-      "name": "Unlock aspect ratio",
-      "sources": [
-        "tools/shared-patches/src/Port/AspectGate.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "resolution",
-      "name": "Resolution and frame rate: sensible first start, the choice in the game's options is kept",
-      "sources": [
-        "tools/shared-patches/src/Port/ResolutionConfigurator.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "shader-preparation",
-      "name": "Shaders are prepared after a room loads",
-      "sources": [
-        "tools/shared-patches/src/Port/ShaderWarmup.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "vibration",
-      "name": "Controller vibration, following the game's own option",
-      "sources": [
-        "tools/shared-patches/src/Port/AndroidRumble.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "crash-diagnostics",
-      "name": "Reports of controller input in the log",
-      "sources": [
-        "tools/shared-patches/src/Port/InputProbe.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "trap-diagnostics",
-      "name": "Diagnosis of traps that stay out, off unless a file asks for it",
-      "sources": [
-        "tools/silksong-patches/src/TrapProbe.cs"
-      ],
-      "only_in": "silksong",
-      "reason": "It examines BasicSpikes, the trap class of Silksong's Slab. Hollow Knight has no such class and no report of traps that stay out.",
-      "looked_at": "Assembly-CSharp of Hollow Knight 1.5.12620, where the class is missing"
-    },
-    {
-      "id": "controller",
-      "name": "Controller input: short taps, triggers, event order, commands, reconnecting, frame deadline",
-      "sources": [
-        "tools/shared-patches/src/Input/*.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "touch-inventory",
-      "name": "Touch in the inventory on the main screen",
-      "sources": [
-        "tools/hollow-knight-patches/src/InventoryTouchInput.cs",
-        "tools/silksong-patches/src/InventoryTouchInput.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "lower-display",
-      "name": "The lower display: presentation, touch, faults, pausing and returning",
-      "sources": [
-        "tools/shared-patches/src/DualScreen/*.cs",
-        "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
-        "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.DirectDisplay.cs",
-        "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Util.cs",
-        "tools/hollow-knight-patches/src/dualsouls/HKLayout.cs",
-        "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
-        "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
-        "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
-        "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
-        "tools/silksong-patches/src/dualscreen/DsTouch.cs",
-        "tools/silksong-patches/src/dualscreen/DsInputJni.cs",
-        "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
-        "tools/silksong-patches/src/dualscreen/DsTestCard.cs",
-        "tools/silksong-patches/src/dualscreen/DsProbe.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "lower-frame",
-      "name": "The lower screen's frame: tabs, pages, cursor, controller and touch, text sizes",
-      "sources": [
-        "tools/shared-patches/src/DsFrame/*.cs",
-        "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
-        "tools/hollow-knight-patches/src/lower/HkShellPolicy.cs",
-        "tools/hollow-knight-patches/src/lower/HkSprites.cs",
-        "tools/hollow-knight-patches/src/lower/HkTabGlyph.cs",
-        "tools/silksong-patches/src/dualscreen/DsScreens.cs",
-        "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
-        "tools/silksong-patches/src/dualscreen/DsCycle*.cs",
-        "tools/silksong-patches/src/dualscreen/DsGameArt.cs",
-        "tools/silksong-patches/src/dualscreen/DsGameData.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "lower-hud",
-      "name": "The health display in the lower header, dialogue and tablets on the lower screen, and 'Show health HUD on top screen'",
-      "sources": [
-        "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Bottom.*.cs",
-        "tools/silksong-patches/src/dualscreen/DsHud*.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "title-logo",
-      "name": "The game's logo on the lower screen at the title and on pause",
-      "sources": [
-        "tools/hollow-knight-patches/src/dualsouls/HkTitleLogoArt.cs",
-        "tools/silksong-patches/src/dualscreen/SsTitleLogoArt.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "page-inventory",
-      "name": "Lower page: inventory, with the character's panel",
-      "sources": [
-        "tools/hollow-knight-patches/src/lower/HkInventoryScreen.cs",
-        "tools/hollow-knight-patches/src/lower/HkKnightPanel.cs",
-        "tools/silksong-patches/src/dualscreen/DsHornetPanel.cs",
-        "tools/silksong-patches/src/dualscreen/DsScreens.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "page-loadout",
-      "name": "Lower page: charms in Hollow Knight, crest and tools in Silksong",
-      "sources": [
-        "tools/hollow-knight-patches/src/lower/HkCharmsScreen.cs",
-        "tools/silksong-patches/src/dualscreen/DsLoadoutScreen.cs",
-        "tools/silksong-patches/src/dualscreen/DsLoadoutActions.cs",
-        "tools/silksong-patches/src/dualscreen/DsToolTween.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "loadout-presets",
-      "name": "Presets for charms or tools, on the lower page and in the game's own pane",
-      "sources": [
-        "tools/hollow-knight-patches/src/lower/HkCharmPresets.cs",
-        "tools/hollow-knight-patches/src/lower/HkNativeCharmPresets.cs",
-        "tools/silksong-patches/src/dualscreen/DsLoadoutPresets.cs",
-        "tools/silksong-patches/src/dualscreen/SsNativeLoadoutPresets.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "page-guide",
-      "name": "Lower page: guide in Hollow Knight, tasks in Silksong",
-      "sources": [
-        "tools/hollow-knight-patches/src/lower/HkGuideScreen.cs",
-        "tools/silksong-patches/src/dualscreen/DsTasksScreen.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "page-journal",
-      "name": "Lower page: journal",
-      "sources": [
-        "tools/hollow-knight-patches/src/lower/HkJournalScreen.cs",
-        "tools/silksong-patches/src/dualscreen/DsJournalScreen.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "page-map",
-      "name": "Lower page: map with zoom, drag, markers and following the player",
-      "sources": [
-        "tools/hollow-knight-patches/src/lower/HkMapScreen.cs",
-        "tools/hollow-knight-patches/src/lower/HkMapView.cs",
-        "tools/silksong-patches/src/dualscreen/DsMap*.cs",
-        "tools/silksong-patches/src/dualscreen/DsMarkers.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "collectibles",
-      "name": "Collectible pins and the checklist on the map",
-      "sources": [
-        "tools/shared-patches/src/Mods/Collectible*.cs",
-        "tools/hollow-knight-patches/src/lower/HkCollectible*.cs",
-        "tools/silksong-patches/src/dualscreen/SsCollectible*.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "mods-menu",
-      "name": "The Mods menu: rows, storing, profiles, reset",
-      "sources": [
-        "tools/shared-patches/src/Mods/Tweak*.cs",
-        "tools/shared-patches/src/Mods/PendingTweakTeardown.cs",
-        "tools/shared-patches/src/Mods/*TweakStore.cs",
-        "tools/hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.cs",
-        "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
-        "tools/silksong-patches/src/mods/SilksongNativeModsMenu.cs",
-        "tools/silksong-patches/src/mods/SilksongNativeMenuLifecycle.cs",
-        "tools/silksong-patches/src/mods/SilksongModsRuntime.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "mods-gameplay",
-      "name": "The Mods themselves: world, combat, assists, death, save states",
-      "sources": [
-        "tools/hollow-knight-patches/src/mods/HollowKnightTweakAdapter.cs",
-        "tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs",
-        "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
-        "tools/hollow-knight-patches/src/mods/HollowKnightFlashPolicyCore.cs",
-        "tools/silksong-patches/src/mods/SilksongTweakAdapter.cs",
-        "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
-        "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
-        "tools/shared-patches/src/Mods/CombatOverlay.cs",
-        "tools/shared-patches/src/Mods/DeathTally.cs",
-        "tools/shared-patches/src/Mods/DeathTintPalette.cs",
-        "tools/shared-patches/src/Mods/HeroTint.cs",
-        "tools/mod-weaver/Builtin.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "mods-cheats",
-      "name": "Cheats: abilities, unlocks, currency, item picker, achievements, flight",
-      "sources": [
-        "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
-        "tools/hollow-knight-patches/src/mods/HollowKnightExtraCheats.cs",
-        "tools/hollow-knight-patches/src/mods/HollowKnightItemPicker.cs",
-        "tools/silksong-patches/src/mods/SilksongCheats.cs",
-        "tools/silksong-patches/src/mods/SilksongExtraCheats.cs",
-        "tools/silksong-patches/src/mods/SilksongItemPickers.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "lifeblood-flash",
-      "name": "Lifeblood flash: soft or off",
-      "sources": [
-        "tools/hollow-knight-patches/src/mods/HollowKnightLifebloodFlashPolicy.cs"
-      ],
-      "only_in": "hollow-knight",
-      "reason": "The white flash belongs to Hollow Knight's Lifeblood cocoons and its healing effect; Silksong has blue health without that full-screen flash.",
-      "looked_at": "The flash paths of HeroController and the blue health effects of Silksong 1.0.29980, compared in the November audits (issues 65 and 67)"
-    },
-    {
-      "id": "skins",
-      "name": "Skins: import, library, live switching, per-save memory, change on death",
-      "sources": [
-        "tools/shared-patches/src/skins/*.cs",
-        "tools/hollow-knight-patches/src/skins/*.cs",
-        "tools/silksong-patches/src/skins/*.cs",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/skins/*.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/runtime/Skin*.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/res/layout/activity_skins.xml",
-        "src/SilksongLauncher.Launcher/app/src/main/res/layout/item_skin_*.xml",
-        "tools/bundle-surgery/BridgeSilksongNormalDeath.cs",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SilksongDeathBridge.kt"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "voices",
-      "name": "Recordings of Hallownest Vocalized played for the game's dialogue",
-      "sources": [
-        "tools/hollow-knight-patches/src/voices/*.cs",
-        "tools/mod-weaver/Builtin.Voices.cs",
-        "tools/bundle-surgery/VoiceBundle.cs",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/VoiceImport.kt"
-      ],
-      "only_in": "hollow-knight",
-      "reason": "The recordings are of Hollow Knight's own lines. No recordings of Silksong's dialogue have been released that a player could bring.",
-      "looked_at": "A search of the web, Nexus and Thunderstore on 28 December 2026 found only wishes and an on-hold sequel idea by the same team"
-    },
-    {
-      "id": "save-marks",
-      "name": "Saves that tools were used in are remembered",
-      "sources": [
-        "tools/shared-patches/src/Saves/SaveMarks.cs",
-        "tools/shared-patches/src/Port/SaveMarksHost.cs",
-        "tools/hollow-knight-patches/src/saves/*.cs",
-        "tools/silksong-patches/src/saves/*.cs",
-        "tools/mod-weaver/Builtin.Saves.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "cloud-saves",
-      "name": "Cloud saves with Steam and GOG, replaced saves kept",
-      "sources": [
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Cloud*.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SaveSync*.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SaveDir.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogCloudStore.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SteamCloudClient.kt"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "sign-in",
-      "name": "Signing in to Steam and GOG",
-      "sources": [
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/CredentialsAuth.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/QrAuth.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/QrRenderer.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Login*.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Steam*.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/TokenStore.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogAuth.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogApi.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogLoginActivity.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/res/layout/activity_login.xml"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "game-files",
-      "name": "Getting the game: a folder, Steam, GOG, or GOG's installer",
-      "sources": [
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Depot*.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogFetcher.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogInstaller.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/HollowKnightSourceValidator.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/ProfileManifest.kt"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "porting",
-      "name": "Porting: conversion, engine, toolchain, interruption, reset, plugins",
-      "sources": [
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SetupActivity.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Il2cppConverter.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/PlayerImage.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/PackageCompiler.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/NativeBuild.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Mono*.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Unity*.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Toolchain*.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/PortInterruption.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/BuildReset.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/BuildInstallation.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/ResetDialog.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/AssetDigest.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/build/*.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Mod*.kt",
-        "tools/bundle-surgery/*.cs",
-        "tools/mod-weaver/[!B]*.cs"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "launcher",
-      "name": "The launcher: game cards, settings, shortcuts, logs, starting the game",
-      "sources": [
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherActivity.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherLog.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LogActivity.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LowerDisplayLog.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GameCardView.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Settings*.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SilksongApp.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/*.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/runtime/[!S]*.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/shortcuts/*.kt",
-        "src/SilksongLauncher.Launcher/app/src/main/res/layout/activity_launcher.xml",
-        "src/SilksongLauncher.Launcher/app/src/main/res/layout/activity_settings.xml",
-        "src/SilksongLauncher.Launcher/app/src/main/res/layout/settings_*.xml",
-        "src/SilksongLauncher.Launcher/app/src/main/AndroidManifest.xml"
-      ],
-      "verified": {}
-    },
-    {
-      "id": "settings-adoption",
-      "name": "Settings and builds of versions from before the two-game launcher are taken over",
-      "sources": [
-        "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/LegacySilksongAdopter.kt"
-      ],
-      "only_in": "silksong",
-      "reason": "That older app only ever ported Silksong, so no Hollow Knight files in its layout exist.",
-      "looked_at": "The folder layout of the releases before profiles, which has one unnamed game"
-    },
-    {
-      "id": "test-commands",
-      "name": "The test commands and reports",
-      "sources": [
-        "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs",
-        "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs",
-        "tools/shared-patches/src/DsFrame/DsCommandFile.cs",
-        "tools/shared-patches/src/DsFrame/DsQaReport.cs"
-      ],
-      "verified": {}
+     "id": "settings",
+     "name": "A setting changed in the launcher reaches the game at its next start",
+     "verified": {}
     }
-  ]
+   ]
+  },
+  {
+   "id": "skip-intro",
+   "name": "Skip intro on startup",
+   "sources": [
+    "tools/shared-patches/src/Port/IntroSkipper.cs",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
+    "tools/hollow-knight-patches/entrypoints.json",
+    "tools/silksong-patches/entrypoints.json"
+   ],
+   "checks": [
+    {
+     "id": "on",
+     "name": "On: the title screen comes without the logos and videos",
+     "verified": {}
+    },
+    {
+     "id": "off",
+     "name": "Off: the logos and videos play",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "performance-overlay",
+   "name": "Performance overlay",
+   "sources": [
+    "tools/shared-patches/src/Port/PerfOverlay.cs",
+    "tools/shared-patches/src/Port/ProfilerTopMarkers.cs",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
+    "tools/hollow-knight-patches/entrypoints.json",
+    "tools/silksong-patches/entrypoints.json"
+   ],
+   "checks": [
+    {
+     "id": "minimal",
+     "name": "Minimal shows the frame rate",
+     "verified": {}
+    },
+    {
+     "id": "detailed",
+     "name": "Detailed shows the timings",
+     "verified": {}
+    },
+    {
+     "id": "off",
+     "name": "Off shows nothing",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "aspect-ratio",
+   "name": "Unlock aspect ratio",
+   "sources": [
+    "tools/shared-patches/src/Port/AspectGate.cs",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
+    "tools/hollow-knight-patches/entrypoints.json",
+    "tools/silksong-patches/entrypoints.json"
+   ],
+   "checks": [
+    {
+     "id": "on",
+     "name": "On: the picture fills a screen that is not 16:9",
+     "verified": {}
+    },
+    {
+     "id": "off",
+     "name": "Off, as delivered: the game keeps its own bars",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "resolution",
+   "name": "Resolution and frame rate",
+   "sources": [
+    "tools/shared-patches/src/Port/ResolutionConfigurator.cs",
+    "tools/hollow-knight-patches/entrypoints.json",
+    "tools/silksong-patches/entrypoints.json"
+   ],
+   "checks": [
+    {
+     "id": "first-start",
+     "name": "A sensible resolution at the first start",
+     "verified": {}
+    },
+    {
+     "id": "kept",
+     "name": "The resolution chosen in the game's options is there after a restart, and the other game keeps its own",
+     "verified": {}
+    },
+    {
+     "id": "frame-rate",
+     "name": "The frame cap is that of the display, not Android's 30",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "shader-preparation",
+   "name": "Shaders are prepared after a room loads",
+   "sources": [
+    "tools/shared-patches/src/Port/ShaderWarmup.cs",
+    "tools/hollow-knight-patches/entrypoints.json",
+    "tools/silksong-patches/entrypoints.json"
+   ],
+   "checks": [
+    {
+     "id": "runs",
+     "name": "Runs after a room loads without holding up the game",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "vibration",
+   "name": "Controller vibration",
+   "sources": [
+    "tools/shared-patches/src/Port/AndroidRumble.cs",
+    "tools/hollow-knight-patches/entrypoints.json",
+    "tools/silksong-patches/entrypoints.json"
+   ],
+   "checks": [
+    {
+     "id": "vibrates",
+     "name": "Hits and actions vibrate the controller",
+     "verified": {}
+    },
+    {
+     "id": "option",
+     "name": "The game's own vibration option turns it off",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "diagnostics",
+   "name": "Diagnosis in the log",
+   "sources": [
+    "tools/shared-patches/src/Port/InputProbe.cs",
+    "tools/silksong-patches/src/TrapProbe.cs",
+    "tools/hollow-knight-patches/entrypoints.json",
+    "tools/silksong-patches/entrypoints.json"
+   ],
+   "checks": [
+    {
+     "id": "controller",
+     "name": "Reports of controller input",
+     "verified": {}
+    },
+    {
+     "id": "traps",
+     "name": "Diagnosis of traps that stay out, off unless a file asks for it",
+     "only_in": "silksong",
+     "reason": "It examines BasicSpikes, the trap class of Silksong's Slab. Hollow Knight has no such class and no report of traps that stay out.",
+     "looked_at": "The list of classes in Assembly-CSharp of Hollow Knight 1.5.12620"
+    }
+   ]
+  },
+  {
+   "id": "controller",
+   "name": "Controller input",
+   "sources": [
+    "tools/shared-patches/src/Input/*.cs",
+    "tools/depot-to-apk/shell/*.java"
+   ],
+   "checks": [
+    {
+     "id": "short-taps",
+     "name": "A tap shorter than a frame counts, also on the d-pad",
+     "verified": {}
+    },
+    {
+     "id": "triggers",
+     "name": "A trigger's click counts as a full pull",
+     "verified": {}
+    },
+    {
+     "id": "order",
+     "name": "Events apply in the order they arrived",
+     "verified": {}
+    },
+    {
+     "id": "pads",
+     "name": "Pause and inventory work on PlayStation and Xbox pads",
+     "verified": {}
+    },
+    {
+     "id": "reconnect",
+     "name": "A controller that comes back works without a restart",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "touch-inventory",
+   "name": "Touch in the inventory on the main screen",
+   "sources": [
+    "tools/hollow-knight-patches/src/InventoryTouchInput.cs",
+    "tools/silksong-patches/src/InventoryTouchInput.cs",
+    "tools/shared-patches/src/Input/TwoTap.cs"
+   ],
+   "checks": [
+    {
+     "id": "select",
+     "name": "The first tap on an item only selects it, also when the game had selected it already",
+     "commands": [
+      "touch"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "confirm",
+     "name": "The second tap on it confirms",
+     "verified": {}
+    },
+    {
+     "id": "pages",
+     "name": "A tap on a tab, or on Hollow Knight's arrows and page names, turns the page",
+     "verified": {}
+    },
+    {
+     "id": "map-zoom",
+     "name": "Two taps on an area in Hollow Knight, one in Silksong as it has no highlight there, open its map",
+     "verified": {}
+    },
+    {
+     "id": "map-drag",
+     "name": "A drag moves the opened map and is never a tap",
+     "verified": {}
+    },
+    {
+     "id": "journal-row",
+     "name": "A tap on a row of the journal scrolls to it",
+     "only_in": "hollow-knight",
+     "reason": "Silksong's journal is a grid whose entries are selected like every other item, which the select check covers.",
+     "looked_at": "InventoryItemManager and the journal pane in Assembly-CSharp of Silksong 1.1.33502"
+    }
+   ]
+  },
+  {
+   "id": "lower-display",
+   "name": "The lower display",
+   "sources": [
+    "tools/shared-patches/src/DualScreen/*.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.DirectDisplay.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Util.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKLayout.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+    "tools/silksong-patches/src/dualscreen/DsTouch.cs",
+    "tools/silksong-patches/src/dualscreen/DsInputJni.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+    "tools/silksong-patches/src/dualscreen/DsTestCard.cs",
+    "tools/silksong-patches/src/dualscreen/DsProbe.cs",
+    "tools/depot-to-apk/shell/*.java",
+    "src/SilksongLauncher.Launcher/app/src/main/cpp/*"
+   ],
+   "checks": [
+    {
+     "id": "shows",
+     "name": "The lower screen shows the pages, and nothing when the setting is off",
+     "verified": {}
+    },
+    {
+     "id": "pause",
+     "name": "Pausing shows the logo alone, and the page is back afterwards",
+     "verified": {}
+    },
+    {
+     "id": "return",
+     "name": "It comes back after another app was in front",
+     "verified": {}
+    },
+    {
+     "id": "direct-present",
+     "name": "Direct present on and off, at the display's rate",
+     "verified": {}
+    },
+    {
+     "id": "rooms",
+     "name": "It survives room changes, deaths and going back to the title",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "companion",
+   "name": "L3 and R3 together switch the lower pages off and on",
+   "sources": [
+    "tools/shared-patches/src/DsFrame/DsCompanion.cs",
+    "tools/shared-patches/src/DsFrame/DsShell.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands.cs",
+    "tools/bepinex-shim/src/bepinex/ModMenu.cs"
+   ],
+   "checks": [
+    {
+     "id": "off",
+     "name": "Off leaves only the health display",
+     "commands": [
+      "companion"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "on",
+     "name": "On brings the selected page back",
+     "verified": {}
+    },
+    {
+     "id": "held",
+     "name": "Holding both switches once",
+     "verified": {}
+    },
+    {
+     "id": "plugin",
+     "name": "With a plugin that has a settings window the sticks open that window and leave the pages alone",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "lower-frame",
+   "name": "The lower screen's frame",
+   "sources": [
+    "tools/shared-patches/src/DsFrame/*.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/hollow-knight-patches/src/lower/HkShellPolicy.cs",
+    "tools/hollow-knight-patches/src/lower/HkSprites.cs",
+    "tools/hollow-knight-patches/src/lower/HkTabGlyph.cs",
+    "tools/silksong-patches/src/dualscreen/DsScreens.cs",
+    "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
+    "tools/silksong-patches/src/dualscreen/DsCycle*.cs",
+    "tools/silksong-patches/src/dualscreen/DsGameArt.cs",
+    "tools/silksong-patches/src/dualscreen/DsGameData.cs"
+   ],
+   "checks": [
+    {
+     "id": "tabs",
+     "name": "A tap on a tab slides to its page",
+     "verified": {}
+    },
+    {
+     "id": "pad",
+     "name": "The controller moves the cursor and gives the input back to the game",
+     "verified": {}
+    },
+    {
+     "id": "text",
+     "name": "Text in the game's own type fits its place",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "lower-hud",
+   "name": "The health display on the lower screen",
+   "sources": [
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Bottom.*.cs",
+    "tools/silksong-patches/src/dualscreen/DsHud*.cs",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt"
+   ],
+   "checks": [
+    {
+     "id": "live",
+     "name": "Health, Soul or Silk, and Geo or Rosaries follow the game",
+     "verified": {}
+    },
+    {
+     "id": "top-off",
+     "name": "'Show health HUD on top screen' off: only on the lower screen",
+     "verified": {}
+    },
+    {
+     "id": "top-on",
+     "name": "On: on both screens",
+     "verified": {}
+    },
+    {
+     "id": "dialogue",
+     "name": "Dialogue and tablets hide it as the game does",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "title-logo",
+   "name": "The game's logo on the lower screen",
+   "sources": [
+    "tools/hollow-knight-patches/src/dualsouls/HkTitleLogoArt.cs",
+    "tools/silksong-patches/src/dualscreen/SsTitleLogoArt.cs"
+   ],
+   "checks": [
+    {
+     "id": "title",
+     "name": "At the title and on pause",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "page-inventory",
+   "name": "Lower page: inventory",
+   "sources": [
+    "tools/hollow-knight-patches/src/lower/HkInventoryScreen.cs",
+    "tools/hollow-knight-patches/src/lower/HkKnightPanel.cs",
+    "tools/silksong-patches/src/dualscreen/DsHornetPanel.cs",
+    "tools/silksong-patches/src/dualscreen/DsScreens.cs"
+   ],
+   "checks": [
+    {
+     "id": "items",
+     "name": "Everything owned, with counts and descriptions",
+     "verified": {}
+    },
+    {
+     "id": "character",
+     "name": "The character's panel with its pieces",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "page-loadout",
+   "name": "Lower page: charms in Hollow Knight, crest and tools in Silksong",
+   "sources": [
+    "tools/hollow-knight-patches/src/lower/HkCharmsScreen.cs",
+    "tools/silksong-patches/src/dualscreen/DsLoadoutScreen.cs",
+    "tools/silksong-patches/src/dualscreen/DsLoadoutActions.cs",
+    "tools/silksong-patches/src/dualscreen/DsToolTween.cs"
+   ],
+   "checks": [
+    {
+     "id": "equip",
+     "name": "Equip and unequip",
+     "verified": {}
+    },
+    {
+     "id": "bench",
+     "name": "Only at a bench, unless EQUIP ANYWHERE is on",
+     "verified": {}
+    },
+    {
+     "id": "crest",
+     "name": "Change the crest, except one that the game locks (Cloakless, Cursed), and it says why",
+     "only_in": "silksong",
+     "reason": "Hollow Knight has one loadout of charms and no crests that could be changed or locked.",
+     "looked_at": "PlayerData and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620"
+    },
+    {
+     "id": "sockets",
+     "name": "Unlock a socket, and the crest makes room for the row of extra slots",
+     "only_in": "silksong",
+     "reason": "Charms have notches, a number, and no sockets of their own to unlock. Notches come from the item picker and the game.",
+     "looked_at": "PlayerData.charmSlots in Assembly-CSharp of Hollow Knight 1.5.12620"
+    },
+    {
+     "id": "lures",
+     "name": "Show and change the Linecaster's lure",
+     "only_in": "silksong",
+     "reason": "No charm in Hollow Knight has a second item that goes into it.",
+     "looked_at": "PlayerData and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620"
+    }
+   ]
+  },
+  {
+   "id": "loadout-presets",
+   "name": "Presets for charms or tools",
+   "sources": [
+    "tools/hollow-knight-patches/src/lower/HkCharmPresets.cs",
+    "tools/hollow-knight-patches/src/lower/HkNativeCharmPresets.cs",
+    "tools/silksong-patches/src/dualscreen/DsLoadoutPresets.cs",
+    "tools/silksong-patches/src/dualscreen/SsNativeLoadoutPresets.cs"
+   ],
+   "checks": [
+    {
+     "id": "lower",
+     "name": "Store and use one on the lower page",
+     "commands": [
+      "preset"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "native",
+     "name": "And in the game's own pane",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "page-guide",
+   "name": "Lower page: guide in Hollow Knight, tasks in Silksong",
+   "sources": [
+    "tools/hollow-knight-patches/src/lower/HkGuideScreen.cs",
+    "tools/silksong-patches/src/dualscreen/DsTasksScreen.cs"
+   ],
+   "checks": [
+    {
+     "id": "list",
+     "name": "Its entries with their state, and a message when there are none",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "page-journal",
+   "name": "Lower page: journal",
+   "sources": [
+    "tools/hollow-knight-patches/src/lower/HkJournalScreen.cs",
+    "tools/silksong-patches/src/dualscreen/DsJournalScreen.cs"
+   ],
+   "checks": [
+    {
+     "id": "entries",
+     "name": "Entries with picture, notes and counts",
+     "verified": {}
+    },
+    {
+     "id": "empty",
+     "name": "A message when nothing is recorded",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "page-map",
+   "name": "Lower page: map",
+   "sources": [
+    "tools/hollow-knight-patches/src/lower/HkMapScreen.cs",
+    "tools/hollow-knight-patches/src/lower/HkMapView.cs",
+    "tools/silksong-patches/src/dualscreen/DsMap*.cs",
+    "tools/silksong-patches/src/dualscreen/DsMarkers.cs"
+   ],
+   "checks": [
+    {
+     "id": "view",
+     "name": "Zoom, drag, reset and following the player",
+     "verified": {}
+    },
+    {
+     "id": "markers",
+     "name": "Place and remove markers",
+     "verified": {}
+    },
+    {
+     "id": "full-map",
+     "name": "The full map, without dropped frames when it refreshes",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "collectibles",
+   "name": "Collectibles",
+   "sources": [
+    "tools/shared-patches/src/Mods/Collectible*.cs",
+    "tools/hollow-knight-patches/src/lower/HkCollectible*.cs",
+    "tools/silksong-patches/src/dualscreen/SsCollectible*.cs"
+   ],
+   "checks": [
+    {
+     "id": "pins",
+     "name": "Pins on the map, gone when collected",
+     "commands": [
+      "collect"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "checklist",
+     "name": "The checklist and its counts",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "mods-menu",
+   "name": "The Mods menu",
+   "sources": [
+    "tools/shared-patches/src/Mods/Tweak*.cs",
+    "tools/shared-patches/src/Mods/PendingTweakTeardown.cs",
+    "tools/shared-patches/src/Mods/*TweakStore.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
+    "tools/silksong-patches/src/mods/SilksongNativeModsMenu.cs",
+    "tools/silksong-patches/src/mods/SilksongNativeMenuLifecycle.cs",
+    "tools/silksong-patches/src/mods/SilksongModsRuntime.cs"
+   ],
+   "checks": [
+    {
+     "id": "opens",
+     "name": "Opens from the title and from pause, with pad and touch",
+     "commands": [
+      "mods"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "stored",
+     "name": "Values are kept over a restart",
+     "commands": [
+      "mod",
+      "mods-list"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "reset",
+     "name": "Reset and leaving a save put the game's own values back",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "mods-world",
+   "name": "Mods: world and saves",
+   "sources": [
+    "tools/hollow-knight-patches/src/mods/HollowKnightTweakAdapter.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs",
+    "tools/silksong-patches/src/mods/SilksongTweakAdapter.cs",
+    "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
+    "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
+    "tools/mod-weaver/Builtin.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightExtraCheats.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightItemPicker.cs",
+    "tools/silksong-patches/src/mods/SilksongCheats.cs",
+    "tools/silksong-patches/src/mods/SilksongExtraCheats.cs",
+    "tools/silksong-patches/src/mods/SilksongItemPickers.cs"
+   ],
+   "checks": [
+    {
+     "id": "run-speed",
+     "name": "Run speed",
+     "rows": [
+      "run_speed"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "fast-transitions",
+     "name": "Fast transitions",
+     "rows": [
+      "fast_transitions"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "auto-map",
+     "name": "Auto map",
+     "rows": [
+      "auto_map"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "innate-compass",
+     "name": "Innate compass",
+     "rows": [
+      "innate_compass"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "bench-teleport",
+     "name": "Bench teleport",
+     "rows": [
+      "bench_teleport"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "secret-radar",
+     "name": "Secret radar",
+     "rows": [
+      "secret_radar"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "game-speed",
+     "name": "Game speed",
+     "rows": [
+      "game_speed"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "recall-slot",
+     "name": "Recall slot",
+     "rows": [
+      "recall_slot"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "mark-recall",
+     "name": "Mark recall point",
+     "rows": [
+      "mark_recall"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "recall",
+     "name": "Recall",
+     "rows": [
+      "recall"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "state-slot",
+     "name": "Slot",
+     "rows": [
+      "state_slot"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "save-to-slot",
+     "name": "Save to slot",
+     "rows": [
+      "save_to_slot"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "load-from-slot",
+     "name": "Load from slot",
+     "rows": [
+      "load_from_slot"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "delete-slot",
+     "name": "Delete slot",
+     "rows": [
+      "delete_slot"
+     ],
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "mods-combat",
+   "name": "Mods: combat, assists and encounters",
+   "sources": [
+    "tools/hollow-knight-patches/src/mods/HollowKnightTweakAdapter.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs",
+    "tools/silksong-patches/src/mods/SilksongTweakAdapter.cs",
+    "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
+    "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
+    "tools/mod-weaver/Builtin.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightExtraCheats.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightItemPicker.cs",
+    "tools/silksong-patches/src/mods/SilksongCheats.cs",
+    "tools/silksong-patches/src/mods/SilksongExtraCheats.cs",
+    "tools/silksong-patches/src/mods/SilksongItemPickers.cs",
+    "tools/shared-patches/src/Mods/CombatOverlay.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightEasyDeliveries.cs"
+   ],
+   "checks": [
+    {
+     "id": "damage-taken-vanilla",
+     "name": "Damage taken: normal",
+     "rows": [
+      "damage_received=vanilla"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "damage-taken-no-mask-loss",
+     "name": "Damage taken: keep masks: a hit costs none",
+     "rows": [
+      "damage_received=no_mask_loss"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "damage-taken-prevent-death",
+     "name": "Damage taken: prevent death: the last mask stays",
+     "rows": [
+      "damage_received=prevent_death"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "damage-taken-invincible",
+     "name": "Damage taken: invincible: hits do nothing",
+     "rows": [
+      "damage_received=invincible"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "nail-damage",
+     "name": "Nail damage / needle damage",
+     "rows": [
+      "nail_damage"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "damage-cap",
+     "name": "Damage cap",
+     "rows": [
+      "damage_cap"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "one-hit-kills",
+     "name": "One-hit kills",
+     "rows": [
+      "one_hit_kills"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "quick-attacks",
+     "name": "Quick attacks",
+     "rows": [
+      "quick_attacks"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "all-damage",
+     "name": "All damage",
+     "rows": [
+      "all_damage"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "health-regen",
+     "name": "Health regeneration",
+     "rows": [
+      "health_regen"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "dash-invincibility",
+     "name": "Dash invincibility",
+     "rows": [
+      "dash_invincibility"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "no-hazard-damage",
+     "name": "No hazard damage",
+     "rows": [
+      "no_hazard_damage"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "easy-deliveries",
+     "name": "Easy deliveries",
+     "rows": [
+      "easy_deliveries"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "health-bars",
+     "name": "Enemy health bars",
+     "rows": [
+      "health_bars"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "boss-health-bars",
+     "name": "Boss health bars",
+     "rows": [
+      "boss_health_bars"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "damage-numbers",
+     "name": "Damage numbers",
+     "rows": [
+      "damage_numbers"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "boss-retry",
+     "name": "Boss retry",
+     "rows": [
+      "boss_retry"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "rebirth-in-scene",
+     "name": "Rebirth in scene",
+     "rows": [
+      "rebirth_in_scene"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "unlimited-resource",
+     "name": "Unlimited Soul / unlimited Silk",
+     "rows": [
+      "unlimited_soul",
+      "unlimited_silk"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "needolin-silk-regen",
+     "name": "Needolin Silk regeneration",
+     "rows": [
+      "needolin_silk_regen"
+     ],
+     "only_in": "silksong",
+     "reason": "Hollow Knight has no instrument that is played and could refill Soul.",
+     "looked_at": "HeroController and PlayerData, which know no such item in Assembly-CSharp of Hollow Knight 1.5.12620"
+    },
+    {
+     "id": "flea-games",
+     "name": "Lower targets for the Flea Festival",
+     "rows": [
+      "flea_games"
+     ],
+     "only_in": "silksong",
+     "reason": "Hollow Knight has no festival or other contest that is won by a score.",
+     "looked_at": "PlayerData, which has no score, record or target in Assembly-CSharp of Hollow Knight 1.5.12620"
+    }
+   ]
+  },
+  {
+   "id": "mods-loadout",
+   "name": "Mods: charms, crests and tools",
+   "sources": [
+    "tools/hollow-knight-patches/src/mods/HollowKnightTweakAdapter.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs",
+    "tools/silksong-patches/src/mods/SilksongTweakAdapter.cs",
+    "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
+    "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
+    "tools/mod-weaver/Builtin.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightExtraCheats.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightItemPicker.cs",
+    "tools/silksong-patches/src/mods/SilksongCheats.cs",
+    "tools/silksong-patches/src/mods/SilksongExtraCheats.cs",
+    "tools/silksong-patches/src/mods/SilksongItemPickers.cs"
+   ],
+   "checks": [
+    {
+     "id": "equip-anywhere",
+     "name": "Equip anywhere",
+     "rows": [
+      "equip_anywhere"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "charm-costs",
+     "name": "Charm costs / tool costs",
+     "rows": [
+      "charm_costs"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "unlimited-notches",
+     "name": "Unlimited notches / unlimited tool slots",
+     "rows": [
+      "unlimited_notches"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "tool-uses",
+     "name": "Infinite tool use, refill tools and the size of a tool's stock",
+     "rows": [
+      "infinite_tools",
+      "refill_tools",
+      "tool_storage"
+     ],
+     "only_in": "silksong",
+     "reason": "Charms are worn and have no uses that run out or could be refilled.",
+     "looked_at": "PlayerData, where a charm is owned, equipped or broken in Assembly-CSharp of Hollow Knight 1.5.12620"
+    },
+    {
+     "id": "active-tools",
+     "name": "Keep a single tool active without equipping it",
+     "rows": [
+      "active_magnetite_brooch",
+      "active_shard_pendant",
+      "active_weighted_belt",
+      "active_barbed_bracelet",
+      "active_dead_bugs_purse",
+      "active_shell_satchel",
+      "active_magnetite_dice",
+      "active_scuttlebrace",
+      "active_ascendants_grip",
+      "active_spider_strings",
+      "active_silkspeed_anklets",
+      "active_thiefs_mark",
+      "active_longclaw",
+      "active_pin_badge",
+      "active_quick_sling",
+      "active_weavelight",
+      "active_warding_bell"
+     ],
+     "only_in": "silksong",
+     "reason": "It gets around Silksong's fixed slots. In Hollow Knight UNLIMITED NOTCHES lets every charm be worn at once, so none is ever kept out.",
+     "looked_at": "CharmSlots and equippedCharm in Assembly-CSharp of Hollow Knight 1.5.12620"
+    }
+   ]
+  },
+  {
+   "id": "mods-economy",
+   "name": "Mods: economy, presentation and player",
+   "sources": [
+    "tools/hollow-knight-patches/src/mods/HollowKnightTweakAdapter.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs",
+    "tools/silksong-patches/src/mods/SilksongTweakAdapter.cs",
+    "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
+    "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
+    "tools/mod-weaver/Builtin.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightExtraCheats.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightItemPicker.cs",
+    "tools/silksong-patches/src/mods/SilksongCheats.cs",
+    "tools/silksong-patches/src/mods/SilksongExtraCheats.cs",
+    "tools/silksong-patches/src/mods/SilksongItemPickers.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightFlashPolicyCore.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightLifebloodFlashPolicy.cs",
+    "tools/shared-patches/src/Mods/DeathTally.cs",
+    "tools/shared-patches/src/Mods/DeathTintPalette.cs",
+    "tools/shared-patches/src/Mods/HeroTint.cs"
+   ],
+   "checks": [
+    {
+     "id": "geo-magnet",
+     "name": "Geo magnet / rosary magnet",
+     "rows": [
+      "geo_magnet"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "keep-geo-on-death",
+     "name": "Keep geo on death / keep rosaries on death",
+     "rows": [
+      "keep_geo_on_death"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "journal-one-kill",
+     "name": "Journal in one kill",
+     "rows": [
+      "journal_one_kill"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "geo-multiplier",
+     "name": "Geo multiplier / rosary multiplier",
+     "rows": [
+      "geo_multiplier"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "lifeblood-flash",
+     "name": "Lifeblood flash",
+     "rows": [
+      "lifeblood_flash"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "disable-vignette",
+     "name": "Disable vignette",
+     "rows": [
+      "disable_vignette"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "instant-dialogue",
+     "name": "Instant dialogue",
+     "rows": [
+      "instant_dialogue"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "disable-world-rumble",
+     "name": "Disable world rumble",
+     "rows": [
+      "disable_world_rumble"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "infinite-air-jump",
+     "name": "Infinite air jump",
+     "rows": [
+      "infinite_air_jump"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "noclip",
+     "name": "Noclip flight",
+     "rows": [
+      "noclip"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "no-dash-cooldown",
+     "name": "No dash cooldown",
+     "rows": [
+      "no_dash_cooldown"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "refill-health",
+     "name": "Refill health",
+     "rows": [
+      "refill_health"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "max-health-up",
+     "name": "Max health +1",
+     "rows": [
+      "max_health_up"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "max-health-down",
+     "name": "Max health -1",
+     "rows": [
+      "max_health_down"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "hero-colour",
+     "name": "Hero colour",
+     "rows": [
+      "hero_colour"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "scene-colour",
+     "name": "Scene colour",
+     "rows": [
+      "scene_colour"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "add-money",
+     "name": "Add 1000 Geo / Rosaries",
+     "rows": [
+      "add_geo",
+      "add_rosaries"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "add-shards",
+     "name": "Add Shell Shards",
+     "rows": [
+      "add_shards"
+     ],
+     "only_in": "silksong",
+     "reason": "Hollow Knight has one currency, Geo, which has its own row.",
+     "looked_at": "PlayerData.geo, the only currency in Assembly-CSharp of Hollow Knight 1.5.12620"
+    },
+    {
+     "id": "ignore-frost-slowdown",
+     "name": "Ignore frost",
+     "rows": [
+      "ignore_frost_slowdown"
+     ],
+     "only_in": "silksong",
+     "reason": "Hollow Knight has no cold that builds up and slows the Knight.",
+     "looked_at": "HeroController, which has no frost state in Assembly-CSharp of Hollow Knight 1.5.12620"
+    }
+   ]
+  },
+  {
+   "id": "mods-unlocks",
+   "name": "Mods: abilities, unlocks, item picker and achievements",
+   "sources": [
+    "tools/hollow-knight-patches/src/mods/HollowKnightTweakAdapter.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs",
+    "tools/silksong-patches/src/mods/SilksongTweakAdapter.cs",
+    "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightExtraCheats.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightItemPicker.cs",
+    "tools/silksong-patches/src/mods/SilksongCheats.cs",
+    "tools/silksong-patches/src/mods/SilksongExtraCheats.cs",
+    "tools/silksong-patches/src/mods/SilksongItemPickers.cs"
+   ],
+   "checks": [
+    {
+     "id": "ability-double-jump",
+     "name": "Double jump",
+     "rows": [
+      "ability_double_jump"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "ability-dash",
+     "name": "Dash",
+     "rows": [
+      "ability_dash"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "ability-wall-jump",
+     "name": "Wall jump",
+     "rows": [
+      "ability_wall_jump"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "unlock-maps",
+     "name": "Unlock all maps",
+     "rows": [
+      "unlock_maps"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "max-collectables",
+     "name": "Fill collectables",
+     "rows": [
+      "max_collectables"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "unlock-extra-modes",
+     "name": "Unlock extra modes",
+     "rows": [
+      "unlock_extra_modes"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "picker-amount",
+     "name": "Picker amount",
+     "rows": [
+      "picker_amount"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "item-prev",
+     "name": "Previous item",
+     "rows": [
+      "item_prev"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "item-next",
+     "name": "Next item",
+     "rows": [
+      "item_next"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "item-add",
+     "name": "Add amount",
+     "rows": [
+      "item_add"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "item-take",
+     "name": "Take amount",
+     "rows": [
+      "item_take"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "item-set",
+     "name": "Set to amount",
+     "rows": [
+      "item_set"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "award-all-achievements",
+     "name": "Unlock all achievements",
+     "rows": [
+      "award_all_achievements"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "reset-achievements",
+     "name": "Reset achievements",
+     "rows": [
+      "reset_achievements"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "achievement-prev",
+     "name": "Previous achievement",
+     "rows": [
+      "achievement_prev"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "achievement-next",
+     "name": "Next achievement",
+     "rows": [
+      "achievement_next"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "achievement-award",
+     "name": "Unlock selected",
+     "rows": [
+      "achievement_award"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "achievement-popups",
+     "name": "Toggle achievement popups",
+     "rows": [
+      "achievement_popups"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "nail-arts",
+     "name": "Nail Arts / Needle Strike",
+     "rows": [
+      "ability_nail_arts",
+      "ability_charge_attack"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "spells",
+     "name": "Single spells / single silk skills, which are among the tools",
+     "rows": [
+      "ability_vengeful_spirit",
+      "ability_desolate_dive",
+      "ability_howling_wraiths",
+      "tool_unlock"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "fast-travel",
+     "name": "Every Stag Station / Bellway and Ventrica",
+     "rows": [
+      "unlock_stags",
+      "unlock_fast_travel"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "all-charms",
+     "name": "Every charm / every tool",
+     "rows": [
+      "unlock_all_charms",
+      "unlock_all_tools"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "single-charm",
+     "name": "Pick and unlock one charm / one tool",
+     "rows": [
+      "charm_prev",
+      "charm_next",
+      "charm_unlock",
+      "tool_prev",
+      "tool_next",
+      "tool_unlock"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "all-crests",
+     "name": "Every crest and the extra slots",
+     "rows": [
+      "unlock_all_crests"
+     ],
+     "only_in": "silksong",
+     "reason": "Hollow Knight has no crests. What it has of slots, the charm notches, is in its item picker.",
+     "looked_at": "PlayerData and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620"
+    },
+    {
+     "id": "ability-glide",
+     "name": "Glide",
+     "rows": [
+      "ability_glide"
+     ],
+     "only_in": "silksong",
+     "reason": "Hollow Knight has no ability of this kind that could be granted.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620"
+    },
+    {
+     "id": "ability-needolin",
+     "name": "Needolin",
+     "rows": [
+      "ability_needolin"
+     ],
+     "only_in": "silksong",
+     "reason": "Hollow Knight has no ability of this kind that could be granted.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620"
+    },
+    {
+     "id": "ability-clawline",
+     "name": "Clawline",
+     "rows": [
+      "ability_clawline"
+     ],
+     "only_in": "silksong",
+     "reason": "Hollow Knight has no ability of this kind that could be granted.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620"
+    },
+    {
+     "id": "ability-super-jump",
+     "name": "Silk soar",
+     "rows": [
+      "ability_super_jump"
+     ],
+     "only_in": "silksong",
+     "reason": "Hollow Knight has no ability of this kind that could be granted.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620"
+    },
+    {
+     "id": "ability-crystal-heart",
+     "name": "Crystal heart",
+     "rows": [
+      "ability_crystal_heart"
+     ],
+     "only_in": "hollow-knight",
+     "reason": "Silksong has no ability of this kind that could be granted.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502"
+    },
+    {
+     "id": "ability-shade-cloak",
+     "name": "Shade cloak",
+     "rows": [
+      "ability_shade_cloak"
+     ],
+     "only_in": "hollow-knight",
+     "reason": "Silksong has no ability of this kind that could be granted.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502"
+    },
+    {
+     "id": "ability-ismas-tear",
+     "name": "Isma's tear",
+     "rows": [
+      "ability_ismas_tear"
+     ],
+     "only_in": "hollow-knight",
+     "reason": "Silksong has no ability of this kind that could be granted.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502"
+    },
+    {
+     "id": "ability-dream-nail",
+     "name": "Dream nail",
+     "rows": [
+      "ability_dream_nail"
+     ],
+     "only_in": "hollow-knight",
+     "reason": "Silksong has no ability of this kind that could be granted.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502"
+    }
+   ]
+  },
+  {
+   "id": "skins",
+   "name": "Skins",
+   "sources": [
+    "tools/shared-patches/src/skins/*.cs",
+    "tools/hollow-knight-patches/src/skins/*.cs",
+    "tools/silksong-patches/src/skins/*.cs",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/skins/*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/runtime/Skin*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/res/layout/activity_skins.xml",
+    "src/SilksongLauncher.Launcher/app/src/main/res/layout/item_skin_*.xml",
+    "src/SilksongLauncher.Launcher/app/src/main/res/drawable/skin_card_background.xml",
+    "tools/bundle-surgery/BridgeSilksongNormalDeath.cs",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SilksongDeathBridge.kt"
+   ],
+   "checks": [
+    {
+     "id": "import",
+     "name": "A pack is imported and listed in the launcher",
+     "verified": {}
+    },
+    {
+     "id": "live",
+     "name": "Switching in the game changes the hero at once",
+     "commands": [
+      "skins",
+      "skin"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "per-save",
+     "name": "Each save gets its last skin back",
+     "verified": {}
+    },
+    {
+     "id": "on-death",
+     "name": "Random skin on death",
+     "verified": {}
+    },
+    {
+     "id": "off",
+     "name": "OFF brings the game's own art back",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "voices",
+   "name": "Recordings of Hallownest Vocalized for the game's dialogue",
+   "sources": [
+    "tools/hollow-knight-patches/src/voices/*.cs",
+    "tools/mod-weaver/Builtin.Voices.cs",
+    "tools/bundle-surgery/VoiceBundle.cs",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/VoiceImport.kt"
+   ],
+   "checks": [
+    {
+     "id": "voices",
+     "name": "Recordings are played",
+     "commands": [
+      "voice"
+     ],
+     "only_in": "hollow-knight",
+     "reason": "The recordings are of Hollow Knight's own lines. No recordings of Silksong's dialogue have been released that a player could bring.",
+     "looked_at": "The web, Nexus and Thunderstore on 28 December 2026, when Silksong 1.1.33502 was current: only wishes, and a sequel idea of the same team that is on hold"
+    }
+   ]
+  },
+  {
+   "id": "save-marks",
+   "name": "Saves that tools were used in are remembered",
+   "sources": [
+    "tools/shared-patches/src/Saves/SaveMarks.cs",
+    "tools/shared-patches/src/Port/SaveMarksHost.cs",
+    "tools/hollow-knight-patches/src/saves/*.cs",
+    "tools/silksong-patches/src/saves/*.cs",
+    "tools/mod-weaver/Builtin.Saves.cs"
+   ],
+   "checks": [
+    {
+     "id": "clean",
+     "name": "A save played without tools is clean",
+     "verified": {}
+    },
+    {
+     "id": "marked",
+     "name": "One played with a tool or a changing test command is marked, and stays so",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "cloud-saves",
+   "name": "Cloud saves",
+   "sources": [
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Cloud*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SaveSync*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SaveDir.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogCloudStore.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SteamCloudClient.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/HollowKnightProfile.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/SilksongProfile.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/res/values/strings.xml"
+   ],
+   "checks": [
+    {
+     "id": "steam-download",
+     "name": "Steam: the listing and a download",
+     "verified": {}
+    },
+    {
+     "id": "steam-upload",
+     "name": "Steam: an upload",
+     "verified": {}
+    },
+    {
+     "id": "gog-download",
+     "name": "GOG: the listing and a download",
+     "verified": {}
+    },
+    {
+     "id": "gog-upload",
+     "name": "GOG: an upload",
+     "verified": {}
+    },
+    {
+     "id": "conflict",
+     "name": "A question when both sides changed, and after a skipped check",
+     "verified": {}
+    },
+    {
+     "id": "marked",
+     "name": "A marked or unknown save never goes up by itself",
+     "verified": {}
+    },
+    {
+     "id": "restore-points",
+     "name": "Restore points go both ways and leave the cloud with their slot",
+     "only_in": "silksong",
+     "reason": "Hollow Knight writes no restore points: only its four saves and one copy of each per game version.",
+     "looked_at": "GameManager and DesktopPlatform of Hollow Knight 1.5.12620, which have no restore point calls"
+    },
+    {
+     "id": "kept",
+     "name": "A replaced save is kept and can be brought back",
+     "verified": {}
+    },
+    {
+     "id": "deleted",
+     "name": "Nothing is deleted in the cloud without asking",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "sign-in",
+   "name": "Signing in",
+   "sources": [
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/CredentialsAuth.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/QrAuth.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/QrRenderer.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Login*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Steam*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/TokenStore.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogAuth.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogApi.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogLoginActivity.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/res/layout/activity_login.xml"
+   ],
+   "checks": [
+    {
+     "id": "steam",
+     "name": "Steam: one sign-in for both games",
+     "verified": {}
+    },
+    {
+     "id": "gog",
+     "name": "GOG: one sign-in, and saves for both games",
+     "verified": {}
+    },
+    {
+     "id": "out",
+     "name": "Signing out forgets the account",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "game-files",
+   "name": "Getting the game",
+   "sources": [
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Depot*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Gog*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SetupActivity.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/assets/profiles/*"
+   ],
+   "checks": [
+    {
+     "id": "folder",
+     "name": "From a folder with the Windows or Linux files",
+     "verified": {}
+    },
+    {
+     "id": "steam",
+     "name": "Download from Steam",
+     "verified": {}
+    },
+    {
+     "id": "gog-download",
+     "name": "Download from GOG",
+     "verified": {}
+    },
+    {
+     "id": "gog-installer",
+     "name": "From GOG's offline installer",
+     "verified": {}
+    },
+    {
+     "id": "wrong-version",
+     "name": "A version that does not fit is refused with the reason",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "porting",
+   "name": "Porting",
+   "sources": [
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SetupActivity.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Il2cppConverter.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/PlayerImage.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/PackageCompiler.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/NativeBuild.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Mono*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Unity*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Toolchain*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/PortInterruption.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/BuildReset.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/BuildInstallation.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/ResetDialog.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/AssetDigest.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SilksongDeathBridge.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/build/*.kt",
+    "tools/bundle-surgery/*",
+    "tools/mod-weaver/*",
+    "tools/ondevice-il2cpp/*",
+    "tools/silksong-io/*",
+    "tools/*-patches/*.csproj"
+   ],
+   "checks": [
+    {
+     "id": "port",
+     "name": "A port from the files to a running game",
+     "verified": {}
+    },
+    {
+     "id": "resume",
+     "name": "An interrupted port goes on where it stopped",
+     "verified": {}
+    },
+    {
+     "id": "update",
+     "name": "After an update of the app only what changed is built",
+     "verified": {}
+    },
+    {
+     "id": "clear",
+     "name": "Clear build cache keeps the game playable",
+     "verified": {}
+    },
+    {
+     "id": "reset",
+     "name": "Reset, and changing the game files",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "plugins",
+   "name": "BepInEx plugins of the player",
+   "sources": [
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Mod*.kt",
+    "tools/bepinex-shim/*",
+    "tools/mod-weaver/*"
+   ],
+   "checks": [
+    {
+     "id": "import",
+     "name": "A plugin is imported and listed",
+     "verified": {}
+    },
+    {
+     "id": "runs",
+     "name": "It runs in the game",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "launcher",
+   "name": "The launcher",
+   "sources": [
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherActivity.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherLog.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LogActivity.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LowerDisplayLog.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GameCardView.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Settings*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SilksongApp.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/runtime/[!S]*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/shortcuts/*.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/res/*",
+    "src/SilksongLauncher.Launcher/app/src/main/AndroidManifest.xml"
+   ],
+   "checks": [
+    {
+     "id": "cards",
+     "name": "Choosing a game, and Play",
+     "verified": {}
+    },
+    {
+     "id": "settings",
+     "name": "Every setting is there for the game",
+     "verified": {}
+    },
+    {
+     "id": "shortcut",
+     "name": "A shortcut on the home screen starts the game",
+     "verified": {}
+    },
+    {
+     "id": "auto-launch",
+     "name": "Start the game when the app opens",
+     "verified": {}
+    },
+    {
+     "id": "log",
+     "name": "The log of the game",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "adoption",
+   "name": "Settings and builds of versions before the two-game launcher",
+   "sources": [
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/LegacySilksongAdopter.kt"
+   ],
+   "checks": [
+    {
+     "id": "adopted",
+     "name": "They are taken over",
+     "only_in": "silksong",
+     "reason": "That older app only ever ported Silksong, so there are no Hollow Knight files in its layout.",
+     "looked_at": "The folders of the releases before profiles, with one unnamed game; Hollow Knight 1.5.12620 came with the profiles"
+    }
+   ]
+  },
+  {
+   "id": "package",
+   "name": "The app itself",
+   "sources": [
+    "tools/depot-to-apk/*",
+    "tools/docker/*",
+    "src/SilksongLauncher.Launcher/*.kts",
+    "src/SilksongLauncher.Launcher/gradle.properties",
+    "Directory.Build.props"
+   ],
+   "checks": [
+    {
+     "id": "installs",
+     "name": "It installs over the last release, and both ported games start",
+     "verified": {}
+    },
+    {
+     "id": "game-mode",
+     "name": "Both games run as a game in the lower and the main screen's window",
+     "verified": {}
+    }
+   ]
+  },
+  {
+   "id": "test-commands",
+   "name": "The test commands",
+   "sources": [
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs",
+    "tools/shared-patches/src/DsFrame/DsCommandFile.cs",
+    "tools/shared-patches/src/DsFrame/DsQaReport.cs"
+   ],
+   "checks": [
+    {
+     "id": "reports",
+     "name": "The commands that only report",
+     "commands": [
+      "help",
+      "report",
+      "state",
+      "assists",
+      "fonts",
+      "sprites",
+      "gates",
+      "pdtests",
+      "pd"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "dash",
+     "name": "dash",
+     "commands": [
+      "dash"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "die",
+     "name": "die",
+     "commands": [
+      "die"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "fly",
+     "name": "fly",
+     "commands": [
+      "fly"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "fsm",
+     "name": "fsm",
+     "commands": [
+      "fsm"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "geo",
+     "name": "geo",
+     "commands": [
+      "geo"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "hazard",
+     "name": "hazard",
+     "commands": [
+      "hazard"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "hit",
+     "name": "hit",
+     "commands": [
+      "hit"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "hurt",
+     "name": "hurt",
+     "commands": [
+      "hurt"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "inv",
+     "name": "inv",
+     "commands": [
+      "inv"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "load",
+     "name": "load",
+     "commands": [
+      "load"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "mapsetup",
+     "name": "mapsetup",
+     "commands": [
+      "mapsetup"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "newgame",
+     "name": "newgame",
+     "commands": [
+      "newgame"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "pause",
+     "name": "pause",
+     "commands": [
+      "pause"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "pdset",
+     "name": "pdset",
+     "commands": [
+      "pdset"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "quit-menu",
+     "name": "quit-menu",
+     "commands": [
+      "quit-menu"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "save",
+     "name": "save",
+     "commands": [
+      "save"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "tab",
+     "name": "tab",
+     "commands": [
+      "tab"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "travel",
+     "name": "travel",
+     "commands": [
+      "travel"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "loadout",
+     "name": "charm / crest: give or unlock, and equip",
+     "commands": [
+      "charm",
+      "crest"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "perform",
+     "name": "Play the Needolin",
+     "commands": [
+      "perform"
+     ],
+     "only_in": "silksong",
+     "reason": "It drives Silksong's instrument, and Hollow Knight has none.",
+     "looked_at": "HeroController, which has no such region or state in Assembly-CSharp of Hollow Knight 1.5.12620"
+    },
+    {
+     "id": "delivery",
+     "name": "Give, hit and break a delivery",
+     "commands": [
+      "delivery"
+     ],
+     "only_in": "silksong",
+     "reason": "Silksong has a list of courier items to choose from. Hollow Knight's one delivery, the Delicate Flower, is two values that pdset sets.",
+     "looked_at": "hasXunFlower and xunFlowerBroken in Assembly-CSharp of Hollow Knight 1.5.12620"
+    },
+    {
+     "id": "shards",
+     "name": "Add Shell Shards",
+     "commands": [
+      "shards"
+     ],
+     "only_in": "silksong",
+     "reason": "Hollow Knight has one currency, which geo adds.",
+     "looked_at": "PlayerData.geo, the only currency in Assembly-CSharp of Hollow Knight 1.5.12620"
+    },
+    {
+     "id": "pdlist",
+     "name": "Add to a list in the save",
+     "commands": [
+      "pdlist"
+     ],
+     "only_in": "hollow-knight",
+     "reason": "Hollow Knight keeps visited rooms and other progress in lists of names. In Silksong pdset mapAllRooms with mapsetup fills the map through the game itself.",
+     "looked_at": "PlayerData and SceneData in Assembly-CSharp of Silksong 1.1.33502"
+    },
+    {
+     "id": "tabart",
+     "name": "Tune how the tab icons are cut out",
+     "commands": [
+      "tabart"
+     ],
+     "only_in": "hollow-knight",
+     "reason": "Hollow Knight has no icons of its own for the pages, so ours are cut from its art. Silksong's panes bring theirs.",
+     "looked_at": "InventoryPane.ListIcon in Assembly-CSharp of Silksong 1.1.33502"
+    },
+    {
+     "id": "hudfit",
+     "name": "How the health display was measured",
+     "commands": [
+      "hudfit"
+     ],
+     "only_in": "hollow-knight",
+     "reason": "Hollow Knight's display is moved and measured as the game draws it. Silksong's is rendered from its own canvas at a known size.",
+     "looked_at": "The HUD canvas in Assembly-CSharp of Silksong 1.1.33502"
+    },
+    {
+     "id": "mapdump",
+     "name": "The rooms of the lower map",
+     "commands": [
+      "mapdump"
+     ],
+     "only_in": "hollow-knight",
+     "reason": "It lists the copies of Hollow Knight's map objects that our lower map makes. In Silksong the map is rendered by cameras, and nothing is copied.",
+     "looked_at": "GameMap in Assembly-CSharp of Silksong 1.1.33502"
+    }
+   ]
+  }
+ ]
 }

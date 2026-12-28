@@ -23,6 +23,7 @@ public partial class DualScreenV2 : MonoBehaviour
     ShellContent _shellContent;
     DsInput _input;
     DsTestCard _card;
+    readonly DsCompanion _companion = new DsCompanion();
     DsHudReleaseState _releaseState;
     DsHudReleasePump _releasePump;
     int _displayCount;
@@ -173,6 +174,20 @@ public partial class DualScreenV2 : MonoBehaviour
         RegisterScreens(_shell);
         _shell.Finish(preferredId ?? DsConfig.Str("screen", "map"));
         _shell.SetPaused(NativeGamePaused());
+        _shell.SetCompanion(CompanionOn);
+    }
+
+    static bool CompanionConfigured => DsConfig.Int("companion", 1) == 1;
+    bool CompanionOn => _companion.On(CompanionConfigured);
+
+    /// <summary>L3 and R3 together switch the pages off and on while the game runs, as in Hollow Knight.</summary>
+    void PollCompanion()
+    {
+        if (_companion.Poll(CompanionSticks(), CompanionConfigured))
+            Debug.Log("[DualScreen] companion " + (CompanionOn ? "ON" : "OFF") + " (L3+R3)");
+        if (_shell == null || _shell.Companion == CompanionOn) return;
+        if (_input != null) _input.Cancel();
+        _shell.SetCompanion(CompanionOn);
     }
 
     static void RegisterScreens(DsShell shell)
@@ -194,6 +209,7 @@ public partial class DualScreenV2 : MonoBehaviour
         // Native pause/menu scalars reconcile missed callbacks and replacements
         // before any companion input can be admitted. Gameplay stays true paused.
         OnGamePauseChanged(NativeGamePaused());
+        PollCompanion();
         if (_host != null) _host.SetEnabled(ShouldRun());
         if (_host == null || !_host.IsActive || _screen == null || !_screen.Ready)
             return;
@@ -253,7 +269,7 @@ public partial class DualScreenV2 : MonoBehaviour
 
         bool settled = !_everInGame || Time.unscaledTime - _idleSince >= IDLE_GRACE;
         _shell.SetIdle(!inGame && settled);
-        if (_input != null && !_shell.Paused)
+        if (_input != null && !_shell.Paused && CompanionOn)
         {
             _input.Poll();
             DispatchGestures();

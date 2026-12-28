@@ -50,14 +50,13 @@ public partial class HKDualScreen
             + " hooks=+" + (DualSouls.Mods.CombatOverlay.HookCalls - hooks) + " heroHits=+" + (DualSouls.Mods.CombatOverlay.HeroHits - heroHits);
     }
 
-    void PollCommands() { DsCommandFile.Poll(RunCommand); }
+    void PollCommands() { DsCommandFile.Poll(line => DualSouls.Saves.SaveMarks.RunCommand(line, RunCommand)); }
 
     string RunCommand(string line)
     {
         string[] a = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
         var gm = GameManager.instance;
         var ui = UIManager.instance;
-        DualSouls.Saves.SaveMarks.TestCommand(a);
         switch (a[0].ToLowerInvariant())
         {
             case "help": return CommandHelp;
@@ -110,10 +109,7 @@ public partial class HKDualScreen
                 if (a.Length < 2) return "error tab <id>";
                 if (shell == null) return "error no shell";
                 return shell.ShowId(a[1]) ? "ok active=" + shell.ActiveId : "error unknown tab";
-            case "companion":
-                if (a.Length < 2) return "error companion <0|1|config>";
-                compOn = a[1] == "config" ? -1 : (a[1] == "1" ? 1 : 0);
-                return "ok compOn=" + compOn;
+            case "companion": return companion.Command(a);
             case "mods-list": return CommandModsList();
             case "preset":
             {
@@ -231,6 +227,8 @@ public partial class HKDualScreen
                 int slot;
                 if (a.Length < 2 || !int.TryParse(a[1], out slot) || slot < 1 || slot > 4) return "error newgame <1-4>";
                 if (gm == null || gm.gameState != GlobalEnums.GameState.MAIN_MENU) return "error not on the main menu";
+                string taken = DualSouls.Saves.SaveMarks.WhyNotFree(slot);
+                if (taken != null) return "error " + taken;
                 gm.profileID = slot;
                 gm.StartNewGame(false, false);
                 return "ok new game in slot " + slot;
@@ -259,7 +257,7 @@ public partial class HKDualScreen
         if (ui != null) sb.Append(" ui=").Append(ui.uiState).Append(" menu=").Append(ui.menuState);
         sb.Append("\nshell=").Append(shell != null ? shell.ActiveId : "-").Append(" shown=").Append(shellShown)
           .Append(" inGame=").Append(shellInGame).Append(" shellPaused=").Append(shell != null && shell.Paused)
-          .Append(" companion=").Append(compOn).Append(" credit=").Append(creditNow).Append(" popupBlack=").Append(popupBlack)
+          .Append(" companion=").Append(companion.Chosen).Append(" credit=").Append(creditNow).Append(" popupBlack=").Append(popupBlack)
           .Append(" hudWanted=").Append(shellHudWanted).Append(" hudFit=").Append(nativeHudFitReady);
         return sb.ToString();
     }

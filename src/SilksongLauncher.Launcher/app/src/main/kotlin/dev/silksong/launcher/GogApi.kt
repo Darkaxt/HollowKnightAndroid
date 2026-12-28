@@ -113,7 +113,7 @@ object GogApi {
         }
         // Refused even straight after a refresh: the sign-in is no good, and
         // is not kept, so the screens ask for a new one rather than looping.
-        GogAuth.signOut(context)
+        GogAuth.signOut(context, credentials.userId)
         throw GogAuth.SignInNeeded("GOG did not accept the sign-in. Sign in to GOG again")
     }
 }

@@ -10,7 +10,7 @@ namespace DualSouls.Mods.Silksong
 {
     /// <summary>
     /// #58 Nexus top-100 review: noclip flight (#49), no dash cooldown (#50), no hazard
-    /// damage (#52), disable vignette (#53), Needolin Silk regeneration (#54), recall
+    /// damage (#52), disable vignette (#53), softer Lifeblood flash, Needolin Silk regeneration (#54), recall
     /// points (#55) and the Steel Soul unlock (#57). Mods are behaviour references
     /// only. Choice effects are overlays released by <see cref="RestoreAll"/>; nothing
     /// here is written into the save.
@@ -36,6 +36,11 @@ namespace DualSouls.Mods.Silksong
         bool _noVignette;
         SpriteRenderer _vignette;
 
+        const float SoftFlashAlpha = 0.35f;   // as in Hollow Knight
+        float _flashAlpha = 1f;
+        CameraController _flashCamera;
+        Color _lifebloodFlash, _poisonFlash;
+
         bool _needolinSilk;
         float _needolinAt;
         static int _needolinGrants;
@@ -52,7 +57,7 @@ namespace DualSouls.Mods.Silksong
 
         public static bool IsChoice(string id) =>
             id == "noclip" || id == "no_dash_cooldown" || id == "no_hazard_damage" ||
-            id == "disable_vignette" || id == "needolin_silk_regen" || id == "recall_slot";
+            id == "disable_vignette" || id == "lifeblood_flash" || id == "needolin_silk_regen" || id == "recall_slot";
 
         public static bool IsCommand(string id) =>
             id == "mark_recall" || id == "recall" || id == "unlock_extra_modes";
@@ -76,6 +81,11 @@ namespace DualSouls.Mods.Silksong
                     _noVignette = value == "on";
                     if (!_noVignette) RestoreVignette();
                     break;
+                case "lifeblood_flash":
+                    RestoreFlash();
+                    _flashAlpha = value == "off" ? 0f : value == "soft" ? SoftFlashAlpha : 1f;
+                    MaintainFlash();
+                    break;
                 case "needolin_silk_regen":
                     _needolinSilk = value == "on";
                     _needolinAt = 0f;
@@ -94,6 +104,7 @@ namespace DualSouls.Mods.Silksong
             MaintainFlight();
             MaintainDashCooldown();
             MaintainVignette();
+            MaintainFlash();
             MaintainNeedolinSilk();
         }
 
@@ -107,6 +118,8 @@ namespace DualSouls.Mods.Silksong
             ReleaseSparedHit();
             _noVignette = false;
             RestoreVignette();
+            RestoreFlash();
+            _flashAlpha = 1f;
             _needolinSilk = false;
             _recallSlot = 1;
             _arriveScene = null;
@@ -210,6 +223,38 @@ namespace DualSouls.Mods.Silksong
             _vignette = null;
         }
 
+        // The colours the camera flashes the whole screen in when Lifeblood is taken. With the
+        // Pollip Pouch the same event uses the poison colour. Every camera has its own.
+        void MaintainFlash()
+        {
+            if (_flashAlpha >= 1f) return;
+            GameManager game = GameManager.UnsafeInstance;
+            CameraController camera = game == null ? null : game.cameraCtrl;
+            if (camera == null || ReferenceEquals(camera, _flashCamera)) return;
+            RestoreFlash();
+            _flashCamera = camera;
+            _lifebloodFlash = camera.flash_lifeblood;
+            _poisonFlash = camera.flash_poison;
+            camera.flash_lifeblood = Softened(_lifebloodFlash);
+            camera.flash_poison = Softened(_poisonFlash);
+        }
+
+        Color Softened(Color colour)
+        {
+            colour.a = Mathf.Min(colour.a, _flashAlpha);
+            return colour;
+        }
+
+        void RestoreFlash()
+        {
+            if (_flashCamera != null)
+            {
+                _flashCamera.flash_lifeblood = _lifebloodFlash;
+                _flashCamera.flash_poison = _poisonFlash;
+            }
+            _flashCamera = null;
+        }
+
         // #54: Silk through the game's own path while the Needolin is played.
         // Scaled time, so pause stops the clock.
         void MaintainNeedolinSilk()
@@ -235,6 +280,8 @@ namespace DualSouls.Mods.Silksong
             return "noclip=" + SilksongGameplayHooks.NoclipActive + " hazardSpare=" + NoHazardDamage +
                 " performing=" + HeroPerformanceRegion.IsPerforming + " needolinGrants=" + _needolinGrants +
                 (data == null ? "" : " silk=" + data.silk) +
+                (GameManager.UnsafeInstance == null || GameManager.UnsafeInstance.cameraCtrl == null ? "" :
+                " flash=" + GameManager.UnsafeInstance.cameraCtrl.flash_lifeblood) +
                 (hero == null ? "" : " dashCd=" + hero.DASH_COOLDOWN +
                 " vignette=" + (hero.vignette != null && hero.vignette.enabled) +
                 " pos=" + hero.transform.position.x.ToString("0.0") + "," + hero.transform.position.y.ToString("0.0"));

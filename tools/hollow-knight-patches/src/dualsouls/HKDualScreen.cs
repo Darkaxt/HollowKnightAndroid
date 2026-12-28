@@ -59,9 +59,8 @@ public partial class HKDualScreen : MonoBehaviour
 
     int cfgTick; long cfgMtime, cfgBadMtime;                    // config hot-reload throttle; cfgBadMtime = last mtime that failed to parse (log once per bad version)
 
-    int compOn = -1;               // runtime companion override (-1 = follow config, 0/1 = gamepad toggle)
+    readonly DsCompanion companion = new DsCompanion();   // L3+R3, over the config and across its hot-reloads
 
-    bool compComboWas;             // L3+R3 toggle-combo edge latch (survives config hot-reloads)
 
     readonly WaitForEndOfFrame _eof = new WaitForEndOfFrame();   // cached yield object (per-frame `new` is a GC alloc)
 
@@ -527,7 +526,7 @@ public partial class HKDualScreen : MonoBehaviour
         // routed overlay. Stop here so none of the bottom-screen hooks can
         // route those objects again while transport is inactive.
         if (!dsOn) { RestoreHudCameraState(); HideShell(); return; }
-        bool companionOn = (compOn >= 0 ? compOn : cfg.companion) == 1;
+        bool companionOn = companion.On(cfg.companion == 1);
 
         bgShow = gc != null && gc.hudCanvas != null && gc.hudCanvas.transform.gameObject.activeInHierarchy && !paused && !invOpen;
         bool hudFadedInGameplay = HudFadedInGameplay(gc);   // B1: HK faded its HUD (lore tablet / cutscene) -> hide companion
@@ -637,13 +636,8 @@ public partial class HKDualScreen : MonoBehaviour
     void PollCompanionCombo()
     {
         bool combo = Input.GetKey(HkStageHooks.JoyBtn(8)) && Input.GetKey(HkStageHooks.JoyBtn(9));
-        if (combo && !compComboWas)
-        {
-            int cur = compOn >= 0 ? compOn : cfg.companion;
-            compOn = (cur == 1) ? 0 : 1;
-            Debug.Log($"HKDS companion {(compOn == 1 ? "ON" : "OFF")} (L3+R3)");
-        }
-        compComboWas = combo;
+        if (companion.Poll(combo, cfg.companion == 1))
+            Debug.Log($"HKDS companion {(companion.On(true) ? "ON" : "OFF")} (L3+R3)");
     }
 
     // [M] Move the whole top-left HUD anchor (Anchor TL, two levels above Hud Canvas) onto the

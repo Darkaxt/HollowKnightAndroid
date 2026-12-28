@@ -56,6 +56,12 @@ object GogAuth {
     /** Sign-in failed in a way that only signing in again fixes. */
     class SignInNeeded(message: String) : IOException(message)
 
+    /** Another account signed in, or this one out, while something was still under way for it. */
+    class AccountChanged : IOException("the GOG account changed in the meantime")
+
+    /** Held to replace or drop a sign-in, so that an answer for one account never lands on another's. */
+    private val signIn = Any()
+
     /**
      * GOG's login page, and the state it must come back with.
      *
@@ -88,6 +94,16 @@ object GogAuth {
         LauncherLog.log("gog: signed out")
     }
 
+    /** Signs out [userId], whose sign-in was refused, and nobody who signed in since. */
+    fun signOut(context: Context, userId: String) = synchronized(signIn) {
+        if (userId(context) == userId) signOut(context)
+    }
+
+    private fun <T> ifStill(context: Context, userId: String, keep: () -> T): T = synchronized(signIn) {
+        if (userId(context) != userId) throw AccountChanged()
+        keep()
+    }
+
     /** Exchanges the code from the login redirect for tokens, and keeps them. */
     suspend fun authenticateWithCode(context: Context, code: String): Credentials = withContext(Dispatchers.IO) {
         val json = token(
@@ -95,7 +111,11 @@ object GogAuth {
             "code" to code,
             "redirect_uri" to REDIRECT_URI,
         )
-        keep(context, json)
+        synchronized(signIn) {
+            // The games' cloud tokens belong to whoever was signed in before.
+            if (userId(context) != json.optString("user_id")) store(context).clear()
+            keep(context, json)
+        }
         LauncherLog.log("gog: signed in")
         credentialsFrom(json)
     }
@@ -114,7 +134,9 @@ object GogAuth {
 
     /** A new access token, for one that has run out or that the API rejected with 401 before it did. */
     suspend fun refresh(context: Context): Credentials = withContext(Dispatchers.IO) {
-        val refreshToken = read(context)?.optString("refresh_token").orEmpty()
+        val before = read(context)
+        val refreshToken = before?.optString("refresh_token").orEmpty()
+        val user = before?.optString("user_id").orEmpty()
         if (refreshToken.isEmpty()) throw SignInNeeded("not signed in to GOG")
         val json = try {
             token("grant_type" to "refresh_token", "refresh_token" to refreshToken)
@@ -123,12 +145,12 @@ object GogAuth {
             // -- revoked, or expired after long enough unused. Nothing but a new
             // sign-in gets past that, so the dead one is not kept either.
             if (e.code in 400..499) {
-                signOut(context)
+                signOut(context, user)
                 throw SignInNeeded("GOG no longer accepts the sign-in. Sign in to GOG again")
             }
             throw e
         }
-        keep(context, json)
+        ifStill(context, user) { keep(context, json) }
         LauncherLog.log("gog: token refreshed")
         credentialsFrom(json)
     }
@@ -172,14 +194,16 @@ object GogAuth {
     ): Credentials =
         withContext(Dispatchers.IO) {
             val kept = if (force) null else store(context).readString(gameSlot(clientId))?.let { runCatching { JSONObject(it) }.getOrNull() }
-            if (kept != null) {
+            if (kept != null && kept.optString("user_id") == userId(context)) {
                 val expires = kept.optDouble("loginTime", 0.0) + kept.optInt("expires_in", 0)
                 if (System.currentTimeMillis() / 1000.0 < expires - EXPIRY_MARGIN_S) return@withContext credentialsFrom(kept)
             }
             // Through credentials(), so that a Galaxy token that has run out is
             // refreshed -- and its refresh token rotated -- before it is used.
             credentials(context)
-            val refreshToken = read(context)?.optString("refresh_token").orEmpty()
+            val before = read(context)
+            val refreshToken = before?.optString("refresh_token").orEmpty()
+            val user = before?.optString("user_id").orEmpty()
             if (refreshToken.isEmpty()) throw SignInNeeded("not signed in to GOG")
             val json = try {
                 token(clientId, clientSecret, "grant_type" to "refresh_token", "refresh_token" to refreshToken)
@@ -187,13 +211,13 @@ object GogAuth {
                 if (e.code in 400..499) {
                     // Galaxy's refresh token is what was refused, so the whole
                     // sign-in is gone, not only this game's part of it.
-                    signOut(context)
+                    signOut(context, user)
                     throw SignInNeeded("GOG no longer accepts the sign-in. Sign in to GOG again")
                 }
                 throw e
             }
             json.put("loginTime", System.currentTimeMillis() / 1000.0)
-            store(context).writeString(gameSlot(clientId), json.toString())
+            ifStill(context, user) { store(context).writeString(gameSlot(clientId), json.toString()) }
             credentialsFrom(json)
         }
 

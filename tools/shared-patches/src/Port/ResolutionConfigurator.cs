@@ -310,7 +310,10 @@ public static class ResolutionConfigurator
  */
 static class ResolutionChoice
 {
-    const string Pref = "SilksongAndroidResShort";
+    // Both games share the app's one preferences file, so each has a key of its own. Silksong's is the first
+    // one there was, and keeps what players chose. The assembly tells which game this is.
+    static readonly string Pref = typeof(ResolutionChoice).Assembly.GetName().Name == "HollowKnightPatches"
+        ? "HollowKnightAndroidResShort" : "SilksongAndroidResShort";
     // The marker the one-time 720p default used to be gated on. Removed rather
     // than left lying about, so that a prefs file dumped off a device does not
     // suggest a mechanism that no longer exists.

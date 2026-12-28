@@ -172,7 +172,7 @@ namespace DualSouls.Mods.Silksong
         {
             string value;
             if (!_choices.TryGetValue(id, out value))
-                value = id == "game_speed" || id == "flea_games" ? "vanilla" : id == SilksongItemPickers.AmountId || id == "recall_slot" ? "1" : "off";
+                value = id == "game_speed" || id == "flea_games" || id == "lifeblood_flash" ? "vanilla" : id == SilksongItemPickers.AmountId || id == "recall_slot" ? "1" : "off";
             return TweakActionResult.Ok(TweakReadback.Choice(value));
         }
 

@@ -298,7 +298,8 @@ Plugins that expose settings through
 [BepInEx Configuration Manager](https://github.com/BepInEx/BepInEx.ConfigurationManager/releases)
 can use its BepInEx 5 release. Install its complete folder like any other
 plugin; it is not bundled with this project. On Android, press **L3+R3** to open
-or close it. Its binding and interface scale can be changed in the selected
+or close it; without such a plugin the same two sticks switch the pages of the
+lower screen off and on. Its binding and interface scale can be changed in the selected
 profile's `BepInEx.cfg` file.
 
 ### Plugins tested with Silksong
@@ -322,6 +323,8 @@ games, either manually or automatically (see Settings).
 - The launcher remembers the last sync. It replaces a save by itself only when
   the other side has not changed since; when both have, it asks which one to keep.
 - Nothing in the cloud is deleted without a question.
+- The four save slots are synced, and for Silksong also its restore points. The
+  extra slots of the Mods menu stay on the device.
 - What a download or upload replaces is kept: the last five copies per slot are
   under **Settings → Replaced saves** and can be restored.
 - A save in which Mods that make the game easier were used is not uploaded by

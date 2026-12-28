@@ -19,14 +19,17 @@ The title-card logos are generated from `docs/ui-source/steamgriddb` with `tools
 
 ## Parity between the two games
 
-A feature that both games can have works the same in both, in the same release. `docs/parity.json` is the record: every feature with its source files, and what was seen of it in each game. The release workflow refuses to publish while a feature is unsettled.
+A feature that both games can have works the same in both, in the same release. `docs/parity.json` is the record: every feature with its source files, and under it a check for each behaviour that can work or fail on its own, with what was seen in each game and in which build. The release workflow refuses to publish while a check is unsettled.
 
-- `python tools/ci/parity.py check` lists what is not settled. A changed source file makes the evidence of its feature stale, and a new source file has to be named by a feature.
+- `python tools/ci/parity.py check` lists what is not settled. Every file that ends up in the app has to be named by a feature, and every row of the Mods menus and every test command by a check. A row that both games have offers the same values in both.
 - Every change, fix and upstream merge gets an answer for both games before it is written: mirrored, adapted to how the other game works, or not applicable with the reason. Good reasons: there is nothing in the other game it could apply to, it already behaves that way (name where), or the game or platform cannot do it (say what was checked). "Upstream did not touch it" is not one. Write the answer in the issue or the commit message.
-- The counterpart ships in the same release. Then check the feature in both games on the device, replace its `verified` texts (what was seen, on which build) and run `parity.py settle <id>`. Never settle a feature whose texts still describe an older check, unless you looked at the change and it cannot affect what they say; then say that in the text.
-- `only_in` is for features that the other game has no counterpart of, such as crests. "Not written yet" is not a reason. `looked_at` says what was checked in the other game.
+- The counterpart ships in the same release. Then watch each check on the device in both games and enter it, one line per check: `parity.py seen hollow-knight <commit of the build> < lines`, a line being `feature/check: what was seen`. The commit is that of the installed build, not the newest one.
+- When a feature's files change, all its checks have to be seen again. Where the change cannot affect what a check says, read it and then say why for that check: `parity.py still-holds "<reason>" <feature/check> ...`. That ends with the next change.
+- `only_in` is for what the other game has nothing like, such as crests. "Not written yet" is not a reason. `looked_at` says what was looked at, and in which version of the other game: a new version of it has to be looked at again.
 - Upstream changes are nearly always Silksong only: compare each with Hollow Knight as part of the merge.
-- The brief for the audit before a release names the features whose entries changed.
+- The brief for the audit before a release names the features whose checks changed.
+
+The workflow also refuses a commit whose build number (the number of commits) is not above that of every published release, and `tools/ci/publish_release.py` puts the tag on the commit that was built, even if the branch has moved on meanwhile.
 
 ## Merging upstream
 
@@ -48,6 +51,7 @@ Both games poll for commands twice a second, so a device check does not need to 
 - Write the commands, one per line, to a temporary file in the app's external files directory and rename it to `dualsouls-cmd.txt`. The rename stops a half-written file from being read. Replies are appended to `dualsouls-cmd.out`.
 - `help` lists the commands of that game, and `report` returns everything a normal check needs: state, lower-screen panes, player, mods, skins, frame pacing and recent Unity errors. Panes are built lazily, so open each one with `tab <id>` before `report`.
 - A sleeping display pauses the game. Commands then queue silently, which looks like a hang: wake the display first.
+- `newgame <slot>` refuses a slot that is in use, and `companion <0|1>` does what L3 and R3 together do: it switches the lower pages off and on. With a plugin that has a settings window, the sticks open that window instead.
 - `files/dualscreen_v2` holds runtime layout knobs (`key=value`). Delete it after a test.
 
 Useful details:
@@ -66,7 +70,7 @@ Useful details:
 
 ## Device testing
 
-- Test with disposable saves. The commands change whichever save is loaded and protect no slot, so never run them on a save someone wants to keep. Hollow Knight saves are in the files root (`user2*`), Silksong's in `files/default`. Hollow Knight only writes a save at a bench or on quitting, so a force-stopped session looks like a lost save.
+- Test with disposable saves. The commands change whichever save is loaded and protect no slot, so never run them on a save someone wants to keep. Commands that change a save also mark it as played with tools, and a marked save is not uploaded by itself. Hollow Knight saves are in the files root (`user2*`), Silksong's in `files/default`. Hollow Knight only writes a save at a bench or on quitting, so a force-stopped session looks like a lost save.
 - First run: choose the language, then confirm. Plain key events are ignored on that screen; tap it.
 - Injected key presses are often too short for the games' menus. Use `adb shell input keyevent --longpress`.
 - `input tap` cannot make a real touch on the lower screen or a two-finger one. Write the events to its touch device with `sendevent`; an interrupted two-finger touch and Back right after a lower touch are worth repeating after every touch or display change.

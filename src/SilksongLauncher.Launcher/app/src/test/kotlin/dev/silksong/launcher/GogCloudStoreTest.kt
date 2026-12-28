@@ -7,16 +7,18 @@ import org.junit.Test
 
 class GogCloudStoreTest {
 
-    @Test fun listsOnlyLiveSavesDirectlyInTheSavesFolder() {
+    @Test fun listsTheLiveFilesOfTheSavesFolder() {
         val json = """[
             {"name": "saves/user1.dat", "hash": "0123456789abcdef0123456789abcdef", "bytes": 120, "last_modified": "2026-04-02T20:34:00.123456+00:00"},
             {"name": "saves/user2.dat", "hash": "${GogCloudStore.DELETED_MD5}", "bytes": 20, "last_modified": "2026-04-02T20:34:00+00:00"},
-            {"name": "saves/Restore_Points1/user1.dat.bak1", "hash": "fedcba9876543210fedcba9876543210", "bytes": 120, "last_modified": "2026-04-02T20:34:00+00:00"},
+            {"name": "saves/Restore_Points1/restoreData3.dat", "hash": "fedcba9876543210fedcba9876543210", "bytes": 120, "last_modified": "2026-04-02T20:34:00+00:00"},
             {"name": "config/settings.dat", "hash": "fedcba9876543210fedcba9876543210", "bytes": 5, "last_modified": "2026-04-02T20:34:00+00:00"}
         ]"""
         val files = GogCloudStore.parseListing(json)
-        assertEquals(1, files.size)
-        assertEquals(CloudFile("saves/user1.dat", "user1.dat", 120, 1775162040L), files.single())
+        assertEquals(listOf(
+            CloudFile("saves/user1.dat", "user1.dat", 120, 1775162040L),
+            CloudFile("saves/Restore_Points1/restoreData3.dat", "Restore_Points1/restoreData3.dat", 120, 1775162040L),
+        ), files)
     }
 
     @Test fun uploadsTheSameGzipEveryTimeWithItsMd5AsTheEtag() {
@@ -29,6 +31,36 @@ class GogCloudStoreTest {
         assertArrayEquals(first, GogCloudStore.gzip(save))
         assertEquals(32, GogCloudStore.md5Hex(first).length)
         assertArrayEquals(save, GogCloudStore.ungzipIfGzipped(first))
+    }
+
+    /** Two accounts on one device; [now] is who is signed in. */
+    private class Accounts(var now: String) : GogSignIn {
+        var duringToken: () -> Unit = {}
+        val signedOut = mutableListOf<String>()
+        override fun userId() = now
+        override suspend fun gameToken(clientId: String, clientSecret: String, force: Boolean): GogAuth.Credentials {
+            val asked = now
+            duringToken()
+            return GogAuth.Credentials("token of $asked", asked)
+        }
+        override fun signOut(userId: String) { signedOut += userId }
+    }
+
+    @Test fun aTransferStaysWithTheAccountItBeganWith() = kotlinx.coroutines.runBlocking {
+        val accounts = Accounts("A")
+        assertEquals("token of A", GogCloudStore.tokenFor(accounts, "A", "id", "secret"))
+        suspend fun refused() = try {
+            GogCloudStore.tokenFor(accounts, "A", "id", "secret", force = true); false
+        } catch (_: GogAuth.AccountChanged) { true }
+        accounts.duringToken = { accounts.now = "B" }
+        assertEquals("changed while the token was asked for", true, refused())
+        accounts.duringToken = {}
+        assertEquals("changed before", true, refused())
+        accounts.now = ""
+        assertEquals("signed out", true, refused())
+        // Not a lost sign-in: B stays signed in.
+        assertEquals(false, CloudAccount.isSignInLost(GogAuth.AccountChanged()))
+        assertEquals(emptyList<String>(), accounts.signedOut)
     }
 
     @Test fun leavesADownloadThatIsNotGzipAlone() {

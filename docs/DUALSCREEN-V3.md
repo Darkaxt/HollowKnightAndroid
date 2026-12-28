@@ -164,7 +164,9 @@ contain a Skins UI, shortcut, pane, modal, selector, or duplicate presenter.
 
 - Apply the selected pack in Hollow Knight before relying on the shared path for
   Silksong.
-- Preserve the selected skin per save slot.
+- Preserve the selected skin per save slot: the skin chosen while a slot is loaded
+  is remembered for that slot, outside the save itself and for each game alone, and
+  loading the slot brings it back before any rotation on death.
 - In rotation mode, a normal in-game death advances to the next included pack
   exactly once. Menus, relaunches, synthetic callbacks, and non-death state
   changes must not advance it.

@@ -51,10 +51,12 @@ namespace DualSouls.Mods.HollowKnight
 
         internal static bool NoHazardDamage;
 
+        readonly HollowKnightEasyDeliveries _deliveries = new HollowKnightEasyDeliveries();
+
         public static bool IsChoice(string id) =>
             id == "noclip" || id == "no_dash_cooldown" || id == "no_hazard_damage" ||
             id == "disable_vignette" || id == "instant_dialogue" || id == "disable_world_rumble" ||
-            id == "recall_slot";
+            id == "easy_deliveries" || id == "recall_slot";
 
         public static bool IsCommand(string id) =>
             id == "mark_recall" || id == "recall" || id == "unlock_extra_modes";
@@ -87,6 +89,9 @@ namespace DualSouls.Mods.HollowKnight
                     _noWorldRumble = value == "on";
                     if (!_noWorldRumble) _shakeFsm = null;
                     break;
+                case "easy_deliveries":
+                    _deliveries.Set(value == "on");
+                    break;
                 case "recall_slot":
                     int slot;
                     _recallSlot = int.TryParse(value, out slot) && slot >= 1 && slot <= 5 ? slot : 1;
@@ -104,10 +109,12 @@ namespace DualSouls.Mods.HollowKnight
             MaintainVignette();
             MaintainInstantDialogue();
             MaintainWorldRumble();
+            _deliveries.Tick();
         }
 
         public void RestoreAll()
         {
+            _deliveries.Set(false);
             _noclip = false;
             ReleaseFlight();
             _noDashCooldown = false;

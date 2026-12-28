@@ -65,7 +65,7 @@
     <string name="cloud_older_upload">The save on this device is from game version %1$s, the one in the cloud from the newer %2$s. Replace the cloud’s save?</string>
     <string name="cloud_older_download">The save in the cloud is from game version %1$s, the one on this device from the newer %2$s. Replace this device’s save?</string>
     <string name="cloud_unchecked_title">Upload without having checked?</string>
-    <string name="cloud_unchecked_message">The cloud could not be checked before you played. Upload what you played now?\n\n%1$s</string>
+    <string name="cloud_unchecked_message">The cloud was not checked before you played. Upload what you played now?\n\n%1$s</string>
     <string name="cloud_delete_title">%1$s: delete from the cloud?</string>
     <string name="cloud_delete_save">This save is gone from this device but still in the cloud:\n\n%1$s\n\nA copy is kept under Settings, Replaced saves.</string>
     <string name="cloud_delete_backups">The game has dropped these files on this device. They are still in the cloud:\n\n%1$s\n\nA copy is kept under Settings, Replaced saves.</string>
@@ -74,8 +74,14 @@
     <string name="cloud_result_uploaded">%1$d save file(s) uploaded</string>
     <string name="cloud_result_deleted">%1$d deleted from the cloud</string>
     <string name="cloud_result_failed">%1$d save file(s) failed</string>
-    <string name="cloud_result_marked">slot %1$d not uploaded: tools were used in it</string>
-    <string name="cloud_result_unknown">slot %1$d not uploaded: tap Upload to say whether tools were used</string>
+    <string name="cloud_result_marked">%1$s not uploaded: tools were used in it</string>
+    <string name="cloud_result_unknown">%1$s not uploaded: tap Upload to say whether tools were used</string>
+    <string name="cloud_result_full">%1$s not uploaded: the cloud has no room for more save files</string>
+    <string name="cloud_result_marked_copy">%1$s: an older copy not uploaded, tools were used in it</string>
+    <string name="cloud_result_unknown_copy">%1$s: an older copy not uploaded, tap Upload to say whether tools were used</string>
+    <string name="cloud_result_full_copy">%1$s: an older copy not uploaded, the cloud has no room for more save files</string>
+    <string name="cloud_busy_title">Cloud saves are being transferred</string>
+    <string name="cloud_busy_message">The game can start when the transfer is done. Try again in a moment.</string>
     <string name="cloud_result_conflict">save conflict left open</string>
     <string name="cloud_result_no_saves">no saves on this device to upload</string>
     <string name="cloud_result_download_failed">cloud download failed</string>
@@ -90,6 +96,7 @@
     <string name="settings_kept_restore_message">It replaces the save on this device, which is kept in this list.</string>
     <string name="settings_kept_restore">Restore</string>
     <string name="settings_kept_restored">The save is back.</string>
+    <string name="settings_kept_busy">Cloud saves are being transferred right now. Try again in a moment. Nothing was changed.</string>
     <string name="settings_kept_failed">The save could not be restored. The one on this device is unchanged.</string>
     <string name="action_settings">Settings</string>
     <string name="action_logs">View logs</string>

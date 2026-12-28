@@ -22,6 +22,7 @@ namespace DualSouls.Saves
         public const string Folder = "dualsouls-save-marks";
         public const string Clean = "clean";
         public const string Marked = "marked";
+        // Of clean saves. A marked line is never dropped: without it the save could be declared clean.
         const int KeptLines = 400, MaximumLines = 600;
 
         /// <summary>Tools that only show something, or only choose what another row works on. Every other tool marks.</summary>
@@ -29,7 +30,7 @@ namespace DualSouls.Saves
         {
             "health_bars", "boss_health_bars", "damage_numbers", "lifeblood_flash", "disable_vignette",
             "disable_world_rumble", "instant_dialogue", "hero_colour", "scene_colour", "achievement_popups",
-            "achievement_prev", "achievement_next", "item_prev", "item_next", "tool_prev", "tool_next",
+            "achievement_prev", "achievement_next", "item_prev", "item_next", "tool_prev", "tool_next", "charm_prev", "charm_next",
             "picker_amount", "recall_slot", "state_slot",
         };
 
@@ -40,12 +41,16 @@ namespace DualSouls.Saves
             "delivery", "geo", "shards", "charm", "crest unlock", "fsm send", "fsm set", "fsm goto",
         };
 
+        /// <summary>The same, for those that check a lot first and often change nothing.</summary>
+        static readonly HashSet<string> ChangingWhenOk = new HashSet<string>(StringComparer.Ordinal) { "crest equip" };
+
         static readonly object Gate = new object();
         static readonly HashSet<string> Active = new HashSet<string>(StringComparer.Ordinal);
         static readonly HashSet<int> Used = new HashSet<int>();
         static readonly Dictionary<int, KeyValuePair<string, long>> Written = new Dictionary<int, KeyValuePair<string, long>>();
         static readonly List<string> Lines = new List<string>();
         static readonly Dictionary<string, string> States = new Dictionary<string, string>(StringComparer.Ordinal);
+        static int _cleanLines;
         static string _file;
         static long _readLength = -1;
         static DateTime _readTime;
@@ -73,6 +78,7 @@ namespace DualSouls.Saves
                 Written.Clear();
                 Lines.Clear();
                 States.Clear();
+                _cleanLines = 0;
             }
         }
 
@@ -95,13 +101,39 @@ namespace DualSouls.Saves
             lock (Gate) UsedNow();
         }
 
-        /// <summary>A test command arrived, as its words.</summary>
-        public static void TestCommand(string[] words)
+        /// <summary>Runs a test command of either game, and marks the save when it changes the game.</summary>
+        public static string RunCommand(string line, Func<string, string> run)
         {
-            string name = words[0].ToLowerInvariant();
-            if (ChangingCommands.Contains(name)
-                || (words.Length > 1 && ChangingCommands.Contains(name + " " + words[1].ToLowerInvariant())))
+            string[] words = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            string name = words.Length > 0 ? words[0].ToLowerInvariant() : "";
+            string both = words.Length > 1 ? name + " " + words[1].ToLowerInvariant() : name;
+            if (ChangingCommands.Contains(name) || ChangingCommands.Contains(both)) ToolUsed("test command");
+            string reply = run(line);
+            if (ChangingWhenOk.Contains(both) && reply != null && reply.StartsWith("ok", StringComparison.Ordinal))
                 ToolUsed("test command");
+            return reply;
+        }
+
+        /// <summary>
+        /// Why a test must not start a new game in the slot, or null when it is empty. The game itself asks
+        /// nothing: its next save replaces what is there.
+        /// </summary>
+        public static string WhyNotFree(int slot)
+        {
+            try
+            {
+                Func<int, string> path;
+                lock (Gate) path = _savePath;
+                if (path == null) return "the save folder is not known yet";
+                var file = new FileInfo(path(slot));
+                if (!file.Directory.Exists) return null;
+                // Reading the names fails for a folder that cannot be read, where File.Exists only says no.
+                foreach (string name in Directory.GetFileSystemEntries(file.DirectoryName))
+                    if (string.Equals(Path.GetFileName(name), file.Name, StringComparison.OrdinalIgnoreCase))
+                        return "slot " + slot + " holds a save; clear it in the game first";
+                return null;
+            }
+            catch (Exception e) { return "slot " + slot + " cannot be checked: " + e.Message; }
         }
 
         /// <summary>Every switch went back to the game's own value.</summary>
@@ -170,13 +202,19 @@ namespace DualSouls.Saves
         static void Read()
         {
             var file = new FileInfo(_file);
+            // A replacement that was cut short after the old file went and before the new one had its name.
+            if (!file.Exists && File.Exists(_file + ".new"))
+            {
+                File.Move(_file + ".new", _file);
+                file.Refresh();
+            }
             if (!file.Exists)
             {
-                Lines.Clear(); States.Clear(); _readLength = -1;
+                Lines.Clear(); States.Clear(); _cleanLines = 0; _readLength = -1;
                 return;
             }
             if (file.Length == _readLength && file.LastWriteTimeUtc == _readTime) return;
-            Lines.Clear(); States.Clear();
+            Lines.Clear(); States.Clear(); _cleanLines = 0;
             foreach (string line in File.ReadAllLines(_file)) Keep(line);
             _readLength = file.Length; _readTime = file.LastWriteTimeUtc;
         }
@@ -188,28 +226,59 @@ namespace DualSouls.Saves
             string state = line.Substring(space + 1).Trim();
             if (state != Clean && state != Marked) return;
             Lines.Add(line);
+            if (state == Clean) _cleanLines++;
             States[line.Substring(0, space)] = state;
         }
 
         static void Append(string line)
         {
             Keep(line);
-            if (Lines.Count <= MaximumLines && File.Exists(_file))
+            bool compact = _cleanLines > MaximumLines;
+            if (!compact && File.Exists(_file))
             {
                 // Starts on a line of its own even after one that a crash cut short.
                 File.AppendAllText(_file, "\n" + line + "\n");
             }
             else
             {
-                if (Lines.Count > MaximumLines) Lines.RemoveRange(0, Lines.Count - KeptLines);
+                if (compact) Compact();
                 Directory.CreateDirectory(Path.GetDirectoryName(_file));
                 string part = _file + ".new";
                 File.WriteAllText(part, string.Join("\n", Lines.ToArray()) + "\n");
-                if (File.Exists(_file)) File.Delete(_file);
-                File.Move(part, _file);
+                if (File.Exists(_file)) File.Replace(part, _file, null);
+                else File.Move(part, _file);
             }
             var file = new FileInfo(_file);
             _readLength = file.Length; _readTime = file.LastWriteTimeUtc;
+        }
+
+        /// <summary>
+        /// Drops the oldest clean lines, but not of a save that still lies in the save folder: a slot nobody
+        /// has played for long, its backups, and what is being written right now.
+        /// </summary>
+        static void Compact()
+        {
+            var live = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var written in Written.Values) live.Add(written.Key);
+            var folder = new DirectoryInfo(Path.GetDirectoryName(_savePath(1)));
+            if (folder.Exists)
+                foreach (var save in folder.GetFiles("user*")) live.Add(Hash(File.ReadAllBytes(save.FullName)));
+
+            var kept = new List<string>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            int clean = 0;
+            for (int i = Lines.Count - 1; i >= 0; i--)
+            {
+                string hash = Lines[i].Substring(0, 64);
+                if (!seen.Add(hash)) continue;   // the last line of a save counts
+                bool marked = States[hash] == Marked;
+                if (!marked && !live.Contains(hash) && clean >= KeptLines) continue;
+                if (!marked) clean++;
+                kept.Add(Lines[i]);
+            }
+            kept.Reverse();
+            Lines.Clear(); States.Clear(); _cleanLines = 0;
+            foreach (string line in kept) Keep(line);
         }
 
         public static string Hash(byte[] bytes)

@@ -491,11 +491,11 @@ class LauncherActivity : Activity() {
             try {
                 GogAuth.authenticateWithCode(this@LauncherActivity, code)
                 CloudAccount.signedInToGog(this@LauncherActivity)
-                account = CloudAccount.Gog
+                account = CloudAccount.current(this@LauncherActivity)
             } catch (t: Throwable) {
                 LauncherLog.log("GOG sign-in failed: ${t.message ?: t.javaClass.simpleName}")
             } finally {
-                btnLogin.isEnabled = true
+                btnLogin.isEnabled = cloudJob?.isActive != true
                 refreshLoginUi()
             }
         }
@@ -656,6 +656,8 @@ class LauncherActivity : Activity() {
         btnPull.isEnabled = false
         btnPush.isEnabled = false
         btnLaunch.isEnabled = false
+        // The transfer belongs to the account it started with.
+        btnLogin.isEnabled = false
         spinner?.visibility = View.VISIBLE
         if (busyLabel != 0) button?.text = getString(busyLabel)
         cloudJob = uiScope.launch {
@@ -668,6 +670,7 @@ class LauncherActivity : Activity() {
                 btnPull.text = getString(R.string.action_pull_saves)
                 btnPush.text = getString(R.string.action_push_saves)
                 btnLaunch.isEnabled = true
+                btnLogin.isEnabled = true
                 if (account != null) {
                     btnPull.isEnabled = true
                     btnPush.isEnabled = true
@@ -763,11 +766,25 @@ class LauncherActivity : Activity() {
      * conflict via the dialog), then launch — so the player always
      * starts on the freshest save. Cancelling the conflict aborts the
      * launch. With auto-pull off or not logged in, we launch straight
-     * away.
+     * away, and an upload after that session asks first.
+     *
+     * Every way to start the game comes through here: the button, a
+     * shortcut, the automatic start and "Play anyway".
      */
     private fun continueLaunch() {
+        if (cloudJob?.isActive == true || cloudSaves.isBusy) {
+            launchBlocked(getString(R.string.cloud_busy_title), getString(R.string.cloud_busy_message))
+            return
+        }
         val c = account
         if (c == null || !settings.autoPull) {
+            if (c != null) {
+                try {
+                    cloudSaves.startsUnchecked(c)
+                } catch (e: java.io.IOException) {
+                    LauncherLog.log("Could not note that the cloud was not checked", e)
+                }
+            }
             launchGame()
             return
         }
@@ -817,6 +834,10 @@ class LauncherActivity : Activity() {
     private fun startGameActivity() {
         // Also covers returns from asynchronous cloud sync and dex repair.
         if (!ensureLaunchEligible()) return
+        if (cloudSaves.isBusy) {
+            launchBlocked(getString(R.string.cloud_busy_title), getString(R.string.cloud_busy_message))
+            return
+        }
         val lifecycleAuthority = GameLifecycleAuthority.forModStateRoot(buildPaths.modStateRoot)
         var launchPending = false
         try {

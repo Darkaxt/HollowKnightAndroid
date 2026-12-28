@@ -348,7 +348,7 @@ namespace DualSouls.Mods.HollowKnight
 
         static bool IsCheatChoice(string id) =>
             id == "game_speed" || id == "infinite_air_jump" || id == "quick_attacks" || id == "hero_colour" || id == "scene_colour" || id == "picker_amount" || id == "boss_health_bars" ||
-            id == "all_damage" || id == "health_regen" || id == "dash_invincibility" || id == "rebirth_in_scene" ||
+            id == "all_damage" || id == "health_regen" || id == "dash_invincibility" || id == "rebirth_in_scene" || id == "easy_deliveries" ||
             id == "noclip" || id == "no_dash_cooldown" || id == "no_hazard_damage" || id == "disable_vignette" || id == "instant_dialogue" || id == "disable_world_rumble" || id == "recall_slot";
 
         public void SetCheatChoice(string id, string value)
@@ -774,6 +774,9 @@ namespace DualSouls.Mods.HollowKnight
         /// <summary>Makes the hit that is being dealt cost no mask, whatever else it does.</summary>
         public static System.Action SpareHit { get; set; }
 
+        /// <summary>Called when the hero really dies, not for a trap that only sends back.</summary>
+        public static System.Action DeathStarted { get; set; }
+
         // Woven at the head of HeroController.TakeDamage; hazardType is the game's own
         // value (1 enemy, 2 spikes, 3 acid, 4 lava, 5 pit).
         public static void BeforeTakeDamage(ref int damageAmount, int hazardType)
@@ -823,6 +826,7 @@ namespace DualSouls.Mods.HollowKnight
         public static void BeforeDeath()
         {
             if (KeepGeoEnabled) _deathObserved = true;
+            if (DeathStarted != null) DeathStarted();
         }
 
         public static void CompleteDeathHandling()

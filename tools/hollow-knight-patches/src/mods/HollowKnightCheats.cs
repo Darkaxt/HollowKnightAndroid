@@ -33,6 +33,14 @@ namespace DualSouls.Mods.HollowKnight
             { "ability_dream_nail", "hasDreamNail", null },
         };
 
+        // Command and level of each spell; 1 is the spell, 2 its shade form.
+        static readonly string[,] Spells =
+        {
+            { "ability_vengeful_spirit", "fireballLevel", "Vengeful Spirit", "Shade Soul" },
+            { "ability_desolate_dive", "quakeLevel", "Desolate Dive", "Descending Dark" },
+            { "ability_howling_wraiths", "screamLevel", "Howling Wraiths", "Abyss Shriek" },
+        };
+
         float _gameSpeed = 1f;
         bool _speedApplied;
         bool _airJump;
@@ -169,7 +177,7 @@ namespace DualSouls.Mods.HollowKnight
             global::HeroController hero = global::HeroController.UnsafeInstance;
             return "regen=" + _regenInterval + " regenHealth=" + _regenHealth + " dash=" + _dashInvincible +
                 " dashOwned=" + _dashOwned + " dashFrames=" + _dashFrames + " regenGrants=" + _regenGrants +
-                " invulnerable=" + (hero != null && hero.cState.invulnerable) + " " + HollowKnightExtraCheats.Report();
+                " invulnerable=" + (hero != null && hero.cState.invulnerable) + " " + HollowKnightExtraCheats.Report() + " " + HollowKnightEasyDeliveries.Report();
         }
 
         public void RestoreAll()
@@ -342,19 +350,8 @@ namespace DualSouls.Mods.HollowKnight
                     int granted = 0;
                     for (int charm = 1; charm <= 40; charm++)
                     {
-                        if (data.GetBool("gotCharm_" + charm)) continue;
-                        data.SetBool("gotCharm_" + charm, true);
-                        data.SetBool("newCharm_" + charm, true);
-                        granted++;
+                        if (HollowKnightItemPicker.UnlockCharm(charm, data)) granted++;
                     }
-                    for (int charm = 23; charm <= 25; charm++)
-                        if (data.GetBool("brokenCharm_" + charm)) data.SetBool("brokenCharm_" + charm, false);
-                    // Charm icons read these states: Kingsoul whole (not Void Heart) and
-                    // Grimmchild at its first level, so both quests continue from there.
-                    if (data.royalCharmState < 3) data.SetInt("royalCharmState", 3);
-                    if (data.grimmChildLevel < 1) data.SetInt("grimmChildLevel", 1);
-                    if (!data.hasCharm) data.SetBool("hasCharm", true);
-                    data.CountCharms();
                     return Text(granted + " charms added, " + data.charmsOwned + "/40 owned");
                 }
                 case "max_collectables":
@@ -437,8 +434,29 @@ namespace DualSouls.Mods.HollowKnight
             return count;
         }
 
+        // As the Nailmasters and the shamans leave it: the flag for each, and the one that opens the page.
+        static TweakActionResult ToggleNailArts(global::PlayerData data)
+        {
+            bool next = !(data.hasCyclone && data.hasDashSlash && data.hasUpwardSlash);
+            foreach (string field in new[] { "hasCyclone", "hasDashSlash", "hasUpwardSlash", "hasNailArt", "hasAllNailArts" })
+                data.SetBool(field, next);
+            return Text("nail arts " + (next ? "on" : "off"));
+        }
+
+        static TweakActionResult StepSpell(int spell, global::PlayerData data)
+        {
+            string field = Spells[spell, 1];
+            int next = (data.GetInt(field) + 1) % 3;
+            data.SetInt(field, next);
+            data.SetBool("hasSpell", data.fireballLevel + data.quakeLevel + data.screamLevel > 0);
+            return Text(next == 0 ? Spells[spell, 2] + " off" : Spells[spell, 1 + next] + " on");
+        }
+
         static TweakActionResult ToggleAbility(string id, global::PlayerData data)
         {
+            if (id == "ability_nail_arts") return ToggleNailArts(data);
+            for (int spell = 0; spell < Spells.GetLength(0); spell++)
+                if (Spells[spell, 0] == id) return StepSpell(spell, data);
             for (int index = 0; index < Abilities.GetLength(0); index++)
             {
                 if (Abilities[index, 0] != id) continue;

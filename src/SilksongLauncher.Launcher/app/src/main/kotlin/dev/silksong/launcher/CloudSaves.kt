@@ -19,13 +19,27 @@ class CloudSaves(private val activity: Activity, private val profile: GameProfil
         folder = SaveDir.of(activity, profile),
         syncs = profile.saves.synced::matches,
         maximumCloudFiles = if (account is CloudAccount.Steam) profile.saves.steamMaximumFiles else Int.MAX_VALUE,
-        record = SyncRecord(File(root(activity, profile), account.key(activity) + ".json")),
+        openRecord = { record(account) },
         marks = marks(activity, profile),
         kept = kept(activity, profile),
         ask = this,
         open = { account.open(activity, profile) },
         log = LauncherLog::log,
     )
+
+    private fun record(account: CloudAccount) =
+        SyncRecord(File(root(activity, profile), account.key(activity) + ".json"))
+
+    /** Whether a transfer has the game's save folder, whichever screen started it. */
+    val isBusy: Boolean get() = SaveLocks.isBusy(SaveDir.of(activity, profile))
+
+    /** The game starts without a look at the cloud: the upload after it has to ask. */
+    fun startsUnchecked(account: CloudAccount) {
+        val record = record(account)
+        if (record.unchecked) return
+        record.unchecked = true
+        record.save()
+    }
 
     suspend fun download(account: CloudAccount, manual: Boolean) = sync(account).download(manual)
 
@@ -40,9 +54,15 @@ class CloudSaves(private val activity: Activity, private val profile: GameProfil
         count(result.deleted, R.string.cloud_result_deleted)
         count(result.failed, R.string.cloud_result_failed)
         for ((slot, why) in result.withheld) {
-            parts += activity.getString(
-                if (why == SaveSync.Withheld.MARKED) R.string.cloud_result_marked else R.string.cloud_result_unknown, slot,
-            )
+            val text = when (why) {
+                SaveSync.Withheld.MARKED -> R.string.cloud_result_marked
+                SaveSync.Withheld.UNKNOWN -> R.string.cloud_result_unknown
+                SaveSync.Withheld.FULL -> R.string.cloud_result_full
+                SaveSync.Withheld.MARKED_COPY -> R.string.cloud_result_marked_copy
+                SaveSync.Withheld.UNKNOWN_COPY -> R.string.cloud_result_unknown_copy
+                SaveSync.Withheld.FULL_COPY -> R.string.cloud_result_full_copy
+            }
+            parts += activity.getString(text, slotName(slot))
         }
         if (result.cancelled) parts += activity.getString(R.string.cloud_result_conflict)
         if (result.noSaves) parts += activity.getString(R.string.cloud_result_no_saves)
@@ -168,7 +188,13 @@ class CloudSaves(private val activity: Activity, private val profile: GameProfil
                         val done = runCatching { kept.restore(copy, SaveDir.of(activity, profile)) }
                         done.exceptionOrNull()?.let { LauncherLog.log("could not restore a kept save", it) }
                         AlertDialog.Builder(activity)
-                            .setMessage(if (done.isSuccess) R.string.settings_kept_restored else R.string.settings_kept_failed)
+                            .setMessage(
+                                when {
+                                    done.isSuccess -> R.string.settings_kept_restored
+                                    done.exceptionOrNull() is KeptSaves.Busy -> R.string.settings_kept_busy
+                                    else -> R.string.settings_kept_failed
+                                },
+                            )
                             .setPositiveButton(android.R.string.ok, null)
                             .show()
                     }

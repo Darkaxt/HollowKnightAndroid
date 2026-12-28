@@ -520,6 +520,23 @@ public sealed class HollowKnightGameplayBehaviorTests : System.IDisposable
         Assert.False(HollowKnightGameplayHooks.DeathObserved);
     }
 
+    // EASY DELIVERIES keeps the flower through hits, but a death breaks it as the game does.
+    [Fact]
+    public void DeathHookTellsWhoeverAskedOncePerDeath()
+    {
+        int deaths = 0;
+        HollowKnightGameplayHooks.DeathStarted = () => deaths++;
+        try
+        {
+            HollowKnightGameplayHooks.BeforeDeath();
+            Assert.Equal(1, deaths);
+            HollowKnightGameplayHooks.DeathStarted = null;
+            HollowKnightGameplayHooks.BeforeDeath();
+            Assert.Equal(1, deaths);
+        }
+        finally { HollowKnightGameplayHooks.DeathStarted = null; }
+    }
+
     public void Dispose()
     {
         ResetGame();

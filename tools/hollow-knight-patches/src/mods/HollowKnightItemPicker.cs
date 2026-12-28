@@ -6,7 +6,8 @@ namespace DualSouls.Mods.HollowKnight
     /// <summary>
     /// #25 Hollow Knight backport of mod 19's collectable picker. PREVIOUS/NEXT ITEM
     /// step through the countable inventory items; ADD/TAKE/SET apply PICKER AMOUNT
-    /// to the selection as a saved edit, within each item's own limit.
+    /// to the selection as a saved edit, within each item's own limit. The charm rows are
+    /// what Silksong's picker does with one Tool at a time.
     /// </summary>
     internal sealed class HollowKnightItemPicker
     {
@@ -27,10 +28,11 @@ namespace DualSouls.Mods.HollowKnight
             new object[] { "Charm Notches", "charmSlots", null, 11 },
         };
 
-        int _item = -1, _amount = 1;
+        int _item = -1, _charm, _amount = 1;
 
         public static bool IsCommand(string id) =>
-            id == "item_prev" || id == "item_next" || id == "item_add" || id == "item_take" || id == "item_set";
+            id == "item_prev" || id == "item_next" || id == "item_add" || id == "item_take" || id == "item_set" ||
+            id == "charm_prev" || id == "charm_next" || id == "charm_unlock";
 
         public void SetAmount(string value)
         {
@@ -44,6 +46,7 @@ namespace DualSouls.Mods.HollowKnight
 
         public TweakActionResult Run(string id, global::PlayerData data)
         {
+            if (id.StartsWith("charm_", StringComparison.Ordinal)) return RunCharm(id, data);
             if (id == "item_prev" || id == "item_next")
             {
                 int step = id == "item_next" ? 1 : -1;
@@ -61,6 +64,47 @@ namespace DualSouls.Mods.HollowKnight
             data.SetInt(field, target);
             if (target > 0 && item[2] != null) data.SetBool((string)item[2], true);
             return Text(item[0] + ": " + before + " to " + target);
+        }
+
+        const int Charms = 40;
+
+        TweakActionResult RunCharm(string id, global::PlayerData data)
+        {
+            if (id == "charm_unlock")
+            {
+                if (_charm == 0) return TweakActionResult.Fail("Pick a charm first with NEXT CHARM.");
+                bool was = data.GetBool("gotCharm_" + _charm), broken = IsBroken(_charm, data);
+                UnlockCharm(_charm, data);
+                return Text(CharmName(data) + (!was ? " unlocked" : broken ? " repaired" : " was already unlocked"));
+            }
+            int step = id == "charm_next" ? 1 : -1;
+            _charm = _charm == 0 ? (step > 0 ? 1 : Charms) : (_charm - 1 + step + Charms) % Charms + 1;
+            return Text(_charm + "/" + Charms + " " + CharmName(data) + ": " + (!data.GetBool("gotCharm_" + _charm) ? "locked" :
+                IsBroken(_charm, data) ? "broken" : data.GetBool("equippedCharm_" + _charm) ? "equipped" : "unlocked"));
+        }
+
+        string CharmName(global::PlayerData data) => HollowKnightPatches.Lower.HkCharmsScreen.CharmName(_charm, data);
+
+        static bool IsBroken(int charm, global::PlayerData data) =>
+            charm >= 23 && charm <= 25 && data.GetBool("brokenCharm_" + charm);
+
+        /// <summary>Adds one charm, whole. True when it was not owned before.</summary>
+        public static bool UnlockCharm(int charm, global::PlayerData data)
+        {
+            bool added = !data.GetBool("gotCharm_" + charm);
+            if (added)
+            {
+                data.SetBool("gotCharm_" + charm, true);
+                data.SetBool("newCharm_" + charm, true);
+            }
+            if (IsBroken(charm, data)) data.SetBool("brokenCharm_" + charm, false);
+            // Charm icons read these states: Kingsoul whole (not Void Heart) and
+            // Grimmchild at its first level, so both quests continue from there.
+            if (charm == 36 && data.royalCharmState < 3) data.SetInt("royalCharmState", 3);
+            if (charm == 40 && data.grimmChildLevel < 1) data.SetInt("grimmChildLevel", 1);
+            if (!data.hasCharm) data.SetBool("hasCharm", true);
+            data.CountCharms();
+            return added;
         }
 
         // FILL COLLECTABLES: up to 99 more of every countable item, within each item's own

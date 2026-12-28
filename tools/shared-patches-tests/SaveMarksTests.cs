@@ -171,18 +171,100 @@ public sealed class SaveMarksTests : IDisposable
         Assert.NotNull(problem);
     }
 
+    // What a test sees in the folder: the marks of a slot nobody plays must outlive those of the one played.
+    void PlayOn(int slot, int saves)
+    {
+        _slot = slot;
+        for (int i = 0; i < saves; i++) Write(slot, "slot " + slot + " save " + i);
+    }
+
+    [Fact]
+    public void A_marked_save_stays_marked_however_long_another_slot_is_played()
+    {
+        _slot = 2; SaveMarks.ToolUsed("add_geo");
+        byte[] rich = Write(2, "rich");
+        byte[] cloudCopy = Write(2, "rich, only in the cloud by now");
+        Write(2, "rich and further");
+        PlayOn(1, 1300);
+        Restart();
+        Assert.Equal("marked", State(rich));
+        Assert.Equal("marked", State(cloudCopy));
+        _slot = 2;
+        Assert.Equal("marked", State(Write(2, "played again")));
+    }
+
+    [Fact]
+    public void A_clean_save_and_its_backup_stay_clean_however_long_another_slot_is_played()
+    {
+        _slot = 3;
+        byte[] backup = Write(3, "early");
+        File.WriteAllBytes(Save(3) + ".bak1", backup);
+        byte[] parked = Write(3, "parked");
+        PlayOn(1, 1300);
+        Restart();
+        Assert.Equal("clean", State(backup));
+        Assert.Equal("clean", State(parked));
+        _slot = 3;
+        Assert.Equal("clean", State(Write(3, "played again")));
+    }
+
+    [Fact]
+    public void A_replacement_cut_short_loses_no_mark()
+    {
+        _slot = 1; SaveMarks.ToolUsed("add_geo");
+        byte[] rich = Write(1, "rich");
+        File.Move(Marks, Marks + ".new");
+        Restart();
+        Assert.Equal("marked", State(Write(1, "played on")));
+        Assert.Equal("marked", State(rich));
+        Assert.False(File.Exists(Marks + ".new"));
+    }
+
     [Theory]
-    [InlineData("pdset hasDash true", "marked")]
-    [InlineData("fsm send X|Y|GO", "marked")]
-    [InlineData("crest unlock Hunter", "marked")]
-    [InlineData("crest tools Red", "clean")]
-    [InlineData("save", "clean")]
-    [InlineData("report", "clean")]
-    public void A_test_command_that_changes_the_game_marks(string line, string expected)
+    [InlineData("pdset hasDash true", "ok", "marked")]
+    [InlineData("PDSET hasDash true", "ok", "marked")]
+    [InlineData("pdset hasDash true", "error halfway", "marked")]
+    [InlineData("fsm send X|Y|GO", "ok", "marked")]
+    [InlineData("crest unlock Hunter", "ok", "marked")]
+    [InlineData("crest equip 0 Pin", "ok equipped", "marked")]
+    [InlineData("crest equip 0 Pin", "error not at a bench", "clean")]
+    [InlineData("crest equip 0 Pin", null, "clean")]
+    [InlineData("crest tools Red", "ok", "clean")]
+    [InlineData("companion 0", "ok", "clean")]
+    [InlineData("save", "ok", "clean")]
+    [InlineData("report", "ok", "clean")]
+    public void A_test_command_that_changes_the_game_marks(string line, string reply, string expected)
     {
         _slot = 1;
-        SaveMarks.TestCommand(line.Split(' '));
+        Assert.Equal(reply, SaveMarks.RunCommand(line, given => { Assert.Equal(line, given); return reply; }));
         Assert.Equal(expected, State(Write(1, line)));
+    }
+
+    [Fact]
+    public void A_save_the_command_writes_itself_is_marked_too()
+    {
+        _slot = 1;
+        byte[] written = null;
+        SaveMarks.RunCommand("travel Town left1", _ => { written = Write(1, "saved on the way"); return "ok"; });
+        Assert.Equal("marked", State(written));
+    }
+
+    [Fact]
+    public void A_test_starts_a_new_game_only_in_an_empty_slot()
+    {
+        Assert.Null(SaveMarks.WhyNotFree(1));
+        File.WriteAllText(Save(1), "someone's game");
+        Assert.Contains("holds a save", SaveMarks.WhyNotFree(1));
+        Assert.Null(SaveMarks.WhyNotFree(2));
+        Directory.CreateDirectory(Save(2));   // nothing a game could write to
+        Assert.NotNull(SaveMarks.WhyNotFree(2));
+
+        SaveMarks.Configure(Marks, () => _slot, slot => Path.Combine(_root, "not there yet", "user" + slot + ".dat"));
+        Assert.Null(SaveMarks.WhyNotFree(1));
+        SaveMarks.Configure(Marks, () => _slot, _ => throw new IOException("unreadable"));
+        Assert.Contains("cannot be checked", SaveMarks.WhyNotFree(1));
+        SaveMarks.Configure(Marks, () => _slot, null);
+        Assert.NotNull(SaveMarks.WhyNotFree(1));
     }
 
     [Fact]

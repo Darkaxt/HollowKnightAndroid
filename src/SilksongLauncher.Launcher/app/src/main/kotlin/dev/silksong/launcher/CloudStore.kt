@@ -18,7 +18,7 @@ import android.content.Context
 import dev.silksong.launcher.profiles.GameProfile
 import java.io.Closeable
 
-/** A save file in the cloud. [path] is the store's own name for it; [basename] is the file's name on the device. */
+/** A save file in the cloud. [path] is the store's own name for it; [basename] is its name in the save folder on the device. */
 data class CloudFile(val path: String, val basename: String, val size: Long, val timestampUnix: Long)
 
 interface CloudStore : Closeable {
@@ -26,9 +26,9 @@ interface CloudStore : Closeable {
     val label: String
 
     /**
-     * The save files directly in the game's save folder, and nothing below
-     * it: desktop Silksong keeps backups in subfolders that the Android game
-     * neither reads nor writes.
+     * Every file in the game's save folder and below it: Silksong keeps its
+     * restore points in a folder for each slot. Which of them are synced is
+     * the profile's rule, and the rest still takes up room.
      */
     fun list(): List<CloudFile>
 
@@ -60,10 +60,11 @@ sealed class CloudAccount {
         override fun key(context: Context) = "steam-" + shortHash(credentials.accountName)
     }
 
-    object Gog : CloudAccount() {
+    data class Gog(val userId: String) : CloudAccount() {
         override val label get() = "GOG"
-        override suspend fun open(context: Context, profile: GameProfile): CloudStore = GogCloudStore.open(context, profile)
-        override fun key(context: Context) = "gog-" + shortHash(GogAuth.userId(context))
+        override suspend fun open(context: Context, profile: GameProfile): CloudStore =
+            GogCloudStore.open(context, profile, userId)
+        override fun key(context: Context) = "gog-" + shortHash(userId)
     }
 
     companion object {
@@ -76,7 +77,7 @@ sealed class CloudAccount {
          * which could be signed in to both; any sign-in since leaves one.
          */
         fun current(context: Context): CloudAccount? =
-            TokenStore(context).read()?.let(::Steam) ?: if (GogAuth.isSignedIn(context)) Gog else null
+            TokenStore(context).read()?.let(::Steam) ?: if (GogAuth.isSignedIn(context)) Gog(GogAuth.userId(context)) else null
 
         /** Keeps a new Steam sign-in, and drops GOG's. */
         fun signedInToSteam(context: Context, credentials: TokenStore.Credentials) {
@@ -97,7 +98,7 @@ sealed class CloudAccount {
         fun signOut(context: Context, account: CloudAccount) {
             when (account) {
                 is Steam -> TokenStore(context).clear()
-                Gog -> GogAuth.signOut(context)
+                is Gog -> GogAuth.signOut(context, account.userId)
             }
             LauncherLog.log("Signed out of ${account.label}")
         }
@@ -198,8 +199,7 @@ class SteamCloudStore(credentials: TokenStore.Credentials, private val profile: 
             return shortest?.substringBeforeLast('/')?.plus("/")?.takeIf { it.length > saves.steamFolder.length } ?: own
         }
 
-        /** Directly in the folder, not in one below it. */
-        fun inFolder(name: String, prefix: String): Boolean =
-            name.startsWith(prefix) && name.length > prefix.length && '/' !in name.substring(prefix.length)
+        /** In the folder, or in one below it. */
+        fun inFolder(name: String, prefix: String): Boolean = name.startsWith(prefix) && name.length > prefix.length
     }
 }

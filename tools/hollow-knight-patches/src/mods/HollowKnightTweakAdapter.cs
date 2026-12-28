@@ -79,6 +79,7 @@ namespace DualSouls.Mods.HollowKnight
             Cheat("health_regen", TweakControlKind.Choice, "ASSISTS", "HEALTH REGENERATION", "Restore one mask after a few seconds without taking damage.", "off", "off", "slow", "fast"),
             Cheat("dash_invincibility", TweakControlKind.Choice, "ASSISTS", "DASH INVINCIBILITY", "The regular dash passes through enemies and attacks, like the Shade Cloak.", "off", "off", "on"),
             Cheat("no_hazard_damage", TweakControlKind.Choice, "ASSISTS", "NO HAZARD DAMAGE", "Spikes, acid and other hazards still send you back to the last safe spot, but take no mask.", "off", "off", "on"),
+            Cheat("easy_deliveries", TweakControlKind.Choice, "ASSISTS", "EASY DELIVERIES", "The Delicate Flower survives hits, the Stag and the Dreamgate. Dying still breaks it.", "off", "off", "on"),
             Row("health_bars", "enemy_health_bars", TweakControlKind.Choice, "ENCOUNTERS", "ENEMY HEALTH BARS", "Show a health bar over each enemy you hit. Bosses use BOSS HEALTH BARS.", "off", "off", "on"),
             Cheat("boss_health_bars", TweakControlKind.Choice, "ENCOUNTERS", "BOSS HEALTH BARS", "Show the name and health of bosses you hit in a bar along the bottom of the screen.", "off", "off", "on"),
             Row("damage_numbers", "damage_numbers", TweakControlKind.Choice, "ENCOUNTERS", "DAMAGE NUMBERS", "Show the damage of each of your hits.", "off", "off", "on"),
@@ -117,6 +118,10 @@ namespace DualSouls.Mods.HollowKnight
             Cheat("ability_shade_cloak", TweakControlKind.Command, "ABILITIES", "SHADE CLOAK", "Grant or remove Shade Cloak on this save (granting adds the dash).", "run", "run"),
             Cheat("ability_ismas_tear", TweakControlKind.Command, "ABILITIES", "ISMA'S TEAR", "Grant or remove Isma's Tear on this save.", "run", "run"),
             Cheat("ability_dream_nail", TweakControlKind.Command, "ABILITIES", "DREAM NAIL", "Grant or remove the Dream Nail on this save.", "run", "run"),
+            Cheat("ability_nail_arts", TweakControlKind.Command, "ABILITIES", "NAIL ARTS", "Grant or remove the three Nail Arts on this save.", "run", "run"),
+            Cheat("ability_vengeful_spirit", TweakControlKind.Command, "ABILITIES", "VENGEFUL SPIRIT", "Step from none to Vengeful Spirit to Shade Soul on this save.", "run", "run"),
+            Cheat("ability_desolate_dive", TweakControlKind.Command, "ABILITIES", "DESOLATE DIVE", "Step from none to Desolate Dive to Descending Dark on this save.", "run", "run"),
+            Cheat("ability_howling_wraiths", TweakControlKind.Command, "ABILITIES", "HOWLING WRAITHS", "Step from none to Howling Wraiths to Abyss Shriek on this save.", "run", "run"),
 
             Cheat("unlock_stags", TweakControlKind.Command, "UNLOCKS", "UNLOCK ALL STAGS", "Permanently open every Stag Station on this save.", "run", "run"),
             Cheat("unlock_maps", TweakControlKind.Command, "UNLOCKS", "UNLOCK ALL MAPS", "Permanently add every area map to this save.", "run", "run"),
@@ -130,6 +135,9 @@ namespace DualSouls.Mods.HollowKnight
             Cheat("item_add", TweakControlKind.Command, "ITEM PICKER", "ADD AMOUNT", "Add PICKER AMOUNT of the selected item to this save.", "run", "run"),
             Cheat("item_take", TweakControlKind.Command, "ITEM PICKER", "TAKE AMOUNT", "Take PICKER AMOUNT of the selected item from this save.", "run", "run"),
             Cheat("item_set", TweakControlKind.Command, "ITEM PICKER", "SET TO AMOUNT", "Set the selected item to exactly PICKER AMOUNT on this save.", "run", "run"),
+            Cheat("charm_prev", TweakControlKind.Command, "ITEM PICKER", "PREVIOUS CHARM", "Select the previous charm and show its state.", "run", "run"),
+            Cheat("charm_next", TweakControlKind.Command, "ITEM PICKER", "NEXT CHARM", "Select the next charm and show its state.", "run", "run"),
+            Cheat("charm_unlock", TweakControlKind.Command, "ITEM PICKER", "UNLOCK CHARM", "Permanently unlock the selected charm, or repair it if it is broken.", "run", "run"),
 
             Cheat("award_all_achievements", TweakControlKind.Command, "ACHIEVEMENTS", "UNLOCK ALL ACHIEVEMENTS", "Unlock every achievement on this device.", "run", "run"),
             Cheat("reset_achievements", TweakControlKind.Command, "ACHIEVEMENTS", "RESET ACHIEVEMENTS", "Lock every achievement on this device again.", "run", "run"),

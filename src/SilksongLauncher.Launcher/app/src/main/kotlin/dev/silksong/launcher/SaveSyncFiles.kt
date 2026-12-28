@@ -102,19 +102,25 @@ class SaveMarkFile(private val file: File) {
 /** Copies of the saves that a transfer replaced or deleted: the last five per slot and side. */
 class KeptSaves(private val root: File, private val now: () -> Long = System::currentTimeMillis) {
     data class Copy(val slot: Int, val side: SaveQuestions.Side, val time: Long, val folder: File) {
-        val files: List<File> get() = folder.listFiles().orEmpty().filter { it.isFile }.sortedBy { it.name }
+        /** By the name each has in the save folder. */
+        val files: Map<String, File> get() = SaveName.filesIn(folder)
     }
 
-    fun add(slot: Int, side: SaveQuestions.Side, files: Map<String, ByteArray>) {
+    /** [spare] is one to leave when the oldest make room, because it is being read back. */
+    fun add(slot: Int, side: SaveQuestions.Side, files: Map<String, ByteArray>, spare: Copy? = null) {
         if (files.isEmpty()) return
         val shelf = File(root, "$slot-${side.name}")
         var time = now()
         while (File(shelf, time.toString()).exists()) time++
         val part = File(shelf, "$time.part")
         if (!part.mkdirs()) throw IOException("could not keep a copy of the replaced saves")
-        for ((name, bytes) in files) File(part, name).writeBytes(bytes)
+        for ((name, bytes) in files) writeWhole(File(part, name), bytes)
         if (!part.renameTo(File(shelf, time.toString()))) throw IOException("could not keep a copy of the replaced saves")
-        copies(shelf).drop(KEPT).forEach { it.folder.deleteRecursively() }
+        prune(shelf, spare)
+    }
+
+    private fun prune(shelf: File, spare: Copy? = null) {
+        copies(shelf).drop(KEPT).filter { it.folder != spare?.folder }.forEach { it.folder.deleteRecursively() }
     }
 
     /** Newest first. */
@@ -128,12 +134,28 @@ class KeptSaves(private val root: File, private val now: () -> Long = System::cu
         }.sortedByDescending { it.time }
     }
 
+    /** A transfer has the save folder; the restore can be tried again when it is done. */
+    class Busy : IOException("cloud saves are being transferred")
+
     /** Puts a copy back into the save folder, after keeping what it replaces. */
     fun restore(copy: Copy, saves: File) {
-        val files = copy.files.associate { it.name to it.readBytes() }
+        val lock = SaveLocks.of(saves)
+        if (!lock.tryLock()) throw Busy()
+        try {
+            putBack(copy, saves)
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    private fun putBack(copy: Copy, saves: File) {
+        val files = copy.files.mapValues { it.value.readBytes() }
         if (files.isEmpty()) throw IOException("the copy is gone")
-        add(copy.slot, SaveQuestions.Side.DEVICE, files.keys.map { File(saves, it) }.filter { it.isFile }.associate { it.name to it.readBytes() })
+        val replaced = files.keys.associateWith { File(saves, it) }.filterValues { it.isFile }.mapValues { it.value.readBytes() }
+        add(copy.slot, SaveQuestions.Side.DEVICE, replaced, spare = copy)
         for ((name, bytes) in files) writeWhole(File(saves, name), bytes)
+        // Only now can the copy itself be dropped as the oldest.
+        prune(copy.folder.parentFile!!)
     }
 
     private companion object {

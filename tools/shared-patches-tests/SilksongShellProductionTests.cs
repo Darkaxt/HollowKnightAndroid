@@ -112,6 +112,33 @@ public partial class SilksongShellProductionTests
         Assert.Empty(Debug.Errors);
     }
 
+    [Fact]
+    public void Both_sticks_leave_only_the_health_display_and_bring_the_pages_back()
+    {
+        using var live=new Live();live.Shell.Show(1);live.Update();
+        void Press(){live.Owner.Sticks=true;live.Update();live.Update();live.Owner.Sticks=false;live.Update();}
+        void Off(bool hud)
+        {
+            foreach(var path in new[]{"body","tabs","actions","title-card/logo","hud-header/rule"})
+                Assert.False(Child(live.Root,path).gameObject.activeInHierarchy,path);
+            Assert.Equal(hud,Child(live.Root,"hud-header").gameObject.activeInHierarchy);
+            Assert.Equal(hud,Field<bool>(Field<DsHudView>(live.Shell,"_hud"),"_wanted"));
+        }
+        Press();Off(true);
+        Tap(live.Owner,100,1000);live.Update();
+        Assert.Equal("loadout",live.Shell.ActiveId);Off(true);
+        live.Manager.Pause(true);live.Update();Off(false);
+        live.Manager.Pause(false);live.Update();Off(true);
+        Call(live.Owner,"RebuildShell");live.Update();Off(true);
+        Press();
+        foreach(var path in new[]{"body","hud-header","hud-header/rule","tabs"})
+            Assert.True(Child(live.Root,path).gameObject.activeInHierarchy,path);
+        Assert.Equal("loadout",live.Shell.ActiveId);
+        Assert.True(Field<bool>(Field<DsHudView>(live.Shell,"_hud"),"_wanted"));
+        Tap(live.Owner,100,1000);live.Update();Assert.Equal("inventory",live.Shell.ActiveId);
+        Assert.Empty(Debug.Errors);
+    }
+
     public static IEnumerable<object[]> RoutePairs()
     {
         for(int from=0;from<5;from++)for(int to=0;to<5;to++)yield return new object[]{from,to};

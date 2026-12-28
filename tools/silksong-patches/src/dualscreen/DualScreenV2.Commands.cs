@@ -16,7 +16,7 @@ using UnityEngine;
 public partial class DualScreenV2
 {
     const string CommandHelp =
-        "help | report | state | pause | mods | skins | skin <list|row N|left N|right N|close> | tab <id> | mods-list | mod <id> <value> | pd <field>... | pdset <bool|int|enum field> <value> | mapsetup | die, hit <damage> [hp] [near] | hurt <n>, hazard, fly <x> <y>, dash, perform on|off, travel <scene> <gate> | delivery <list|give <name>|hit|break|state> | crest [tools <type>|equip <slot> <tool>|unlock <tool>] | inv [fsm|next <pane>|send <event>|tools] | fsm find <text> | fsm show|send|set|goto <object>[#n]|<fsm>|<arg>[|<value>] | gates <scene> | pdtests <scene> [text] | geo <amount> | shards <amount> | save | load <slot> | newgame <slot> | touch | quit-menu | fonts | sprites [text] | assists | collect [why <scene prefix>]";
+        "help | report | state | pause | mods | skins | skin <list|row N|left N|right N|close> | tab <id> | companion <0|1|config> | mods-list | mod <id> <value> | pd <field>... | pdset <bool|int|enum field> <value> | mapsetup | die, hit <damage> [hp] [near] | hurt <n>, hazard, fly <x> <y>, dash, perform on|off, travel <scene> <gate> | delivery <list|give <name>|hit|break|state> | crest [tools <type>|equip <slot> <tool>|unlock <tool>] | inv [fsm|next <pane>|send <event>|tools] | fsm find <text> | fsm show|send|set|goto <object>[#n]|<fsm>|<arg>[|<value>] | gates <scene> | pdtests <scene> [text] | geo <amount> | shards <amount> | save | load <slot> | newgame <slot> | touch | quit-menu | fonts | sprites [text] | assists | collect [why <scene prefix>]";
 
     static readonly string[] ReportPlayerFields =
         { "health", "maxHealth", "healthBlue", "silk", "silkMax", "geo", "ShellShards" };
@@ -310,13 +310,18 @@ public partial class DualScreenV2
         return null;
     }
 
-    void PollCommands() { DsCommandFile.Poll(RunCommand); }
+    void PollCommands() { DsCommandFile.Poll(line => DualSouls.Saves.SaveMarks.RunCommand(line, RunCommand)); }
+
+    static bool CompanionSticks()
+    {
+        var pad = InControl.InputManager.ActiveDevice;
+        return pad != null && pad.LeftStickButton.IsPressed && pad.RightStickButton.IsPressed;
+    }
 
     string RunCommand(string line)
     {
         string[] a = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
         GameManager gm = _gameManager;
-        DualSouls.Saves.SaveMarks.TestCommand(a);
         switch (a[0].ToLowerInvariant())
         {
             case "help": return CommandHelp;
@@ -352,6 +357,7 @@ public partial class DualScreenV2
                 if (a.Length < 2) return "error tab <id>";
                 if (_shell == null) return "error no shell";
                 return _shell.ShowId(a[1]) ? "ok active=" + _shell.ActiveId : "error unknown tab";
+            case "companion": return _companion.Command(a);
             case "mods-list": return CommandModsList();
             case "preset":
             {
@@ -678,6 +684,8 @@ public partial class DualScreenV2
         int slot;
         if (a.Length < 2 || !int.TryParse(a[1], out slot) || slot < 1 || slot > 4) return "error newgame <1-4>";
         if (gm == null || gm.GameState != GlobalEnums.GameState.MAIN_MENU) return "error not on the main menu";
+        string taken = DualSouls.Saves.SaveMarks.WhyNotFree(slot);
+        if (taken != null) return "error " + taken;
         gm.profileID = slot;
         gm.StartNewGame(false, false);
         return "ok new game in slot " + slot;

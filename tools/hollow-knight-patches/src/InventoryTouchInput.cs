@@ -4,7 +4,8 @@
 //
 //   * TWO-TAP on an item: the first tap highlights it and shows its description,
 //     a second tap on the highlighted item activates it (equips a charm, zooms
-//     into a map area).
+//     into a map area). What the game or the pad highlighted waits for a first tap
+//     too; see TwoTap.
 //   * TAP on an arrow at the edge, or on a page's name beside the title: goes to that
 //     page. Hollow Knight has these where Silksong has tabs.
 //   * DRAG on the zoomed map pans it.
@@ -27,6 +28,7 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
 using System.Collections;
 using System.Collections.Generic;
+using DualSouls.Controllers;
 using HutongGames.PlayMaker;
 using UnityEngine;
 using SendEventByName = HutongGames.PlayMaker.Actions.SendEventByName;
@@ -49,6 +51,8 @@ namespace HollowKnightPatches
         bool _moved;
         bool _wasOpen;
         Coroutine _walk;
+        readonly TwoTap _taps = new TwoTap();
+        Page _tappedPage;
 
         GameMap _map;
         bool _dragging;
@@ -73,9 +77,15 @@ namespace HollowKnightPatches
                 _wasOpen = open;
                 Debug.Log("[InvTouch] inventory " + (open ? "OPEN" : "closed"));
                 _finger = -1;
+                Forget();
                 Stop();
             }
             if (!open) return;
+            if (_taps.Waiting)
+            {
+                if (_tappedPage.Alive) _taps.Observe(_tappedPage.Ui, _tappedPage.Highlighted);
+                else Forget();
+            }
             if (Input.touchCount == 0) { _finger = -1; return; }
 
             for (int i = 0; i < Input.touchCount; i++)
@@ -87,6 +97,8 @@ namespace HollowKnightPatches
                     _finger = t.fingerId;
                     _down = t.position;
                     _moved = false;
+                    var at = Target.At(inventory, t.position);
+                    _taps.Press(at.PageKey, at.Key);
                     BeginMapDrag(t.position);
                 }
                 else if (t.fingerId != _finger) continue;
@@ -101,9 +113,15 @@ namespace HollowKnightPatches
                     _finger = -1;
                     _map = null;
                     _dragging = false;
-                    if (tap) Tap(inventory, t.position);
+                    if (tap) Tap(inventory, t.position); else Forget();
                 }
             }
+        }
+
+        void Forget()
+        {
+            _taps.Clear();
+            _tappedPage = null;
         }
 
         void Stop()
@@ -128,36 +146,66 @@ namespace HollowKnightPatches
 
         // ── taps ─────────────────────────────────────────────────────────────────
 
+        /// <summary>What lies under a finger: an arrow or name of a neighbouring page, a map area, a row or an item.</summary>
+        struct Target
+        {
+            internal Page Page;
+            internal int Side;
+            internal string Area, AreaEvent;
+            internal GameObject Object;
+            internal Vector2 Point;
+
+            internal object PageKey { get { return Page != null ? Page.Ui : null; } }
+            internal object Key
+            {
+                get
+                {
+                    if (Side != 0) return Side;
+                    if (Area != null) return Area;
+                    return Object != null ? Object : null;
+                }
+            }
+
+            internal static Target At(PlayMakerFSM inventory, Vector2 screen)
+            {
+                var target = new Target();
+                var cam = InventoryCamera();
+                if (cam == null) return target;
+                target.Page = Page.Find(inventory);
+                if (target.Page == null) return target;   // turning, or an area of the map is open
+                target.Point = cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, 0f));
+                target.Side = PageArrow(cam, target.Point);
+                if (target.Side != 0) return target;
+                if (target.Page.HasAreas) target.Area = target.Page.HitTestArea(target.Point, out target.AreaEvent);
+                else if (target.Page.IsList) target.Object = target.Page.RowAt(target.Point);
+                else target.Object = target.Page.HitTest(target.Point);
+                return target;
+            }
+        }
+
         void Tap(PlayMakerFSM inventory, Vector2 screen)
         {
-            var cam = InventoryCamera();
-            if (cam == null) return;
-            Vector2 point = cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, 0f));
-            var page = Page.Find(inventory);
-            if (page == null) return;   // turning, or an area of the map is open
+            var target = Target.At(inventory, screen);
+            var page = target.Page;
+            var tap = _taps.Release(target.PageKey, target.Key, page != null ? page.Highlighted : null);
+            _tappedPage = page;
+            if (tap == TwoTap.Result.None) return;
             Stop();
-            int side = PageArrow(cam, point);
-            if (side != 0)
+            if (target.Side != 0)
             {
-                string turn = side < 0 ? "MOVE PANE L" : "MOVE PANE R";
+                Forget();   // every tap on an arrow turns the page
+                string turn = target.Side < 0 ? "MOVE PANE L" : "MOVE PANE R";
                 inventory.SendEvent(turn);
                 Debug.Log("[InvTouch] tab -> " + turn);
-                return;
             }
-            string area;
-            if (page.HasAreas)
+            else if (page.IsList) _walk = StartCoroutine(Scroll(page, target.Point));   // nothing to confirm in the journal
+            else if (tap == TwoTap.Result.Confirm) Confirm(page, target.Area ?? target.Object.name);
+            else if (target.Area == null) _walk = StartCoroutine(Walk(page, target.Object));
+            else
             {
-                var state = page.HitTestArea(point, out area);
-                if (state == null) return;
-                if (page.Ui.ActiveStateName == state) Confirm(page, state);
-                else { page.Ui.SendEvent(area); Debug.Log("[InvTouch] highlight -> " + state); }
-                return;
+                if (page.Ui.ActiveStateName != target.Area) page.Ui.SendEvent(target.AreaEvent);
+                Debug.Log("[InvTouch] highlight -> " + target.Area);
             }
-            if (page.IsList) { _walk = StartCoroutine(Scroll(page, point)); return; }
-            var item = page.HitTest(point);
-            if (item == null) return;
-            if (page.Selected == item) Confirm(page, item.name);
-            else _walk = StartCoroutine(Walk(page, item));
         }
 
         static void Confirm(Page page, string name)
@@ -258,6 +306,17 @@ namespace HollowKnightPatches
                 {
                     var item = Cursor != null ? Cursor.FsmVariables.FindFsmGameObject("Item") : null;
                     return item != null ? item.Value : null;
+                }
+            }
+
+            /// <summary>What the game has highlighted, as <see cref="Target.Key"/> names it.</summary>
+            internal object Highlighted
+            {
+                get
+                {
+                    if (HasAreas) return Ui.ActiveStateName;
+                    var item = Selected;
+                    return item != null ? item : null;
                 }
             }
 
@@ -364,23 +423,48 @@ namespace HollowKnightPatches
             {
                 var selector = Selected;
                 if (selector == null) return 0;
-                var rows = new List<Bounds>();
+                var rows = Rows();
+                int at = -1, tapped = RowIndex(rows, point);
+                float atDistance = float.MaxValue;
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    float toSelector = Mathf.Abs(rows[i].Value.center.y - selector.transform.position.y);
+                    if (toSelector < atDistance) { atDistance = toSelector; at = i; }
+                }
+                return at < 0 || tapped < 0 ? 0 : tapped - at;
+            }
+
+            internal GameObject RowAt(Vector2 point)
+            {
+                var rows = Rows();
+                int tapped = RowIndex(rows, point);
+                return tapped < 0 ? null : rows[tapped].Key;
+            }
+
+            /// <summary>The journal's entries on screen, from the top.</summary>
+            List<KeyValuePair<GameObject, Bounds>> Rows()
+            {
+                var rows = new List<KeyValuePair<GameObject, Bounds>>();
                 foreach (var entry in _root.GetComponentsInChildren<JournalEntryStats>(false))
                 {
                     Bounds bounds;
-                    if (Drawn(entry.gameObject, out bounds)) rows.Add(bounds);
+                    if (Drawn(entry.gameObject, out bounds)) rows.Add(new KeyValuePair<GameObject, Bounds>(entry.gameObject, bounds));
                 }
-                rows.Sort((a, b) => b.center.y.CompareTo(a.center.y));
-                int at = -1, tapped = -1;
-                float atDistance = float.MaxValue, tappedDistance = 0.8f;   // half the distance between two rows
+                rows.Sort((a, b) => b.Value.center.y.CompareTo(a.Value.center.y));
+                return rows;
+            }
+
+            static int RowIndex(List<KeyValuePair<GameObject, Bounds>> rows, Vector2 point)
+            {
+                int tapped = -1;
+                float distance = 0.8f;   // half the distance between two rows
                 for (int i = 0; i < rows.Count; i++)
                 {
-                    float toSelector = Mathf.Abs(rows[i].center.y - selector.transform.position.y);
-                    if (toSelector < atDistance) { atDistance = toSelector; at = i; }
-                    float toPoint = Mathf.Abs(rows[i].center.y - point.y);
-                    if (toPoint < tappedDistance && point.x > rows[i].min.x - 0.5f && point.x < rows[i].min.x + 6.5f) { tappedDistance = toPoint; tapped = i; }
+                    var row = rows[i].Value;
+                    float toPoint = Mathf.Abs(row.center.y - point.y);
+                    if (toPoint < distance && point.x > row.min.x - 0.5f && point.x < row.min.x + 6.5f) { distance = toPoint; tapped = i; }
                 }
-                return at < 0 || tapped < 0 ? 0 : tapped - at;
+                return tapped;
             }
 
             internal void Describe(System.Text.StringBuilder sb, Camera cam)

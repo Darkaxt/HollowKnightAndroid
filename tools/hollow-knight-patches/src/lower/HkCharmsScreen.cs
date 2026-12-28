@@ -217,6 +217,8 @@ namespace HollowKnightPatches.Lower
             return null;
         }
 
+        internal static string CharmName(int n, PlayerData pd) { return CharmText("CHARM_NAME_", n, VariantSuffix(n, pd)); }
+
         static string CharmText(string prefix, int n, string suffix)
         {
             string baseKey = prefix + n;

@@ -9,7 +9,8 @@
 //     highlights it (InventoryItemManager.SetSelected -> shows its description),
 //     a second tap on the SAME item activates it
 //     (InventoryItemManager.SubmitButtonSelected) - mirroring "navigate then
-//     submit" on a controller.
+//     submit" on a controller. What the game or the pad highlighted waits for a
+//     first tap too; see TwoTap.
 //   * Tabs (InventoryPaneListItem): TAP switches to that pane, the same way the
 //     game does on a bumper press ("Inventory Control" FSM "MOVE PANE TO").
 //   * Map pane (InventoryMapManager): in the wide overview, TAP an area
@@ -26,6 +27,7 @@
 
 #if UNITY_ANDROID && !UNITY_EDITOR
 using System.Collections.Generic;
+using DualSouls.Controllers;
 using UnityEngine;
 
 public class InventoryTouchInput : MonoBehaviour
@@ -39,7 +41,8 @@ public class InventoryTouchInput : MonoBehaviour
 
     // item-pane gesture state
     InventoryItemManager _mgr;
-    InventoryItemSelectable _downItem;
+    readonly TwoTap _taps = new TwoTap();
+    InventoryItemManager _tappedPage;
 
     // map-pane gesture state
     bool _isMap;
@@ -73,8 +76,14 @@ public class InventoryTouchInput : MonoBehaviour
             _wasOpen = open;
             Debug.Log("[InvTouch] inventory " + (open ? "OPEN" : "closed"));
             _finger = -1;
+            _taps.Clear();
         }
         if (!open) return;
+        if (_taps.Waiting)
+        {
+            if (IsUp(_tappedPage)) _taps.Observe(_tappedPage, _tappedPage.CurrentSelected);
+            else _taps.Clear();
+        }
 
         if (Input.touchCount == 0) { _finger = -1; return; }
 
@@ -108,7 +117,7 @@ public class InventoryTouchInput : MonoBehaviour
     {
         _mgr = null;
         _isMap = false;
-        _downItem = null;
+        _taps.Press(null, null);
         _map = null;
         _mapCam = null;
         _dragging = false;
@@ -139,7 +148,7 @@ public class InventoryTouchInput : MonoBehaviour
         }
         else
         {
-            _downItem = HitTestItem(screen, _mgr, log: false);
+            _taps.Press(_mgr, HitTestItem(screen, _mgr, log: false));
         }
     }
 
@@ -157,20 +166,28 @@ public class InventoryTouchInput : MonoBehaviour
 
     void EndItemTap(Vector2 screen)
     {
-        if (_mgr == null) return;
-        InventoryItemSelectable up = HitTestItem(screen, _mgr, log: false);
-        if (up == null || up != _downItem) return;
-
-        if (_mgr.CurrentSelected != up)
+        // Looked up again: the page can have turned under the finger.
+        var page = FindActiveManager();
+        var up = page != null ? HitTestItem(screen, page, log: false) : null;
+        var tap = _taps.Release(page, up, page != null ? page.CurrentSelected : null);
+        _tappedPage = page;
+        if (tap == TwoTap.Result.Select)
         {
-            _mgr.SetSelected(up, null);                    // first tap: highlight + description
+            if (page.CurrentSelected != up) page.SetSelected(up, null);   // highlight + description
             Debug.Log("[InvTouch] highlight -> " + up.name);
         }
-        else
+        else if (tap == TwoTap.Result.Confirm)
         {
-            _mgr.SubmitButtonSelected();                   // second tap: activate / equip
+            page.SubmitButtonSelected();                   // activate / equip
             Debug.Log("[InvTouch] submit -> " + up.name);
         }
+    }
+
+    static bool IsUp(InventoryItemManager page)
+    {
+        if (page == null || !page.isActiveAndEnabled) return false;
+        var pane = page.GetComponent<InventoryPaneBase>();
+        return pane == null || pane.IsPaneActive;
     }
 
     // Shared move/end handlers, driven by both the on-screen touch loop and the forwarded
@@ -186,10 +203,11 @@ public class InventoryTouchInput : MonoBehaviour
     {
         if (ended && !_moved)                           // a tap (no drag) triggers the button action
         {
-            if (_downTab != null) TrySwitchTab(screen);
+            if (_downTab != null) { _taps.Clear(); TrySwitchTab(screen); }
             else if (_downZone != null) TryZoomZone(screen);
             else if (!_isMap) EndItemTap(screen);
         }
+        else _taps.Clear();
         EndGesture();
     }
 
@@ -197,7 +215,6 @@ public class InventoryTouchInput : MonoBehaviour
     {
         _finger = -1;
         _mgr = null;
-        _downItem = null;
         _map = null;
         _mapCam = null;
         _isMap = false;

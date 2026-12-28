@@ -33,6 +33,11 @@ namespace BepInEx.Bootstrap
         Sticks _sticks;
         Enlarge _enlarge;
 
+        // The game patches use the same chord for the lower screen's pages, and are another assembly
+        // that may be there without this one. While this is "1" they leave the chord alone (DsCompanion).
+        const string STICKS_TAKEN = "DUALSOULS_STICKS_TAKEN";
+        bool? _taken;
+
         // One reading of "the chord is held", so there is one edge.
         bool _wasHeld;
         bool _justOpened;
@@ -110,6 +115,12 @@ namespace BepInEx.Bootstrap
         void Update()
         {
             var shortcut = _shortcut.Value;
+            var taken = shortcut.MainKey != UnityEngine.KeyCode.None;
+            if (_taken != taken)
+            {
+                _taken = taken;
+                Environment.SetEnvironmentVariable(STICKS_TAKEN, taken ? "1" : "0");
+            }
             if (shortcut.MainKey == UnityEngine.KeyCode.None) { _wasHeld = false; return; }
 
             // One edge, from two readings of the same chord.

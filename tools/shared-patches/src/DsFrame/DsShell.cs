@@ -50,6 +50,7 @@ public partial class DsShell
     bool _paused;
     bool _visible;
     bool _transitioning;
+    bool _companion = true;
     bool _operational;
     bool _disposed;
     float _nextArtRefresh;
@@ -64,6 +65,7 @@ public partial class DsShell
     // The screen's name in the header, in the space the tools used to fill.
     TmpText _headerTitle;
     TmpText _headerStatus;
+    RectTransform _headerRule;
     Rect _headerStatusRect;
     string _headerRawTitle, _headerCapsTitle;
     Rect _headerTitleRect;
@@ -144,7 +146,7 @@ public partial class DsShell
         DsWidgets.Place(_header, _layout.Hud);
         if (DsFrame.Host != null)
             _hud = DsFrame.Host.CreateHud(_header, _layout.Hud.width, _layout.Hud.height);
-        DsWidgets.HRule(_header, "rule", DsTheme.Pad, _layout.Hud.height,
+        _headerRule = DsWidgets.HRule(_header, "rule", DsTheme.Pad, _layout.Hud.height,
                         _w - DsTheme.Pad * 2f);
 
         // Its own host, covering the panel, rather than the header it used to
@@ -247,7 +249,7 @@ public partial class DsShell
         }
         _paused = paused;
         ApplyPresentation();
-        if (_hud != null) _hud.SetVisible(_operational && !_paused);
+        if (_hud != null) _hud.SetVisible(HudWanted);
     }
 
     void SuspendPresentation(Entry e)
@@ -260,11 +262,35 @@ public partial class DsShell
     void ApplyPresentation()
     {
         bool gameplay = !_idle && !_paused;
-        _tabBar.gameObject.SetActive(gameplay);
-        _body.gameObject.SetActive(gameplay);
+        _tabBar.gameObject.SetActive(gameplay && _companion);
+        _body.gameObject.SetActive(gameplay && _companion);
         _header.gameObject.SetActive(gameplay);
-        _actionHost.gameObject.SetActive(gameplay);
-        _title.SetVisible(!gameplay);
+        _headerRule.gameObject.SetActive(_companion);
+        _actionHost.gameObject.SetActive(gameplay && _companion);
+        _title.SetVisible(!gameplay && _companion);
+    }
+
+    public bool Companion => _companion;
+
+    /// <summary>
+    /// Off hides the pages, their tabs and the title card, and leaves the HUD alone in its band;
+    /// see <see cref="DsCompanion"/>. The selected page is kept for when it comes back.
+    /// </summary>
+    public void SetCompanion(bool on)
+    {
+        if (_disposed || on == _companion) return;
+        if (!on)
+        {
+            EndSlide();
+            _actions.Clear();
+            _gestures.Reset();
+            // Back with the page, which knows what they say.
+            DsWidgets.SetActive(_headerTitle, false);
+            DsWidgets.SetActive(_headerStatus, false);
+        }
+        _companion = on;
+        ApplyPresentation();
+        UpdateOperational();
     }
 
     public void SetVisible(bool visible)
@@ -299,11 +325,15 @@ public partial class DsShell
         if (_hud != null) _hud.SetVisible(false);
     }
 
+    bool Playing => !_disposed && _visible && !_idle && !_transitioning;
+
+    bool HudWanted => Playing && !_paused;
+
     void UpdateOperational()
     {
-        bool operational = !_disposed && _visible && !_idle && !_transitioning;
+        bool operational = Playing && _companion;
         // Page lifetime is deliberately independent of paused presentation.
-        if (_hud != null) _hud.SetVisible(operational && !_paused);
+        if (_hud != null) _hud.SetVisible(HudWanted);
         if (operational == _operational) return;
         _operational = operational;
 
@@ -613,6 +643,7 @@ public partial class DsShell
     {
         if (_disposed) return;
         _title.Tick();
+        if (!_companion && HudWanted && _hud != null) _hud.SetVisible(true);
         if (!_operational || _paused) return;
         TickOperational(dt);
     }
