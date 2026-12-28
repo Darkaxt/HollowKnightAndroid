@@ -393,7 +393,6 @@ namespace DualSouls.Mods.HollowKnight
         {
             global::GameManager game = global::GameManager.instance;
             if (game == null) return TweakActionResult.Fail("The game is not ready yet.");
-            DualSouls.Saves.SaveMarks.SharedToolUsed();   // before the game writes them
             game.SetStatusRecordInt("RecPermadeathMode", 1);
             game.SetStatusRecordInt("RecBossRushMode", 1);
             game.SaveStatusRecords();

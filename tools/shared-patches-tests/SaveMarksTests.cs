@@ -300,6 +300,8 @@ public sealed class SaveMarksTests : IDisposable
         return WriteShared(content);
     }
 
+    byte[] Tooled(string content) => SaveMarks.While("unlock_extra_modes", () => Earn(content));
+
     [Fact]
     public void Shared_progress_earned_without_tools_stays_clean()
     {
@@ -314,25 +316,11 @@ public sealed class SaveMarksTests : IDisposable
     public void Unlocking_modes_from_the_main_menu_marks_shared_progress_for_good_and_no_slot()
     {
         Earn("before");
-        SaveMarks.SharedToolUsed();
-        Assert.Equal("marked", State(Earn("unlocked")));
+        Assert.Equal("marked", State(Tooled("unlocked")));
         Restart();
         Assert.Equal("marked", State(Earn("a menu style")));
         _slot = 1;
         Assert.Equal("clean", State(Write(1, "one")));
-    }
-
-    [Theory]
-    [InlineData("award_all_achievements", true, "marked")]
-    [InlineData("achievement_award", false, "marked")]
-    [InlineData("reset_achievements", true, "marked")]
-    [InlineData("achievement_next", true, "clean")]
-    public void A_command_reported_after_it_ran_marks_what_was_written(string tool, bool writtenByThen, string expected)
-    {
-        SaveMarks.SharedChanged();
-        byte[] awarded = writtenByThen ? WriteShared("awarded") : null;
-        SaveMarks.ToolUsed(tool);
-        Assert.Equal(expected, State(awarded ?? WriteShared("awarded")));
     }
 
     [Fact]
@@ -362,27 +350,10 @@ public sealed class SaveMarksTests : IDisposable
     }
 
     [Fact]
-    public void What_a_command_earned_before_it_was_reported_is_marked_but_not_what_a_save_came_after()
-    {
-        _slot = 1;
-        byte[] earned = Earn("earned by the command");
-        SaveMarks.ToolUsed("unlock_maps");
-        Assert.Equal("marked", State(earned));
-
-        File.Delete(Save(0)); File.Delete(Marks); File.Delete(Save(1)); Restart();
-        byte[] honest = Earn("earned long before");
-        Write(1, "saved");
-        SaveMarks.ToolUsed("unlock_maps");
-        Assert.Equal("clean", State(honest));
-    }
-
-    [Fact]
     public void What_is_not_written_yet_leaves_the_mark_of_the_file_alone()
     {
         byte[] modes = Earn("modes");
-        _slot = 1; SaveMarks.ToolUsed("add_geo");
-        SaveMarks.SharedChanged();
-        SaveMarks.ToolUsed("achievement_award");
+        SaveMarks.While("achievement_award", () => { SaveMarks.SharedChanged(); return true; });
         Assert.Equal("clean", State(modes));
         Assert.Equal("marked", State(WriteShared("awarded")));
     }
@@ -419,15 +390,13 @@ public sealed class SaveMarksTests : IDisposable
         Earn("modes");
         _slot = 1;
         Assert.Null(State(Earn("an achievement")));
-        SaveMarks.SharedToolUsed();
-        Assert.Equal("marked", State(Earn("unlocked")));
+        Assert.Equal("marked", State(Tooled("unlocked")));
     }
 
     [Fact]
     public void The_games_backup_counts_when_the_shared_file_is_gone()
     {
-        SaveMarks.SharedToolUsed();
-        WriteShared("unlocked");
+        Tooled("unlocked");
         File.Move(Save(0), Save(0) + ".bak");
         Restart();
         Assert.Equal("marked", State(WriteShared("read from the backup")));
@@ -543,6 +512,160 @@ public sealed class SaveMarksTests : IDisposable
         Assert.Contains("cannot be checked", SaveMarks.WhyNotLoadable(1));
         SaveMarks.Configure(Marks, () => _slot, null);
         Assert.NotNull(SaveMarks.WhyNotLoadable(1));
+    }
+
+    // Hollow Knight writes the shared file inside the call, Silksong on another thread after it.
+    [Theory]
+    [InlineData("achievement_award", true, "marked")]
+    [InlineData("achievement_award", false, "marked")]
+    [InlineData("award_all_achievements", true, "marked")]
+    [InlineData("award_all_achievements", false, "marked")]
+    [InlineData("reset_achievements", true, "marked")]
+    [InlineData("reset_achievements", false, "marked")]
+    [InlineData("unlock_extra_modes", true, "marked")]
+    [InlineData("achievement_next", true, "clean")]
+    public void A_command_marks_shared_progress_before_the_game_writes_it(string id, bool inside, string expected)
+    {
+        string atTheWrite = null;
+        var controller = Menu(_ =>
+        {
+            SaveMarks.SharedChanged();
+            if (inside) atTheWrite = State(WriteShared("by the tool"));
+            return TweakActionResult.Ok();
+        });
+        Earn("modes");
+        Assert.True(controller.Set(id, "run").Success);
+        if (!inside) atTheWrite = State(WriteShared("by the tool"));
+        Assert.Equal(expected, atTheWrite);
+        Restart();
+        Assert.Equal(expected, State(Earn("a menu style")));
+    }
+
+    [Fact]
+    public void A_command_that_never_comes_back_leaves_marked_shared_progress()
+    {
+        byte[] written = null;
+        var controller = Menu(_ => { written = Earn("awarded"); throw new InvalidOperationException("the game is gone"); });
+        Earn("modes");
+        Assert.False(controller.Set("award_all_achievements", "run").Success);
+        Restart();
+        Assert.Equal("marked", State(written));
+        Assert.Equal("marked", State(Earn("a menu style")));
+    }
+
+    [Fact]
+    public void A_command_that_changed_nothing_marks_nothing_shared()
+    {
+        var controller = Menu(_ => TweakActionResult.Fail("Pick an achievement first."));
+        byte[] modes = Earn("modes");
+        Assert.False(controller.Set("achievement_award", "run").Success);
+        Assert.Equal("clean", State(modes));
+        Assert.Equal("clean", State(Earn("a menu style")));   // the command is over
+    }
+
+    [Fact]
+    public void A_tool_used_after_an_honest_unlock_leaves_it_clean_until_the_next_change()
+    {
+        var controller = Menu(_ => TweakActionResult.Ok());
+        _slot = 1; Write(1, "one");
+        byte[] honest = Earn("an honest unlock");
+        Assert.True(controller.Set("game_speed", "on").Success);
+        Assert.True(controller.Set("game_speed", "off").Success);
+        Assert.True(controller.Set("unlock_maps", "run").Success);
+        SaveMarks.RunCommand("pdset hasDash true", _ => "ok");
+        Assert.Equal("clean", State(honest));
+        Assert.Equal("marked", State(Earn("an achievement")));
+        Assert.Equal("clean", State(honest));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void A_command_still_under_way_marks_what_changes_until_it_ends(int slot)
+    {
+        var controller = Menu(_ => TweakActionResult.PendingResult(7));
+        _slot = slot;
+        Assert.True(controller.Set("load_from_slot", "run").Pending);
+        Assert.Equal("marked", State(Earn("while it loads")));
+    }
+
+    [Fact]
+    public void A_command_that_was_left_or_belongs_to_an_earlier_menu_no_longer_counts()
+    {
+        var controller = Menu(_ => TweakActionResult.PendingResult(7));
+        Assert.True(controller.Set("load_from_slot", "run").Pending);
+        controller.CompletePending("load_from_slot", 7, TweakActionResult.Fail("left"));
+        Assert.Equal("clean", State(Earn("after leaving")));
+
+        Assert.True(controller.Set("load_from_slot", "run").Pending);
+        Assert.True(controller.Reset().Success);
+        Assert.Equal("clean", State(Earn("after a reset")));
+
+        Assert.True(controller.Set("load_from_slot", "run").Pending);
+        Menu(_ => TweakActionResult.Ok());
+        Assert.Equal("clean", State(Earn("in a new menu")));
+    }
+
+    [Fact]
+    public void Switches_set_at_the_start_and_taken_back_count_while_they_work()
+    {
+        var store = new Store();
+        store.Write("dualsouls.mods.shared.value.game_speed", "on");
+        byte[] written = null;
+        var adapter = new SharedAdapter(_ => { written = Earn("at the start"); return TweakActionResult.Ok(); });
+        Assert.True(new TweakController(adapter, store).Initialize().Success);
+        Assert.Equal("marked", State(written));
+
+        File.Delete(Save(0)); File.Delete(Marks); Restart();
+        var controller = Menu(_ => TweakActionResult.Ok(), () => written = Earn("at the reset"));
+        Assert.True(controller.Reset().Success);
+        Assert.Equal("marked", State(written));
+    }
+
+    [Theory]
+    [InlineData("pdset hasDash true", "ok", "marked")]
+    [InlineData("charm equip 1", "ok", "marked")]
+    [InlineData("charm equip 1", "error halfway", "marked")]
+    [InlineData("dash state", "ok", "clean")]
+    public void A_test_command_marks_shared_progress_in_time(string line, string reply, string expected)
+    {
+        string atTheWrite = null;
+        SaveMarks.RunCommand(line, _ => { atTheWrite = State(Earn("by the command")); return reply; });
+        Assert.Equal(expected, atTheWrite);
+    }
+
+    [Fact]
+    public void Tools_within_tools_count_until_the_last_one_ends()
+    {
+        SaveMarks.While("award_all_achievements", () =>
+        {
+            SaveMarks.While("unlock_maps", () => true);
+            Assert.Equal("marked", State(Earn("inside")));
+            return true;
+        });
+    }
+
+    static TweakController Menu(Func<string, TweakActionResult> apply, Action restore = null)
+    {
+        var controller = new TweakController(new SharedAdapter(apply, restore), new Store());
+        Assert.True(controller.Initialize().Success);
+        return controller;
+    }
+
+    sealed class SharedAdapter : ITweakAdapter
+    {
+        readonly Func<string, TweakActionResult> _apply;
+        readonly Action _restore;
+        public SharedAdapter(Func<string, TweakActionResult> apply, Action restore = null) { _apply = apply; _restore = restore; }
+        public string GameId => "shared";
+        public IReadOnlyList<TweakDescriptor> Descriptors { get; } = new[]
+            { "achievement_award", "award_all_achievements", "reset_achievements", "achievement_next", "unlock_extra_modes", "unlock_maps", "load_from_slot" }
+            .Select(id => new TweakDescriptor(id, id, TweakControlKind.Command, "TEST", id, "A command.", "run", new[] { "run" }))
+            .Append(new TweakDescriptor("game_speed", "TEST", "GAME SPEED", "A switch.", "off", new[] { "off", "on" })).ToArray();
+        public void CaptureBaseline() { }
+        public TweakActionResult Apply(string id, string value) => _apply(id);
+        public void RestoreBaseline() => _restore?.Invoke();
+        public void Tick() { }
     }
 
     [Fact]

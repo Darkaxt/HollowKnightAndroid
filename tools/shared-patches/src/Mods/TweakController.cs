@@ -79,6 +79,7 @@ namespace DualSouls.Mods
         {
             if (_initialized) return TweakActionResult.Ok();
             _initialized = true;
+            SaveMarks.NothingPending();
 
             try { _adapter.CaptureBaseline(); }
             catch (Exception e) { return TweakActionResult.Fail("Could not capture the game baseline: " + e.Message); }
@@ -187,7 +188,7 @@ namespace DualSouls.Mods
 
             string previous = Value(id);
             TweakActionResult result;
-            try { result = _adapter.Apply(id, value); }
+            try { result = SaveMarks.While(id, () => _adapter.Apply(id, value)); }
             catch (Exception e) { result = TweakActionResult.Fail(e.Message); }
 
             if (!result.Success)
@@ -213,6 +214,8 @@ namespace DualSouls.Mods
                         result.OperationToken));
                 if (descriptor.ControlKind == TweakControlKind.Choice)
                     _values[id] = value;
+                else
+                    SaveMarks.ToolPending(id, true);
                 return result;
             }
 
@@ -258,6 +261,7 @@ namespace DualSouls.Mods
                     "The runtime operation has not completed yet: " + id);
 
             _pendingOperations.Remove(id);
+            SaveMarks.ToolPending(id, false);
             TweakDescriptor descriptor = pending.Descriptor;
             TweakOperationKind evidenceOperation =
                 descriptor.ControlKind == TweakControlKind.Choice
@@ -333,7 +337,7 @@ namespace DualSouls.Mods
 
         void RestoreAdapterBaseline()
         {
-            _adapter.RestoreBaseline();
+            SaveMarks.While("restore", () => { _adapter.RestoreBaseline(); return true; });
             SaveMarks.ToolsOff();   // only once it worked: a tool that could not be undone still counts
         }
 
@@ -361,6 +365,7 @@ namespace DualSouls.Mods
             for (int index = 0; index < pending.Length; index++)
             {
                 PendingOperation operation = pending[index];
+                SaveMarks.ToolPending(operation.Descriptor.Id, false);
                 if (operation.Descriptor.ControlKind == TweakControlKind.Choice)
                     _values[operation.Descriptor.Id] = operation.PreviousValue;
                 RecordEvidence(
@@ -538,7 +543,7 @@ namespace DualSouls.Mods
                 if (string.Equals(value, descriptor.DefaultValue, StringComparison.Ordinal)) continue;
 
                 TweakActionResult result;
-                try { result = _adapter.Apply(descriptor.Id, value); }
+                try { result = SaveMarks.While(descriptor.Id, () => _adapter.Apply(descriptor.Id, value)); }
                 catch (Exception e) { result = TweakActionResult.Fail(e.Message); }
                 if (!result.Success)
                 {

@@ -42,12 +42,6 @@ namespace DualSouls.Saves
             "picker_amount", "recall_slot", "state_slot",
         };
 
-        /// <summary>Tools that write shared progress themselves, also from the main menu.</summary>
-        static readonly HashSet<string> SharedTools = new HashSet<string>(StringComparer.Ordinal)
-        {
-            "unlock_extra_modes", "award_all_achievements", "achievement_award", "reset_achievements",
-        };
-
         /// <summary>Test commands of either game that change what is played or saved.</summary>
         static readonly HashSet<string> ChangingCommands = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -70,10 +64,9 @@ namespace DualSouls.Saves
         static readonly Dictionary<string, string> States = new Dictionary<string, string>(StringComparer.Ordinal);
         // What the shared progress in the game's memory holds until the game ends, whenever it is written.
         static bool _sharedTooled, _sharedUnknown;
-        /// <summary>A change is not in the file yet, so the file's own mark still holds.</summary>
-        static bool _sharedPending;
-        /// <summary>The slot that changed shared progress since its last save, or -1.</summary>
-        static int _sharedFrom = -1;
+        // Tools at work: what changes meanwhile is their doing, also in the main menu.
+        static int _running;
+        static readonly HashSet<string> Pending = new HashSet<string>(StringComparer.Ordinal);
         static int _cleanLines;
         static string _file;
         static long _readLength = -1;
@@ -104,8 +97,7 @@ namespace DualSouls.Saves
                 Lines.Clear();
                 States.Clear();
                 _cleanLines = 0;
-                _sharedTooled = _sharedUnknown = _sharedPending = false;
-                _sharedFrom = -1;
+                _sharedTooled = _sharedUnknown = false;
             }
         }
 
@@ -125,34 +117,32 @@ namespace DualSouls.Saves
         public static void ToolUsed(string tool)
         {
             if (!Marks(tool)) return;
-            lock (Gate)
-            {
-                UsedNow();
-                if (SharedTools.Contains(tool)) SharedToolRan();
-            }
-        }
-
-        /// <summary>A tool is about to write shared progress.</summary>
-        public static void SharedToolUsed()
-        {
-            lock (Gate) _sharedTooled = true;
+            lock (Gate) UsedNow();
         }
 
         /// <summary>
-        /// Also marks what the game has written already: the tools menu reports a command only after it ran.
+        /// Runs a tool. Shared progress that changes meanwhile is marked before the game writes it, so a game
+        /// killed before the tool is reported cannot leave it clean.
         /// </summary>
-        static void SharedToolRan()
+        public static T While<T>(string tool, Func<T> run)
         {
-            _sharedTooled = true;
-            try
-            {
-                KeyValuePair<string, long> last;
-                if (_file == null || _sharedPending || !Written.TryGetValue(Shared, out last)) return;
-                Read();
-                string state;
-                if (!States.TryGetValue(last.Key, out state) || state != Marked) Append(last.Key + " " + Marked);
-            }
-            catch (Exception e) { Report("the mark of the shared progress", e); }
+            if (!Marks(tool)) return run();
+            lock (Gate) _running++;
+            try { return run(); }
+            finally { lock (Gate) _running--; }
+        }
+
+        /// <summary>A command goes on after its call, or has ended: it is only reported when it worked.</summary>
+        public static void ToolPending(string tool, bool pending)
+        {
+            if (!Marks(tool)) return;
+            lock (Gate) if (pending) Pending.Add(tool); else Pending.Remove(tool);
+        }
+
+        /// <summary>A new tools menu starts: what an earlier one left unfinished does not count any more.</summary>
+        public static void NothingPending()
+        {
+            lock (Gate) Pending.Clear();
         }
 
         /// <summary>Runs a test command of either game, and marks the save when it changes the game.</summary>
@@ -161,8 +151,9 @@ namespace DualSouls.Saves
             string[] words = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
             string name = words.Length > 0 ? words[0].ToLowerInvariant() : "";
             string both = words.Length > 1 ? name + " " + words[1].ToLowerInvariant() : name;
-            if (!Reports.Contains(both) && (ChangingCommands.Contains(name) || ChangingCommands.Contains(both))) ToolUsed("test command");
-            string reply = run(line);
+            bool changes = !Reports.Contains(both) && (ChangingCommands.Contains(name) || ChangingCommands.Contains(both));
+            if (changes) ToolUsed("test command");
+            string reply = changes || ChangingWhenOk.Contains(both) ? While("test command", () => run(line)) : run(line);
             if (ChangingWhenOk.Contains(both) && reply != null && reply.StartsWith("ok", StringComparison.Ordinal))
                 ToolUsed("test command");
             return reply;
@@ -227,10 +218,7 @@ namespace DualSouls.Saves
             int slot = -1;
             try { if (_currentSlot != null) slot = _currentSlot(); }
             catch (Exception e) { Report("the slot being played", e); }
-            if (slot < 1) return;
-            Used.Add(slot);
-            // A command can earn something before it is reported here.
-            if (_sharedFrom == slot) SharedToolRan();
+            if (slot >= 1) Used.Add(slot);
         }
 
         /// <summary>
@@ -242,12 +230,12 @@ namespace DualSouls.Saves
             lock (Gate)
             {
                 if (_file == null) return;
-                _sharedPending = true;
+                if (_running != 0 || Pending.Count != 0) _sharedTooled = true;
+                if (_sharedTooled) return;
                 try
                 {
                     int slot = _currentSlot();
                     if (slot < 1) return;
-                    _sharedFrom = slot;
                     Read();
                     string state = StateOf(slot, false);
                     if (state == Marked) _sharedTooled = true;
@@ -270,7 +258,6 @@ namespace DualSouls.Saves
                 lock (Gate)
                 {
                     if (_file == null) return;
-                    _sharedPending = false;
                     Written[Shared] = new KeyValuePair<string, long>(Mark(Shared, bytes, false), bytes.Length);
                 }
             }
@@ -288,7 +275,6 @@ namespace DualSouls.Saves
                     if (_file == null) return;
                     string hash = Mark(slot, bytes, Restoring.Remove(slot));
                     Written[slot] = new KeyValuePair<string, long>(hash, bytes.Length);
-                    if (_sharedFrom == slot) _sharedFrom = -1;
                 }
             }
             catch (Exception e) { Report("a mark", e); }
@@ -348,7 +334,6 @@ namespace DualSouls.Saves
                 Used.Remove(slot);
                 Restoring.Remove(slot);
                 Written.Remove(slot);
-                if (_sharedFrom == slot) _sharedFrom = -1;
             }
         }
 
