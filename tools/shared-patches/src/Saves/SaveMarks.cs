@@ -17,12 +17,17 @@ namespace DualSouls.Saves
     ///
     /// The line is written before the game writes the save. A game killed in between leaves the old save,
     /// whose own line is still there.
+    ///
+    /// Slot 0 is shared.dat, which holds the unlocked modes, menu styles and achievements of all slots. It has
+    /// lines of its own, but takes on what is earned in a slot: the worst of the two from then on.
     /// </summary>
     public static class SaveMarks
     {
         public const string Folder = "dualsouls-save-marks";
         public const string Clean = "clean";
         public const string Marked = "marked";
+        public const string SharedFile = "shared.dat";
+        const int Shared = 0;
         /// <summary>Silksong's folder of a slot's restore points, with the slot behind it.</summary>
         const string RestorePoints = "Restore_Points";
         // Of clean saves. A marked line is never dropped: without it the save could be declared clean.
@@ -35,6 +40,12 @@ namespace DualSouls.Saves
             "disable_world_rumble", "instant_dialogue", "hero_colour", "scene_colour", "achievement_popups",
             "achievement_prev", "achievement_next", "item_prev", "item_next", "tool_prev", "tool_next", "charm_prev", "charm_next",
             "picker_amount", "recall_slot", "state_slot",
+        };
+
+        /// <summary>Tools that write shared progress themselves, also from the main menu.</summary>
+        static readonly HashSet<string> SharedTools = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "unlock_extra_modes", "award_all_achievements", "achievement_award", "reset_achievements",
         };
 
         /// <summary>Test commands of either game that change what is played or saved.</summary>
@@ -57,6 +68,12 @@ namespace DualSouls.Saves
         static readonly Dictionary<int, KeyValuePair<string, long>> Written = new Dictionary<int, KeyValuePair<string, long>>();
         static readonly List<string> Lines = new List<string>();
         static readonly Dictionary<string, string> States = new Dictionary<string, string>(StringComparer.Ordinal);
+        // What the shared progress in the game's memory holds until the game ends, whenever it is written.
+        static bool _sharedTooled, _sharedUnknown;
+        /// <summary>A change is not in the file yet, so the file's own mark still holds.</summary>
+        static bool _sharedPending;
+        /// <summary>The slot that changed shared progress since its last save, or -1.</summary>
+        static int _sharedFrom = -1;
         static int _cleanLines;
         static string _file;
         static long _readLength = -1;
@@ -71,7 +88,7 @@ namespace DualSouls.Saves
 
         /// <param name="file">Where the lines are kept.</param>
         /// <param name="currentSlot">The slot being played, or a negative number in the main menu.</param>
-        /// <param name="savePath">The save file of a slot.</param>
+        /// <param name="savePath">The save file of a slot; of slot 0 the shared one.</param>
         public static void Configure(string file, Func<int> currentSlot, Func<int, string> savePath)
         {
             lock (Gate)
@@ -87,6 +104,8 @@ namespace DualSouls.Saves
                 Lines.Clear();
                 States.Clear();
                 _cleanLines = 0;
+                _sharedTooled = _sharedUnknown = _sharedPending = false;
+                _sharedFrom = -1;
             }
         }
 
@@ -106,7 +125,34 @@ namespace DualSouls.Saves
         public static void ToolUsed(string tool)
         {
             if (!Marks(tool)) return;
-            lock (Gate) UsedNow();
+            lock (Gate)
+            {
+                UsedNow();
+                if (SharedTools.Contains(tool)) SharedToolRan();
+            }
+        }
+
+        /// <summary>A tool is about to write shared progress.</summary>
+        public static void SharedToolUsed()
+        {
+            lock (Gate) _sharedTooled = true;
+        }
+
+        /// <summary>
+        /// Also marks what the game has written already: the tools menu reports a command only after it ran.
+        /// </summary>
+        static void SharedToolRan()
+        {
+            _sharedTooled = true;
+            try
+            {
+                KeyValuePair<string, long> last;
+                if (_file == null || _sharedPending || !Written.TryGetValue(Shared, out last)) return;
+                Read();
+                string state;
+                if (!States.TryGetValue(last.Key, out state) || state != Marked) Append(last.Key + " " + Marked);
+            }
+            catch (Exception e) { Report("the mark of the shared progress", e); }
         }
 
         /// <summary>Runs a test command of either game, and marks the save when it changes the game.</summary>
@@ -181,7 +227,54 @@ namespace DualSouls.Saves
             int slot = -1;
             try { if (_currentSlot != null) slot = _currentSlot(); }
             catch (Exception e) { Report("the slot being played", e); }
-            if (slot >= 0) Used.Add(slot);
+            if (slot < 1) return;
+            Used.Add(slot);
+            // A command can earn something before it is reported here.
+            if (_sharedFrom == slot) SharedToolRan();
+        }
+
+        /// <summary>
+        /// Woven in front of the game's note that a shared value changed. The slot is asked for here, because
+        /// Silksong writes the file later on another thread, and Hollow Knight perhaps only in the main menu.
+        /// </summary>
+        public static void SharedChanged()
+        {
+            lock (Gate)
+            {
+                if (_file == null) return;
+                _sharedPending = true;
+                try
+                {
+                    int slot = _currentSlot();
+                    if (slot < 1) return;
+                    _sharedFrom = slot;
+                    Read();
+                    string state = StateOf(slot, false);
+                    if (state == Marked) _sharedTooled = true;
+                    else if (state == null) _sharedUnknown = true;
+                }
+                catch (Exception e)
+                {
+                    _sharedUnknown = true;
+                    Report("a change of the shared progress", e);
+                }
+            }
+        }
+
+        /// <summary>Woven in front of the game's own write of its shared file, on any thread. Asks Unity nothing.</summary>
+        public static void BeforeSharedWrite(string path, byte[] bytes)
+        {
+            try
+            {
+                if (bytes == null || Path.GetFileName(path) != SharedFile) return;
+                lock (Gate)
+                {
+                    if (_file == null) return;
+                    _sharedPending = false;
+                    Written[Shared] = new KeyValuePair<string, long>(Mark(Shared, bytes, false), bytes.Length);
+                }
+            }
+            catch (Exception e) { Report("the mark of the shared progress", e); }
         }
 
         /// <summary>Woven in front of the game's own WriteSaveSlot. Never throws: a save matters more than its mark.</summary>
@@ -195,6 +288,7 @@ namespace DualSouls.Saves
                     if (_file == null) return;
                     string hash = Mark(slot, bytes, Restoring.Remove(slot));
                     Written[slot] = new KeyValuePair<string, long>(hash, bytes.Length);
+                    if (_sharedFrom == slot) _sharedFrom = -1;
                 }
             }
             catch (Exception e) { Report("a mark", e); }
@@ -228,11 +322,22 @@ namespace DualSouls.Saves
         {
             Read();
             string hash = Hash(bytes), known;
-            string state = Active.Count != 0 || Used.Contains(slot) ? Marked : StateBefore(slot, restored);
+            string state = slot == Shared ? SharedState() : StateOf(slot, restored);
             // A save that is already marked stays marked, however its content came up again.
             if (state != null && !(States.TryGetValue(hash, out known) && (known == state || known == Marked)))
                 Append(hash + " " + state);
             return hash;
+        }
+
+        static string StateOf(int slot, bool restored) =>
+            Active.Count != 0 || Used.Contains(slot) ? Marked : StateBefore(slot, restored);
+
+        /// <summary>A switch that is only on, without a game played, says nothing about shared progress.</summary>
+        static string SharedState()
+        {
+            if (_sharedTooled) return Marked;
+            string before = StateBefore(Shared, false);
+            return before == Marked || !_sharedUnknown ? before : null;
         }
 
         /// <summary>Woven in front of the game's own ClearSaveSlot: what comes next in the slot is a new game.</summary>
@@ -243,6 +348,7 @@ namespace DualSouls.Saves
                 Used.Remove(slot);
                 Restoring.Remove(slot);
                 Written.Remove(slot);
+                if (_sharedFrom == slot) _sharedFrom = -1;
             }
         }
 
@@ -253,11 +359,14 @@ namespace DualSouls.Saves
         static string StateBefore(int slot, bool withCopies)
         {
             var file = new FileInfo(_savePath(slot));
+            // The game reads its backup of the shared file when the file is gone.
+            bool backup = slot == Shared && !file.Exists;
+            if (backup) file = new FileInfo(file.FullName + ".bak");
             string worst = Clean, state;
             if (file.Exists)
             {
                 KeyValuePair<string, long> last;
-                string hash = Written.TryGetValue(slot, out last) && last.Value == file.Length
+                string hash = !backup && Written.TryGetValue(slot, out last) && last.Value == file.Length
                     ? last.Key : Hash(File.ReadAllBytes(file.FullName));
                 worst = States.TryGetValue(hash, out state) ? state : null;
             }
@@ -334,14 +443,16 @@ namespace DualSouls.Saves
 
         /// <summary>
         /// Drops the oldest clean lines, but not of a save that still lies in the save folder: a slot nobody
-        /// has played for long, its backups, and what is being written right now.
+        /// has played for long, its backups, the shared file, and what is being written right now.
         /// </summary>
         static void Compact()
         {
             var live = new HashSet<string>(StringComparer.Ordinal);
             foreach (var written in Written.Values) live.Add(written.Key);
-            foreach (string save in Copies(new FileInfo(_savePath(1)).Directory, "user*", RestorePoints + "*"))
-                live.Add(Hash(File.ReadAllBytes(save)));
+            DirectoryInfo folder = new FileInfo(_savePath(1)).Directory;
+            foreach (string save in Copies(folder, "user*", RestorePoints + "*")) live.Add(Hash(File.ReadAllBytes(save)));
+            foreach (string shared in new[] { _savePath(Shared), _savePath(Shared) + ".bak" })
+                if (File.Exists(shared)) live.Add(Hash(File.ReadAllBytes(shared)));
 
             var kept = new List<string>();
             var seen = new HashSet<string>(StringComparer.Ordinal);

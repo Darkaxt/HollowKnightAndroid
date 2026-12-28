@@ -41,6 +41,7 @@ internal static class Program
             ("builtin save marks are told of every save, in Hollow Knight", () => SaveMarksBuiltin(false)),
             ("builtin save marks are told of every save, in Silksong", () => SaveMarksBuiltin(true)),
             ("builtin save marks never stop a port", SaveMarksMisfit),
+            ("builtin save marks are told of shared progress", SharedProgressTests.Run),
             ("builtin HK missing game assembly fails closed", () => HollowKnightUnreadableGame(false)),
             ("builtin HK unreadable game assembly fails closed", () => HollowKnightUnreadableGame(true)),
             ("builtin HK missing required target preserves files", () => HollowKnightRequiredFailure("missing")),

@@ -368,6 +368,7 @@ namespace DualSouls.Mods.Silksong
         static TweakActionResult UnlockExtraModes()
         {
             if (GameManager.instance == null) return TweakActionResult.Fail("The game is not ready yet.");
+            DualSouls.Saves.SaveMarks.SharedToolUsed();   // before the game writes it
             PermadeathUnlock.Unlock();
             return Text("Steel Soul unlocked");
         }

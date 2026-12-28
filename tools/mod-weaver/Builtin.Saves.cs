@@ -14,9 +14,10 @@ internal static partial class Builtin
     ///
     /// Optional, like the voices: without it a port still works, and the launcher
     /// asks about a save it has no mark for instead of uploading it by itself.
-    /// Silksong's restore points are saves of their own and are told of as well.
+    /// Silksong's restore points are saves of their own and are told of as well, and
+    /// so is the file with what the slots share, in both games.
     /// </summary>
-    static bool WeaveSaveMarks(AssemblyDefinition game, AssemblyDefinition patches, List<string> notes)
+    internal static bool WeaveSaveMarks(AssemblyDefinition game, AssemblyDefinition patches, List<string> notes)
     {
         var module = game.MainModule;
         if (module.GetType(SaveMarksGate) is not null)
@@ -60,11 +61,29 @@ internal static partial class Builtin
         module.Types.Add(new TypeDefinition("", SaveMarksGate,
             TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed, module.TypeSystem.Object));
         notes.Add("save marks: woven into the game's save method");
+        notes.Add(WeaveShared()
+            ? "save marks: woven into the game's shared progress"
+            : "save marks: the game's shared progress is not as expected; the launcher will ask about it");
         if (module.GetType("DesktopSaveRestoreHandler") is { } restore)
             notes.Add(WeaveRestorePoints(module, restore)
                 ? "save marks: woven into the game's restore points"
                 : "save marks: the game's restore points are not as expected; the launcher will ask about them");
         return true;
+
+        // Changed: where the slot being played is known. Written: where the content is, on a thread of its own in Silksong.
+        bool WeaveShared()
+        {
+            var changed = Find(module.GetType("CustomSharedData"), "OnModified", false);
+            var written = Find(module.GetType("JsonSharedData"), "WriteAllBytesSafe", true, "System.String", "System.Byte[]");
+            var onChange = Find(marks, "SharedChanged", true);
+            var beforeShared = Find(marks, "BeforeSharedWrite", true, "System.String", "System.Byte[]");
+            if (changed is null || written is null || onChange is null || beforeShared is null) return false;
+            LengthenBranches(changed);
+            LengthenBranches(written);
+            Before(changed, onChange);
+            Before(written, beforeShared);
+            return true;
+        }
 
         // Silksong only. Written: the call that writes the file, which lies in a lambda, becomes the marks' own.
         // Restored: the marks are told before the game makes one of them the slot's save.

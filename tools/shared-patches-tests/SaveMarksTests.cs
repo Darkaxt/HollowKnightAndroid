@@ -24,7 +24,7 @@ public sealed class SaveMarksTests : IDisposable
     }
 
     string Marks => Path.Combine(_root, "marks", "game.txt");
-    string Save(int slot) => Path.Combine(_root, "user" + slot + ".dat");
+    string Save(int slot) => Path.Combine(_root, slot == 0 ? "shared.dat" : "user" + slot + ".dat");
 
     // What a new start of the game does.
     void Restart() => SaveMarks.Configure(Marks, () => _slot, Save);
@@ -283,6 +283,187 @@ public sealed class SaveMarksTests : IDisposable
         Assert.Equal("marked", State(Write(1, "played on")));
         Assert.Equal("marked", State(rich));
         Assert.False(File.Exists(Marks + ".new"));
+    }
+
+    // The game changes a value in memory and writes the file at once, later or on another thread.
+    byte[] WriteShared(string content)
+    {
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(content);
+        SaveMarks.BeforeSharedWrite(Save(0), bytes);
+        File.WriteAllBytes(Save(0), bytes);
+        return bytes;
+    }
+
+    byte[] Earn(string content)
+    {
+        SaveMarks.SharedChanged();
+        return WriteShared(content);
+    }
+
+    [Fact]
+    public void Shared_progress_earned_without_tools_stays_clean()
+    {
+        Assert.Equal("clean", State(Earn("a menu style")));
+        _slot = 1; Write(1, "one");
+        Assert.Equal("clean", State(Earn("an achievement")));
+        Restart();
+        Assert.Equal("clean", State(Earn("another")));
+    }
+
+    [Fact]
+    public void Unlocking_modes_from_the_main_menu_marks_shared_progress_for_good_and_no_slot()
+    {
+        Earn("before");
+        SaveMarks.SharedToolUsed();
+        Assert.Equal("marked", State(Earn("unlocked")));
+        Restart();
+        Assert.Equal("marked", State(Earn("a menu style")));
+        _slot = 1;
+        Assert.Equal("clean", State(Write(1, "one")));
+    }
+
+    [Theory]
+    [InlineData("award_all_achievements", true, "marked")]
+    [InlineData("achievement_award", false, "marked")]
+    [InlineData("reset_achievements", true, "marked")]
+    [InlineData("achievement_next", true, "clean")]
+    public void A_command_reported_after_it_ran_marks_what_was_written(string tool, bool writtenByThen, string expected)
+    {
+        SaveMarks.SharedChanged();
+        byte[] awarded = writtenByThen ? WriteShared("awarded") : null;
+        SaveMarks.ToolUsed(tool);
+        Assert.Equal(expected, State(awarded ?? WriteShared("awarded")));
+    }
+
+    [Fact]
+    public void Shared_progress_earned_with_a_tool_on_is_marked()
+    {
+        SaveMarks.ToolSet("one_hit_kill", true);
+        _slot = 1;
+        Assert.Equal("marked", State(Earn("an achievement")));
+    }
+
+    [Fact]
+    public void Shared_progress_earned_in_a_marked_save_is_marked_the_next_day_too()
+    {
+        _slot = 1; SaveMarks.ToolUsed("add_geo"); Write(1, "rich");
+        Restart();
+        Assert.Equal("marked", State(Earn("an achievement")));
+    }
+
+    [Fact]
+    public void What_was_earned_in_a_marked_save_counts_when_it_is_written_from_the_main_menu()
+    {
+        _slot = 1; SaveMarks.ToolUsed("add_geo"); Write(1, "rich");
+        SaveMarks.SharedChanged();
+        _slot = -1;
+        SaveMarks.BeforeClear(1);
+        Assert.Equal("marked", State(Earn("with a menu style")));
+    }
+
+    [Fact]
+    public void What_a_command_earned_before_it_was_reported_is_marked_but_not_what_a_save_came_after()
+    {
+        _slot = 1;
+        byte[] earned = Earn("earned by the command");
+        SaveMarks.ToolUsed("unlock_maps");
+        Assert.Equal("marked", State(earned));
+
+        File.Delete(Save(0)); File.Delete(Marks); File.Delete(Save(1)); Restart();
+        byte[] honest = Earn("earned long before");
+        Write(1, "saved");
+        SaveMarks.ToolUsed("unlock_maps");
+        Assert.Equal("clean", State(honest));
+    }
+
+    [Fact]
+    public void What_is_not_written_yet_leaves_the_mark_of_the_file_alone()
+    {
+        byte[] modes = Earn("modes");
+        _slot = 1; SaveMarks.ToolUsed("add_geo");
+        SaveMarks.SharedChanged();
+        SaveMarks.ToolUsed("achievement_award");
+        Assert.Equal("clean", State(modes));
+        Assert.Equal("marked", State(WriteShared("awarded")));
+    }
+
+    [Fact]
+    public void Playing_a_marked_save_without_earning_anything_leaves_shared_progress_alone()
+    {
+        Earn("modes");
+        _slot = 1; SaveMarks.ToolUsed("add_geo"); Write(1, "rich");
+        _slot = -1;
+        Assert.Equal("clean", State(Earn("a menu style")));
+    }
+
+    [Theory]
+    [InlineData("clean")]
+    [InlineData("marked")]
+    [InlineData(null)]
+    public void A_menu_style_chosen_with_switches_on_keeps_what_the_shared_file_was(string before)
+    {
+        File.WriteAllText(Save(0), "modes");
+        if (before != null)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Marks));
+            File.WriteAllText(Marks, SaveMarks.Hash(File.ReadAllBytes(Save(0))) + " " + before + "\n");
+        }
+        SaveMarks.ToolSet("one_hit_kill", true);
+        Assert.Equal(before, State(Earn("a menu style")));
+    }
+
+    [Fact]
+    public void Shared_progress_earned_in_an_unknown_save_is_unknown_but_never_less_than_marked()
+    {
+        File.WriteAllText(Save(1), "from the PC");
+        Earn("modes");
+        _slot = 1;
+        Assert.Null(State(Earn("an achievement")));
+        SaveMarks.SharedToolUsed();
+        Assert.Equal("marked", State(Earn("unlocked")));
+    }
+
+    [Fact]
+    public void The_games_backup_counts_when_the_shared_file_is_gone()
+    {
+        SaveMarks.SharedToolUsed();
+        WriteShared("unlocked");
+        File.Move(Save(0), Save(0) + ".bak");
+        Restart();
+        Assert.Equal("marked", State(WriteShared("read from the backup")));
+        File.Delete(Save(0));
+        File.WriteAllText(Save(0) + ".bak", "from the PC");
+        Assert.Null(State(WriteShared("nobody knows")));
+    }
+
+    [Fact]
+    public void The_shared_file_stays_clean_however_long_a_slot_is_played()
+    {
+        byte[] modes = Earn("modes");
+        PlayOn(1, 1300);
+        Restart();
+        PlayOn(1, 700);
+        Assert.Equal("clean", State(modes));
+        _slot = -1;
+        Assert.Equal("clean", State(Earn("a menu style")));
+    }
+
+    [Fact]
+    public void Only_the_shared_file_counts_and_no_trouble_reaches_the_game()
+    {
+        SaveMarks.BeforeSharedWrite(Path.Combine(_root, "other.dat"), new byte[] { 1 });
+        Assert.False(File.Exists(Marks));
+        string problem = null;
+        SaveMarks.Problem = text => problem = text;
+        SaveMarks.Configure(Marks, () => throw new InvalidOperationException("another thread"), Save);
+        SaveMarks.SharedChanged();
+        Assert.NotNull(problem);
+        Assert.Null(State(WriteShared("nobody knows from where")));
+        File.Delete(Save(0));
+        SaveMarks.Configure(Marks, () => 1, _ => throw new IOException("unreadable"));
+        SaveMarks.SharedChanged();
+        SaveMarks.BeforeSharedWrite(Save(0), new byte[] { 1 });
+        SaveMarks.BeforeSharedWrite(null, null);
     }
 
     [Theory]

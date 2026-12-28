@@ -49,7 +49,7 @@ class CloudSaves(private val activity: Activity, private val profile: GameProfil
         count(result.failed, R.string.cloud_result_failed)
         for ((slot, why) in result.withheld) {
             val text = when (why) {
-                SaveSync.Withheld.MARKED -> R.string.cloud_result_marked
+                SaveSync.Withheld.MARKED -> if (slot == 0) R.string.cloud_result_marked_shared else R.string.cloud_result_marked
                 SaveSync.Withheld.UNKNOWN -> R.string.cloud_result_unknown
                 SaveSync.Withheld.FULL -> R.string.cloud_result_full
                 SaveSync.Withheld.MARKED_COPY -> R.string.cloud_result_marked_copy
@@ -80,15 +80,16 @@ class CloudSaves(private val activity: Activity, private val profile: GameProfil
 
     override suspend fun toolsUsed(slot: Int): Boolean? = choose(
         activity.getString(R.string.cloud_tools_title, slotName(slot)),
-        activity.getString(R.string.cloud_tools_message),
+        activity.getString(if (slot == 0) R.string.cloud_tools_message_shared else R.string.cloud_tools_message),
         R.string.cloud_tools_no to false,
         R.string.cloud_tools_yes to true,
         R.string.cloud_not_now,
     )
 
     override suspend fun uploadMarked(slot: Int) = confirm(
-        activity.getString(R.string.cloud_marked_title, slotName(slot)),
-        activity.getString(R.string.cloud_marked_message),
+        if (slot == 0) activity.getString(R.string.cloud_marked_title_shared)
+        else activity.getString(R.string.cloud_marked_title, slotName(slot)),
+        activity.getString(if (slot == 0) R.string.cloud_marked_message_shared else R.string.cloud_marked_message),
         R.string.cloud_upload,
     )
 

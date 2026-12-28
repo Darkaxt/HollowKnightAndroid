@@ -12,7 +12,8 @@
 //
 // Whatever a transfer replaces is copied into [KeptSaves] first. A save that
 // SaveMarks calls marked never goes up by itself, because the PC game awards
-// achievements from what a save contains; an unknown one is asked about once.
+// achievements from what a save contains; an unknown one is asked about once. The
+// same holds for what the slots share, by its own mark and not by that of a slot.
 //
 // The cloud and the folder can both change while a transfer waits, for an answer or
 // for the network. So both are looked at again right before anything is replaced or
@@ -39,13 +40,17 @@ object SaveName {
     private val PRIMARY = Regex("""user([1-4])\.dat""")
     private val OF_SLOT = Regex("""(?:user([1-4])[._]|Restore_Points([1-4])/).*""")
     private const val RESTORE_POINTS = "Restore_Points"
+    const val SHARED = "shared.dat"
 
     fun slot(name: String): Int =
         OF_SLOT.matchEntire(name)?.groupValues?.drop(1)?.first { it.isNotEmpty() }?.toInt() ?: 0
+    /** A numbered save, which says that the player has something here. */
     fun isPrimary(name: String): Boolean = PRIMARY.matches(name)
     /** A copy the game keeps of a slot, which it drops again by itself. */
     fun isCopy(name: String): Boolean = slot(name) != 0 && !isPrimary(name)
-    fun primary(slot: Int): String = "user$slot.dat"
+    /** The file whose mark counts for the slot. */
+    fun main(slot: Int): String = if (slot == 0) SHARED else "user$slot.dat"
+    fun isMain(name: String): Boolean = name == main(slot(name))
 
     /** One of Silksong's restore points, which have a folder for each slot. */
     fun isRestorePoint(name: String): Boolean = name.startsWith(RESTORE_POINTS)
@@ -246,25 +251,26 @@ class SaveSync(
         /**
          * Takes out of [lists] what tools were used in, each file by its own mark: the game's copies of a
          * slot can be from another run than the save itself. Without the save its copies stay here too.
+         * What the slots share is judged like a save of its own.
          */
         private suspend fun withhold(byHand: (Int) -> Boolean, vararg lists: MutableSet<Item>) {
-            val outgoing = lists.flatMap { it }.filter { it.slot != 0 }.groupBy { it.slot }.toSortedMap()
+            val outgoing = lists.flatMap { it }.groupBy { it.slot }.toSortedMap()
             for ((slot, files) in outgoing) {
                 fun drop(some: List<Item>, save: Withheld, copy: Withheld) {
                     if (some.isEmpty()) return
-                    val all = some.any { SaveName.isPrimary(it.name) }
+                    val all = some.any { SaveName.isMain(it.name) }
                     lists.forEach { list -> list.removeAll(if (all) files.toSet() else some.toSet()) }
                     note(slot, if (all) save else copy)
                 }
                 // Settling the conflict brought the slot's copies back in, so they are judged afresh.
                 if (slot in decided) withheld -= slot
-                if (!byHand(slot) && SaveName.primary(slot) !in locals) {
+                if (!byHand(slot) && SaveName.main(slot) !in locals) {
                     lists.forEach { it.removeAll(files.toSet()) }
                     continue
                 }
                 // Restore points beside a save that tools were used in are most likely of the same game. The other
                 // way round nothing follows: a clean save can have replaced the one they were taken from.
-                if (marks.state(locals[SaveName.primary(slot)]?.hash) == SaveMarkFile.MARKED) {
+                if (marks.state(locals[SaveName.main(slot)]?.hash) == SaveMarkFile.MARKED) {
                     files.filter { SaveName.isRestorePoint(it.name) && marks.state(it.local!!.hash) == null }
                         .forEach { marks.add(it.local!!.hash, SaveMarkFile.MARKED) }
                 }
@@ -430,8 +436,8 @@ class SaveSync(
             false
         }
 
-        private fun wasMarked(item: Item): Boolean = item.slot != 0 &&
-            listOf(item.name, SaveName.primary(item.slot)).any { name ->
+        private fun wasMarked(item: Item): Boolean =
+            listOf(item.name, SaveName.main(item.slot)).any { name ->
                 record.files[name]?.let { marks.state(it.localHash) } == SaveMarkFile.MARKED
             }
 
@@ -469,7 +475,7 @@ class SaveSync(
         private suspend fun offerDeletions(): Int {
             val cleared = items.filter { it.step == Step.GONE_HERE && SaveName.isPrimary(it.name) }.map { it.name }
             val gone = items.filter {
-                it.step == Step.GONE_HERE && (manual || SaveName.primary(it.slot) in cleared) &&
+                it.step == Step.GONE_HERE && (manual || SaveName.main(it.slot) in cleared) &&
                     record.declined[it.name] != it.cloud!!.timestampUnix
             }
             var deleted = 0

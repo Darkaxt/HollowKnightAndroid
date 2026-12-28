@@ -15,7 +15,7 @@ public static class SaveMarksHost
         SaveMarks.Configure(
             Path.Combine(root, SaveMarks.Folder, game + ".txt"),
             CurrentSlot,
-            slot => Path.Combine(root, saves, "user" + slot + ".dat"));
+            slot => Path.Combine(root, saves, slot == 0 ? SaveMarks.SharedFile : "user" + slot + ".dat"));
         Debug.Log("[SaveMarks] ready for " + game);
     }
 

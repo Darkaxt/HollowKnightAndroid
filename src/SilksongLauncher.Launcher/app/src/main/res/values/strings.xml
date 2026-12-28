@@ -45,7 +45,7 @@
     <string name="action_push_saves">Upload cloud saves</string>
     <string name="action_push_saves_busy">Uploading cloud saves…</string>
     <string name="cloud_slot">Slot %1$d</string>
-    <string name="cloud_slot_shared">Shared game data</string>
+    <string name="cloud_slot_shared">Unlocked modes and menu styles</string>
     <string name="cloud_not_now">Not now</string>
     <string name="cloud_upload">Upload</string>
     <string name="cloud_replace">Replace</string>
@@ -57,10 +57,13 @@
     <string name="cloud_conflict_cloud">Keep the cloud’s</string>
     <string name="cloud_tools_title">%1$s: were tools used?</string>
     <string name="cloud_tools_message">Dual Souls does not know whether tools that make the game easier were ever used in this save. The PC game awards achievements from what a save contains, so a save made with tools is not uploaded by itself.\n\nThis is asked once per save.</string>
+    <string name="cloud_tools_message_shared">Dual Souls does not know whether tools that make the game easier were ever used to unlock modes, menu styles or achievements. All slots share them in one file. The PC game awards achievements from what the files contain, so unlocks made with tools are not uploaded by themselves.\n\nThis is asked once per version of the file.</string>
     <string name="cloud_tools_no">Never</string>
     <string name="cloud_tools_yes">Yes, used</string>
     <string name="cloud_marked_title">Upload %1$s?</string>
     <string name="cloud_marked_message">Tools that make the game easier were used in this save. The PC game awards achievements from what a save contains, so loading it there can unlock achievements on your account.</string>
+    <string name="cloud_marked_title_shared">Upload unlocked modes and menu styles?</string>
+    <string name="cloud_marked_message_shared">Tools that make the game easier were used for some of the unlocked modes, menu styles or achievements that all slots share. The PC game awards achievements from what the files contain, so loading them there can unlock achievements on your account.</string>
     <string name="cloud_older_title">%1$s: older game version</string>
     <string name="cloud_older_upload">The save on this device is from game version %1$s, the one in the cloud from the newer %2$s. Replace the cloud’s save?</string>
     <string name="cloud_older_download">The save in the cloud is from game version %1$s, the one on this device from the newer %2$s. Replace this device’s save?</string>
@@ -75,6 +78,7 @@
     <string name="cloud_result_deleted">%1$d deleted from the cloud</string>
     <string name="cloud_result_failed">%1$d save file(s) failed</string>
     <string name="cloud_result_marked">%1$s not uploaded: tools were used in it</string>
+    <string name="cloud_result_marked_shared">%1$s not uploaded: tools were used for them</string>
     <string name="cloud_result_unknown">%1$s not uploaded: tap Upload to say whether tools were used</string>
     <string name="cloud_result_full">%1$s not uploaded: the cloud has no room for more save files</string>
     <string name="cloud_result_marked_copy">%1$s: an older copy not uploaded, tools were used in it</string>

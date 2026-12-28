@@ -722,6 +722,113 @@ class SaveSyncTest(private val game: String) {
         assertEquals("there", cloud.text("user1.dat"))
     }
 
+    // ── what the slots share, with a mark of its own ──────────────────────
+
+    private val shared = "shared.dat"
+
+    @Test
+    fun cleanSharedProgressGoesUpByItselfAndByHand() {
+        save("user1.dat", "one"); save(shared, "modes")
+        assertEquals(SaveSync.Outcome(uploaded = 2), up())
+        save(shared, "more modes")
+        assertEquals(SaveSync.Outcome(uploaded = 1), up(manual = true))
+        assertEquals("more modes", cloud.text(shared))
+        assertTrue(ask.asked.isEmpty())
+    }
+
+    @Test
+    fun markedSharedProgressStaysHereUnlessUploadedByHandAndItsCleanSlotGoesUp() {
+        save("user1.dat", "one"); save(shared, "unlocked", "marked")
+        assertEquals(SaveSync.Outcome(uploaded = 1, withheld = mapOf(0 to SaveSync.Withheld.MARKED)), up())
+        assertTrue(ask.asked.isEmpty())
+        assertEquals("one", cloud.text("user1.dat"))
+        assertNull(cloud.text(shared))
+        assertEquals(mapOf(0 to SaveSync.Withheld.MARKED), up(manual = true).withheld)
+        assertEquals(listOf("marked 0"), ask.asked)
+        assertNull(cloud.text(shared))
+        ask.marked = true
+        assertEquals(SaveSync.Outcome(uploaded = 1), up(manual = true))
+        assertEquals("unlocked", cloud.text(shared))
+    }
+
+    @Test
+    fun aMarkedSlotDoesNotHoldBackCleanSharedProgress() {
+        save("user1.dat", "rich", "marked"); save(shared, "modes")
+        assertEquals(SaveSync.Outcome(uploaded = 1, withheld = mapOf(1 to SaveSync.Withheld.MARKED)), up())
+        assertEquals("modes", cloud.text(shared))
+        assertNull(cloud.text("user1.dat"))
+    }
+
+    @Test
+    fun unknownSharedProgressIsAskedAboutOnceWhoeverStartsTheUpload() {
+        for (manual in listOf(false, true)) {
+            val content = "old $manual"
+            save("user1.dat", "one"); save(shared, content, state = null)
+            ask.asked.clear()
+            ask.tools = null
+            assertEquals(mapOf(0 to SaveSync.Withheld.UNKNOWN), up(manual).withheld)
+            assertFalse(content == cloud.text(shared))
+            ask.tools = false
+            assertEquals(1, up(manual).uploaded)
+            assertEquals(content, cloud.text(shared))
+            up(manual)
+            assertEquals(listOf("tools 0", "tools 0"), ask.asked)
+        }
+    }
+
+    @Test
+    fun unknownSharedProgressThatToolsWereUsedForStaysUntilAYesByHand() {
+        save("user1.dat", "one"); save(shared, "old", state = null)
+        ask.tools = true
+        assertEquals(mapOf(0 to SaveSync.Withheld.MARKED), up().withheld)
+        assertEquals("the answer is about this file only", "clean", marks.state(SaveMarkFile.hash("one".toByteArray())))
+        assertEquals(listOf("tools 0"), ask.asked)
+        assertNull(cloud.text(shared))
+        ask.marked = true
+        assertEquals(1, up(manual = true).uploaded)
+        assertEquals(listOf("tools 0", "marked 0"), ask.asked)
+    }
+
+    @Test
+    fun choosingThisDevicesSharedProgressBeforePlayingStillWarns() {
+        save("user1.dat", "one"); save(shared, "modes")
+        up()
+        save(shared, "unlocked", "marked")
+        cloud.put(shared, "there")
+        ask.side = Side.DEVICE
+        assertEquals(mapOf(0 to SaveSync.Withheld.MARKED), down().withheld)
+        assertEquals(listOf("conflict 0", "marked 0"), ask.asked)
+        assertEquals("there", cloud.text(shared))
+        ask.marked = true
+        assertEquals(1, down().uploaded)
+        assertEquals("unlocked", cloud.text(shared))
+    }
+
+    @Test
+    fun choosingTheCloudsSharedProgressKeepsACopyOfThisDevices() {
+        save("user1.dat", "one"); save(shared, "modes")
+        up()
+        save(shared, "unlocked", "marked")
+        cloud.put(shared, "there")
+        ask.side = Side.CLOUD
+        assertEquals(1, down().downloaded)
+        assertEquals(listOf("conflict 0"), ask.asked)
+        assertEquals("there", here(shared))
+        assertNull("the last upload was clean", marks.state(SaveMarkFile.hash("there".toByteArray())))
+        assertEquals("unlocked", kept.all().single { it.slot == 0 }.files.getValue(shared).readText())
+    }
+
+    @Test
+    fun sharedProgressThatWentUpMarkedComesBackMarked() {
+        save("user1.dat", "one"); save(shared, "unlocked", "marked")
+        ask.marked = true
+        up(manual = true)
+        cloud.put(shared, "played on the PC"); cloud.put("user1.dat", "one, played on the PC")
+        assertEquals(2, down().downloaded)
+        assertEquals("marked", marks.state(SaveMarkFile.hash("played on the PC".toByteArray())))
+        assertNull("the slot does not follow", marks.state(SaveMarkFile.hash("one, played on the PC".toByteArray())))
+    }
+
     // ── game versions ─────────────────────────────────────────────────────
 
     private fun gameSave(version: String, geo: Int): ByteArray {
@@ -893,7 +1000,7 @@ class SaveSyncTest(private val game: String) {
     @Test
     fun whatTheSlotsShareGoesUpAfterTheSavesAndBeforeTheirCopies() {
         for (i in 1..profile.saves.steamMaximumFiles - 1) cloud.put("user4_1.0.$i.dat", "old $i")
-        save("shared.dat", "modes", state = null)
+        save("shared.dat", "modes")
         save("user1.dat", "one")
         save("user1_9.9.1.dat", "one")
         up()
