@@ -290,7 +290,7 @@ namespace DualSouls.Mods.HollowKnight
             bool charms = HollowKnightInnateCharms.Any || HollowKnightCharmCosts.Free || notchCaptured;
             if (!charms) { if (benchOwned) copy.atBench = benchBaseline; return; }
             HollowKnightCharmCosts.Clean(copy);
-            if (notchCaptured) copy.charmSlots = notchBaseline;
+            if (notchCaptured) copy.charmSlots = TrueNotches(copy);
             // RestorePlayerOwned ends with CalculateNotchesUsed on the restored costs.
             int filled = 0;
             if (copy.equippedCharms != null)
@@ -654,6 +654,9 @@ namespace DualSouls.Mods.HollowKnight
             }
         }
 
+        // A notch that the game added since the last look counts, also when the save comes first.
+        static int TrueNotches(PlayerData player) => notchBaseline + Math.Max(0, player.charmSlots - 99);
+
         static void MaintainNotches(PlayerData player, bool enabled)
         {
             if (enabled && !notchCaptured)
@@ -663,13 +666,13 @@ namespace DualSouls.Mods.HollowKnight
             }
             if (enabled)
             {
-                if (player.charmSlots > 99) notchBaseline += player.charmSlots - 99;
+                notchBaseline = TrueNotches(player);
                 player.charmSlots = 99;
                 player.overcharmed = false;
             }
             else if (notchCaptured)
             {
-                player.charmSlots = notchBaseline;
+                player.charmSlots = TrueNotches(player);
                 player.CalculateNotchesUsed();
                 notchCaptured = false;
             }

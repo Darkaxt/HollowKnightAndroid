@@ -343,6 +343,20 @@ public sealed class HollowKnightGameplayBehaviorTests : System.IDisposable
     }
 
     [Fact]
+    public void ASmithUpgradeJustBeforeTheRowGoesOffIsKept()
+    {
+        var player = new PlayerData { nailSmithUpgrades = 1, nailDamage = 9 };
+        PlayerData.instance = player;
+        GameManager.UnsafeInstance = new GameManager { playerData = player };
+        var api = new HollowKnightGameTweakApi();
+        api.SetNailDamageMultiplier(2);
+        player.nailSmithUpgrades = 2;
+        player.nailDamage += 4;
+        api.RestoreNailDamage();
+        Assert.Equal(13, player.nailDamage);
+    }
+
+    [Fact]
     public void OneHitKillsOnlyEligibleRegularEnemiesAndResetsClassificationOnDisable()
     {
         CheatManager.IsInstaKillEnabled = false;

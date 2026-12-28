@@ -28,7 +28,7 @@ public sealed class PlayerData
     public int geo;
     public int geoPool;
     public List<int> equippedCharms = new List<int>();
-    public int grimmChildLevel;
+    public int grimmChildLevel, royalCharmState;
     public int NotchesCounted;
     public bool brokenCharm_23, brokenCharm_24, brokenCharm_25, fragileGreed_unbreakable, fragileStrength_unbreakable;
     public bool equippedCharm_2, equippedCharm_14, equippedCharm_18, equippedCharm_24, equippedCharm_25, equippedCharm_26, equippedCharm_40;

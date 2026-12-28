@@ -259,6 +259,46 @@ public sealed class HollowKnightInnateCharmsTests : IDisposable
         Assert.Equal(3, next.charmCost_14);
     }
 
+    // The game changes the cost in the save that is being played, while every charm is free.
+    [Theory]
+    [InlineData(36, 5, 0, false)]    // Kingsoul becomes Void Heart
+    [InlineData(36, 5, 0, true)]
+    [InlineData(40, 2, 3, false)]    // Grimmchild becomes Carefree Melody
+    [InlineData(40, 2, 3, true)]
+    public void ACostThatTheGameChangesMeanwhileIsTheTrueOne(int charm, int before, int after, bool lookedSince)
+    {
+        var cost = typeof(PlayerData).GetField("charmCost_" + charm);
+        _save.royalCharmState = 3;
+        cost.SetValue(_save, before);
+        _free = true;
+        Tick();
+        Assert.Equal(0, cost.GetValue(_save));
+        Assert.Equal(before, cost.GetValue(Saved(_save)));
+
+        if (charm == 36) _save.royalCharmState = 4;
+        cost.SetValue(_save, after);
+        if (lookedSince) { Tick(); Assert.Equal(0, cost.GetValue(_save)); }
+        Assert.Equal(after, cost.GetValue(Saved(_save)));
+        _free = false;
+        Tick();
+        Assert.Equal(after, cost.GetValue(_save));
+        Assert.Equal(after, cost.GetValue(Saved(_save)));
+    }
+
+    [Fact]
+    public void LeavingASaveKeepsTheCostThatTheGameChanged()
+    {
+        _save.royalCharmState = 3;
+        _save.charmCost_36 = 5;
+        _free = true;
+        Tick();
+        _save.royalCharmState = 4;
+        _save.charmCost_36 = 0;
+        HollowKnightCharmCosts.Leave(_save);
+        Assert.Equal(0, _save.charmCost_36);
+        Assert.Equal(1, _save.charmCost_14);
+    }
+
     [Fact]
     public void AnotherSaveIsNotTouchedWhenTheFirstIsLeft()
     {

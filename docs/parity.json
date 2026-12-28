@@ -394,6 +394,8 @@
     "tools/silksong-patches/src/dualscreen/DsCycle*.cs",
     "tools/silksong-patches/src/dualscreen/DsGameArt.cs",
     "tools/silksong-patches/src/dualscreen/DsGameData.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
     "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
     "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
     "tools/silksong-patches/src/dualscreen/DsTouch.cs"
@@ -423,6 +425,9 @@
     "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Bottom.*.cs",
     "tools/silksong-patches/src/dualscreen/DsHud*.cs",
     "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
     "tools/shared-patches/src/Port/PortSettings.cs",
     "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
     "tools/hollow-knight-patches/src/lower/HkShellPolicy.cs",
@@ -460,6 +465,7 @@
    "sources": [
     "tools/hollow-knight-patches/src/dualsouls/HkTitleLogoArt.cs",
     "tools/silksong-patches/src/dualscreen/SsTitleLogoArt.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
     "tools/shared-patches/src/DsFrame/DsLogoArt.cs",
     "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
     "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
@@ -490,7 +496,10 @@
     "tools/silksong-patches/src/dualscreen/DsGameData.cs",
     "tools/silksong-patches/src/dualscreen/DsCycle*.cs",
     "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
-    "tools/silksong-patches/src/dualscreen/DsPresentation.cs"
+    "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs"
    ],
    "checks": [
     {
@@ -523,6 +532,9 @@
     "tools/silksong-patches/src/dualscreen/DsCycle*.cs",
     "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
     "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
     "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs"
@@ -569,6 +581,9 @@
     "tools/hollow-knight-patches/src/lower/HkNativeCharmPresets.cs",
     "tools/silksong-patches/src/dualscreen/DsLoadoutPresets.cs",
     "tools/silksong-patches/src/dualscreen/SsNativeLoadoutPresets.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
     "tools/hollow-knight-patches/src/lower/HkCharmsScreen.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
     "tools/silksong-patches/src/dualscreen/DsLoadoutActions.cs",
@@ -614,7 +629,10 @@
     "tools/silksong-patches/src/dualscreen/DsGameData.cs",
     "tools/silksong-patches/src/dualscreen/DsCycle*.cs",
     "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
-    "tools/silksong-patches/src/dualscreen/DsPresentation.cs"
+    "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs"
    ],
    "checks": [
     {
@@ -639,7 +657,10 @@
     "tools/silksong-patches/src/dualscreen/DsGameData.cs",
     "tools/silksong-patches/src/dualscreen/DsCycle*.cs",
     "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
-    "tools/silksong-patches/src/dualscreen/DsPresentation.cs"
+    "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs"
    ],
    "checks": [
     {
@@ -672,6 +693,9 @@
     "tools/silksong-patches/src/dualscreen/DsCycle*.cs",
     "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
     "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
     "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
     "tools/hollow-knight-patches/src/lower/HkKnightPanel.cs",
     "tools/hollow-knight-patches/src/lower/HkCollectible*.cs",
@@ -1142,7 +1166,10 @@
     "tools/shared-patches/src/Mods/TweakContracts.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
     "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
-    "tools/hollow-knight-patches/src/lower/HkCharmPresets.cs"
+    "tools/hollow-knight-patches/src/lower/HkCharm*.cs",
+    "tools/hollow-knight-patches/src/lower/HkNativeCharmPresets.cs",
+    "tools/silksong-patches/src/dualscreen/DsLoadout*.cs",
+    "tools/silksong-patches/src/dualscreen/SsNativeLoadoutPresets.cs"
    ],
    "checks": [
     {
@@ -1938,6 +1965,14 @@
      "id": "marked",
      "name": "One played with a tool or a changing test command is marked, and stays so",
      "verified": {}
+    },
+    {
+     "id": "new-game",
+     "name": "newgame starts one in a free slot, and refuses a slot that holds a save, which stays as it was",
+     "commands": [
+      "newgame"
+     ],
+     "verified": {}
     }
    ]
   },
@@ -1961,6 +1996,9 @@
     "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/TokenStore.kt",
     "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/GameProfile.kt",
     "tools/shared-patches/src/Saves/SaveMarks.cs",
+    "tools/shared-patches/src/Port/SaveMarksHost.cs",
+    "tools/hollow-knight-patches/src/saves/*.cs",
+    "tools/silksong-patches/src/saves/*.cs",
     "tools/mod-weaver/Builtin.Saves.cs"
    ],
    "checks": [
@@ -2272,7 +2310,10 @@
     "tools/shared-patches/src/DsFrame/DsQaReport.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightEasyDeliveries.cs",
     "tools/hollow-knight-patches/src/lower/HkCharmPresets.cs",
-    "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs"
+    "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs"
    ],
    "checks": [
     {
@@ -2416,14 +2457,6 @@
      "name": "mapsetup",
      "commands": [
       "mapsetup"
-     ],
-     "verified": {}
-    },
-    {
-     "id": "newgame",
-     "name": "newgame",
-     "commands": [
-      "newgame"
      ],
      "verified": {}
     },

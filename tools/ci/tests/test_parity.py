@@ -457,11 +457,28 @@ class ParityOfThisRepositoryTest(unittest.TestCase):
                 self.assertEqual(names, parity.matching(names, sources[feature]))
 
     def test_what_a_command_calls_makes_its_check_stale(self):
-        """Checked with the real files: newgame marks the save, and charm equip goes through the rows' charms."""
+        """
+        Checked with the real files. The last ones hand something over that the command only gets back, such as
+        the folder of the saves, so no reference leads to them: the record names them.
+        """
         repository, record = parity.Repository(ROOT), parity.load(ROOT)
-        for name, file in (("test-commands/newgame", "tools/shared-patches/src/Saves/SaveMarks.cs"),
+        screens = "tools/silksong-patches/src/dualscreen/"
+        for name, file in (("save-marks/new-game", "tools/shared-patches/src/Saves/SaveMarks.cs"),
                            ("test-commands/loadout-equip", "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs"),
-                           ("test-commands/inventory-page", "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands.Inspect.cs")):
+                           ("test-commands/inventory-page", "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands.Inspect.cs"),
+                           ("mods-loadout/choice-kept", screens + "DsLoadoutScreen.cs"),
+                           ("mods-loadout/choice-kept", screens + "DsLoadoutActions.cs"),
+                           ("mods-loadout/choice-kept", screens + "DsLoadoutPresets.cs"),
+                           ("mods-loadout/choice-kept", screens + "SsNativeLoadoutPresets.cs"),
+                           ("mods-loadout/choice-kept", "tools/hollow-knight-patches/src/lower/HkCharmsScreen.cs"),
+                           ("mods-loadout/choice-kept", "tools/hollow-knight-patches/src/lower/HkCharmPresets.cs"),
+                           ("mods-loadout/choice-kept", "tools/hollow-knight-patches/src/lower/HkNativeCharmPresets.cs"),
+                           ("save-marks/new-game", "tools/shared-patches/src/Port/SaveMarksHost.cs"),
+                           ("save-marks/new-game", "tools/hollow-knight-patches/src/saves/HollowKnightSaveMarks.cs"),
+                           ("save-marks/new-game", "tools/silksong-patches/src/saves/SilksongSaveMarks.cs"),
+                           ("cloud-saves/steam-upload", "tools/shared-patches/src/Port/SaveMarksHost.cs"),
+                           ("page-map/view", screens + "SilksongFrameHost.cs"),
+                           ("test-commands/tab", screens + "SilksongFrameHost.cs")):
             with self.subTest(check=name):
                 feature, _ = parity.find(record, name)
                 before = dict(repository.now)

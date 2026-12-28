@@ -576,7 +576,7 @@ namespace DualSouls.Mods.HollowKnight
 
         void CleanSaveValues(global::PlayerData live, global::PlayerData copy)
         {
-            if (_nailPlayer != null && ReferenceEquals(_nailPlayer, live)) copy.nailDamage = _nailBaseline;
+            if (_nailPlayer != null && ReferenceEquals(_nailPlayer, live)) copy.nailDamage = TrueNailDamage(copy);
             if (_damageInvincibilityCaptured && ReferenceEquals(_damagePlayer, live))
                 copy.isInvincible = _damageInvincibilityBaseline;
             _cheats.CleanSaveValues(live, copy);
@@ -633,6 +633,9 @@ namespace DualSouls.Mods.HollowKnight
             _walkSpeedBaseline = 0f;
         }
 
+        // The Nailsmith's work counts, also when it is saved or the row goes off before the next look.
+        int TrueNailDamage(global::PlayerData player) => _nailBaseline + 4 * (player.nailSmithUpgrades - _nailUpgradeBaseline);
+
         void MaintainNailDamage()
         {
             if (_nailMultiplier == 1) return;
@@ -648,7 +651,7 @@ namespace DualSouls.Mods.HollowKnight
             }
             else if (player.nailSmithUpgrades != _nailUpgradeBaseline)
             {
-                _nailBaseline += 4 * (player.nailSmithUpgrades - _nailUpgradeBaseline);
+                _nailBaseline = TrueNailDamage(player);
                 _nailUpgradeBaseline = player.nailSmithUpgrades;
             }
 
@@ -660,9 +663,9 @@ namespace DualSouls.Mods.HollowKnight
 
         void RestoreNailOwner()
         {
-            if (_nailPlayer != null && _nailPlayer.nailDamage != _nailBaseline)
+            if (_nailPlayer != null && _nailPlayer.nailDamage != TrueNailDamage(_nailPlayer))
             {
-                _nailPlayer.nailDamage = _nailBaseline;
+                _nailPlayer.nailDamage = TrueNailDamage(_nailPlayer);
                 global::PlayMakerFSM.BroadcastEvent("UPDATE NAIL DAMAGE");
             }
             _nailPlayer = null;
