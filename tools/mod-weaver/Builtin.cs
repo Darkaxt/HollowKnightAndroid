@@ -534,12 +534,15 @@ internal static class Builtin
         TypeDefinition Type(string name) => module.GetType(name)
             ?? throw new InvalidOperationException("Silksong gameplay target type is missing: " + name);
         MethodDefinition Exact(TypeDefinition type, string name, bool isStatic,
-            string returns, params string[] parameters)
+            string returns, params string[] parameters) => Either(type, name, isStatic, returns, parameters);
+        // A target whose parameters differ between supported game versions: exactly one form may be present.
+        MethodDefinition Either(TypeDefinition type, string name, bool isStatic,
+            string returns, params string[][] forms)
         {
             var matches = type.Methods.Where(method => method.Name == name && method.HasBody &&
                 method.IsStatic == isStatic && method.ReturnType.FullName == returns &&
-                method.Parameters.Select(parameter => parameter.ParameterType.FullName)
-                    .SequenceEqual(parameters)).ToList();
+                forms.Any(form => method.Parameters.Select(parameter => parameter.ParameterType.FullName)
+                    .SequenceEqual(form))).ToList();
             return matches.Count == 1 ? matches[0] : throw new InvalidOperationException(
                 $"Silksong gameplay target signature is missing or ambiguous: {type.FullName}.{name}");
         }
@@ -563,9 +566,13 @@ internal static class Builtin
         var gameMap = Type("GameMap");
         var crestSlot = Type("InventoryToolCrestSlot");
         var hit = Exact(health, "Hit", false, "IHitResponder/HitResponse", "HitInstance");
-        var takeDamage = Exact(hero, "TakeDamage", false, "System.Void", "UnityEngine.GameObject",
-            "GlobalEnums.CollisionSide", "System.Int32", "GlobalEnums.HazardType", "GlobalEnums.DamagePropertyFlags");
-        var die = Exact(hero, "Die", false, "System.Collections.IEnumerator", "System.Boolean", "System.Boolean");
+        // 1.1.33502 added playWoundAudio to TakeDamage and turned Die's frostDeath flag into a death type.
+        var damageForm = new[] { "UnityEngine.GameObject", "GlobalEnums.CollisionSide", "System.Int32",
+            "GlobalEnums.HazardType", "GlobalEnums.DamagePropertyFlags" };
+        var takeDamage = Either(hero, "TakeDamage", false, "System.Void",
+            damageForm, damageForm.Append("System.Boolean").ToArray());
+        var die = Either(hero, "Die", false, "System.Collections.IEnumerator",
+            new[] { "System.Boolean", "System.Boolean" }, new[] { "System.Boolean", "HeroController/DeathTypes" });
         var changeCurrency = Exact(currency, "ChangeCurrency", true, "System.Void",
             "System.Int32", "CurrencyType", "System.Boolean");
         var addGeoQuietly = Exact(currency, "AddGeoQuietly", true, "System.Void", "System.Int32");

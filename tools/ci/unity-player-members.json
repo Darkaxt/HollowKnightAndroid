@@ -33,6 +33,12 @@
           "sha256": "0fa12ea5c5d85863dc7ef9602c05e3db34c2012cd3d3bef4ca909fa949e889b0"
         },
         {
+          "file": "UnityEngine.VideoModule.dll",
+          "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.VideoModule.dll",
+          "size": 44544,
+          "sha256": "75244319581bf665e0f91aa8369cd464542d95c5a40aae3a06e703ff13771a00"
+        },
+        {
           "file": "UnityEngine.InputLegacyModule.dll",
           "archiveMember": "./Variations/il2cpp/Managed/UnityEngine.InputLegacyModule.dll",
           "size": 32256,

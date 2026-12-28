@@ -414,7 +414,7 @@ namespace DualSouls.Voices
             return peak;
         }
 
-        /// <summary>voice [on | off | list &lt;text&gt; | play &lt;name&gt;[|effect[|trim]] | stop]</summary>
+        /// <summary>voice [on | off | list &lt;text&gt; | play &lt;name&gt;[|effect[|trim]] | stop | extras ...]</summary>
         public static string Command(string line)
         {
             string rest = line.Trim().Substring("voice".Length).Trim();
@@ -427,6 +427,7 @@ namespace DualSouls.Voices
                 return Describe();
             }
             if (verb == "" || verb == "state") return Describe();
+            if (verb == "extras") return HollowKnightVoiceExtras.Command(argument.ToLowerInvariant());
             if (_current == null) return "error voices are off";
             switch (verb)
             {
@@ -457,7 +458,7 @@ namespace DualSouls.Voices
                     return Play(parts[0].Trim(), effect, Mathf.Max(0f, trim)) ? "ok" : "error no recording " + parts[0];
                 }
                 default:
-                    return "error voice [on|off|state|stop|list <text>|play <name>[|effect[|trim]]]";
+                    return "error voice [on|off|state|stop|list <text>|play <name>[|effect[|trim]]|extras [load|video|scene|close]]";
             }
         }
 

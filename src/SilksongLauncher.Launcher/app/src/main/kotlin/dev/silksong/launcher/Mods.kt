@@ -559,6 +559,18 @@ object Mods {
         return dll
     }
 
+    private class WeaveFailed(message: String) : IOException(message)
+
+    /** What the player reads when the port's own weaves fail: the weaver's last words. */
+    internal fun weaveFailure(output: List<String>, code: Int): String {
+        val reason = output.lastOrNull { it.startsWith(WEAVER_FAILED) }?.removePrefix(WEAVER_FAILED)?.trim()
+            ?: return "Mandatory gameplay weave failed with exit $code"
+        return "This version of the game does not fit this version of Dual Souls. " +
+            "Look for a Dual Souls update. ($reason)"
+    }
+
+    private const val WEAVER_FAILED = "mod-weaver failed:"
+
     /**
      * The port's own weaves, over the staged assemblies.
      *
@@ -598,10 +610,11 @@ object Mods {
                 for (line in said) LauncherLog.log("builtin weave: $line")
             }
             if (!result.ok) {
-                if (requiredHollowKnight) throw IOException("Mandatory gameplay weave failed with exit ${result.code}")
+                if (requiredHollowKnight) throw WeaveFailed(weaveFailure(said, result.code))
                 LauncherLog.log("builtin weave: exit ${result.code}; stock behaviour kept")
             }
         } catch (t: Throwable) {
+            if (t is WeaveFailed) throw t
             if (requiredHollowKnight) throw IOException("Mandatory gameplay weave could not complete", t)
             LauncherLog.log("builtin weave: skipped", t)
         }

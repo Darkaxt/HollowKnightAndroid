@@ -47,9 +47,11 @@ internal static class Program
             ("builtin HK complete weave missing outer finally rejected", () => HollowKnightMalformedComplete("finally")),
             ("builtin HK complete weave missing capability rejected", () => HollowKnightMalformedComplete("gate")),
             ("builtin HK complete weave duplicate hook rejected", () => HollowKnightMalformedComplete("duplicate")),
-            ("builtin Silksong gameplay hooks are exact and idempotent", SilksongGameplayBuiltins),
+            ("builtin Silksong gameplay hooks are exact and idempotent", () => SilksongGameplayBuiltins(false)),
+            ("builtin Silksong gameplay hooks fit 1.1.33502", () => SilksongGameplayBuiltins(true)),
             ("builtin Silksong partial gameplay weave fails closed", SilksongPartialGameplayWeaveFailsClosed),
             ("builtin Silksong missing gameplay signature fails closed", SilksongMissingGameplaySignatureFailsClosed),
+            ("builtin names a target that does not fit and exits 1", BuiltinNamesItsFailure),
             ("__instance on a static target is null", StaticInstance),
         };
         var failed = 0;
@@ -793,10 +795,10 @@ internal static class Program
         }
     }
 
-    static void SilksongGameplayBuiltins()
+    static void SilksongGameplayBuiltins(bool current)
     {
         using var fixture = new Fixture();
-        PrepareSilksongGameplayFixture(fixture);
+        PrepareSilksongGameplayFixture(fixture, current);
 
         var notes = Builtin.Apply(fixture.Staged);
         True(notes.Any(n => n.Contains("Silksong gameplay hooks", StringComparison.Ordinal)),
@@ -999,7 +1001,34 @@ internal static class Program
             "missing Silksong gameplay hook signature must fail closed");
     }
 
-    static void PrepareSilksongGameplayFixture(Fixture fixture)
+    static void BuiltinNamesItsFailure()
+    {
+        using var fixture = new Fixture();
+        PrepareSilksongGameplayFixture(fixture);
+        string path = Path.Combine(fixture.Staged, "Assembly-CSharp.dll");
+        using (var game = AssemblyDefinition.ReadAssembly(path, new ReaderParameters { InMemory = true }))
+        {
+            var hero = game.MainModule.GetType("HeroController");
+            hero.Methods.Remove(hero.Methods.Single(method => method.Name == "TakeDamage"));
+            game.Write(path);
+        }
+        var stderr = Console.Error;
+        var said = new StringWriter();
+        Console.SetError(said);
+        int code;
+        try
+        {
+            code = (int)typeof(Builtin).Assembly.GetType("ModWeaver.Program")!
+                .GetMethod("RunBuiltin", Reflection.BindingFlags.Static | Reflection.BindingFlags.NonPublic)!
+                .Invoke(null, new object[] { new[] { "builtin", "--assemblies", fixture.Staged } })!;
+        }
+        finally { Console.SetError(stderr); }
+        Equal(1, code, "a gameplay weave that does not fit ends with exit 1");
+        Equal("mod-weaver failed: Silksong gameplay target signature is missing or ambiguous: HeroController.TakeDamage",
+            said.ToString().TrimEnd().Split('\n')[^1].TrimEnd('\r'), "the last line names the target");
+    }
+
+    static void PrepareSilksongGameplayFixture(Fixture fixture, bool current = false)
     {
         var game = fixture.Game.MainModule;
         TypeDefinition Class(string name, string ns = "")
@@ -1143,11 +1172,18 @@ internal static class Program
         heroCtorIl.Emit(OpCodes.Ldarg_1);
         heroCtorIl.Emit(OpCodes.Stfld, heroPlayerData);
         heroCtorIl.Emit(OpCodes.Ret);
-        Ret(Method(hero, "TakeDamage", game.TypeSystem.Void, false,
+        // "current" is the shape of 1.1.33502; the default is 1.0.29980.
+        var deathTypes = new TypeDefinition("", "DeathTypes",
+            TypeAttributes.NestedPrivate | TypeAttributes.Sealed, game.ImportReference(typeof(Enum)));
+        if (current) hero.NestedTypes.Add(deathTypes);
+        var takeDamage = Method(hero, "TakeDamage", game.TypeSystem.Void, false,
             ("source", gameObject), ("side", collision), ("amount", game.TypeSystem.Int32),
-            ("hazard", hazard), ("properties", properties)));
+            ("hazard", hazard), ("properties", properties));
+        if (current) Fixture.Parameter(takeDamage, "playWoundAudio", game.TypeSystem.Boolean);
+        Ret(takeDamage);
         Ret(Method(hero, "Die", game.ImportReference(typeof(System.Collections.IEnumerator)), false,
-            ("nonLethal", game.TypeSystem.Boolean), ("frostDeath", game.TypeSystem.Boolean)));
+            ("nonLethal", game.TypeSystem.Boolean),
+            current ? ("deathTypes", deathTypes) : ("frostDeath", game.TypeSystem.Boolean)));
         var addSilkParts = Method(hero, "AddSilkParts", game.TypeSystem.Void, false,
             ("amount", game.TypeSystem.Int32));
         var partsIl = addSilkParts.Body.GetILProcessor();

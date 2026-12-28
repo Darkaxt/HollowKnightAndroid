@@ -112,7 +112,8 @@ internal static class Program
     ///
     /// Optional built-ins retain stock behavior when their anchors are absent.
     /// Mandatory gameplay contracts deliberately propagate an exact-signature or
-    /// partial-weave failure so conversion cannot ship rows with inert behavior.
+    /// partial-weave failure so conversion cannot ship rows with inert behavior. Its
+    /// message is the last line, for the launcher to show.
     /// </summary>
     static int RunBuiltin(string[] args)
     {
@@ -146,10 +147,24 @@ internal static class Program
             return 2;
         }
 
-        foreach (var note in Builtin.Apply(assemblies)) Console.WriteLine(note);
-        // The builder process may end before a buffered stdout drains; the launcher logs these lines.
-        Console.Out.Flush();
-        return 0;
+        try
+        {
+            foreach (var note in Builtin.Apply(assemblies)) Console.WriteLine(note);
+            return 0;
+        }
+        catch (Exception e)
+        {
+            // Left to the runtime, this ends the builder process in a crash that hides the reason.
+            Console.Error.WriteLine(e);
+            Console.Error.WriteLine($"mod-weaver failed: {e.Message}");
+            return 1;
+        }
+        finally
+        {
+            // The builder process may end before a buffered stdout drains; the launcher logs these lines.
+            Console.Out.Flush();
+            Console.Error.Flush();
+        }
     }
 
     static void Write(string path, IReadOnlyList<PluginReport> results)

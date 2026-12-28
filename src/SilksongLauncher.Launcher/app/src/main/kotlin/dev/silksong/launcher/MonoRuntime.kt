@@ -837,14 +837,14 @@ object MonoRuntime {
      * log without any permission. Filtered to the builder's pid and to entries
      * since the run started, so a recycled pid cannot bring back an older run's
      * lines; DOTNET:I keeps Console (info and error) and drops the runtime's
-     * debug chatter. Best effort: a log that cannot be read loses diagnostics,
-     * never the run.
+     * debug chatter; mono:E is where an unhandled exception is named. Best effort:
+     * a log that cannot be read loses diagnostics, never the run.
      */
     private fun consoleLines(pid: Int, sinceWall: Long): List<String> = runCatching {
         if (pid <= 0) return emptyList()
         val since = java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.US)
             .format(java.util.Date(sinceWall))
-        val proc = ProcessBuilder("logcat", "-d", "-v", "raw", "--pid=$pid", "-T", since, "-s", "DOTNET:I")
+        val proc = ProcessBuilder("logcat", "-d", "-v", "raw", "--pid=$pid", "-T", since, "-s", "DOTNET:I", "mono:E")
             .redirectErrorStream(true)
             .start()
         val text = proc.inputStream.bufferedReader().use { it.readText() }

@@ -36,6 +36,19 @@ class ModsTest {
     val temp = TemporaryFolder()
 
     @Test
+    fun `a gameplay weave that does not fit tells the player why`() {
+        val told = Mods.weaveFailure(
+            listOf("System.InvalidOperationException: long trace", "mod-weaver failed: HeroController.TakeDamage is missing"), 1,
+        )
+        assertEquals(
+            "This version of the game does not fit this version of Dual Souls. " +
+                "Look for a Dual Souls update. (HeroController.TakeDamage is missing)",
+            told,
+        )
+        assertEquals("Mandatory gameplay weave failed with exit 139", Mods.weaveFailure(listOf("a crash"), 139))
+    }
+
+    @Test
     fun `discovery is recursive and excludes legacy config state`() {
         val mods = temp.newFolder("mods")
         File(mods, "Top.dll").writeText("top")

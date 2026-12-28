@@ -36,6 +36,10 @@
       <HintPath>$(UnityManaged)/UnityEngine.InputModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="UnityEngine.VideoModule">
+      <HintPath>$(UnityManaged)/UnityEngine.VideoModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UnityEngine.UIModule">
       <HintPath>$(UnityManaged)/UnityEngine.UIModule.dll</HintPath>
       <Private>false</Private>
