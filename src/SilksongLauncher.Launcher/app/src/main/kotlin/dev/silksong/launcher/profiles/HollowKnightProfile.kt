@@ -9,11 +9,11 @@ internal val HollowKnightProfile = GameProfile(
     gogProductId = "1308320804",
     gogInstallerGb = 1.2,
     gameFilesGb = 5.5,
-    // The saves lie beside this app's own files, so only the four slots count, and the copy
-    // the game writes of each per game version. They are also what Steam's own rule matches.
+    // The saves lie beside this app's own files, so only the names of the game count: the four slots, the
+    // copy it writes of each per game version, and what all slots share. Steam's own rule is every *.dat.
     saves = SaveLayout(
         folder = "",
-        synced = Regex("""user[1-4](_[0-9]+(\.[0-9]+)*)?\.dat"""),
+        synced = Regex("""user[1-4](_[0-9]+(\.[0-9]+)*)?\.dat|shared\.dat"""),
         steamFolder = "%WinAppDataLocalLow%Team Cherry/Hollow Knight/",
         steamAccountFolder = false,
         steamMaximumFiles = 16,

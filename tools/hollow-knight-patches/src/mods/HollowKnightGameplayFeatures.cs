@@ -13,6 +13,7 @@ namespace DualSouls.Mods.HollowKnight
         const float FastTransitionScale = 2.5f;
         static bool fastTimeOwned;
         static readonly TransitionTimer sceneChange = new TransitionTimer();
+        static bool fadeFaster;
         static float fastTimeBaseline = 1f;
         static PlayerData owner;
         static bool mapCaptured;
@@ -320,6 +321,7 @@ namespace DualSouls.Mods.HollowKnight
 
         public static void RestoreAll()
         {
+            fadeFaster = false;
             RestoreFastTransitions();
             RestorePlayerOwned();
             RemoveRadar();
@@ -473,8 +475,12 @@ namespace DualSouls.Mods.HollowKnight
 
         static void MaintainFastTransitions(GameManager game, bool enabled)
         {
-            sceneChange.Note(game != null && game.IsInSceneTransition, Time.timeScale, Time.unscaledTime);
-            bool transitioning = enabled && game != null && game.IsInSceneTransition;
+            // The change is over when the hero has walked in and the player has control, not when the room is loaded.
+            bool entering = game != null && game.gameState == GlobalEnums.GameState.ENTERING_LEVEL;
+            bool changing = game != null && game.IsInSceneTransition;
+            sceneChange.Note(changing || (entering && sceneChange.Running), Time.timeScale, Time.unscaledTime);
+            bool transitioning = enabled && (changing || (entering && fastTimeOwned));
+            fadeFaster = enabled;
             if (transitioning && !fastTimeOwned && Mathf.Abs(Time.timeScale - 1f) < 0.01f)
             {
                 fastTimeBaseline = Time.timeScale;
@@ -483,6 +489,8 @@ namespace DualSouls.Mods.HollowKnight
             }
             else if (!transitioning) RestoreFastTransitions();
         }
+        internal static float FadeDelta() => Time.unscaledDeltaTime * (fadeFaster ? FastTransitionScale : 1f);
+
         static void RestoreFastTransitions()
         {
             if (fastTimeOwned && Mathf.Abs(Time.timeScale - FastTransitionScale) < 0.01f)

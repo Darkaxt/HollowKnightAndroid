@@ -500,7 +500,7 @@ namespace DualSouls.Mods.Silksong
                     // It fills the masks by itself, which the display does not see. The game's own refill does.
                     data.health = Math.Min(before, data.maxHealth);
                     // One mask appears, or the whole row is drawn anew, as in Hollow Knight (#163).
-                    PlayMakerFSM.BroadcastEvent(delta > 0 ? "MAX HP UP" : "CHARM INDICATOR CHECK");
+                    TellMasks(delta > 0 ? "MAX HP UP" : "CHARM INDICATOR CHECK");
                     hero.RefillHealthToMax();
                     return Text("max health " + data.CurrentMaxHealth);
                 }
@@ -535,6 +535,21 @@ namespace DualSouls.Mods.Silksong
         }
 
         static TweakActionResult Text(string value) => TweakActionResult.Ok(TweakReadback.Text(value));
+
+        // A mask at rest or hidden has switched its state machine off, and a broadcast passes it by. The
+        // game's own event registers wake it first, and let it sleep on when it has no use for the event (#175).
+        static void TellMasks(string what)
+        {
+            foreach (PlayMakerFSM mask in UnityEngine.Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None))
+            {
+                if (mask.FsmName != "health_display") continue;
+                bool awake = mask.enabled;
+                string before = mask.ActiveStateName;
+                mask.enabled = true;
+                mask.SendEvent(what);
+                if (!awake && mask.ActiveStateName == before) mask.enabled = false;
+            }
+        }
 
         internal static void AddCurrency(int amount, CurrencyType type)
         {

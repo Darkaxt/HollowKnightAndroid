@@ -94,7 +94,11 @@ namespace HollowKnightPatches
                 HudLayer,
                 FallbackWidth,
                 FallbackHeight,
-                ReadPositiveConfigInt);
+                ReadPositiveConfigInt,
+                DsTouch.Begin,
+                () => DsTouch.Ready,
+                () => DsTouch.SurfaceSize,
+                DsTouch.Stop);
             _host = new DirectDisplayHost(
                 requestActivation: RequestActivation,
                 setPresentationVisible: visible =>

@@ -346,9 +346,11 @@ public sealed class NativeModsMenuBindingTests
     {
         var f = new NativeMenuFixture(ss); f.Bind();
         dynamic entry = f.Field("_entrySelectable"); f.Static("World", "Cancel", entry.gameObject);
-        Assert.Equal(0, f.Count("ForeignCancelActions"));
+        // Only what the game's own option does (#173); the entry's cloned cancel adds nothing.
+        int native = f.Count("ForeignCancelActions"); f.Static("World", "Cancel", f.GameButton.gameObject);
+        Assert.True(native > 0); Assert.Equal(2 * native, f.Count("ForeignCancelActions"));
         f.Open(); f.Static("World", "Cancel", f.Row(0).Selectable.gameObject); f.Static("World", "Pump", 100);
-        Assert.Equal(0, f.Count("ForeignCancelActions"));
+        Assert.Equal(2 * native, f.Count("ForeignCancelActions"));
     }
     [Theory]
     [InlineData(false, "missing-authority")] [InlineData(true, "missing-authority")]

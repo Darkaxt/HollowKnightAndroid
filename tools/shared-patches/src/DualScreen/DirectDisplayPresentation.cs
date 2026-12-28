@@ -189,6 +189,7 @@ namespace DualSouls.DualScreen
                 // geometry before any game content or touch routing is admitted.
                 if (_surfaceReady != null)
                 {
+                    SurfaceArrival.Begin();
                     SetVisible(true);
                     float waited = 0f;
                     while (!_surfaceReady())
@@ -205,6 +206,10 @@ namespace DualSouls.DualScreen
                         }
                         yield return null;
                     }
+
+                    for (int i = 0; i < SurfaceArrival.SettleFrames; i++) yield return null;
+                    if (_disposed || availabilityRevision != _availabilityRevision)
+                        yield break;
 
                     Vector2 surface = _surfaceSize != null ? _surfaceSize() : Vector2.zero;
                     if (surface.x <= 0f || surface.y <= 0f)
@@ -231,6 +236,7 @@ namespace DualSouls.DualScreen
             }
             finally
             {
+                SurfaceArrival.End();
                 _bringupInProgress = false;
             }
         }
@@ -433,6 +439,7 @@ namespace DualSouls.DualScreen
             if (_disposed) return;
             _availabilityRevision++;
             Ready = false;
+            SurfaceArrival.End();
             SetVisible(false);
             if (_stopSurfaceCapture != null) _stopSurfaceCapture();
         }
@@ -447,6 +454,7 @@ namespace DualSouls.DualScreen
             if (_disposed) return;
             _disposed = true;
             _availabilityRevision++;
+            SurfaceArrival.End();
             SetVisible(false);
             if (_stopSurfaceCapture != null) _stopSurfaceCapture();
             if (ReferenceEquals(_compatibilityOwner, this))

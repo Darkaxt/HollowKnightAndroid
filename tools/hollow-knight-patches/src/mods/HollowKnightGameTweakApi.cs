@@ -735,6 +735,9 @@ namespace DualSouls.Mods.HollowKnight
         public static bool JournalOneKillEnabled { get; set; }
         public static int GeoMultiplier { get; set; } = 1;
 
+        /// <summary>What a frame counts for in the wait for the fade before a room change; woven into the game (#174).</summary>
+        public static float FadeDelta() => HollowKnightGameplayFeatures.FadeDelta();
+
         public static void BeforeAuthoritativeMapBoolSet(global::PlayerData player, string field, bool value)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR

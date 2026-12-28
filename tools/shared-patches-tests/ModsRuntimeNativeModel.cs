@@ -62,7 +62,13 @@ public sealed class LineFileTweakStore : ITweakStore
 }
 public static class Application { public static string persistentDataPath => "modeled-no-io"; }
 public static class Debug { public static void LogError(object value) { } }
-public static class Time { public static float unscaledTime; }
+// As Unity: the unscaled times do not follow timeScale, which starts at 1.
+public static class Time { public static float unscaledTime, unscaledDeltaTime, timeScale = 1f; }
+public static class Mathf { public static float Abs(float value) => Math.Abs(value); }
+public static class GlobalEnums
+{
+    public enum GameState { INACTIVE, MAIN_MENU, LOADING, ENTERING_LEVEL, PLAYING, PAUSED, EXITING_LEVEL, CUTSCENE, PRIMER }
+}
 public sealed class AndroidJavaClass : IDisposable
 {
     public AndroidJavaClass(string name) { }
@@ -129,6 +135,8 @@ public sealed class GameManager
     public string sceneName = "Crossroads_mod";
     public string Zone = "CROSSROADS";
     public string GetCurrentMapZone() => Zone;
+    public GlobalEnums.GameState gameState = GlobalEnums.GameState.PLAYING;
+    public bool IsInSceneTransition;
     public bool IsGameplayScene() => true;
 }
 public sealed class GameCameras
@@ -203,7 +211,7 @@ internal static partial class HollowKnightGameplayFeatures
     }
     public static void Authority(string method, params object[] args) => typeof(HollowKnightGameplayFeatures)
         .GetMethod(method,BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Static)?.Invoke(null,args);
-    static void RestoreFastTransitions() { }
+    public static void TransitionTick(GameManager game, bool enabled) => Authority("MaintainFastTransitions", game, enabled);
     static void RemoveRadar() { }
     static void RemoveCombatOverlays() { }
     static void ReleaseVisualResources() { }

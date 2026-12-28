@@ -9,6 +9,8 @@ namespace DualSouls.Mods
         float _since, _scale;
         string _last = "none";
 
+        public bool Running { get { return _running; } }
+
         /// <summary>Called every frame; <paramref name="now"/> is unscaled time.</summary>
         public void Note(bool transitioning, float timeScale, float now)
         {

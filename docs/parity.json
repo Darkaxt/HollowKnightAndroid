@@ -27,7 +27,20 @@
     {
      "id": "settings",
      "name": "A setting changed in the launcher reaches the game at its next start",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "Skip intro, performance overlay, dual screen, health HUD on top, unlock aspect and direct present were changed in the launcher one after the other; the launcher log listed the new values at the next start and the game followed each of them",
+       "scope": "7ffc002fb460b421"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "Skip intro, performance overlay, dual screen, health HUD on top, unlock aspect and direct present were changed in the launcher one after the other; the launcher log listed the new values at the next start and the game followed each of them",
+       "scope": "7ffc002fb460b421"
+      }
+     }
     }
    ]
   },
@@ -45,12 +58,38 @@
     {
      "id": "on",
      "name": "On: the title screen comes without the logos and videos",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "with the switch on the title menu stood there 5 seconds after Play, without the autosave notice or logo",
+       "scope": "2b005366dfac246e"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "with the switch on no logo and no notice came; the title menu stood there 10 seconds after Play",
+       "scope": "2b005366dfac246e"
+      }
+     }
     },
     {
      "id": "off",
      "name": "Off: the logos and videos play",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "with the switch off the start showed black, the autosave notice at 10 seconds, its fade at 13 and the menu at 16 to 19 seconds",
+       "scope": "b74de4cceb834761"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "with the switch off the Team Cherry logo came at 4 to 7 seconds, the autosave notice at 10 to 14 and the title at 20 seconds",
+       "scope": "b74de4cceb834761"
+      }
+     }
     }
    ]
   },
@@ -69,17 +108,56 @@
     {
      "id": "minimal",
      "name": "Minimal shows the frame rate",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "only the frame rate (119) stood in the top right corner of the title",
+       "scope": "34ca57da9c57d498"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "only the frame rate (119) stood in the top right corner during the intro, on the title and in Bone Bottom",
+       "scope": "34ca57da9c57d498"
+      }
+     }
     },
     {
      "id": "detailed",
      "name": "Detailed shows the timings",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "in King's Pass the overlay listed FPS 119, main, render and GPU times, draw calls, triangles, CPU, GPU clock, RAM and battery",
+       "scope": "5d2218a3b5db0750"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "in Bone Bottom the overlay listed FPS 111, main, render and GPU times, draw calls, triangles, CPU, GPU clock, RAM and battery",
+       "scope": "5d2218a3b5db0750"
+      }
+     }
     },
     {
      "id": "off",
      "name": "Off shows nothing",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "no overlay on the title and in King's Pass",
+       "scope": "4ce84e329006f9b6"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "no overlay on the title and in Bone Bottom",
+       "scope": "4ce84e329006f9b6"
+      }
+     }
     }
    ]
   },
@@ -97,12 +175,38 @@
     {
      "id": "on",
      "name": "On: the picture fills a screen that is not 16:9",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "on a main screen set to 1620x1080 the title and King's Pass filled the whole picture without bars",
+       "scope": "e48a611830cf93e9"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "on a main screen set to 1620x1080 the title and Bone Bottom filled the whole picture without bars",
+       "scope": "e48a611830cf93e9"
+      }
+     }
     },
     {
      "id": "off",
      "name": "Off, as delivered: the game keeps its own bars",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "on a main screen set to 1620x1080 the title and King's Pass kept 16:9 with black bars above and below",
+       "scope": "6e113504573aa7fd"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "on a main screen set to 1620x1080 the title and Bone Bottom kept 16:9 with black bars above and below",
+       "scope": "6e113504573aa7fd"
+      }
+     }
     }
    ]
   },
@@ -145,7 +249,8 @@
    "sources": [
     "tools/shared-patches/src/Port/ShaderWarmup.cs",
     "tools/hollow-knight-patches/entrypoints.json",
-    "tools/silksong-patches/entrypoints.json"
+    "tools/silksong-patches/entrypoints.json",
+    "tools/shared-patches/src/DualScreen/SurfaceArrival.cs"
    ],
    "checks": [
     {
@@ -167,7 +272,14 @@
     {
      "id": "vibrates",
      "name": "Hits and actions vibrate the controller",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "Android's vibrator service listed vibrations of the game at the moments of its hits, 70 to 90 ms at amplitudes 0.60 and 0.70",
+       "scope": "a93acaa667f508d9"
+      }
+     }
     },
     {
      "id": "option",
@@ -581,7 +693,8 @@
     "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
     "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
     "tools/silksong-patches/src/dualscreen/DsGameData.cs",
-    "tools/shared-patches/src/DualScreen/DirectDisplayPresentation.cs"
+    "tools/shared-patches/src/DualScreen/DirectDisplayPresentation.cs",
+    "tools/shared-patches/src/DualScreen/SurfaceArrival.cs"
    ],
    "checks": [
     {
@@ -622,7 +735,14 @@
     {
      "id": "dialogue",
      "name": "Dialogue and tablets hide it as the game does",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "while Tiso spoke in Dirtmouth the lower screen showed the dialogue in place of the health display and pages, and both came back after the last line",
+       "scope": "8179f1147cac3de0"
+      }
+     }
     }
    ]
   },
@@ -647,6 +767,12 @@
        "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
        "game": "1.1.33502",
        "seen": "the logo at the title and on pause",
+       "scope": "b1f81a7f30b6f38c"
+      },
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "At the title and on the profile screen the lower display showed the Hollow Knight logo with its ornaments, sharp and centred.",
        "scope": "b1f81a7f30b6f38c"
       }
      }
@@ -918,7 +1044,14 @@
     {
      "id": "empty",
      "name": "A message when nothing is recorded",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "A new game in slot 2 showed \"No creatures recorded\" on the lower Journal page.",
+       "scope": "491f58bc32345190"
+      }
+     }
     }
    ]
   },
@@ -981,6 +1114,12 @@
        "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
        "game": "1.1.33502",
        "seen": "FULL MAP by touch showed the whole map with the zoom slider, and the frame report over that time had no frame over 25 ms (p95 16.6 ms).",
+       "scope": "e6e562a7ba2ed6c8"
+      },
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "FULL MAP on the lower display drew every mapped area with the AREA MAP button; the frame report of the session showed 118.8 fps, p99 10.1 ms and no frame over 25 ms.",
        "scope": "e6e562a7ba2ed6c8"
       }
      }
@@ -1104,7 +1243,8 @@
     "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
     "tools/mod-weaver/Program.cs",
     "tools/shared-patches/src/Mods/TransitionTimer.cs",
-    "tools/shared-patches/src/Saves/LiveSave.cs"
+    "tools/shared-patches/src/Saves/LiveSave.cs",
+    "tools/mod-weaver/Builtin.Transitions.cs"
    ],
    "checks": [
     {
@@ -1134,7 +1274,14 @@
      "rows": [
       "fast_transitions"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "Between Bone Bottom and the Marrow the change took 0.62, 0.47 and 0.50 s with the row off and 0.29 and 0.26 s with it on; the way back 0.57 s against 0.49 s.",
+       "scope": "c46ba91e929616c1"
+      }
+     }
     },
     {
      "id": "auto-map",
@@ -1142,7 +1289,20 @@
      "rows": [
       "auto_map"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "With the row on, two room changes added two rooms (mapped=2); with it off the count was 0 again.",
+       "scope": "082e4f841c900dd0"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "With the row on, two room changes added two rooms and one map; with it off nothing was added.",
+       "scope": "082e4f841c900dd0"
+      }
+     }
     },
     {
      "id": "innate-compass",
@@ -1173,7 +1333,14 @@
      "rows": [
       "secret_radar"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "In Crossroads_07 the row on reported 2 marks and in King's Pass 7; off reported 0 in both.",
+       "scope": "1faae16b3860a9b1"
+      }
+     }
     },
     {
      "id": "game-speed",
@@ -1181,7 +1348,20 @@
      "rows": [
       "game_speed"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "x2 and x0_5 were taken during play and after vanilla the report showed 118.6 fps with a steady 8.3 ms per frame.",
+       "scope": "b2741bb0c47603e8"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "x2 and x0_5 were taken during play, and after vanilla the frame report was the usual 111.8 fps with a median of 8.3 ms.",
+       "scope": "b2741bb0c47603e8"
+      }
+     }
     },
     {
      "id": "recall-slot",
@@ -1480,7 +1660,20 @@
      "rows": [
       "damage_cap"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "A hit of 2 masks took health from 5 to 3 with the row off and from 5 to 4 with it on.",
+       "scope": "ae73388e065cb13b"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "A hit of 2 masks took health from 5 to 3 with the row off and from 5 to 4 with it on.",
+       "scope": "ae73388e065cb13b"
+      }
+     }
     },
     {
      "id": "one-hit-kills",
@@ -1489,7 +1682,20 @@
       "one_hit_kills=off",
       "one_hit_kills=on"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "With \"on\" an enemy set to 199 health died of a damage-1 hit, and one set to 200 only lost 1; with \"off\" both lost 1.",
+       "scope": "573a9a79a7a8b941"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "With \"on\" an enemy set to 199 health died of a damage-1 hit, and one set to 200 only lost 1; with \"off\" both lost 1.",
+       "scope": "573a9a79a7a8b941"
+      }
+     }
     },
     {
      "id": "one-hit-kills-bosses",
@@ -1497,7 +1703,20 @@
      "rows": [
       "one_hit_kills=bosses_too"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "With \"bosses too\" enemies set to 200 and to 900 health died of one hit of damage 1.",
+       "scope": "33a7b245242317e3"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "With \"bosses too\" enemies set to 200 and to 900 health died of one hit of damage 1.",
+       "scope": "33a7b245242317e3"
+      }
+     }
     },
     {
      "id": "quick-attacks",
@@ -1505,7 +1724,20 @@
      "rows": [
       "quick_attacks"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "The time between two strokes was 0.41 s with the row off, 0.01 s with it on, and 0.41 s after switching it off again.",
+       "scope": "0005c3e38a1b49da"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "The time between two strokes was 0.41 s with the row off, 0.01 s with it on, and 0.41 s after switching it off again.",
+       "scope": "0005c3e38a1b49da"
+      }
+     }
     },
     {
      "id": "all-damage",
@@ -1555,7 +1787,20 @@
      "rows": [
       "dash_invincibility"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "Without the Shade Cloak a hit during the dash took health from 5 to 4 with the row off and left it at 5 with it on.",
+       "scope": "612512ca5c3edea2"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "A hit during the dash took health from 5 to 4 with the row off and left it at 4 with it on.",
+       "scope": "612512ca5c3edea2"
+      }
+     }
     },
     {
      "id": "no-hazard-damage",
@@ -1568,6 +1813,12 @@
        "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
        "game": "1.1.33502",
        "seen": "on, spikes left health at 3; off, they took it to 2",
+       "scope": "bdbd9464bd8a9bb0"
+      },
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "Spikes took health from 4 to 3 with the row off and left it at 3 with it on; the Knight was put back both times.",
        "scope": "bdbd9464bd8a9bb0"
       }
      }
@@ -1662,7 +1913,14 @@
      "rows": [
       "boss_retry"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "with the row on and an enemy of 400 health in Crossroads_07 the test command die brought the hero back to life in Crossroads_07 at the place where the row had stored the state, not at the bench",
+       "scope": "88220ab6bc36dcdb"
+      }
+     }
     },
     {
      "id": "rebirth-in-scene",
@@ -1812,6 +2070,12 @@
        "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
        "game": "1.1.33502",
        "seen": "With the row on the crest had 13 sockets instead of 7 and the worn tools stayed; off brought back 7 with the same tools.",
+       "scope": "ec78ae83d9bf9da7"
+      },
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "The charm list showed 99 notches with the row on and the save's own 3 after switching it off.",
        "scope": "ec78ae83d9bf9da7"
       }
      }
@@ -2137,7 +2401,14 @@
      "rows": [
       "geo_magnet"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "with the row on the money of three enemies killed 2 to 16 units away came to the hero without a step: geo went from 1 to 7",
+       "scope": "df6e3d3799811a7b"
+      }
+     }
     },
     {
      "id": "keep-geo-on-death",
@@ -2174,7 +2445,14 @@
      "rows": [
       "geo_multiplier"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "a Climber gave 1 Geo at x1; at x5 the same enemy raised geo from 7 to 17, two coins of 5",
+       "scope": "d33b6c9652c1342a"
+      }
+     }
     },
     {
      "id": "lifeblood-flash",
@@ -2218,7 +2496,14 @@
      "rows": [
       "instant_dialogue"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "Tiso's line in Dirtmouth typed out letter by letter over four pictures with the row off and stood there complete in the first picture with it on",
+       "scope": "06727f7e09c57b29"
+      }
+     }
     },
     {
      "id": "disable-world-rumble",
@@ -2324,6 +2609,12 @@
        "game": "1.1.33502",
        "seen": "the maximum went from 5 to 6 masks, in the save and on the display",
        "scope": "2ff22cf6829ab2c5"
+      },
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "The command raised health and maximum from 4 to 5, and the lower mask row showed the fifth mask at once.",
+       "scope": "2ff22cf6829ab2c5"
       }
      }
     },
@@ -2338,6 +2629,12 @@
        "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
        "game": "1.1.33502",
        "seen": "the maximum went from 6 back to 5 masks",
+       "scope": "03b427dcb8ca9740"
+      },
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "The command lowered health and maximum from 5 to 4, and the lower mask row lost its fifth mask at once.",
        "scope": "03b427dcb8ca9740"
       }
      }
@@ -2374,6 +2671,12 @@
        "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
        "game": "1.1.33502",
        "seen": "With a blue hero colour chosen, switching scene colour on also turned the bell shrine in the room blue; off returned it to normal.",
+       "scope": "f1aee65e4a15313d"
+      },
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "with a red hero colour and the row on Elderbug turned red too; off, only the hero stayed red",
        "scope": "f1aee65e4a15313d"
       }
      }
@@ -2816,6 +3119,12 @@
        "game": "1.5.12620",
        "seen": "reported the popups off",
        "scope": "62b5dad4a57dc0ed"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "With pop-ups off an awarded achievement showed nothing; with them on \"Arsenal\" appeared with its picture at the left edge.",
+       "scope": "62b5dad4a57dc0ed"
       }
      }
     },
@@ -3151,7 +3460,20 @@
      "commands": [
       "load"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "At the title \"load 4\" was refused with \"slot 4 is empty\", and \"load 1\" opened that save in King's Pass.",
+       "scope": "1ce888ac79e52fa7"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "At the title \"load 4\" was refused with \"slot 4 is empty\", and \"load 1\" opened that save on its bench.",
+       "scope": "1ce888ac79e52fa7"
+      }
+     }
     }
    ]
   },
@@ -3373,7 +3695,14 @@
     {
      "id": "update",
      "name": "After an update of the app only what changed is built",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "After installing the new app over the old one, only the changed parts were built again and Hollow Knight finished in 10 minutes 49 seconds without a new conversion of the game files.",
+       "scope": "7637026d23138e2e"
+      }
+     }
     },
     {
      "id": "clear",
@@ -3744,7 +4073,20 @@
       "dash=hit",
       "dash=state"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "\"dash hit\" followed by \"dash state\" reported the dash and the health before and after the hit, 5 to 4 without protection.",
+       "scope": "0a37ed92c891de3d"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "\"dash hit\" followed by \"dash state\" reported the dash and the health before and after the hit, 5 to 4 without protection.",
+       "scope": "0a37ed92c891de3d"
+      }
+     }
     },
     {
      "id": "die",
@@ -3778,6 +4120,12 @@
        "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
        "game": "1.1.33502",
        "seen": "fly 0 1 held the flight upwards, fly 0 0 released it",
+       "scope": "390bb32907dc0a22"
+      },
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "\"fly 0 1\" was taken and answered with the held direction.",
        "scope": "390bb32907dc0a22"
       }
      }
@@ -3857,6 +4205,12 @@
        "game": "1.1.33502",
        "seen": "1 mask and then 2 masks were taken, 5 to 4 to 2",
        "scope": "8ea3b9401ca4e176"
+      },
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "\"hurt 1\" took one mask, health 5 to 4, and the game's own data agreed.",
+       "scope": "8ea3b9401ca4e176"
       }
      }
     },
@@ -3871,6 +4225,12 @@
        "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
        "game": "1.1.33502",
        "seen": "mapsetup rebuilt the map (ok SetupMap) and reported the quill and all-rooms flags.",
+       "scope": "26790f0a756533dd"
+      },
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "\"mapsetup\" drew the map again and reported that the save has no Quill.",
        "scope": "26790f0a756533dd"
       }
      }
@@ -3902,7 +4262,20 @@
      "commands": [
       "pdlist"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "\"pdlist scenesMapped Town\" added the room to the list, which then held 84 rooms.",
+       "scope": "80d2a4263ece190c"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "\"pdlist scenesMapped Bonetown\" found the room in the list already and reported 2 rooms.",
+       "scope": "80d2a4263ece190c"
+      }
+     }
     },
     {
      "id": "pdset",
@@ -3936,6 +4309,12 @@
        "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
        "game": "1.5.12620",
        "seen": "quit-menu returned to the title screen (scene Menu_Title, state MAIN_MENU) and load 1 then loaded the save again.",
+       "scope": "09c6bfd4e4f9ffe5"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "\"quit-menu\" left the save, and the title menu was there nine seconds later.",
        "scope": "09c6bfd4e4f9ffe5"
       }
      }
@@ -4036,6 +4415,12 @@
        "game": "1.1.33502",
        "seen": "inv tools listed the game's own Crest page as drawn, with the seven sockets, their places and the tools in them.",
        "scope": "657e3d1dfd89eeb3"
+      },
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "\"inv charms\" listed the page as drawn: front and active, 0 of 3 notches, nothing worn and all 40 charms with picture and colour.",
+       "scope": "657e3d1dfd89eeb3"
       }
      }
     },
@@ -4051,6 +4436,12 @@
        "game": "1.1.33502",
        "seen": "red, blue and yellow tools",
        "scope": "dcfc592d969918ce"
+      },
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "\"charm list\" named all 40 charms with cost and ownership and the notches 0 of 3.",
+       "scope": "dcfc592d969918ce"
       }
      }
     },
@@ -4060,7 +4451,14 @@
      "commands": [
       "charm=give|crest=unlock"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "\"charm give 5\" answered owned, and the save's gotCharm_5 was true.",
+       "scope": "d4dff6ffd7c4af13"
+      }
+     }
     },
     {
      "id": "loadout-equip",
@@ -4202,6 +4600,12 @@
        "game": "1.1.33502",
        "seen": "inv next Tools made the next opening of the inventory start on the Crest page.",
        "scope": "b45acf38379f1941"
+      },
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "After \"inv next CHARMS\" and \"inv next JOURNAL\" the inventory opened on just those pages.",
+       "scope": "b45acf38379f1941"
       }
      }
     },
@@ -4216,6 +4620,12 @@
        "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
        "game": "1.5.12620",
        "seen": "the button event opened the inventory",
+       "scope": "08fafbdc562fc058"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "\"inv send BUTTON PRESSED\" reached the open inventory, which stayed on its page.",
        "scope": "08fafbdc562fc058"
       }
      }
@@ -4273,6 +4683,12 @@
        "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
        "game": "1.1.33502",
        "seen": "UP PRESSED took the bench from Idle to Start Rest and set the respawn point",
+       "scope": "36343839fd4731f4"
+      },
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "\"fsm send Inventory|Inventory Control|MOVE PANE R\" moved the open inventory from the Journal to the Map.",
        "scope": "36343839fd4731f4"
       }
      }

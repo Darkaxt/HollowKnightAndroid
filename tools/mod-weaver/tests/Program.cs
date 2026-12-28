@@ -32,6 +32,7 @@ internal static class Program
             ("generic member resolution remains best-effort", GenericMembers),
             ("builtin weave survives plugin composition", BuiltinComposition),
             ("builtin Hollow Knight one-hit prefix", HollowKnightOneHitBuiltin),
+            ("builtin Hollow Knight fade wait", FadeWaitTests.Run),
             ("builtin Hollow Knight gameplay event hooks", HollowKnightGameplayBuiltins),
             ("builtin HK map authority uses singleton and outer finally", HollowKnightMapAuthorityBuiltin),
             ("builtin HK voices follow every page and survive a second run", HollowKnightVoiceBuiltin),

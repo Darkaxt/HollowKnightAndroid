@@ -557,8 +557,11 @@ namespace DualSouls.Mods.Silksong
 
         static void MaintainFastTransitions(GameManager game, bool enabled)
         {
-            sceneChange.Note(game != null && game.IsInSceneTransition, Time.timeScale, Time.unscaledTime);
-            bool transitioning = enabled && game != null && game.IsInSceneTransition;
+            // The change is over when the hero has walked in and the player has control, not when the room is loaded.
+            bool entering = game != null && game.GameState == GlobalEnums.GameState.ENTERING_LEVEL;
+            bool changing = game != null && game.IsInSceneTransition;
+            sceneChange.Note(changing || (entering && sceneChange.Running), Time.timeScale, Time.unscaledTime);
+            bool transitioning = enabled && (changing || (entering && fastTimeOwned));
             if (transitioning && !fastTimeOwned && Mathf.Abs(Time.timeScale - 1f) < 0.01f)
             {
                 fastTimeBaseline = Time.timeScale;

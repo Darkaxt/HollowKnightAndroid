@@ -891,6 +891,21 @@ class SaveSyncTest(private val game: String) {
     }
 
     @Test
+    fun whatTheSlotsShareGoesUpAfterTheSavesAndBeforeTheirCopies() {
+        for (i in 1..profile.saves.steamMaximumFiles - 1) cloud.put("user4_1.0.$i.dat", "old $i")
+        save("shared.dat", "modes", state = null)
+        save("user1.dat", "one")
+        save("user1_9.9.1.dat", "one")
+        up()
+        assertEquals("one", cloud.text("user1.dat"))
+        assertNull(cloud.text("shared.dat"))
+        cloud.files.remove("user4_1.0.1.dat")
+        up()
+        assertEquals("modes", cloud.text("shared.dat"))
+        assertNull(cloud.text("user1_9.9.1.dat"))
+    }
+
+    @Test
     fun aSaveWithoutRoomInTheCloudIsReportedAndTriedAgain() {
         for (i in 1..profile.saves.steamMaximumFiles) cloud.put("user4_1.0.$i.dat", "old $i")
         save("user1.dat", "one")

@@ -130,11 +130,21 @@ public static class PlayMakerFSM
     }
 }
 
+namespace DualSouls.Mods.HollowKnight
+{
+    // The Android-only owner of the row, as it is with FAST TRANSITIONS off: a frame counts for its real time.
+    // Its real bodies run in ModsRuntimeNativeModel (HollowKnightFastTransitionsTests).
+    internal static class HollowKnightGameplayFeatures
+    {
+        internal static float FadeDelta() => UnityEngine.Time.unscaledDeltaTime;
+    }
+}
+
 namespace UnityEngine
 {
     public static class Time
     {
-        public static float unscaledTime;
+        public static float unscaledTime, unscaledDeltaTime;
     }
 
     public class Object

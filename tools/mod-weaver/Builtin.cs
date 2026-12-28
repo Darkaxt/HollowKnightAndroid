@@ -172,6 +172,7 @@ internal static partial class Builtin
             mandatoryHollowKnightGameplayChanged =
                 WeaveHollowKnightRequiredHooks(assembly, patches, notes);
             changed |= mandatoryHollowKnightGameplayChanged;
+            changed |= WeaveHollowKnightFadeWait(assembly, patches, notes);
             changed |= WeaveHollowKnightVoiceHooks(assembly, patches, notes);
             changed |= WeaveSaveMarks(assembly, patches, notes);
         }

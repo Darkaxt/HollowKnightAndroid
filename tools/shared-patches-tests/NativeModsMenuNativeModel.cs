@@ -291,7 +291,7 @@ namespace NativeMenuFixture.PROFILE.Engine
     public class CanvasGroup : Behaviour { }
     public class Canvas : Behaviour { }
     public static class Resources { public static T[] FindObjectsOfTypeAll<T>() where T : class => World.Objects.Where(o => !o.Dead).SelectMany(o => o.Components.OfType<T>()).ToArray(); }
-    public static class Time { public static float unscaledTime; }
+    public static class Time { public static float unscaledTime, unscaledDeltaTime; }
     public static class Mathf
     {
         public static float Clamp(float value, float min, float max) => Math.Max(min, Math.Min(max, value));
@@ -401,6 +401,7 @@ namespace NativeMenuFixture.PROFILE.Engine
     public static class HollowKnightGameplayFeatures
     {
         public static void RestoreAll() { }
+        public static float FadeDelta() => Time.unscaledDeltaTime;
         public static void NoteEnemyHit(HealthManager target, HitInstance hit) { }
         public static void NoteHitHook() { }
         public static void SetStateTransferPreparation(Action action) { }
@@ -475,11 +476,30 @@ namespace NativeMenuFixture.PROFILE.Engine.EventSystems
     }
     public class AxisEventData : BaseEventData { public MoveDirection moveDir; }
     public enum MoveDirection { None, Left, Right, Up, Down }
-    public interface ISubmitHandler { void OnSubmit(BaseEventData e); }
-    public interface IPointerClickHandler { void OnPointerClick(PointerEventData e); }
-    public interface IMoveHandler { void OnMove(AxisEventData e); }
-    public interface ICancelHandler { void OnCancel(BaseEventData e); }
-    public interface ISelectHandler { void OnSelect(BaseEventData e); }
+    public interface IEventSystemHandler { }
+    public interface ISubmitHandler : IEventSystemHandler { void OnSubmit(BaseEventData e); }
+    public interface IPointerClickHandler : IEventSystemHandler { void OnPointerClick(PointerEventData e); }
+    public interface IMoveHandler : IEventSystemHandler { void OnMove(AxisEventData e); }
+    public interface ICancelHandler : IEventSystemHandler { void OnCancel(BaseEventData e); }
+    public interface ISelectHandler : IEventSystemHandler { void OnSelect(BaseEventData e); }
+    // As Unity: the enabled handlers of an active object are collected first, then each is called; one
+    // that throws is logged and does not stop the next. True when there was a handler.
+    public static class ExecuteEvents
+    {
+        public delegate void EventFunction<T1>(T1 handler, BaseEventData eventData);
+        public static EventFunction<ICancelHandler> cancelHandler { get; } = (handler, eventData) => handler.OnCancel(eventData);
+        public static bool Execute<T>(GameObject target, BaseEventData eventData, EventFunction<T> functor) where T : IEventSystemHandler
+        {
+            if (target == null || !target.activeInHierarchy) return false;
+            T[] handlers = target.Components.Where(c => !c.Dead && (!(c is Behaviour b) || b.isActiveAndEnabled)).OfType<T>().ToArray();
+            foreach (T handler in handlers)
+            {
+                try { functor(handler, eventData); }
+                catch (Exception e) { Debug.LogError(e.ToString()); }
+            }
+            return handlers.Length > 0;
+        }
+    }
     public enum EventTriggerType { Submit, Cancel, PointerClick }
     public class EventTrigger : Behaviour, ISubmitHandler, ICancelHandler
     {

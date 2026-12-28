@@ -1142,6 +1142,9 @@ namespace DualSouls.Mods.Silksong
             }
         }
 
+        /// <summary>The game's own first entry of the Options menu.</summary>
+        internal GameObject NativeOption => _gameButton != null ? _gameButton.gameObject : null;
+
         internal void Cancel()
         {
             TweakMenuCancelTarget target =
@@ -1845,7 +1848,7 @@ namespace DualSouls.Mods.Silksong
     }
 
     public sealed class SilksongNativeModsEntryButton : MonoBehaviour,
-        ISubmitHandler, IPointerClickHandler
+        ISubmitHandler, IPointerClickHandler, ICancelHandler
     {
         internal SilksongNativeModsMenu Owner;
         internal MenuButton Selectable;
@@ -1862,6 +1865,15 @@ namespace DualSouls.Mods.Silksong
         void IPointerClickHandler.OnPointerClick(PointerEventData eventData)
         {
             ((ISubmitHandler)this).OnSubmit(eventData);
+        }
+
+        // Back does what it does on the game's own entries of this menu (#173).
+        void ICancelHandler.OnCancel(BaseEventData eventData)
+        {
+            if (Selectable == null || !Selectable.interactable || Owner == null ||
+                !Owner.DriverIsCurrent(this, Generation) || Owner.NativeOption == null) return;
+            Selectable.ForceDeselect();
+            ExecuteEvents.Execute(Owner.NativeOption, eventData, ExecuteEvents.cancelHandler);
         }
     }
 

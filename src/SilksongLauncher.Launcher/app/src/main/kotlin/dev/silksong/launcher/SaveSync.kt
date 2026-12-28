@@ -199,6 +199,9 @@ class SaveSync(
         private suspend fun look() {
             val listing = store.list()
             cloudFiles = listing.size
+            log("${store.label} holds $cloudFiles files: " + listing.sortedBy { it.basename }.joinToString(limit = 40) {
+                it.basename + " ${it.size} bytes" + if (syncs(it.basename)) "" else " (not synced)"
+            })
             val cloud = listing.filter { syncs(it.basename) }.associateBy { it.basename }
             val hasSave = locals.keys.any(SaveName::isPrimary)
             items = (locals.keys + cloud.keys).sorted().map { name ->
@@ -372,10 +375,10 @@ class SaveSync(
             if (!isAsSeen(item, store.list())) throw IOException("changed in the cloud in the meantime")
         }
 
-        /** Room in the cloud goes to the saves themselves before the game's copies of them. */
+        /** Room in the cloud goes to the saves themselves, then to what they share, then to the game's copies. */
         private fun makeRoom() {
             var room = maximumCloudFiles - cloudFiles
-            for (item in uploads.filter { it.cloud == null }.sortedBy { SaveName.isCopy(it.name) }) {
+            for (item in uploads.filter { it.cloud == null }.sortedWith(compareBy({ SaveName.isCopy(it.name) }, { it.slot == 0 }))) {
                 if (room-- > 0) continue
                 uploads -= item
                 note(item.slot, if (SaveName.isCopy(item.name)) Withheld.FULL_COPY else Withheld.FULL)

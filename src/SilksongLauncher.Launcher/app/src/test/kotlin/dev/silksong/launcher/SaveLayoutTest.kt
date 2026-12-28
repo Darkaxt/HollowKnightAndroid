@@ -14,8 +14,8 @@ class SaveLayoutTest {
     @Test
     fun hollowKnightsSavesAreToldFromTheAppsOwnFiles() {
         val synced = hollowKnight.saves.synced
-        for (name in listOf("user1.dat", "user4.dat", "user1_1.5.12620.dat")) assertTrue(name, synced.matches(name))
-        for (name in listOf("user5.dat", "user1.dat.bak1", "user1.dat.new", "shared.dat", "launcher.log", "preset.dat", "user1_slot2.dat", "voices")) {
+        for (name in listOf("user1.dat", "user4.dat", "user1_1.5.12620.dat", "shared.dat")) assertTrue(name, synced.matches(name))
+        for (name in listOf("user5.dat", "user1.dat.bak1", "user1.dat.new", "shared.dat.bak", "shared.dat.new", "myshared.dat", "launcher.log", "preset.dat", "user1_slot2.dat", "voices")) {
             assertFalse(name, synced.matches(name))
         }
     }

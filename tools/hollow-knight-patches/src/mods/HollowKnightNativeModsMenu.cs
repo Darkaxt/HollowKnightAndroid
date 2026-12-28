@@ -997,6 +997,10 @@ namespace DualSouls.Mods.HollowKnight
             BeginClose(_binding, showOptions: true);
         }
 
+        /// <summary>The game's own first entry of the Options menu.</summary>
+        internal GameObject NativeOption => _gameOptionsTemplate != null && _gameOptionsTemplate.Button != null
+            ? _gameOptionsTemplate.Button.gameObject : null;
+
         internal void Cancel()
         {
             if (TweakMenuPresenterLayout.CancelTarget(_benchOpen) == TweakMenuCancelTarget.CloseRoute)
@@ -1887,7 +1891,7 @@ namespace DualSouls.Mods.HollowKnight
     }
 
     public sealed class HollowKnightNativeModsEntryButton : MonoBehaviour,
-        ISubmitHandler, IPointerClickHandler
+        ISubmitHandler, IPointerClickHandler, ICancelHandler
     {
         internal HollowKnightNativeModsMenu Owner;
         internal MenuButton Selectable;
@@ -1904,6 +1908,15 @@ namespace DualSouls.Mods.HollowKnight
         void IPointerClickHandler.OnPointerClick(PointerEventData eventData)
         {
             ((ISubmitHandler)this).OnSubmit(eventData);
+        }
+
+        // Back does what it does on the game's own entries of this menu (#173).
+        void ICancelHandler.OnCancel(BaseEventData eventData)
+        {
+            if (Selectable == null || !Selectable.interactable || Owner == null ||
+                !Owner.DriverIsCurrent(this, Generation) || Owner.NativeOption == null) return;
+            Selectable.ForceDeselect();
+            ExecuteEvents.Execute(Owner.NativeOption, eventData, ExecuteEvents.cancelHandler);
         }
     }
 
