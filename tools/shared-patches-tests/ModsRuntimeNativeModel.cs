@@ -136,6 +136,7 @@ public sealed class GameManager
     public string Zone = "CROSSROADS";
     public string GetCurrentMapZone() => Zone;
     public GlobalEnums.GameState gameState = GlobalEnums.GameState.PLAYING;
+    public GlobalEnums.GameState GameState => gameState;   // Silksong's name for it
     public bool IsInSceneTransition;
     public bool IsGameplayScene() => true;
 }
@@ -153,8 +154,9 @@ public static class SilksongGameplayHooks
     public static void CompleteDeathHandling() { }
     public static void Reset() { NeedleMultiplier = RosaryMultiplier = 1; }
 }
-public static class SilksongGameplayFeatures
+public static partial class SilksongGameplayFeatures
 {
+    public static void TransitionTick(GameManager game, bool enabled) => MaintainFastTransitions(game, enabled);
     public static bool FailRestore;
     public static Action StateTransferPreparation;
     public static void SetStateTransferPreparation(Action value) => StateTransferPreparation = value;

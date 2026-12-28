@@ -68,8 +68,6 @@ namespace DualSouls.Mods.Silksong
             new Dictionary<HeroControllerConfig, object[]>();
         static readonly Dictionary<Type, FieldInfo[]> QuickFieldCache = new Dictionary<Type, FieldInfo[]>();
 
-        float _gameSpeed = 1f;
-        bool _speedApplied;
         bool _airJump;
         PlayerData _airJumpPlayer;
         bool _airJumpBaseline;
@@ -113,10 +111,7 @@ namespace DualSouls.Mods.Silksong
             switch (id)
             {
                 case "game_speed":
-                    _gameSpeed = SpeedFor(value);
-                    // Back to the game's own speed first: only a normal-speed frame is changed (#168).
-                    RestoreSpeed();
-                    MaintainSpeed();
+                    SetSpeed(SpeedFor(value));
                     break;
                 case "infinite_air_jump":
                     _airJump = value == "on";
@@ -256,8 +251,7 @@ namespace DualSouls.Mods.Silksong
             _pickers.RestoreAll();
             CombatOverlay.BossBars = false;
             SilksongGameplayHooks.AllDamageMultiplier = 1;
-            _gameSpeed = 1f;
-            RestoreSpeed();
+            SetSpeed(1f);
             _airJump = false;
             RestoreAirJump();
             _quickAttacks = false;
@@ -285,21 +279,23 @@ namespace DualSouls.Mods.Silksong
         // TimeManager clamps any computed scale above 1 and owns pause/hit-stop.
         // Adjust only the game's own normal-speed frames, so pause (0) and
         // hit-stop values keep their native meaning.
+        void SetSpeed(float speed)
+        {
+            SilksongGameplayFeatures.Speed.Select(speed);
+            // Back to the game's own speed first: only a normal-speed frame is changed (#168).
+            RestoreSpeed();
+            MaintainSpeed();
+        }
+
         void MaintainSpeed()
         {
-            if (_gameSpeed == 1f) return;
-            float current = Time.timeScale;
-            if (Mathf.Approximately(current, 1f))
-            {
-                Time.timeScale = _gameSpeed;
-                _speedApplied = true;
-            }
+            float now = Time.timeScale, wanted = SilksongGameplayFeatures.Speed.Play(now);
+            if (wanted != now) Time.timeScale = wanted;
         }
 
         void RestoreSpeed()
         {
-            if (!_speedApplied) return;
-            _speedApplied = false;
+            if (!SilksongGameplayFeatures.Speed.Release()) return;
             // Re-run the game's own computation; it rewrites Time.timeScale when ours differs.
             TimeManager.TimeScale = TimeManager.TimeScale;
         }

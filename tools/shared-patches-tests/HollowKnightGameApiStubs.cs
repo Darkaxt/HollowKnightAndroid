@@ -120,6 +120,22 @@ public static class CheatManager
     public static bool IsInstaKillEnabled { get; set; }
 }
 
+// Both games: writing the game's own scale works out the engine's scale again, never above 1.
+public static class TimeManager
+{
+    static float own = 1f;
+
+    public static float TimeScale
+    {
+        get => own;
+        set
+        {
+            own = Math.Max(0f, value);
+            ModsRuntimeNativeModel.Time.timeScale = Math.Min(own, 1f);
+        }
+    }
+}
+
 public static class PlayMakerFSM
 {
     public static List<string> Broadcasts { get; } = new List<string>();

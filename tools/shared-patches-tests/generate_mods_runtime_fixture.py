@@ -26,7 +26,7 @@ for name in ('SilksongGameTweakApi.cs', 'SilksongModsRuntime.cs'):
 # Complete HK map/retirement bodies. Other feature/art dependencies are explicit stand-ins.
 path = root / 'tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs'
 source = path.read_text(encoding='utf-8')
-def block(pattern):
+def block(pattern, source=source):
     match = re.search(pattern, source, re.M)
     if not match: return None
     depth, end = 1, match.end()
@@ -38,7 +38,9 @@ fields = source[source.index('        static PlayerData owner;'):source.index(' 
 region_declaration = block(r'        sealed class MapRegionBaseline\s*\{')
 hk = [fields, region_declaration]
 # FAST TRANSITIONS: its complete fields and the expression-bodied fade time.
-speed_fields = source[source.index('        const float FastTransitionScale'):source.index('        static PlayerData owner;')]
+def transition_fields(source):
+    return source[source.index('        internal static readonly SpeedRule Speed'):source.index('        static PlayerData owner;')]
+speed_fields = transition_fields(source)
 hk.append(speed_fields)
 identities.append({'source':str(path), 'source_sha256':sha(path.read_bytes()),
                    'declaration':'fast transition fields', 'complete_declaration_sha256':sha(speed_fields.encode()),
@@ -61,7 +63,7 @@ else:
 for name in ('MaintainAutoMap','CaptureMapBaseline','RestoreMapBaseline','SetCurrentZoneMap',
              'RestorePlayerOwned','RestoreAll','BeginAuthoritativeMapUpdate','EndAuthoritativeMapUpdate',
              'BeforeAuthoritativeMapBoolSet','ApplyMapBaseline','CaptureMapRegions',
-             'MaintainFastTransitions','RestoreFastTransitions'):
+             'MaintainFastTransitions','RunRoomChange'):
     body = block(r'        (?:(?:public|internal) )?static (?:void|MapRegionBaseline) ' + name + r'\([^)]*\)\s*\{')
     if body is None:
         missing_methods.append(name)
@@ -70,6 +72,32 @@ for name in ('MaintainAutoMap','CaptureMapBaseline','RestoreMapBaseline','SetCur
     identities.append({'source':str(path), 'method':name, 'source_sha256':sha(path.read_bytes()),
                        'complete_body_sha256':sha(body.encode()), 'body_identical':True})
 parts.append('namespace ModsRuntimeNativeModel { internal static partial class HollowKnightGameplayFeatures {\n' + '\n'.join(hk) + '\n} }')
+# GAME SPEED of both games, and Silksong's FAST TRANSITIONS: complete bodies too (#179).
+def bodies(path, names):
+    text = path.read_text(encoding='utf-8')
+    found = []
+    for name in names:
+        body = block(r'        (?:(?:public|internal) )?(?:static )?void ' + name + r'\([^)]*\)\s*\{', text)
+        if body is None:
+            missing_methods.append(path.stem + '.' + name)
+            continue
+        found.append(body)
+        identities.append({'source':str(path), 'method':name, 'source_sha256':sha(path.read_bytes()),
+                           'complete_body_sha256':sha(body.encode()), 'body_identical':True})
+    return found
+ss_path = root / 'tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs'
+ss_fields = transition_fields(ss_path.read_text(encoding='utf-8'))
+identities.append({'source':str(ss_path), 'source_sha256':sha(ss_path.read_bytes()),
+                   'declaration':'fast transition fields', 'complete_declaration_sha256':sha(ss_fields.encode()),
+                   'body_identical':True})
+parts.append('namespace ModsRuntimeNativeModel { public static partial class SilksongGameplayFeatures {\n' +
+             '\n'.join([ss_fields] + bodies(ss_path, ('MaintainFastTransitions','RunRoomChange'))) + '\n} }')
+for game, folder in (('HollowKnight','hollow-knight-patches'), ('Silksong','silksong-patches')):
+    path = root / 'tools' / folder / 'src/mods' / (game + 'Cheats.cs')
+    parts.append('namespace ModsRuntimeNativeModel { internal sealed class ' + game + 'SpeedCheat {\n' +
+                 '        public void Select(float speed) => SetSpeed(speed);\n' +
+                 '        public void Tick() => MaintainSpeed();\n' +
+                 '\n'.join(bodies(path, ('SetSpeed','MaintainSpeed','RestoreSpeed'))) + '\n} }')
 output.parent.mkdir(parents=True, exist_ok=True)
 output.write_text('using System;\nusing System.Collections.Generic;\nusing DualSouls.Mods;\nusing DualSouls.Mods.Silksong;\nusing DualSouls.Skins.Runtime;\n' + '\n'.join(parts), encoding='utf-8')
 model = Path(__file__).with_name('ModsRuntimeNativeModel.cs')
@@ -80,7 +108,8 @@ output.with_suffix('.manifest.json').write_text(json.dumps({'source_root':str(ro
         'ss':['Unity component lifetime is synchronous managed invocation, not Unity scheduling',
               'CheatManager/PlayerData/native gameplay helpers are typed models',
               'Menu/skin library and JNI are no-op dependencies',
-              'LineFileTweakStore is in-memory with explicit modeled flush failure'],
+              'LineFileTweakStore is in-memory with explicit modeled flush failure',
+              'Fast transition and game speed bodies unchanged; TimeManager models only its own scale and the limit of 1'],
         'hk':['Complete map and fast transition fields, MapRegionBaseline and listed map/restoration/transition bodies unchanged',
               'MapTick and TransitionTick are modeled entries; other feature teardown helpers are no-ops',
               'SetBool model uses its receiver, not exact native singleton semantics',

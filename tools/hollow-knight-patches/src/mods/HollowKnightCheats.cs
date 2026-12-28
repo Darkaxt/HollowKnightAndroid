@@ -41,8 +41,6 @@ namespace DualSouls.Mods.HollowKnight
             { "ability_howling_wraiths", "screamLevel", "Howling Wraiths", "Abyss Shriek" },
         };
 
-        float _gameSpeed = 1f;
-        bool _speedApplied;
         bool _airJump;
         global::PlayerData _airJumpPlayer;
         bool _airJumpBaseline;
@@ -65,11 +63,8 @@ namespace DualSouls.Mods.HollowKnight
             switch (id)
             {
                 case "game_speed":
-                    _gameSpeed = value == "x0_5" ? 0.5f : value == "x0_75" ? 0.75f :
-                        value == "x1_5" ? 1.5f : value == "x2" ? 2f : 1f;
-                    // Back to the game's own speed first: only a normal-speed frame is changed (#168).
-                    RestoreSpeed();
-                    MaintainSpeed();
+                    SetSpeed(value == "x0_5" ? 0.5f : value == "x0_75" ? 0.75f :
+                        value == "x1_5" ? 1.5f : value == "x2" ? 2f : 1f);
                     break;
                 case "infinite_air_jump":
                     _airJump = value == "on";
@@ -202,8 +197,7 @@ namespace DualSouls.Mods.HollowKnight
             _picker.RestoreAll();
             CombatOverlay.BossBars = false;
             HollowKnightOneHitDamagePatch.DamageMultiplier = 1;
-            _gameSpeed = 1f;
-            RestoreSpeed();
+            SetSpeed(1f);
             _airJump = false;
             RestoreAirJump();
             _quickAttacks = false;
@@ -220,20 +214,24 @@ namespace DualSouls.Mods.HollowKnight
 
         // TimeManager clamps computed scales above 1 and owns pause/hit-stop; only
         // the game's own normal-speed frames are adjusted.
+        void SetSpeed(float speed)
+        {
+            HollowKnightGameplayFeatures.Speed.Select(speed);
+            // Back to the game's own speed first: only a normal-speed frame is changed (#168).
+            RestoreSpeed();
+            MaintainSpeed();
+        }
+
         void MaintainSpeed()
         {
-            if (_gameSpeed == 1f) return;
-            if (Mathf.Approximately(Time.timeScale, 1f))
-            {
-                Time.timeScale = _gameSpeed;
-                _speedApplied = true;
-            }
+            float now = Time.timeScale, wanted = HollowKnightGameplayFeatures.Speed.Play(now);
+            if (wanted != now) Time.timeScale = wanted;
         }
 
         void RestoreSpeed()
         {
-            if (!_speedApplied) return;
-            _speedApplied = false;
+            if (!HollowKnightGameplayFeatures.Speed.Release()) return;
+            // Re-run the game's own computation; it rewrites Time.timeScale when ours differs.
             global::TimeManager.TimeScale = global::TimeManager.TimeScale;
         }
 

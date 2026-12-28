@@ -11,12 +11,11 @@ namespace DualSouls.Mods.Silksong
     static class SilksongGameplayFeatures
     {
         const int MaximumStateBytes = 4 * 1024 * 1024;
-        const float FastTransitionScale = 2.5f;
         const int MaximumBenches = 256;
 
-        static bool fastTimeOwned;
+        // One for the game: GAME SPEED (the cheats) and FAST TRANSITIONS share the time scale.
+        internal static readonly SpeedRule Speed = new SpeedRule();
         static readonly TransitionTimer sceneChange = new TransitionTimer();
-        static float fastTimeBaseline = 1f;
         static PlayerData owner;
         static readonly HashSet<string> mappedScenesOwned = new HashSet<string>(StringComparer.Ordinal);
         static readonly List<string> mappedScenesUnderAuthoritativeUpdate = new List<string>();
@@ -416,7 +415,7 @@ namespace DualSouls.Mods.Silksong
 
         public static void RestoreAll()
         {
-            RestoreFastTransitions();
+            RunRoomChange(false);
             RestorePlayerOwned();
             RemoveRadar();
             RemoveCombatOverlays();
@@ -560,20 +559,15 @@ namespace DualSouls.Mods.Silksong
             // The change is over when the hero has walked in and the player has control, not when the room is loaded.
             bool entering = game != null && game.GameState == GlobalEnums.GameState.ENTERING_LEVEL;
             bool changing = game != null && game.IsInSceneTransition;
-            sceneChange.Note(changing || (entering && sceneChange.Running), Time.timeScale, Time.unscaledTime);
-            bool transitioning = enabled && (changing || (entering && fastTimeOwned));
-            if (transitioning && !fastTimeOwned && Mathf.Abs(Time.timeScale - 1f) < 0.01f)
-            {
-                fastTimeBaseline = Time.timeScale;
-                Time.timeScale = FastTransitionScale;
-                fastTimeOwned = true;
-            }
-            else if (!transitioning) RestoreFastTransitions();
+            bool running = changing || (entering && sceneChange.Running);
+            sceneChange.Note(running, Time.timeScale, Time.unscaledTime);
+            RunRoomChange(enabled && running);
         }
-        static void RestoreFastTransitions()
+
+        static void RunRoomChange(bool fast)
         {
-            if (fastTimeOwned && Mathf.Abs(Time.timeScale - FastTransitionScale) < 0.01f) Time.timeScale = fastTimeBaseline;
-            fastTimeOwned = false;
+            float now = Time.timeScale, wanted = Speed.Change(now, fast);
+            if (wanted != now) Time.timeScale = wanted;
         }
 
         static void MaintainAutoMap(GameManager game, PlayerData player, bool enabled)

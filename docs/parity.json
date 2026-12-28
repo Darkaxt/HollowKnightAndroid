@@ -1261,7 +1261,8 @@
     "tools/mod-weaver/Program.cs",
     "tools/shared-patches/src/Mods/TransitionTimer.cs",
     "tools/shared-patches/src/Saves/LiveSave.cs",
-    "tools/mod-weaver/Builtin.Transitions.cs"
+    "tools/mod-weaver/Builtin.Transitions.cs",
+    "tools/shared-patches/src/Mods/SpeedRule.cs"
    ],
    "checks": [
     {

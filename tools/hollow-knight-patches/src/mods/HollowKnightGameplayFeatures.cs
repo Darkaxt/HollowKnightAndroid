@@ -10,11 +10,10 @@ namespace DualSouls.Mods.HollowKnight
     static class HollowKnightGameplayFeatures
     {
         const int MaximumStateBytes = 4 * 1024 * 1024;
-        const float FastTransitionScale = 2.5f;
-        static bool fastTimeOwned;
+        // One for the game: GAME SPEED (the cheats) and FAST TRANSITIONS share the time scale.
+        internal static readonly SpeedRule Speed = new SpeedRule();
         static readonly TransitionTimer sceneChange = new TransitionTimer();
         static bool fadeFaster;
-        static float fastTimeBaseline = 1f;
         static PlayerData owner;
         static bool mapCaptured;
         static bool mapBaseline;
@@ -322,7 +321,7 @@ namespace DualSouls.Mods.HollowKnight
         public static void RestoreAll()
         {
             fadeFaster = false;
-            RestoreFastTransitions();
+            RunRoomChange(false);
             RestorePlayerOwned();
             RemoveRadar();
             RemoveCombatOverlays();
@@ -478,24 +477,17 @@ namespace DualSouls.Mods.HollowKnight
             // The change is over when the hero has walked in and the player has control, not when the room is loaded.
             bool entering = game != null && game.gameState == GlobalEnums.GameState.ENTERING_LEVEL;
             bool changing = game != null && game.IsInSceneTransition;
-            sceneChange.Note(changing || (entering && sceneChange.Running), Time.timeScale, Time.unscaledTime);
-            bool transitioning = enabled && (changing || (entering && fastTimeOwned));
+            bool running = changing || (entering && sceneChange.Running);
+            sceneChange.Note(running, Time.timeScale, Time.unscaledTime);
             fadeFaster = enabled;
-            if (transitioning && !fastTimeOwned && Mathf.Abs(Time.timeScale - 1f) < 0.01f)
-            {
-                fastTimeBaseline = Time.timeScale;
-                Time.timeScale = FastTransitionScale;
-                fastTimeOwned = true;
-            }
-            else if (!transitioning) RestoreFastTransitions();
+            RunRoomChange(enabled && running);
         }
-        internal static float FadeDelta() => Time.unscaledDeltaTime * (fadeFaster ? FastTransitionScale : 1f);
+        internal static float FadeDelta() => Time.unscaledDeltaTime * (fadeFaster ? SpeedRule.TransitionScale : 1f);
 
-        static void RestoreFastTransitions()
+        static void RunRoomChange(bool fast)
         {
-            if (fastTimeOwned && Mathf.Abs(Time.timeScale - FastTransitionScale) < 0.01f)
-                Time.timeScale = fastTimeBaseline;
-            fastTimeOwned = false;
+            float now = Time.timeScale, wanted = Speed.Change(now, fast);
+            if (wanted != now) Time.timeScale = wanted;
         }
 
         static void MaintainAutoMap(GameManager game, PlayerData player, bool enabled)

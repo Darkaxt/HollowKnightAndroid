@@ -1,27 +1,23 @@
-using System;
 using Native = ModsRuntimeNativeModel;
 using Features = ModsRuntimeNativeModel.HollowKnightGameplayFeatures;
-using State = ModsRuntimeNativeModel.GlobalEnums.GameState;
 using Xunit;
 
 namespace SharedPatches.Tests;
 
-// The real FAST TRANSITIONS bodies: the fade wait (#174) and the speed until the hero has walked in.
+// The real FAST TRANSITIONS and GAME SPEED bodies of Hollow Knight, and the fade wait that only it has (#174).
 [Collection("Mods runtime native model")]
-public sealed class HollowKnightFastTransitionsTests : IDisposable
+public sealed class HollowKnightFastTransitionsTests : FastTransitionsContract
 {
-    const float Frame = 1f / 64f;
-    readonly Native.GameManager game = new();
+    readonly Native.HollowKnightSpeedCheat cheat = new();
 
-    public HollowKnightFastTransitionsTests() => Reset(Frame);
-    public void Dispose() => Reset(0f);
+    protected override void SelectSpeed(float speed) => cheat.Select(speed);
+    protected override void SpeedTick() => cheat.Tick();
+    protected override void TransitionTick(Native.GameManager manager, bool row) => Features.TransitionTick(manager, row);
 
-    static void Reset(float frame)
+    public override void Dispose()
     {
-        Features.TransitionTick(null, false);
         Features.RestoreAll();
-        Native.Time.timeScale = 1f;
-        Native.Time.unscaledDeltaTime = frame;
+        base.Dispose();
     }
 
     // As the game's room change: half a second, counted frame by frame.
@@ -56,27 +52,5 @@ public sealed class HollowKnightFastTransitionsTests : IDisposable
         Assert.NotEqual(Frame, Features.FadeDelta());
         if (restoreAll) Features.RestoreAll(); else Features.TransitionTick(game, false);
         Assert.Equal(Frame, Features.FadeDelta());
-    }
-
-    [Fact]
-    public void TheSpeedLastsUntilTheHeroHasWalkedIn()
-    {
-        game.IsInSceneTransition = true;
-        Features.TransitionTick(game, true);
-        Assert.Equal(2.5f, Native.Time.timeScale);
-        game.IsInSceneTransition = false; game.gameState = State.ENTERING_LEVEL;
-        Features.TransitionTick(game, true);
-        Assert.Equal(2.5f, Native.Time.timeScale);
-        game.gameState = State.PLAYING;
-        Features.TransitionTick(game, true);
-        Assert.Equal(1f, Native.Time.timeScale);
-    }
-
-    [Fact]
-    public void WalkingInWithoutARoomChangeKeepsTheNormalSpeed()
-    {
-        game.gameState = State.ENTERING_LEVEL;
-        Features.TransitionTick(game, true);
-        Assert.Equal(1f, Native.Time.timeScale);
     }
 }
