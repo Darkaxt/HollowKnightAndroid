@@ -829,6 +829,74 @@ class SaveSyncTest(private val game: String) {
         assertNull("the slot does not follow", marks.state(SaveMarkFile.hash("one, played on the PC".toByteArray())))
     }
 
+    // ── only what the slots share is left on the device ───────────────────
+
+    /** Saves and copies of both sides that the last sync knew, then every numbered save cleared here. */
+    private fun onlySharedLeft(state: String?): Set<String> {
+        save("user1.dat", "one"); save("user2.dat", "two"); save(copy, "older")
+        if (game == "silksong") save(point(1), "point")
+        up()
+        File(folder, "user1.dat").delete(); File(folder, "user2.dat").delete()
+        save("user3_1.0.1.dat", "an orphan"); save(point(2, slot = 3), "another")
+        save(shared, "modes", state)
+        ask.asked.clear()
+        ask.delete = true
+        return cloud.files.keys.toSet()
+    }
+
+    @Test
+    fun byHandSharedProgressGoesUpAloneAndTheCloudKeepsTheRest() {
+        val before = onlySharedLeft("clean")
+        assertEquals(SaveSync.Outcome(uploaded = 1), up(manual = true))
+        assertEquals("modes", cloud.text(shared))
+        assertEquals(before + shared, cloud.files.keys.toSet())
+        assertEquals("one", cloud.text("user1.dat"))
+        assertTrue(cloud.deletes.isEmpty())
+        assertTrue(ask.asked.isEmpty())
+        assertEquals("the record still knows the saves", before + shared, record.files.keys.toSet())
+    }
+
+    @Test
+    fun byItselfNothingGoesUpWithoutANumberedSave() {
+        val before = onlySharedLeft("clean")
+        assertTrue(up().noSaves)
+        assertEquals(before, cloud.files.keys.toSet())
+        assertTrue(ask.asked.isEmpty())
+    }
+
+    @Test
+    fun sharedProgressAloneIsAskedAboutLikeASave() {
+        onlySharedLeft(state = null)
+        ask.tools = null
+        assertEquals(mapOf(0 to SaveSync.Withheld.UNKNOWN), up(manual = true).withheld)
+        ask.tools = true
+        assertEquals(mapOf(0 to SaveSync.Withheld.MARKED), up(manual = true).withheld)
+        assertNull(cloud.text(shared))
+        ask.marked = true
+        assertEquals(1, up(manual = true).uploaded)
+        assertEquals(listOf("tools 0", "tools 0", "marked 0", "marked 0"), ask.asked)
+    }
+
+    @Test
+    fun sharedProgressAloneDoesNotReplaceTheCloudsWithoutAQuestion() {
+        save(shared, "here")
+        cloud.put(shared, "there")
+        assertTrue(up(manual = true).cancelled)
+        assertEquals(listOf("conflict 0"), ask.asked)
+        assertEquals("there", cloud.text(shared))
+    }
+
+    @Test
+    fun sharedProgressAloneDoesNotSettleASkippedDownload() {
+        onlySharedLeft("clean")
+        record.also { it.unchecked = true }.save()
+        assertEquals(1, up(manual = true).uploaded)
+        assertTrue(record.unchecked)
+        save("user1.dat", "a new game")
+        assertEquals(0, up().uploaded)
+        assertEquals("one", cloud.text("user1.dat"))
+    }
+
     // ── game versions ─────────────────────────────────────────────────────
 
     private fun gameSave(version: String, geo: Int): ByteArray {

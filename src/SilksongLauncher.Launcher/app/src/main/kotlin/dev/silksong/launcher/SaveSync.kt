@@ -119,7 +119,7 @@ class SaveSync(
         val withheld: Map<Int, Withheld> = emptyMap(),
         /** The player left a question about a conflict open. */
         val cancelled: Boolean = false,
-        /** The save folder holds no save or cannot be read, so nothing is known about what the player has. */
+        /** The save folder holds nothing this upload may send, so nothing is known about what the player has. */
         val noSaves: Boolean = false,
     )
 
@@ -160,11 +160,18 @@ class SaveSync(
         private var asked = false
         private var cancelled = false
         private var refused = false
+
+        /** An upload by hand of what the slots share, from a device without a save. It says nothing about the slots. */
+        private var sharedOnly = false
         private var failed = 0
 
         suspend fun run(): Outcome {
             locals = readFolder()
-            if (up && locals.keys.none(SaveName::isPrimary)) return Outcome(noSaves = true)
+            if (up && locals.keys.none(SaveName::isPrimary)) {
+                locals = locals.filterKeys { manual && it == SaveName.SHARED }
+                if (locals.isEmpty()) return Outcome(noSaves = true)
+                sharedOnly = true
+            }
             store = open()
             try {
                 look()
@@ -183,7 +190,7 @@ class SaveSync(
                 val got = receive()
                 val sent = send()
                 val deleted = if (up) offerDeletions() else 0
-                if (failed == 0 && !cancelled && !refused) record.unchecked = false
+                if (failed == 0 && !cancelled && !refused && !sharedOnly) record.unchecked = false
                 record.save()
                 log("Cloud saves: $got down, $sent up, $deleted deleted, $failed failed, withheld $withheld")
                 return Outcome(got, sent, deleted, failed, withheld, cancelled)
