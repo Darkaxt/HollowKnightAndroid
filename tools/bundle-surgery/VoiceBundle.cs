@@ -31,8 +31,15 @@ internal static class VoiceBundle
     internal const int Damaged = 4;
     internal const int TooLarge = 5;
 
-    /// <summary>A library of recordings has thousands of sounds, the mod's menu bundle one.</summary>
+    // What tells the recordings from any other collection of sounds: thousands of them,
+    // named after the game's dialogue. Another version of the mod may miss some of these pages.
     internal const int FewestRecordings = 100;
+    internal static readonly string[] KnownPages =
+    [
+        "ELDERBUG_INTRO_MAIN_0", "CORNIFER_MEET_0", "ISELDA_MEET_2", "QUIRREL_MEET_TEMPLE_B_0",
+        "HORNET_FOUNTAIN_1_0", "ZOTE_TOWN_2_1", "SLY_GRIMM_1", "MANTIS_1_0_2",
+    ];
+    private const int LongestName = 256;
     private const int AudioClip = 83;
     private const int MonoBehaviour = 114;
 
@@ -74,9 +81,9 @@ internal static class VoiceBundle
                 try
                 {
                     var (names, sounds) = Convert(source, found[i], part);
-                    var output = Path.Combine(outputFolder, (sounds >= FewestRecordings ? "recordings-" : "bundle-") + i);
+                    var output = Path.Combine(outputFolder, (AreRecordings(sounds) ? "recordings-" : "bundle-") + i);
                     File.Move(part, output, overwrite: true);
-                    Console.Error.WriteLine($"  ✓ {Path.GetFileName(output)}: {new FileInfo(output).Length} bytes, {sounds} sounds, {string.Join(", ", names)}");
+                    Console.Error.WriteLine($"  ✓ {Path.GetFileName(output)}: {new FileInfo(output).Length} bytes, {sounds.Count} sounds, {string.Join(", ", names)}");
                 }
                 finally
                 {
@@ -90,6 +97,12 @@ internal static class VoiceBundle
             Console.Error.WriteLine("  ✗ damaged bundle: " + e.Message);
             return Damaged;
         }
+    }
+
+    private static bool AreRecordings(List<string> sounds)
+    {
+        var names = sounds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return names.Count >= FewestRecordings && KnownPages.Count(names.Contains) * 2 >= KnownPages.Length;
     }
 
     /// <summary>Complete bundles anywhere in the file, in order, without overlaps.</summary>
@@ -142,7 +155,7 @@ internal static class VoiceBundle
         catch (EndOfStreamException) { return 0; }
     }
 
-    private static (List<string> Names, int Sounds) Convert(Stream source, Found bundle, string output)
+    private static (List<string> Names, List<string> Sounds) Convert(Stream source, Found bundle, string output)
     {
         var layout = ReadLayout(source, bundle);
         long total = layout.Unpacked;
@@ -164,9 +177,9 @@ internal static class VoiceBundle
             if (target.Position - before != block.Unpacked) throw new InvalidDataException("a block unpacked to the wrong size");
             source.Position = packedStart + block.Packed;
         }
-        int sounds = 0;
+        var sounds = new List<string>();
         foreach (var node in layout.Nodes.Where(node => (node.Flags & SerializedNode) != 0))
-            sounds += StampAndroid(target, dataStart + node.Offset, node.Size);
+            sounds.AddRange(StampAndroid(target, dataStart + node.Offset, node.Size));
         target.Flush();
         return (layout.Nodes.Select(node => node.Name).ToList(), sounds);
     }
@@ -315,9 +328,9 @@ internal static class VoiceBundle
     /// Changes the one field that says which platform the file was built for.
     /// It follows the engine version text in the metadata, which starts right
     /// after the header, so nothing has to be written again around it.
-    /// Returns how many sounds the file holds.
+    /// Returns the names of the sounds in the file that have a length.
     /// </summary>
-    private static int StampAndroid(Stream target, long start, long size)
+    private static List<string> StampAndroid(Stream target, long start, long size)
     {
         const int largeFiles = 22;
         if (size < 48) throw new InvalidDataException("serialized file too small");
@@ -336,14 +349,14 @@ internal static class VoiceBundle
         else BinaryPrimitives.WriteInt32LittleEndian(platform, SerializedFileTransformer.AndroidBuildTarget);
         target.Position = field;
         target.Write(platform);
-        return CountSounds(target, start, size, (int)format, bigEndian);
+        return Sounds(target, start, size, (int)format, bigEndian);
     }
 
     // The metadata after the platform: the types with their layouts, then the list of objects.
-    private static int CountSounds(Stream file, long start, long size, int format, bool bigEndian)
+    private static List<string> Sounds(Stream file, long start, long size, int format, bool bigEndian)
     {
         const int unity2017 = 17;
-        if (format < unity2017) return 0;
+        if (format < unity2017) return [];
         using var reader = new BinaryReader(file, Encoding.UTF8, leaveOpen: true);
         int Number(int each)
         {
@@ -352,6 +365,7 @@ internal static class VoiceBundle
             return count;
         }
         int Raw() => bigEndian ? BinaryPrimitives.ReverseEndianness(reader.ReadInt32()) : reader.ReadInt32();
+        long Raw64() => bigEndian ? BinaryPrimitives.ReverseEndianness(reader.ReadInt64()) : reader.ReadInt64();
         void Skip(long count)
         {
             if (count > start + size - file.Position) throw new InvalidDataException("serialized file metadata");
@@ -369,15 +383,41 @@ internal static class VoiceBundle
             Skip((long)fields * (format >= 19 ? 32 : 24) + names);
             if (format >= 21) Skip((long)Number(4) * 4);
         }
-        int entry = format >= 22 ? 24 : 20, sounds = 0;
+        int entry = format >= 22 ? 24 : 20;
+        var places = new List<(long Offset, long Size)>();
         for (int left = Number(entry); left > 0; left--)
         {
-            Skip((4 - (file.Position - start) % 4) % 4 + entry - 4);
+            Skip((4 - (file.Position - start) % 4) % 4 + 8);
+            long offset = format >= 22 ? Raw64() : (uint)Raw();
+            long length = (uint)Raw();
             int type = Raw();
             if (type < 0 || type >= types.Length) throw new InvalidDataException("object of an unknown type");
-            if (types[type] == AudioClip) sounds++;
+            if (types[type] == AudioClip) places.Add((offset, length));
+        }
+
+        file.Position = start + (format >= 22 ? 32 : 12);
+        long data = format >= 22 ? BigInt64(reader) : BigUInt32(reader);
+        if (data < 0 || data > size) throw new InvalidDataException("serialized file metadata");
+        var sounds = new List<string>();
+        foreach (var (offset, length) in places.Order())
+        {
+            if (offset < 0 || offset > size - data - length) throw new InvalidDataException("sound outside its file");
+            if (Sound(start + data + offset, length) is { } name) sounds.Add(name);
         }
         return sounds;
+
+        // Name, how it is loaded, channels, frequency, bits, then the length in seconds.
+        string? Sound(long at, long length)
+        {
+            const int fields = 5 * 4;
+            if (length < 4 + fields) return null;
+            file.Position = at;
+            int letters = Raw();
+            if (letters is <= 0 or > LongestName || 4 + letters + 3 + fields > length) return null;
+            string name = Encoding.UTF8.GetString(reader.ReadBytes(letters));
+            file.Position = at + 4 + (letters + 3) / 4 * 4 + fields - 4;
+            return BitConverter.Int32BitsToSingle(Raw()) > 0 ? name : null;
+        }
     }
 
     private static long Align16(long value) => (value + 15) & ~15L;

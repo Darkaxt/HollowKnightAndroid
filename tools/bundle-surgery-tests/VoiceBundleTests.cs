@@ -69,19 +69,32 @@ public sealed class VoiceBundleTests : IDisposable
     }
 
     [Theory]
-    [InlineData(VoiceBundle.FewestRecordings, "recordings-0")]
-    [InlineData(1, "bundle-0")] // the mod's menu: a video and its music
-    public void Only_a_library_of_sounds_counts_as_recordings(int sounds, string expected)
+    [InlineData(4, 96, 1f, "recordings-0")]
+    [InlineData(1, 0, 1f, "bundle-0")] // the mod's menu: a video and its music
+    [InlineData(3, 500, 1f, "bundle-0")] // some other collection of sounds
+    [InlineData(8, 500, 0f, "bundle-0")] // the right names without any sound
+    public void Only_the_games_dialogue_counts_as_recordings(int known, int others, float seconds, string expected)
     {
-        Assert.Equal(0, VoiceBundle.Run(Write(Bundle(1, WithObjects(sounds))), _folder));
+        string[] names = [.. VoiceBundle.KnownPages.Take(known).Select(name => name.ToLowerInvariant()), .. Enumerable.Range(0, others).Select(i => "footstep_" + i)];
+        Assert.Equal(0, VoiceBundle.Run(Write(Bundle(1, WithSounds(seconds, names))), _folder));
         Assert.True(File.Exists(Path.Combine(_folder, expected)));
     }
 
     [Fact]
     public void Object_list_that_lies_about_its_length_is_refused()
     {
-        var file = WithObjects(3);
-        BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(file.Length - 3 * 24 - 4), int.MaxValue);
+        var file = WithSounds(1, "a", "b", "c");
+        int list = (int)BinaryPrimitives.ReadInt64BigEndian(file.AsSpan(32)) - 3 * 24;
+        BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(list - 4), int.MaxValue);
+        Assert.Equal(VoiceBundle.Damaged, VoiceBundle.Run(Write(Bundle(0, file)), _folder));
+    }
+
+    [Fact]
+    public void Sound_outside_its_file_is_refused()
+    {
+        var file = WithSounds(1, "a");
+        int entry = (int)BinaryPrimitives.ReadInt64BigEndian(file.AsSpan(32)) - 24;
+        BinaryPrimitives.WriteInt64LittleEndian(file.AsSpan(entry + 8), long.MaxValue);
         Assert.Equal(VoiceBundle.Damaged, VoiceBundle.Run(Write(Bundle(0, file)), _folder));
     }
 
@@ -137,7 +150,7 @@ public sealed class VoiceBundleTests : IDisposable
     }
 
     // The same, with a list of objects: a MonoBehaviour type with fields, then sounds.
-    private static byte[] WithObjects(int sounds)
+    private static byte[] WithSounds(float seconds, params string[] names)
     {
         using var file = new MemoryStream();
         file.Write(SerializedFile().AsSpan(0, 63));
@@ -149,13 +162,29 @@ public sealed class VoiceBundleTests : IDisposable
         writer.Write(1); writer.Write(0);
         writer.Write(83); writer.Write(new byte[1 + 2 + 16]);
         writer.Write(0); writer.Write(0); writer.Write(0);
-        writer.Write(sounds);
-        for (int i = 0; i < sounds; i++)
+        writer.Write(names.Length);
+        while (file.Position % 4 != 0) writer.Write((byte)0);
+        long data = file.Position + names.Length * 24, next = 0;
+        var clips = names.Select(name => Clip(name, seconds)).ToList();
+        for (int i = 0; i < clips.Count; next += clips[i++].Length)
         {
-            while (file.Position % 4 != 0) writer.Write((byte)0);
-            writer.Write((long)i); writer.Write(0L); writer.Write(0); writer.Write(1);
+            writer.Write((long)i); writer.Write(next); writer.Write(clips[i].Length); writer.Write(1);
         }
-        return file.ToArray();
+        clips.ForEach(writer.Write);
+        var result = file.ToArray();
+        BinaryPrimitives.WriteInt64BigEndian(result.AsSpan(32), data);
+        return result;
+    }
+
+    private static byte[] Clip(string name, float seconds)
+    {
+        using var clip = new MemoryStream();
+        using var writer = new BinaryWriter(clip);
+        writer.Write(name.Length); writer.Write(Encoding.ASCII.GetBytes(name));
+        while (clip.Position % 4 != 0) writer.Write((byte)0);
+        writer.Write(0); writer.Write(1); writer.Write(48000); writer.Write(16); writer.Write(seconds);
+        writer.Write(new byte[40]);
+        return clip.ToArray();
     }
 
     private static byte[] Bundle(int packing, byte[]? serialized = null)
