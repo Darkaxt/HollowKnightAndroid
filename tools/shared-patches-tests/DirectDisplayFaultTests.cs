@@ -138,6 +138,7 @@ public sealed class DirectDisplayFaultTests
 
         rig.FailStep = null;
         rig.Events.Clear();
+        rig.Now = DirectDisplayHost.RetryGap;
         rig.Host.SetDisplayPresent(true);
 
         Assert.Equal(2, rig.ActivationRequests);
@@ -283,7 +284,6 @@ public sealed class DirectDisplayFaultTests
     [InlineData("disabled")]
     [InlineData("pause")]
     [InlineData("presence")]
-    [InlineData("readiness")]
     public void ALowerScreenThatIsNotWantedNeverCapturesAgain(string reason)
     {
         // The content fails to restore, so the host still counts as active.
@@ -302,6 +302,126 @@ public sealed class DirectDisplayFaultTests
 
         Assert.Equal(0, captures);
         Assert.Empty(rig.Events);
+    }
+
+    [Fact]
+    public void AnAttemptThatFailsIsMadeAgainAfterTheGapWithoutAnyOtherEvent()
+    {
+        var rig = new FaultRig();
+        rig.Host.AttachContent(rig.Content);
+        var recovery = new TouchRecovery(rig.Host, () => rig.Host.IsActive, () => throw new InvalidOperationException());
+        rig.Host.SetDisplayPresent(true);
+        Assert.Equal(1, rig.ActivationRequests);
+
+        rig.Now = 5f;
+        recovery.Tick(rig.Now);
+        Assert.Equal(1, rig.ActivationRequests);   // the first attempt still runs
+
+        rig.Host.SetPresentationReady(false);
+        recovery.Tick(rig.Now);
+        rig.Now = 5.9f;
+        recovery.Tick(rig.Now);
+        Assert.Equal(1, rig.ActivationRequests);
+        rig.Now = 6f;
+        recovery.Tick(rig.Now);
+        Assert.Equal(2, rig.ActivationRequests);
+        rig.Now = 20f;
+        recovery.Tick(rig.Now);
+        Assert.Equal(2, rig.ActivationRequests);
+
+        rig.Host.SetPresentationReady(true, 1240f, 1080f);
+        recovery.Tick(rig.Now);
+        Assert.True(rig.Host.IsActive);
+        Assert.Equal(2, rig.ActivationRequests);
+    }
+
+    [Fact]
+    public void AskingEveryFrameKeepsTheGapToo()
+    {
+        // Silksong publishes the switch on every frame instead of using the recovery.
+        var rig = new FaultRig();
+        rig.Host.SetDisplayPresent(true);
+        rig.Host.SetPresentationReady(false);
+        for (int frame = 0; frame < 60; frame++) { rig.Now = frame / 64f; rig.Host.SetEnabled(true); }
+        rig.Host.SetDisplayPresent(true);
+        Assert.Equal(1, rig.ActivationRequests);
+        rig.Now = 1f;
+        rig.Host.SetEnabled(true);
+        Assert.Equal(2, rig.ActivationRequests);
+    }
+
+    [Theory]
+    [InlineData("disabled")]
+    [InlineData("paused")]
+    [InlineData("absent")]
+    [InlineData("disposed")]
+    public void ALowerScreenThatFailedAndIsNotWantedIsNotStarted(string reason)
+    {
+        var rig = new FaultRig();
+        var recovery = new TouchRecovery(rig.Host, () => false, () => throw new InvalidOperationException());
+        rig.Host.SetDisplayPresent(true);
+        rig.Host.SetPresentationReady(false);
+        if (reason == "disabled") rig.Host.SetEnabled(false);
+        else if (reason == "paused") rig.Host.SetPaused(true);
+        else if (reason == "absent") rig.Host.SetDisplayPresent(false);
+        else rig.Host.Dispose();
+
+        for (rig.Now = 0f; rig.Now < 10f; rig.Now += 0.5f) recovery.Tick(rig.Now);
+        Assert.Equal(1, rig.ActivationRequests);
+
+        if (reason == "disposed") return;
+        if (reason == "disabled") rig.Host.SetEnabled(true);
+        else if (reason == "paused") rig.Host.SetPaused(false);
+        else rig.Host.SetDisplayPresent(true);
+        Assert.Equal(2, rig.ActivationRequests);
+    }
+
+    [Fact]
+    public void ASurfaceLostAfterItWasReadyStartsAgainAtOnce()
+    {
+        var rig = FaultRig.CreateActiveWithContent();
+        rig.Host.SetPresentationReady(false);
+        rig.Host.SetDisplayPresent(true);
+        Assert.Equal(2, rig.ActivationRequests);
+    }
+
+    [Fact]
+    public void ARequestOrAPublicationThatThrowsEndsTheAttemptAndKeepsTheGap()
+    {
+        var rig = new FaultRig { FailStep = "activation:request" };
+        rig.Host.AttachContent(rig.Content);
+        var recovery = new TouchRecovery(rig.Host, () => rig.Host.IsActive, () => throw new InvalidOperationException());
+        Assert.Throws<InvalidOperationException>(() => rig.Host.SetDisplayPresent(true));
+        recovery.Tick(rig.Now);
+        Assert.Equal(1, rig.ActivationRequests);
+
+        rig.FailStep = "content:geometry";
+        rig.Now = 1f;
+        recovery.Tick(rig.Now);
+        Assert.Equal(2, rig.ActivationRequests);
+        Assert.Throws<InvalidOperationException>(() => rig.Host.SetPresentationReady(true, 1240f, 1080f));
+        recovery.Tick(rig.Now);
+        Assert.Equal(2, rig.ActivationRequests);
+
+        rig.FailStep = null;
+        rig.Now = 2f;
+        recovery.Tick(rig.Now);
+        Assert.Equal(3, rig.ActivationRequests);
+        rig.Host.SetPresentationReady(true, 1240f, 1080f);
+        Assert.True(rig.Host.IsActive);
+    }
+
+    [Fact]
+    public void EveryAttemptHasItsOwnNumber()
+    {
+        // The display goes and comes back while the first attempt still runs.
+        var rig = new FaultRig();
+        rig.Host.SetDisplayPresent(true);
+        int first = rig.Host.ActivationAttempt;
+        rig.Host.SetDisplayPresent(false);
+        rig.Host.SetDisplayPresent(true);
+        Assert.NotEqual(first, rig.Host.ActivationAttempt);
+        Assert.Equal(2, rig.ActivationRequests);
     }
 
     static IReadOnlyList<string> ExpectedActivationFailure(string failedStep)
@@ -336,6 +456,7 @@ public sealed class DirectDisplayFaultTests
         public readonly FaultContent Content;
 
         public string FailStep { get; set; }
+        public float Now { get; set; }
         public int ActivationRequests { get; private set; }
 
         public FaultRig()
@@ -349,7 +470,8 @@ public sealed class DirectDisplayFaultTests
                 },
                 setPresentationVisible: active => Step("presentation:" + Lower(active)),
                 setTouchFenceActive: active => Step("touch:" + Lower(active)),
-                releasePresentation: () => Step("presentation:release"));
+                releasePresentation: () => Step("presentation:release"),
+                clock: () => Now);
         }
 
         public static FaultRig CreateActiveWithContent()

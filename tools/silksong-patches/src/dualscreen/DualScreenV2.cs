@@ -92,7 +92,8 @@ public partial class DualScreenV2 : MonoBehaviour
                 if (_screen != null) _screen.SetVisible(visible);
             },
             setTouchFenceActive: SetTouchFenceActive,
-            releasePresentation: ReleasePresentation);
+            releasePresentation: ReleasePresentation,
+            clock: () => Time.unscaledTime);
 
         // Subscribe before publishing initial presence so single-display startup
         // remains resident and can acquire a panel attached later.
@@ -117,18 +118,21 @@ public partial class DualScreenV2 : MonoBehaviour
 
         int oldWidth = screen.Width;
         int oldHeight = screen.Height;
+        int attempt = host.ActivationAttempt;
         yield return screen.Bringup();
 
         // Shutdown may release both owners while display activation is settling.
         if (!_releaseState.CanRoute || host.IsDisposed ||
-            !ReferenceEquals(_host, host) || !ReferenceEquals(_screen, screen))
+            !ReferenceEquals(_host, host) || !ReferenceEquals(_screen, screen) ||
+            host.ActivationAttempt != attempt)
             yield break;
 
         bool present = Display.displays.Length > DsPresentation.DISPLAY;
         host.SetDisplayPresent(present);
         if (!present || !screen.Ready)
         {
-            host.SetPresentationReady(false);
+            // Publishing the display can have started the next attempt already.
+            if (host.ActivationAttempt == attempt) host.SetPresentationReady(false);
             Debug.Log("[DualScreen] no usable second display; dormant");
             yield break;
         }

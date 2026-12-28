@@ -106,7 +106,8 @@ namespace HollowKnightPatches
                     if (_presentation != null) _presentation.SetVisible(visible);
                 },
                 setTouchFenceActive: SetTouchFenceActive,
-                releasePresentation: ReleasePresentation);
+                releasePresentation: ReleasePresentation,
+                clock: () => Time.unscaledTime);
             _touchRecovery = new TouchRecovery(_host, () => DsTouch.Ready, DsTouch.Capture);
             _host.AttachContent(this);
             _host.SetEnabled(true);
@@ -128,16 +129,19 @@ namespace HollowKnightPatches
             var host = _host;
             if (presentation == null || host == null) yield break;
 
+            int attempt = host.ActivationAttempt;
             yield return presentation.Bringup();
             if (_shutdown || host.IsDisposed || !ReferenceEquals(_host, host) ||
-                !ReferenceEquals(_presentation, presentation))
+                !ReferenceEquals(_presentation, presentation) ||
+                host.ActivationAttempt != attempt)
                 yield break;
 
             bool present = Display.displays.Length > DisplayIndex;
             host.SetDisplayPresent(present);
             if (!present || !presentation.Ready)
             {
-                host.SetPresentationReady(false);
+                // Publishing the display can have started the next attempt already.
+                if (host.ActivationAttempt == attempt) host.SetPresentationReady(false);
                 yield break;
             }
 

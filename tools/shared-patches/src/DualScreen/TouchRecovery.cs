@@ -3,9 +3,10 @@ using System;
 namespace DualSouls.DualScreen
 {
     /// <summary>
-    /// Brings a lost capture of the lower screen's touches back, at most once a second and only while the
-    /// lower screen is wanted. A capture that fails while the display starts rolls the whole display back,
-    /// so then the host starts it again; one that is lost later only needs to be asked for again (#170).
+    /// Brings the lower screen and its touches back, at most once a second and only while the lower screen
+    /// is wanted. When the display never became ready, the host makes another attempt. A capture that fails
+    /// while the display starts rolls the whole display back, so then the host starts it again; one that is
+    /// lost later only needs to be asked for again (#170).
     /// </summary>
     public sealed class TouchRecovery
     {
@@ -27,7 +28,7 @@ namespace DualSouls.DualScreen
         /// </summary>
         public void Tick(float now)
         {
-            if (!_host.ShouldBeActive) return;
+            if (!_host.ShouldBeActive) { _host.RetryActivation(); return; }
             if (_host.IsActive && _ready()) return;
             if (now < _next) return;
             _next = now + 1f;

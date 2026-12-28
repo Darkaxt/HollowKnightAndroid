@@ -10,10 +10,17 @@ namespace DualSouls.DualScreen
     /// </summary>
     public sealed class DirectDisplayHost : IDisposable
     {
+        /// <summary>
+        /// Seconds between a failed attempt and the next. Nothing waits for the lower screen's surface
+        /// then, so work that must not run beside its creation gets its turn (#170, #177).
+        /// </summary>
+        public const float RetryGap = 1f;
+
         readonly Action _requestActivation;
         readonly Action<bool> _setPresentationVisible;
         readonly Action<bool> _setTouchFenceActive;
         readonly Action _releasePresentation;
+        readonly Func<float> _clock;
 
         IDirectDisplayContent _content;
         bool _displayPresent;
@@ -24,6 +31,7 @@ namespace DualSouls.DualScreen
         bool _disposed;
         bool _activationRequested;
         bool _reconciliationPending;
+        float _retryAt = float.NegativeInfinity;
         float _panelWidth;
         float _panelHeight;
 
@@ -31,12 +39,14 @@ namespace DualSouls.DualScreen
             Action requestActivation,
             Action<bool> setPresentationVisible,
             Action<bool> setTouchFenceActive,
-            Action releasePresentation)
+            Action releasePresentation,
+            Func<float> clock = null)
         {
             _requestActivation = requestActivation ?? throw new ArgumentNullException(nameof(requestActivation));
             _setPresentationVisible = setPresentationVisible ?? throw new ArgumentNullException(nameof(setPresentationVisible));
             _setTouchFenceActive = setTouchFenceActive ?? throw new ArgumentNullException(nameof(setTouchFenceActive));
             _releasePresentation = releasePresentation ?? throw new ArgumentNullException(nameof(releasePresentation));
+            _clock = clock;
         }
 
         public bool DisplayPresent => _displayPresent;
@@ -46,6 +56,8 @@ namespace DualSouls.DualScreen
         public bool IsActive => _active;
         public bool IsFallback => !_active;
         public bool IsDisposed => _disposed;
+        /// <summary>Counts the attempts; one that is no longer the latest has nothing to report.</summary>
+        public int ActivationAttempt { get; private set; }
         /// <summary>What the last observations ask for; a failed step can leave <see cref="IsActive"/> behind it.</summary>
         public bool ShouldBeActive => !_disposed && _enabled && _displayPresent && _presentationReady && !_paused;
 
@@ -63,6 +75,7 @@ namespace DualSouls.DualScreen
                 _displayPresent = false;
                 _presentationReady = false;
                 _activationRequested = false;
+                _retryAt = float.NegativeInfinity;
                 ApplyActiveState();
                 return;
             }
@@ -94,7 +107,10 @@ namespace DualSouls.DualScreen
                 bool geometryChanged = !_presentationReady ||
                     width != _panelWidth || height != _panelHeight;
                 if (geometryChanged && _content != null)
-                    _content.OnPanelGeometry(width, height);
+                {
+                    try { _content.OnPanelGeometry(width, height); }
+                    catch { EndFailedAttempt(); throw; }
+                }
 
                 // Geometry and readiness commit only after the content accepts
                 // the publication. A throw leaves the previous state intact.
@@ -104,6 +120,8 @@ namespace DualSouls.DualScreen
             }
             else
             {
+                // A surface lost after it was ready starts again at once; only a failed attempt waits.
+                if (_activationRequested && !_presentationReady) EndFailedAttempt();
                 _presentationReady = false;
                 _activationRequested = false;
             }
@@ -111,11 +129,18 @@ namespace DualSouls.DualScreen
             ApplyActiveState();
         }
 
+        void EndFailedAttempt()
+        {
+            _activationRequested = false;
+            if (_clock != null) _retryAt = _clock() + RetryGap;
+        }
+
         public void SetPaused(bool paused)
         {
             if (_disposed) return;
             _paused = paused;
             ApplyActiveState();
+            RequestActivationIfNeeded();
         }
 
         /// <summary>
@@ -159,13 +184,24 @@ namespace DualSouls.DualScreen
             if (!_disposed) ApplyActiveState();
         }
 
+        /// <summary>
+        /// Starts another attempt when the lower screen is wanted, not ready, and no attempt runs.
+        /// Safe to call every frame: <see cref="RetryGap"/> is kept.
+        /// </summary>
+        public void RetryActivation()
+        {
+            RequestActivationIfNeeded();
+        }
+
         void RequestActivationIfNeeded()
         {
-            if (_disposed || !_enabled || !_displayPresent ||
+            if (_disposed || !_enabled || !_displayPresent || _paused ||
                 _presentationReady || _activationRequested)
                 return;
+            if (_clock != null && _clock() < _retryAt) return;
 
             _activationRequested = true;
+            ActivationAttempt++;
             try
             {
                 _requestActivation();
@@ -174,7 +210,7 @@ namespace DualSouls.DualScreen
             {
                 // Presence was observed, but this generation has not acquired
                 // an activation request and the same observation must retry.
-                _activationRequested = false;
+                EndFailedAttempt();
                 throw;
             }
         }
