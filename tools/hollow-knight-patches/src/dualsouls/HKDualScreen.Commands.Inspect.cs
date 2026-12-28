@@ -9,8 +9,8 @@ using UnityEngine;
 public partial class HKDualScreen
 {
     // inv: the "Inventory Control" FSM (GameManager.inventoryFSM) state and transitions, so an open
-    // event can be read off the device; `inv send <event>` sends one. HK has no next-pane selector,
-    // so Silksong's `inv next` and `inv tools` have no counterpart here.
+    // event can be read off the device; `inv send <event>` sends one, `inv next <page>` picks the page
+    // it opens on, and `inv charms` reads the Charms page as the game drew it (Silksong: `inv tools`).
     static string CommandInventory(string[] a, GameManager gm)
     {
         if (gm == null) return "error no GameManager";
@@ -24,35 +24,73 @@ public partial class HKDualScreen
             return "ok sent=" + name + " state=" + before + "->" + fsm.ActiveStateName;
         }
         if (sub == "next" && a.Length == 3) return SetNextPage(fsm, a[2]);
-        if (sub != "fsm") return "error inv [fsm|next <page>|send <event>]";
+        if (sub == "charms") return CharmsPageReport(fsm);
+        if (sub != "fsm") return "error inv [fsm|next <page>|send <event>|charms]";
         var sb = new StringBuilder();
         sb.Append("state=").Append(fsm.ActiveStateName);
         AppendTransitions(sb, fsm, "");
         return sb.ToString();
     }
 
-    // The page the inventory opens on, by the name the machine itself has for it: INV, CHARMS, JOURNAL or MAP.
+    // The game's switch over its pages: event INV, CHARMS, JOURNAL or MAP for each number.
+    static HutongGames.PlayMaker.Actions.IntSwitch PageSwitch(PlayMakerFSM fsm)
+    {
+        foreach (var state in fsm.FsmStates)
+            if (state.Name == "Check Current Pane")
+                foreach (var action in state.Actions)
+                    if (action is HutongGames.PlayMaker.Actions.IntSwitch pages) return pages;
+        return null;
+    }
+
+    // The page the inventory opens on, by the name the machine itself has for it.
     static string SetNextPage(PlayMakerFSM fsm, string page)
     {
+        var pages = PageSwitch(fsm);
         var names = new StringBuilder();
-        foreach (var state in fsm.FsmStates)
+        for (int i = 0; pages != null && i < pages.sendEvent.Length; i++)
         {
-            if (state.Name != "Check Current Pane") continue;
-            foreach (var action in state.Actions)
-            {
-                var pages = action as HutongGames.PlayMaker.Actions.IntSwitch;
-                if (pages == null) continue;
-                for (int i = 0; i < pages.sendEvent.Length; i++)
-                {
-                    if (pages.sendEvent[i] == null) continue;
-                    names.Append(' ').Append(pages.sendEvent[i].Name);
-                    if (!string.Equals(pages.sendEvent[i].Name, page, StringComparison.OrdinalIgnoreCase)) continue;
-                    pages.intVariable.Value = pages.compareTo[i].Value;
-                    return "ok next=" + pages.sendEvent[i].Name + " " + pages.intVariable.Name + "=" + pages.intVariable.Value;
-                }
-            }
+            if (pages.sendEvent[i] == null) continue;
+            names.Append(' ').Append(pages.sendEvent[i].Name);
+            if (!string.Equals(pages.sendEvent[i].Name, page, StringComparison.OrdinalIgnoreCase)) continue;
+            pages.intVariable.Value = pages.compareTo[i].Value;
+            return "ok next=" + pages.sendEvent[i].Name + " " + pages.intVariable.Name + "=" + pages.intVariable.Value;
         }
         return "error no page " + page + "; there are:" + names;
+    }
+
+    static PlayMakerFSM pagesOf;
+    static HutongGames.PlayMaker.Actions.IntSwitch pagesSwitch;
+
+    // Asked every frame while the inventory is open, so the switch is looked up once per inventory.
+    static bool OnCharmsPage(PlayMakerFSM fsm)
+    {
+        if (fsm == null) return false;
+        if (!ReferenceEquals(pagesOf, fsm)) { pagesOf = fsm; pagesSwitch = PageSwitch(fsm); }
+        for (int i = 0; pagesSwitch != null && i < pagesSwitch.sendEvent.Length; i++)
+            if (pagesSwitch.sendEvent[i] != null && pagesSwitch.sendEvent[i].Name == "CHARMS")
+                return pagesSwitch.intVariable.Value == pagesSwitch.compareTo[i].Value;
+        return false;
+    }
+
+    // The Charms page as it was drawn, not as the save has it: the worn row with its free notch, and
+    // of the collected charms the picture each place shows.
+    static string CharmsPageReport(PlayMakerFSM fsm)
+    {
+        Transform page = fsm.transform.Find("Charms");
+        var worn = page != null ? page.GetComponentInChildren<BuildEquippedCharms>(true) : null;
+        if (worn == null) return "error no Charms page";
+        var sb = new StringBuilder("ok front=").Append(GameCharmsPageOpen).Append(" active=").Append(page.gameObject.activeInHierarchy)
+            .Append(" notches=").Append(worn.charmSlotsFilled).Append('/').Append(worn.charmSlots).Append(" worn=");
+        foreach (GameObject item in worn.instanceList ?? new List<GameObject>())
+            if (item != null) sb.Append(item == worn.nextDot ? "(free)" : item.name).Append(item.activeInHierarchy ? " " : "(hidden) ");
+        foreach (var place in page.GetComponentsInChildren<InvCharmBackboard>(true))
+        {
+            var picture = place.charmObject != null ? place.charmObject.GetComponentInChildren<SpriteRenderer>(true) : null;
+            if (picture == null || !picture.gameObject.activeInHierarchy || !picture.enabled) continue;
+            sb.Append("\n  ").Append(place.charmNum).Append(' ').Append(picture.sprite != null ? picture.sprite.name : "-")
+              .Append(" colour=").Append(ColorUtility.ToHtmlStringRGBA(picture.color));
+        }
+        return sb.ToString();
     }
 
     static void AppendTransitions(StringBuilder sb, PlayMakerFSM fsm, string filter)

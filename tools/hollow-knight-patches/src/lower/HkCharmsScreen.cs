@@ -24,6 +24,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using DualSouls.Mods.HollowKnight;
 using UnityEngine;
 using UnityEngine.UI;
 using TmpText = TMProOld.TextMeshProUGUI;
@@ -170,9 +171,9 @@ namespace HollowKnightPatches.Lower
 
         static Sprite IconFor(int n, PlayerData pd)
         {
-            if (n == 23 && pd.brokenCharm_23 && _brokenHeart != null) return _brokenHeart;
-            if (n == 24 && pd.brokenCharm_24 && _brokenGreed != null) return _brokenGreed;
-            if (n == 25 && pd.brokenCharm_25 && _brokenStrength != null) return _brokenStrength;
+            if (n == 23 && HollowKnightInnateCharms.IsBroken(pd, 23) && _brokenHeart != null) return _brokenHeart;
+            if (n == 24 && HollowKnightInnateCharms.IsBroken(pd, 24) && _brokenGreed != null) return _brokenGreed;
+            if (n == 25 && HollowKnightInnateCharms.IsBroken(pd, 25) && _brokenStrength != null) return _brokenStrength;
             if (n == 36)
             {
                 if (pd.royalCharmState > 3 && _black != null) return _black;
@@ -200,9 +201,9 @@ namespace HollowKnightPatches.Lower
         {
             switch (n)
             {
-                case 23: return pd.brokenCharm_23 ? "_BRK" : pd.fragileHealth_unbreakable ? "_G" : null;
-                case 24: return pd.brokenCharm_24 ? "_BRK" : pd.fragileGreed_unbreakable ? "_G" : null;
-                case 25: return pd.brokenCharm_25 ? "_BRK" : pd.fragileStrength_unbreakable ? "_G" : null;
+                case 23: return HollowKnightInnateCharms.IsBroken(pd, 23) ? "_BRK" : pd.fragileHealth_unbreakable ? "_G" : null;
+                case 24: return HollowKnightInnateCharms.IsBroken(pd, 24) ? "_BRK" : pd.fragileGreed_unbreakable ? "_G" : null;
+                case 25: return HollowKnightInnateCharms.IsBroken(pd, 25) ? "_BRK" : pd.fragileStrength_unbreakable ? "_G" : null;
                 case 36:
                     switch (pd.royalCharmState)
                     {
@@ -448,7 +449,7 @@ namespace HollowKnightPatches.Lower
             for (int n = 1; n <= CharmCount; n++)
             {
                 _got[n] = GetBool(_fGot[n], pd);
-                _cost[n] = GetInt(_fCost[n], pd);
+                _cost[n] = HollowKnightInnateCharms.ShownCost(pd, n);
                 h = h * 31 + (_got[n] ? 1 : 0);
                 h = h * 31 + _cost[n];
             }
@@ -461,7 +462,7 @@ namespace HollowKnightPatches.Lower
             h = h * 31 + (pd.canOvercharm ? 1 : 0);
             h = h * 31 + pd.royalCharmState;
             h = h * 31 + pd.grimmChildLevel;
-            h = h * 31 + (pd.brokenCharm_23 ? 1 : 0) + (pd.brokenCharm_24 ? 2 : 0) + (pd.brokenCharm_25 ? 4 : 0);
+            h = h * 31 + (HollowKnightInnateCharms.IsBroken(pd, 23) ? 1 : 0) + (HollowKnightInnateCharms.IsBroken(pd, 24) ? 2 : 0) + (HollowKnightInnateCharms.IsBroken(pd, 25) ? 4 : 0);
             h = h * 31 + (pd.fragileHealth_unbreakable ? 1 : 0) + (pd.fragileGreed_unbreakable ? 2 : 0) +
                 (pd.fragileStrength_unbreakable ? 4 : 0);
             h = h * 31 + _artVersion;
@@ -586,8 +587,7 @@ namespace HollowKnightPatches.Lower
             // The equip-anywhere mod only forces atBench while the game's own inventory is
             // open, which this pane refuses above; honour the mod here directly.
             if (!pd.atBench && !DualSouls.Mods.HollowKnight.HollowKnightGameplayFeatures.EquipAnywhereActive) return "Rest at a bench";
-            if ((n == 23 && pd.brokenCharm_23) || (n == 24 && pd.brokenCharm_24) || (n == 25 && pd.brokenCharm_25))
-                return "Broken";
+            if (HollowKnightInnateCharms.IsBroken(pd, n)) return "Broken";
             if (n == 36 && (pd.royalCharmState == 1 || pd.royalCharmState == 2)) return "Incomplete";
             if (n == 36 && equipped && pd.royalCharmState == 4) return "Cannot be removed";
             if (!equipped && pd.charmSlotsFilled >= pd.charmSlots) return "No free notches";
@@ -629,6 +629,7 @@ namespace HollowKnightPatches.Lower
             bool writes = false;
             try
             {
+                HollowKnightInnateCharms.ReleaseAll(pd);   // chosen by the true costs; its row takes it again
                 // Everything asked again from the save itself: the button was
                 // built a frame ago and two taps can land in one.
                 if (!GetBool(_fGot[n], pd)) return;

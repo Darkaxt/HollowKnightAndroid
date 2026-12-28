@@ -109,9 +109,8 @@ namespace HollowKnightPatches.Lower
             if (preset < 1 || preset > Count) return "No such preset";
             string path = PathFor(Slot(pd), preset);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            List<int> own = pd.equippedCharms.FindAll(n => !HollowKnightInnateCharms.IsForced(n));
-            File.WriteAllText(path, string.Join(",", own.ConvertAll(n => n.ToString()).ToArray()));
-            return "Preset " + preset + " saved (" + own.Count + " charms)";
+            File.WriteAllText(path, string.Join(",", pd.equippedCharms.ConvertAll(n => n.ToString()).ToArray()));
+            return "Preset " + preset + " saved (" + pd.equippedCharms.Count + " charms)";
         }
 
         public static string Load(int preset) { return Load(preset, false); }
@@ -140,11 +139,12 @@ namespace HollowKnightPatches.Lower
             bool writes = false;
             try
             {
+                HollowKnightInnateCharms.ReleaseAll(pd);   // chosen by the true costs
                 // Off first, so the notches the preset needs are free. Void Heart
                 // cannot be removed, as on the pane itself.
                 foreach (int n in pd.equippedCharms.ToArray())
                 {
-                    if (wanted.Contains(n) || HollowKnightInnateCharms.IsForced(n)) continue;
+                    if (wanted.Contains(n)) continue;
                     if (n == 36 && pd.royalCharmState == 4) continue;
                     Apply(pd, n, false);
                     writes = true;
@@ -182,7 +182,7 @@ namespace HollowKnightPatches.Lower
             var hero = HeroController.UnsafeInstance;
             if (!DsFrame.InGame || pd == null || gm == null || hero == null || pd.equippedCharms == null) return "error load a save first";
             if (n < 1 || n > CharmCount) return "error charm 1.." + CharmCount;
-            if (HollowKnightInnateCharms.IsForced(n)) return "error the Mods menu keeps charm " + n + " active";
+            HollowKnightInnateCharms.ReleaseAll(pd);   // chosen by the true costs
             bool equip = !pd.equippedCharms.Contains(n);
             if (equip && !CanEquip(pd, n)) return "error charm " + n + " is not owned, not usable or has no free notch (charm give <id>)";
             if (!equip && n == 36 && pd.royalCharmState == 4) return "error Void Heart cannot be removed";
@@ -201,11 +201,12 @@ namespace HollowKnightPatches.Lower
                 .Append(pd.overcharmed ? " overcharmed" : "");
             for (int n = 1; n <= CharmCount; n++)
             {
-                bool worn = pd.equippedCharms.Contains(n);
-                if (!all && !worn) continue;
+                bool worn = pd.equippedCharms.Contains(n), forced = HollowKnightInnateCharms.IsForced(pd, n);
+                if (!all && !worn && !forced) continue;
                 sb.Append("\n  ").Append(n).Append(' ').Append(HkCharmsScreen.CharmName(n, pd))
-                  .Append(" cost=").Append(pd.GetInt("charmCost_" + n)).Append(pd.GetBool("gotCharm_" + n) ? " owned" : "")
-                  .Append(worn ? " equipped" : "").Append(HollowKnightInnateCharms.IsForced(n) ? " by the Mods menu" : "");
+                  .Append(" cost=").Append(HollowKnightInnateCharms.ShownCost(pd, n)).Append(pd.GetBool("gotCharm_" + n) ? " owned" : "")
+                  .Append(HollowKnightInnateCharms.IsBroken(pd, n) ? " broken" : "").Append(worn ? " equipped" : "")
+                  .Append(forced ? " active by the Mods menu" : "");
             }
             return sb.ToString();
         }

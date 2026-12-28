@@ -16,7 +16,7 @@ public partial class HKDualScreen
         "mods-list | mod <id> <value> | preset [pos <x> <y>|step N|save N|load N|tree] | collect [why <scene>] | mapsetup | mapdump | touch | " +
         "pdset <field> <value> | pdlist <field> <value>... | charm [list|equip <id>|give <id>...] | geo <amount> | delivery <list|give|hit|break|state> | " +
         "die | hit <damage> [hp] [near] | hurt <n> | hazard | fly <x> <y> | dash | travel <scene> <gate> | " +
-        "inv [fsm|next <page>|send <event>] | fsm <find <text>|show <object>|send <object>|set <object>|goto <object>> | " +
+        "inv [fsm|next <page>|send <event>|charms] | fsm <find <text>|show <object>|send <object>|set <object>|goto <object>> | " +
         "save | load <slot> | newgame <slot> | quit-menu | voice [on|off|state|stop|list <text>|play <name>|extras]\n";
 
     // QA: one hero nail hit on the nearest live enemy through HealthManager.Hit, as a slash

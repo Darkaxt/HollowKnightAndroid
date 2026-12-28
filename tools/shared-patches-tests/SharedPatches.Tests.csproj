@@ -51,6 +51,7 @@
     <Compile Include="..\hollow-knight-patches\src\mods\HollowKnightTweakAdapter.cs" Link="HollowKnight\HollowKnightTweakAdapter.cs" Condition="Exists('..\hollow-knight-patches\src\mods\HollowKnightTweakAdapter.cs')" />
     <Compile Include="..\hollow-knight-patches\src\mods\HollowKnightGameTweakApi.cs" Link="HollowKnight\HollowKnightGameTweakApi.cs" Condition="Exists('..\hollow-knight-patches\src\mods\HollowKnightGameTweakApi.cs')" />
     <Compile Include="../hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs" Link="HollowKnight/HollowKnightInnateCharms.cs" />
+    <Compile Include="../hollow-knight-patches/src/mods/HollowKnightCharmCosts.cs" Link="HollowKnight/HollowKnightCharmCosts.cs" />
     <Compile Include="..\hollow-knight-patches\src\mods\HollowKnightFlashPolicyCore.cs" Link="HollowKnight\HollowKnightFlashPolicyCore.cs" Condition="Exists('..\hollow-knight-patches\src\mods\HollowKnightFlashPolicyCore.cs')" />
     <Compile Include="..\hollow-knight-patches\src\mods\HollowKnightModsSession.cs" Link="HollowKnight\HollowKnightModsSession.cs" Condition="Exists('..\hollow-knight-patches\src\mods\HollowKnightModsSession.cs')" />
   </ItemGroup>

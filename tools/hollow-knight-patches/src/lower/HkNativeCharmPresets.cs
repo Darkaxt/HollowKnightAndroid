@@ -255,6 +255,13 @@ namespace HollowKnightPatches.Lower
 
         // ── the Charms pane after a preset changed (Osmi CharmUtil.UpdateCharmUI) ──
 
+        /// <summary>The page's collected charms look again which of them the player wears.</summary>
+        public static void RefreshCollected()
+        {
+            Transform collected = _pane != null ? _pane.transform.Find("Collected Charms") : null;
+            if (collected != null) FSMUtility.SendEventToGameObject(collected.gameObject, "UPDATE", true);
+        }
+
         static void UpdateCharmUI()
         {
             var pd = PlayerData.instance;

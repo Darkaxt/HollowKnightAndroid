@@ -12,14 +12,15 @@ behaviour that can work or fail on its own. A check is settled in one of two way
 
 There is no third way: a behaviour that is missing, planned or half done keeps the check red.
 What was seen counts for the files as they were in that build. When one of the feature's
-files is different now, it has to be seen again, or someone who read the change says for
+files, or a file whose classes they use, is different now, it has to be seen again, or someone who read the change says for
 that check why it cannot matter ("still_holds", which ends with the next change). An
 exception is reviewed again when a file of its feature changed. Both also end when the check
 itself is changed: its name, rows, commands, the values its rows offer, or its reason.
 
 Nothing can be left out: every tracked file that ends up in the app belongs to a feature, and
-every row of the Mods menus and every action of the test commands to a check. A row that both
-games have offers the same values in both. The help text of the commands lists the actions,
+every row of the Mods menus and every action of the test commands to a check. A check of both
+games names what both have, or as "charm=equip|crest=equip" what Hollow Knight has and what
+answers to it in Silksong. A row that both games have offers the same values in both. The help text of the commands lists the actions,
 and has to list exactly those that the code answers to.
 
   parity.py check                             exits 1 and lists what is not settled
@@ -108,6 +109,30 @@ def digest(files):
     for name in sorted(files):
         total.update(f"{name}\0{files[name]}\n".encode("utf-8"))
     return total.hexdigest()
+
+
+TYPE = re.compile(r"^ {0,4}(?:[a-z]+ )*(?:class|struct|interface|enum|object) ([A-Z]\w+)", re.MULTILINE)
+NOT_CODE = re.compile(r'"(?:[^"\\\n]|\\.)*"|//[^\n]*')
+TOOL = re.compile(r"tools/([\w-]+)/")
+
+
+def used_files(root, names):
+    """{file: the files with the classes it names, and the other parts of its own}, one step and no further."""
+    code = {name: NOT_CODE.sub("", (root / name).read_text(encoding="utf-8-sig"))
+            for name in names if name.endswith((".cs", ".kt", ".java"))}
+    homes = {}
+    for name, text in code.items():
+        for type_name in TYPE.findall(text):
+            homes.setdefault(type_name, set()).add(name)
+
+    def reaches(name, other):
+        mine, theirs = TOOL.match(name), TOOL.match(other)
+        return name.rpartition(".")[2] == other.rpartition(".")[2] and (
+            (mine and mine[1]) == (theirs and theirs[1]) or bool(theirs) and theirs[1] == "shared-patches")
+
+    return {name: {home for word in set(re.findall(r"\b[A-Z]\w+", text)) & homes.keys()
+                   for home in homes[word] if home != name and reaches(name, home)}
+            for name, text in code.items()}
 
 
 # ── what the games offer ─────────────────────────────────────────────────────
@@ -229,63 +254,61 @@ def help_problems(root, game, listed):
     return found
 
 
-def command_problems(offered, checks):
-    """Every action of a command needs a check. Which game has it is told for each action by itself."""
-    found = []
-    have = {game: {(name, action) for name, actions in offered[game].items() for action in actions} for game in GAMES}
-    named = {game: set() for game in GAMES}
-    for where, check in checks:
-        entries = [entry.partition("=")[::2] for entry in check.get("commands") or []]
-        games = (check["only_in"],) if check.get("only_in") in GAMES else GAMES
-        for entry in entries:
-            holders = [game for game in GAMES if entry in have[game]]
-            said = "=".join(filter(None, entry))
-            if not holders:
-                found.append(f"{where}: no game has the command {said}")
-            elif "only_in" in check and holders != list(games):
-                found.append(f"{where}: the other game has the command {said} too")
-            for game in games:
-                named[game].add(entry)
-        for game in games:
-            if entries and not have[game].intersection(entries):
-                found.append(f"{where}: names no command of {game}")
-    for game in GAMES:
-        found += [f"command {' '.join(entry).strip()} of {game} belongs to no check" for entry in sorted(have[game] - named[game])]
-    return found
+def answers(entry):
+    """{game: (name, value)}: "geo=on" is the same in both games, "charm=give|crest=unlock" one of each."""
+    parts = entry.split("|")
+    if len(parts) > len(GAMES) or not all(parts):
+        raise ValueError(f"not a name or a pair: {entry}")
+    return {game: part.partition("=")[::2] for game, part in zip(GAMES, parts if len(parts) > 1 else parts * len(GAMES))}
 
 
-def row_problems(offered, checks):
-    """Rows ({game: {row: values}}) that no check names, or that one names wrongly."""
-    problems = []
-    named = {game: {} for game in GAMES}
+def name_problems(kind, offered, checks):
+    """
+    What each game offers ({game: {name: values}}) and no check names, and what a check names wrongly.
+    A check of both games needs every one of its names in both: one that only one game has stands
+    beside its counterpart, so taking either away is found.
+    """
+    problems, named = [], {game: {} for game in GAMES}
+
+    def missing(game, name, value):
+        there = offered[game]
+        if kind == "command":
+            return None if value in there.get(name, ()) else f"{game} has no command {name} {value}".rstrip()
+        if name not in there:
+            return f"{game} has no row {name}"
+        return f"row {name} has no value {value} in {game}" if value and value not in there[name] else None
+
     for where, check in checks:
-        games = (check["only_in"],) if check.get("only_in") in GAMES else GAMES
-        entries = [entry.partition("=")[::2] for entry in check.get("rows") or []]
-        for name, value in entries:
-            holders = [game for game in GAMES if name in offered[game]]
-            if not holders:
-                problems.append(f"{where}: no game has the row {name}")
-            if "only_in" in check and holders and holders != list(games):
-                problems.append(f"{where}: the other game has the row {name} too")
-            for game in set(holders) & set(games):
-                if value and value not in offered[game][name]:
-                    problems.append(f"{where}: row {name} has no value {value} in {game}")
+        only = check.get("only_in")
+        for entry in check.get(kind + "s") or []:
+            said = answers(entry)
+            for game in GAMES:
+                name, value = said[game]
+                wrong = missing(game, name, value)
+                if only in GAMES and game != only:
+                    if not wrong or kind == "row" and name in offered[game]:
+                        problems.append(f"{where}: the other game has the {kind} {'='.join(filter(None, said[game]))} too")
+                    continue
+                if wrong:
+                    problems.append(f"{where}: {wrong}")
                 named[game].setdefault(name, set()).add(value)
-        for game in games:
-            if entries and not any(name in offered[game] for name, _ in entries):
-                problems.append(f"{where}: names no row of {game}")
     for game in GAMES:
-        for name, values in offered[game].items():
+        for name, values in sorted(offered[game].items()):
             covered = named[game].get(name)
-            if covered is None:
+            if kind == "command":
+                problems += [f"command {name} {value}".rstrip() + f" of {game} belongs to no check"
+                             for value in sorted(set(values) - (covered or set()))]
+            elif covered is None:
                 problems.append(f"row {name} of {game} belongs to no check")
             elif "" not in covered and set(values) - covered:
                 problems.append(f"row {name} of {game}: no check for " + ", ".join(sorted(set(values) - covered)))
-    first, second = GAMES
-    for name in sorted(set(offered[first]) & set(offered[second])):
-        if offered[first][name] != offered[second][name]:
-            problems.append(f"row {name} does not offer the same values in both games")
     return problems
+
+
+def value_problems(rows):
+    first, second = GAMES
+    return [f"row {name} does not offer the same values in both games" for name in sorted(set(rows[first]) & set(rows[second]))
+            if rows[first][name] != rows[second][name]]
 
 
 # ── the record ───────────────────────────────────────────────────────────────
@@ -301,6 +324,7 @@ class Repository:
         self.rows = {game: mod_rows(root, game) for game in GAMES}
         self.commands = {game: test_commands(root, game) for game in GAMES}
         self._past = {}
+        self._used = used_files(root, self.now)
 
     def at(self, commit):
         if commit not in self._past:
@@ -308,9 +332,16 @@ class Repository:
         return self._past[commit]
 
 
+    def deciding(self, feature):
+        """{name: content id} of the feature's files and of those they use."""
+        own = matching(self.now, feature["sources"])
+        names = set(own).union(*(self._used.get(name, ()) for name in own))
+        return {name: self.now[name] for name in names}
+
+
 def scope(repository, versions, feature, check):
     """What a check says, as one digest: who entered something for it entered it for exactly this."""
-    rows = {entry: [repository.rows[game].get(entry.partition("=")[0]) for game in GAMES] for entry in check.get("rows") or []}
+    rows = {entry: [repository.rows[game].get(row) for game, (row, _) in answers(entry).items()] for entry in check.get("rows") or []}
     said = [feature.get("name"), check.get("name"), rows, sorted(check.get("commands") or [])]
     if "only_in" in check:
         said += [check.get(field) for field in ("only_in", "reason", "looked_at")] + [versions]
@@ -318,11 +349,12 @@ def scope(repository, versions, feature, check):
 
 
 def changed_since(repository, feature, commit):
-    """The feature's files that differ between a build and now; None without that commit."""
+    """The files deciding over the feature that differ between a build and now; None without that commit."""
     past = repository.at(commit)
     if past is None:
         return None
-    before, now = chosen(past, feature["sources"]), chosen(repository.now, feature["sources"])
+    now = repository.deciding(feature)
+    before = {**chosen(past, feature["sources"]), **{name: past[name] for name in now if name in past}}
     return sorted(name for name in before.keys() | now.keys() if before.get(name) != now.get(name))
 
 
@@ -341,7 +373,7 @@ def evidence_problems(repository, versions, feature, check, game):
         problems.append(f"names no commit of this repository for {game}")
     elif changed:
         holds = check.get("still_holds") or {}
-        if holds.get("digest") != digest(chosen(repository.now, feature["sources"])) or not _said(holds.get("reason")):
+        if holds.get("digest") != digest(repository.deciding(feature)) or not _said(holds.get("reason")):
             more = f" and {len(changed) - 3} more" if len(changed) > 3 else ""
             problems.append(f"changed since it was seen in {game}: " + ", ".join(changed[:3]) + more)
     return problems
@@ -422,10 +454,10 @@ def problems(root, record):
             checks.append((where, check))
             found += [f"{where}: {problem}" for problem in check_problems(repository, versions, feature, check)]
     found += [f"{name}: belongs to no feature" for name in repository.now if name not in covered]
-    found += row_problems(repository.rows, checks)
+    found += name_problems("row", repository.rows, checks) + value_problems(repository.rows)
     for game in GAMES:
         found += help_problems(root, game, repository.commands[game])
-    found += command_problems(repository.commands, checks)
+    found += name_problems("command", repository.commands, checks)
     return found
 
 
@@ -488,7 +520,7 @@ def still_holds(root, reason, names):
             raise SystemExit(f"{name}: " + ("; ".join(left) or "nothing was seen that could still hold"))
         if not any(changed_since(repository, feature, entry["commit"]) for entry in check["verified"].values()):
             raise SystemExit(f"{name}: nothing changed since it was seen")
-        check["still_holds"] = {"digest": digest(chosen(repository.now, feature["sources"])), "reason": reason.strip()}
+        check["still_holds"] = {"digest": digest(repository.deciding(feature)), "reason": reason.strip()}
     save(root, record)
 
 

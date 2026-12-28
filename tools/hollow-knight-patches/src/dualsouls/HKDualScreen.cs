@@ -49,6 +49,7 @@ public partial class HKDualScreen : MonoBehaviour
     Transform dlgBoxT; PlayMakerFSM dlgBoxFsm; bool loreDialogueOpen;   // B4/B5: DialogueManager/DialogueBox ("Box Open" FSM) -> route to bottom + hide companion while reading a lore tablet
     Transform dlgNameT; int dlgNameOrigLayer = -1; Vector3 dlgNameOrigLocal; bool dlgNameRouted; float dlgNameHoldT = -1f; float dlgBoxDownT = -1f;   // fix#4(157-fb): the SPEAKER NAME plate follows the box to the bottom
     public static bool GameInventoryOpen;               // B8: true while HK's own (top-screen) inventory is open
+    public static bool GameCharmsPageOpen;              // its Charms page is in front: the charms of the Mods rows step back
     bool creditNow;                                     // fix#3(157-fb): attribution overlays the live companion
 
     readonly List<Transform> tutRoots = new List<Transform>();          // tutorial/focus-prompt subtrees moved to the bottom (tutLayer) -> hide companion while any is actually drawing
@@ -516,6 +517,7 @@ public partial class HKDualScreen : MonoBehaviour
         try { paused = gm.IsGamePaused() || (gm.ui != null && gm.ui.uiState == GlobalEnums.UIState.PAUSED); } catch { }
 
         bool invOpen = PollInventoryToggle(gc, paused);   // M : invBtn toggle + is-inventory-open
+        GameCharmsPageOpen = invOpen && !invClosing && OnCharmsPage(gm.inventoryFSM);
         GameInventoryOpen = invOpen && !invClosing;       // B8: HKTweaks charms-anywhere gates its atBench force on this
         HollowKnightPatches.Lower.HkNativeCharmPresets.Tick(gc);   // #69: preset selector in the game's own Charms pane
         HollowKnightPatches.Lower.HkCollectibles.TickLivePins();   // #69: collectible pins on the game's own map

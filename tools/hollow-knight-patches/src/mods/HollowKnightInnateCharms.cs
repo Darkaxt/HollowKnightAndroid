@@ -8,13 +8,16 @@ namespace DualSouls.Mods.HollowKnight
 {
     /// <summary>
     /// Charms that work without a notch and without being owned: INNATE COMPASS, GEO MAGNET and the
-    /// ACTIVE CHARMS rows, Hollow Knight's side of Silksong's ACTIVE TOOLS. The game asks for a charm
-    /// by its equipped flag, so the charm is worn at no cost while its row is on. Nothing of that
-    /// reaches the save: <see cref="Clean"/> writes what was there before into the copy that is saved.
+    /// ACTIVE CHARMS rows, Hollow Knight's side of Silksong's ACTIVE TOOLS. The game asks for the effect
+    /// of a charm by its equipped flag, and keeps what the player wears in the list equippedCharms. A row
+    /// only sets the flag, so the list stays the player's own choice for the save, the presets and the
+    /// lower page. Whoever changes that choice calls <see cref="ReleaseAll"/> first, and so does the
+    /// game's own Charms page while it is open: the choice is then made with the true costs and state,
+    /// and the row takes the charm again afterwards.
     /// </summary>
     internal static class HollowKnightInnateCharms
     {
-        const int Compass = 2, GatheringSwarm = 1, FragileGreed = 24, FragileStrength = 25, Glory = 26;
+        const int Compass = 2, GatheringSwarm = 1, FragileHeart = 23, FragileGreed = 24, FragileStrength = 25, Glory = 26;
 
         static readonly Dictionary<string, int> Rows = new Dictionary<string, int>(StringComparer.Ordinal)
         {
@@ -27,8 +30,8 @@ namespace DualSouls.Mods.HollowKnight
         // Not worn like the others: that would need Grimmchild's story to have ended with its banishment.
         const string CarefreeMelody = "active_carefree_melody";
 
-        /// <summary>What a charm was before its row took it.</summary>
-        sealed class Before { public int Cost; public bool Broken, Worn; }
+        /// <summary>What the save says about a charm while its row holds it.</summary>
+        sealed class Before { public int Cost; public bool Broken; }
 
         static readonly Dictionary<int, Before> Held = new Dictionary<int, Before>();
         static readonly HashSet<int> Wanted = new HashSet<int>();
@@ -37,21 +40,38 @@ namespace DualSouls.Mods.HollowKnight
         static bool _carefree;
         static global::HeroController _carefreeHero;
         static float _nextLook;
+        static bool _pageOpen;
 
         public static bool Any => Held.Count != 0;
 
-        /// <summary>Worn only because of a row, so neither the player's choice nor part of a preset.</summary>
-        public static bool IsForced(int charm)
-        {
-            Before before;
-            return Held.TryGetValue(charm, out before) && !before.Worn;
-        }
+        /// <summary>It works only because of a row: the player does not wear it.</summary>
+        public static bool IsForced(global::PlayerData player, int charm) =>
+            Held.ContainsKey(charm) && !player.equippedCharms.Contains(charm);
 
         /// <summary>The notch cost without a row, for whoever changes the costs of all charms.</summary>
         public static int TrueCost(global::PlayerData player, int charm)
         {
             Before before;
             return Held.TryGetValue(charm, out before) ? before.Cost : Cost(player, charm);
+        }
+
+        /// <summary>The notch cost to show: the true one, or none while CHARM COSTS is free.</summary>
+        public static int ShownCost(global::PlayerData player, int charm) =>
+            HollowKnightCharmCosts.Free ? 0 : TrueCost(player, charm);
+
+        /// <summary>Whether a fragile charm is broken by the save, also while its row makes it work.</summary>
+        public static bool IsBroken(global::PlayerData player, int charm)
+        {
+            Before before;
+            return Held.TryGetValue(charm, out before) ? StillBroken(player, charm, before) : LooksBroken(player, charm);
+        }
+
+        /// <summary>A repair that is meant to last, also after the row is switched off.</summary>
+        public static void Repair(global::PlayerData player, int charm)
+        {
+            Before before;
+            if (Held.TryGetValue(charm, out before)) before.Broken = false;
+            if (LooksBroken(player, charm)) Put(player, "brokenCharm_" + charm, false);
         }
 
         public static void SetCompass(bool on) { Want(Compass, on); }
@@ -77,89 +97,97 @@ namespace DualSouls.Mods.HollowKnight
             if (on ? Wanted.Add(charm) : Wanted.Remove(charm)) _nextLook = 0f;
         }
 
-        /// <param name="freeCosts">The true costs while CHARM COSTS has set them all to nothing, or null.</param>
-        public static void Tick(global::PlayerData player, int[] freeCosts)
+        /// <param name="pageOpen">The game's own Charms page is in front: it shows and changes the player's choice.</param>
+        /// <returns>True when a charm was put on or taken off.</returns>
+        public static bool Tick(global::PlayerData player, bool pageOpen)
         {
             MaintainCarefree(player);
-            if (Time.unscaledTime < _nextLook) return;
+            if (pageOpen != _pageOpen) { _pageOpen = pageOpen; _nextLook = 0f; }
+            if (Time.unscaledTime < _nextLook) return false;
             _nextLook = Time.unscaledTime + 0.25f;
-            if (player.equippedCharms == null) return;
+            if (player.equippedCharms == null) return false;
             bool changed = false;
             foreach (int charm in new List<int>(Held.Keys))
-                if (!Wanted.Contains(charm)) { Release(player, charm, freeCosts); changed = true; }
-            foreach (int charm in Wanted) changed |= Hold(player, charm, freeCosts);
+                if (pageOpen || !Wanted.Contains(charm)) { Release(player, charm); changed = true; }
+            if (!pageOpen)
+                foreach (int charm in Wanted) changed |= Hold(player, charm);
             if (changed) Refresh(player);
+            return changed;
         }
 
-        static bool Hold(global::PlayerData player, int charm, int[] freeCosts)
+        static bool Hold(global::PlayerData player, int charm)
         {
-            bool worn = player.equippedCharms.Contains(charm), broken = IsBroken(player, charm);
+            bool chosen = player.equippedCharms.Contains(charm), broken = LooksBroken(player, charm);
+            bool working = (bool)Field("equippedCharm_" + charm).GetValue(player) && !broken;
             Before before;
             if (!Held.TryGetValue(charm, out before))
             {
-                if (worn && !broken) return false;   // the player's own, and working
-                before = new Before { Worn = worn, Broken = broken,
-                    Cost = freeCosts != null ? freeCosts[charm - 1] : Cost(player, charm) };
+                if (chosen && working) return false;   // the player's own
+                before = new Before { Broken = broken, Cost = HollowKnightCharmCosts.Of(player, charm) };
                 Held.Add(charm, before);
             }
-            else if (worn && !broken && (before.Worn || Cost(player, charm) == 0)) return false;
+            else if (chosen && !StillBroken(player, charm, before))
+            {
+                Release(player, charm);   // the player wears it himself now
+                return true;
+            }
+            int cost = chosen && !HollowKnightCharmCosts.Free ? before.Cost : 0;
+            if (working && Cost(player, charm) == cost) return false;
             // Dying breaks a fragile charm. The player's own copy stays as it was before the row.
             if (broken) Put(player, "brokenCharm_" + charm, false);
-            if (!before.Worn) Put(player, "charmCost_" + charm, 0);
-            if (!worn) player.EquipCharm(charm);
+            Put(player, "charmCost_" + charm, cost);
             Put(player, "equippedCharm_" + charm, true);
             return true;
         }
 
-        static void Release(global::PlayerData player, int charm, int[] freeCosts)
+        static void Release(global::PlayerData player, int charm)
         {
             Before before = Held[charm];
+            Restore(player, charm, before, HollowKnightCharmCosts.Free ? 0 : before.Cost);
             Held.Remove(charm);
-            if (!before.Worn)
-            {
-                player.UnequipCharm(charm);
-                Put(player, "equippedCharm_" + charm, false);
-                Put(player, "charmCost_" + charm, freeCosts != null ? 0 : before.Cost);
-            }
-            if (IsFragile(charm)) Put(player, "brokenCharm_" + charm, before.Broken);
         }
 
-        /// <summary>Gives everything back, before the save is left or replaced by a stored state.</summary>
-        public static void ReleaseAll(global::PlayerData player, int[] freeCosts)
+        /// <summary>The equipped flag by the player's own list, and the true cost and state.</summary>
+        static void Restore(global::PlayerData data, int charm, Before before, int cost)
+        {
+            Put(data, "equippedCharm_" + charm, data.equippedCharms.Contains(charm));
+            Put(data, "charmCost_" + charm, cost);
+            if (IsFragile(charm)) Put(data, "brokenCharm_" + charm, StillBroken(data, charm, before));
+        }
+
+        /// <summary>
+        /// Gives everything back: before the save is left or replaced by a stored state, and before the
+        /// player's choice of charms is changed. A row that is still on takes its charm again at the next look.
+        /// </summary>
+        public static void ReleaseAll(global::PlayerData player)
         {
             _nextLook = 0f;
             ReleaseCarefree();
             if (Held.Count == 0) return;
-            foreach (int charm in new List<int>(Held.Keys)) Release(player, charm, freeCosts);
+            foreach (int charm in new List<int>(Held.Keys)) Release(player, charm);
             Refresh(player);
         }
 
-        /// <summary>Puts what was there before into the copy that is saved. Its list of charms must be its own.</summary>
+        /// <summary>Puts what the save says into the copy that is saved. Its list of charms is only read.</summary>
         public static void Clean(global::PlayerData copy)
         {
-            foreach (KeyValuePair<int, Before> held in Held)
-            {
-                int charm = held.Key;
-                if (!held.Value.Worn)
-                {
-                    copy.equippedCharms.Remove(charm);
-                    Put(copy, "equippedCharm_" + charm, false);
-                    Put(copy, "charmCost_" + charm, held.Value.Cost);
-                }
-                if (IsFragile(charm)) Put(copy, "brokenCharm_" + charm, held.Value.Broken);
-            }
+            foreach (KeyValuePair<int, Before> held in Held) Restore(copy, held.Key, held.Value, held.Value.Cost);
         }
 
         // PlayerData.SetBool and its like write the save that is loaded now, whichever object they are
         // called on. After a change of saves that would be the wrong one, so the fields are used directly.
         static FieldInfo Field(string name) => typeof(global::PlayerData).GetField(name, BindingFlags.Instance | BindingFlags.Public);
-        static void Put(global::PlayerData data, string name, object value) { Field(name).SetValue(data, value); }
-        static int Cost(global::PlayerData data, int charm) => (int)Field("charmCost_" + charm).GetValue(data);
+        internal static void Put(global::PlayerData data, string name, object value) { Field(name).SetValue(data, value); }
+        internal static int Cost(global::PlayerData data, int charm) => (int)Field("charmCost_" + charm).GetValue(data);
 
         static bool IsFragile(int charm) => charm == FragileGreed || charm == FragileStrength;
 
-        static bool IsBroken(global::PlayerData player, int charm) =>
-            (charm == FragileGreed && player.brokenCharm_24) || (charm == FragileStrength && player.brokenCharm_25);
+        static bool LooksBroken(global::PlayerData player, int charm) =>
+            charm >= FragileHeart && charm <= FragileStrength && (bool)Field("brokenCharm_" + charm).GetValue(player);
+
+        // Divine makes a fragile charm unbreakable, which mends it as well.
+        static bool StillBroken(global::PlayerData player, int charm, Before before) => before.Broken &&
+            !(charm == FragileGreed ? player.fragileGreed_unbreakable : charm == FragileStrength && player.fragileStrength_unbreakable);
 
         // What the game does when charms change, except HeroController.CharmUpdate: that also fills the
         // health up and takes Lifeblood away. Of the charms here it only matters to Nailmaster's Glory.
@@ -193,7 +221,7 @@ namespace DualSouls.Mods.HollowKnight
         {
             var held = new List<string>();
             foreach (KeyValuePair<int, Before> one in Held)
-                held.Add(one.Key + (one.Value.Worn ? "(own)" : "") + (one.Value.Broken ? "(broken)" : ""));
+                held.Add(one.Key + (one.Value.Broken ? "(broken)" : ""));
             return "innateCharms=[" + string.Join(",", held.ToArray()) + "] carefree=" + (_carefreeHero != null);
         }
     }

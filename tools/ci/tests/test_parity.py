@@ -178,6 +178,23 @@ class ParityCheckTest(TemporaryRepository):
         self.check(1)["reason"] = "Hollow Knight has charms, which are never locked."
         self.assertEqual(["crest/locks: says something else now than when it was reviewed"], self.found())
 
+    def test_a_file_that_the_features_files_use_makes_it_stale_too(self):
+        helper, others = "tools/shared-patches/src/Motor.cs", "tools/silksong-patches/src/Motor.cs"
+        self.put(helper, "namespace N\n{\n    public static class Motor { }\n}\n")
+        self.put(others, "class Other { }\n")
+        self.put(RUMBLE.format(HK), "class A { void On() { Motor.Run(); } } // Other\n")
+        self.record["features"][1]["sources"] += [helper, others]
+        now = self.commit()
+        for check in self.record["features"][0]["checks"]:
+            for game in parity.GAMES:
+                check["verified"][game]["commit"] = now
+        self.record["features"][1]["checks"][0]["reviewed"]["commit"] = now
+        self.assertEqual([], self.found())
+        self.put(others, "class Other { int x; }\n")
+        self.assertFalse([problem for problem in self.found() if "rumble" in problem])
+        self.put(helper, "namespace N\n{\n    public static class Motor { int x; }\n}\n")
+        self.assert_blocked(f"rumble/hits: changed since it was seen in {HK}: {helper}")
+
     def test_what_was_seen_counts_for_what_the_check_said_then(self):
         for change in ({"name": "hits and misses"}, {"commands": ["report"]}, {"rows": ["speed"]}):
             record = copy.deepcopy(self.record)
@@ -254,7 +271,12 @@ class RowsAndCommandsTest(TemporaryRepository):
         self.rows(SS, ("damage", ("vanilla", "none")), ("speed", ("off", "on")), ("flash", ("off", "on")))
         self.assert_blocked("row flash of silksong belongs to no check")
         self.record["features"][2]["checks"].append(self.verified("flash", rows=["flash"]))
-        self.assert_blocked("mods/flash: names no row of hollow-knight")
+        self.assert_blocked("mods/flash: hollow-knight has no row flash")
+        self.check(2, 4)["rows"] = ["speed|flash"]
+        self.scoped()
+        self.assertFalse([problem for problem in self.found_now() if "flash" in problem])
+        self.rows(SS, ("damage", ("vanilla", "none")), ("speed", ("off", "on")))
+        self.assert_blocked("mods/flash: silksong has no row flash")
 
     def test_the_same_row_offers_the_same_values_in_both_games(self):
         self.rows(HK, ("damage", ("vanilla", "none", "prevent_death")), ("speed", ("off", "on")))
@@ -263,7 +285,7 @@ class RowsAndCommandsTest(TemporaryRepository):
 
     def test_a_check_cannot_name_what_does_not_exist(self):
         self.check(2, 2)["rows"] = ["speed", "gone"]
-        self.assert_blocked("mods/speed: no game has the row gone")
+        self.assert_blocked("mods/speed: hollow-knight has no row gone")
         self.check(2, 0)["rows"] = ["damage=some"]
         self.assert_blocked("mods/no-damage: row damage has no value some")
 
@@ -294,20 +316,37 @@ class RowsAndCommandsTest(TemporaryRepository):
             "bag": 'if (a[1] == "sort") return ""; return Bag(a, game);'}))
         self.record["features"][2]["checks"].append(self.verified("bag", commands=["bag"]))
         self.scoped()
-        self.assertEqual({"mods/bag: names no command of silksong"} | {
+        self.assertEqual({"mods/bag: silksong has no command bag"} | {
             f"command bag {action} of {game} belongs to no check" for action, game in (
                 ("list", HK), ("list", SS), ("sort", HK), ("sort", SS), ("give", SS))},
                          set(self.found_now()))
-        self.check(2, 4)["commands"] = ["bag", "bag=list", "bag=sort"]
+        self.check(2, 4)["commands"] = ["bag|bag=list", "bag=list", "bag=sort"]
         self.scoped()
         self.assertEqual(["command bag give of silksong belongs to no check"], self.found_now())
         self.record["features"][2]["checks"].append(self.verified("give", commands=["bag=give"]))
         self.scoped()
-        self.assertEqual(["mods/give: names no command of hollow-knight"], self.found_now())
+        self.assertEqual(["mods/give: hollow-knight has no command bag give"], self.found_now())
         exception = {**copy.deepcopy(self.check(1)), "id": "give", "commands": ["bag=give", "bag=list"]}
         self.record["features"][2]["checks"][5] = exception
         self.scoped()
         self.assertEqual(["mods/give: the other game has the command bag=list too"], self.found_now())
+
+    def test_taking_any_shared_action_away_from_one_game_is_found(self):
+        shared = parity.load(ROOT)
+        checks = [(f"{f['id']}/{c['id']}", c) for f in shared["features"] for c in f["checks"]]
+        for kind, read in (("command", parity.test_commands), ("row", parity.mod_rows)):
+            offered = {game: read(ROOT, game) for game in parity.GAMES}
+            self.assertEqual([], parity.name_problems(kind, offered, checks))
+            for game in parity.GAMES:
+                for name in offered[game]:
+                    for value in offered[game][name] if kind == "command" else [None]:
+                        less = copy.deepcopy(offered)
+                        if value is None or len(less[game][name]) == 1:
+                            del less[game][name]
+                        else:
+                            less[game][name].remove(value)
+                        with self.subTest(game=game, name=name, value=value):
+                            self.assertTrue([p for p in parity.name_problems(kind, less, checks) if f"{game} has no {kind} {name}" in p])
 
     def test_the_help_lists_what_the_code_answers_to(self):
         self.put(parity.COMMANDS[HK], commands("report", "bag <list>", words=BAG))
@@ -416,6 +455,18 @@ class ParityOfThisRepositoryTest(unittest.TestCase):
                                ("mods-loadout", ["tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs"])):
             with self.subTest(feature=feature):
                 self.assertEqual(names, parity.matching(names, sources[feature]))
+
+    def test_what_a_command_calls_makes_its_check_stale(self):
+        """Checked with the real files: newgame marks the save, and charm equip goes through the rows' charms."""
+        repository, record = parity.Repository(ROOT), parity.load(ROOT)
+        for name, file in (("test-commands/newgame", "tools/shared-patches/src/Saves/SaveMarks.cs"),
+                           ("test-commands/loadout-equip", "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs"),
+                           ("test-commands/inventory-page", "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands.Inspect.cs")):
+            with self.subTest(check=name):
+                feature, _ = parity.find(record, name)
+                before = dict(repository.now)
+                repository._past["build"] = {**before, file: "other"}
+                self.assertEqual([file], parity.changed_since(repository, feature, "build"))
 
     def test_publishing_needs_the_check_and_a_dry_run_only_shows_it(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")

@@ -783,6 +783,7 @@
     "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightCharmCosts.cs",
     "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
     "tools/mod-weaver/Builtin.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
@@ -923,6 +924,7 @@
     "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightCharmCosts.cs",
     "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
     "tools/mod-weaver/Builtin.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
@@ -1089,8 +1091,7 @@
      "id": "unlimited-resource",
      "name": "Unlimited Soul / unlimited Silk",
      "rows": [
-      "unlimited_soul",
-      "unlimited_silk"
+      "unlimited_soul|unlimited_silk"
      ],
      "verified": {}
     },
@@ -1126,6 +1127,7 @@
     "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightCharmCosts.cs",
     "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
     "tools/mod-weaver/Builtin.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
@@ -1183,8 +1185,7 @@
      "id": "active-steady-body",
      "name": "Always active: Steady Body / Weighted Belt, no recoil from hits",
      "rows": [
-      "active_steady_body",
-      "active_weighted_belt"
+      "active_steady_body|active_weighted_belt"
      ],
      "verified": {}
     },
@@ -1192,8 +1193,7 @@
      "id": "active-longnail",
      "name": "Always active: Longnail / Longclaw, more reach",
      "rows": [
-      "active_longnail",
-      "active_longclaw"
+      "active_longnail|active_longclaw"
      ],
      "verified": {}
     },
@@ -1201,8 +1201,7 @@
      "id": "active-sprintmaster",
      "name": "Always active: Sprintmaster / Silkspeed Anklets, faster on foot",
      "rows": [
-      "active_sprintmaster",
-      "active_silkspeed_anklets"
+      "active_sprintmaster|active_silkspeed_anklets"
      ],
      "verified": {}
     },
@@ -1210,8 +1209,7 @@
      "id": "active-dashmaster",
      "name": "Always active: Dashmaster / Scuttlebrace, another dash",
      "rows": [
-      "active_dashmaster",
-      "active_scuttlebrace"
+      "active_dashmaster|active_scuttlebrace"
      ],
      "verified": {}
     },
@@ -1219,8 +1217,7 @@
      "id": "active-baldur-shell",
      "name": "Always active: Baldur Shell / Warding Bell, protection while healing",
      "rows": [
-      "active_baldur_shell",
-      "active_warding_bell"
+      "active_baldur_shell|active_warding_bell"
      ],
      "verified": {}
     },
@@ -1228,8 +1225,7 @@
      "id": "active-carefree-melody",
      "name": "Always active: Carefree Melody / Magnetite Dice, a hit is sometimes blocked",
      "rows": [
-      "active_carefree_melody",
-      "active_magnetite_dice"
+      "active_carefree_melody|active_magnetite_dice"
      ],
      "verified": {}
     },
@@ -1237,8 +1233,7 @@
      "id": "active-nailmasters-glory",
      "name": "Always active: Nailmaster's Glory / Pin Badge, charged strokes are ready sooner",
      "rows": [
-      "active_nailmasters_glory",
-      "active_pin_badge"
+      "active_nailmasters_glory|active_pin_badge"
      ],
      "verified": {}
     },
@@ -1246,8 +1241,7 @@
      "id": "active-fragile-greed",
      "name": "Always active: Fragile Greed / Thief's Mark, more money from enemies",
      "rows": [
-      "active_fragile_greed",
-      "active_thiefs_mark"
+      "active_fragile_greed|active_thiefs_mark"
      ],
      "verified": {}
     },
@@ -1255,8 +1249,7 @@
      "id": "active-fragile-strength",
      "name": "Always active: Fragile Strength / Barbed Bracelet, stronger strokes",
      "rows": [
-      "active_fragile_strength",
-      "active_barbed_bracelet"
+      "active_fragile_strength|active_barbed_bracelet"
      ],
      "verified": {}
     },
@@ -1264,8 +1257,7 @@
      "id": "active-soul-catcher",
      "name": "Always active: Soul Catcher / Weavelight, more of what heals",
      "rows": [
-      "active_soul_catcher",
-      "active_weavelight"
+      "active_soul_catcher|active_weavelight"
      ],
      "verified": {}
     },
@@ -1273,8 +1265,7 @@
      "id": "active-quick-slash",
      "name": "Always active: Quick Slash / Quick Sling, faster attacks",
      "rows": [
-      "active_quick_slash",
-      "active_quick_sling"
+      "active_quick_slash|active_quick_sling"
      ],
      "verified": {}
     },
@@ -1282,8 +1273,7 @@
      "id": "active-dream-wielder",
      "name": "Always active: Dream Wielder / Spider Strings, a better Dream Nail or Needolin",
      "rows": [
-      "active_dream_wielder",
-      "active_spider_strings"
+      "active_dream_wielder|active_spider_strings"
      ],
      "verified": {}
     },
@@ -1291,17 +1281,20 @@
      "id": "active-spell-twister",
      "name": "Always active: Spell Twister / Shell Satchel, more spells or tools before running out",
      "rows": [
-      "active_spell_twister",
-      "active_shell_satchel"
+      "active_spell_twister|active_shell_satchel"
      ],
+     "verified": {}
+    },
+    {
+     "id": "choice-kept",
+     "name": "With always-active rows on, the game's own page, the lower page and the presets keep to what the player wears, and the innate compass is on the map also right after that page",
      "verified": {}
     },
     {
      "id": "active-gathering-swarm",
      "name": "Always active: Gathering Swarm (Geo Magnet) / Magnetite Brooch, money comes to you",
      "rows": [
-      "geo_magnet",
-      "active_magnetite_brooch"
+      "geo_magnet|active_magnetite_brooch"
      ],
      "verified": {}
     },
@@ -1309,8 +1302,7 @@
      "id": "active-keep-money",
      "name": "Always active: Keep Geo on Death / Dead Bug's Purse, money kept after a death",
      "rows": [
-      "keep_geo_on_death",
-      "active_dead_bugs_purse"
+      "keep_geo_on_death|active_dead_bugs_purse"
      ],
      "verified": {}
     },
@@ -1346,6 +1338,7 @@
     "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightCharmCosts.cs",
     "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
     "tools/mod-weaver/Builtin.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
@@ -1499,8 +1492,7 @@
      "id": "add-money",
      "name": "Add 1000 Geo / Rosaries",
      "rows": [
-      "add_geo",
-      "add_rosaries"
+      "add_geo|add_rosaries"
      ],
      "verified": {}
     },
@@ -1696,8 +1688,7 @@
      "id": "nail-arts",
      "name": "Nail Arts / Needle Strike",
      "rows": [
-      "ability_nail_arts",
-      "ability_charge_attack"
+      "ability_nail_arts|ability_charge_attack"
      ],
      "verified": {}
     },
@@ -1705,10 +1696,9 @@
      "id": "spells",
      "name": "Single spells / single silk skills, which are among the tools",
      "rows": [
-      "ability_vengeful_spirit",
-      "ability_desolate_dive",
-      "ability_howling_wraiths",
-      "tool_unlock"
+      "ability_vengeful_spirit|tool_unlock",
+      "ability_desolate_dive|tool_unlock",
+      "ability_howling_wraiths|tool_unlock"
      ],
      "verified": {}
     },
@@ -1716,8 +1706,7 @@
      "id": "fast-travel",
      "name": "Every Stag Station / Bellway and Ventrica",
      "rows": [
-      "unlock_stags",
-      "unlock_fast_travel"
+      "unlock_stags|unlock_fast_travel"
      ],
      "verified": {}
     },
@@ -1725,8 +1714,7 @@
      "id": "all-charms",
      "name": "Every charm / every tool",
      "rows": [
-      "unlock_all_charms",
-      "unlock_all_tools"
+      "unlock_all_charms|unlock_all_tools"
      ],
      "verified": {}
     },
@@ -1734,12 +1722,9 @@
      "id": "single-charm",
      "name": "Pick and unlock one charm / one tool",
      "rows": [
-      "charm_prev",
-      "charm_next",
-      "charm_unlock",
-      "tool_prev",
-      "tool_next",
-      "tool_unlock"
+      "charm_prev|tool_prev",
+      "charm_next|tool_next",
+      "charm_unlock|tool_unlock"
      ],
      "verified": {}
     },
@@ -2500,11 +2485,17 @@
     },
     {
      "id": "loadout-report",
-     "name": "charm / crest, inv tools: what is worn, in which notches or slots",
+     "name": "charm / crest: what is worn, by the save",
      "commands": [
-      "charm",
-      "crest",
-      "inv=tools"
+      "charm|crest"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "inventory-page",
+     "name": "inv charms / inv tools: the game's own page as it is drawn, with the player's charms or tools",
+     "commands": [
+      "inv=charms|inv=tools"
      ],
      "verified": {}
     },
@@ -2512,8 +2503,7 @@
      "id": "loadout-list",
      "name": "charm list / crest tools: what there is to wear",
      "commands": [
-      "charm=list",
-      "crest=tools"
+      "charm=list|crest=tools"
      ],
      "verified": {}
     },
@@ -2521,8 +2511,7 @@
      "id": "loadout-give",
      "name": "charm give / crest unlock",
      "commands": [
-      "charm=give",
-      "crest=unlock"
+      "charm=give|crest=unlock"
      ],
      "verified": {}
     },
@@ -2530,8 +2519,7 @@
      "id": "loadout-equip",
      "name": "charm equip / crest equip: put on and taken off",
      "commands": [
-      "charm=equip",
-      "crest=equip"
+      "charm=equip|crest=equip"
      ],
      "verified": {}
     },

@@ -30,18 +30,31 @@ public sealed class PlayerData
     public List<int> equippedCharms = new List<int>();
     public int grimmChildLevel;
     public int NotchesCounted;
-    public bool brokenCharm_24, brokenCharm_25;
-    public bool equippedCharm_2, equippedCharm_14, equippedCharm_24, equippedCharm_26, equippedCharm_40;
-    public int charmCost_2 = 1, charmCost_14 = 1, charmCost_24 = 2, charmCost_26 = 1;
+    public bool brokenCharm_23, brokenCharm_24, brokenCharm_25, fragileGreed_unbreakable, fragileStrength_unbreakable;
+    public bool equippedCharm_2, equippedCharm_14, equippedCharm_18, equippedCharm_24, equippedCharm_25, equippedCharm_26, equippedCharm_40;
+    public int charmCost_1 = 1, charmCost_2 = 1, charmCost_3 = 1, charmCost_4 = 1, charmCost_5 = 1, charmCost_6 = 1, charmCost_7 = 1, charmCost_8 = 1,
+        charmCost_9 = 1, charmCost_10 = 1, charmCost_11 = 1, charmCost_12 = 1, charmCost_13 = 1, charmCost_14 = 1, charmCost_15 = 1, charmCost_16 = 1,
+        charmCost_17 = 1, charmCost_18 = 1, charmCost_19 = 1, charmCost_20 = 1, charmCost_21 = 1, charmCost_22 = 1, charmCost_23 = 1, charmCost_24 = 2,
+        charmCost_25 = 1, charmCost_26 = 1, charmCost_27 = 1, charmCost_28 = 1, charmCost_29 = 1, charmCost_30 = 1, charmCost_31 = 1, charmCost_32 = 1,
+        charmCost_33 = 1, charmCost_34 = 1, charmCost_35 = 1, charmCost_36 = 1, charmCost_37 = 1, charmCost_38 = 1, charmCost_39 = 1, charmCost_40 = 1;
     public void EquipCharm(int charm) => equippedCharms.Add(charm);
     public void UnequipCharm(int charm) => equippedCharms.Remove(charm);
     public void CalculateNotchesUsed() => NotchesCounted++;
     readonly Dictionary<string, bool> bools = new Dictionary<string, bool>();
     readonly Dictionary<string, int> ints = new Dictionary<string, int>();
     public bool GetBool(string name) => bools.TryGetValue(name, out bool value) && value;
-    public void SetBool(string name, bool value) => bools[name] = value;
+    public void SetBool(string name, bool value) { if (!Write(name, value)) bools[name] = value; }
     public int GetInt(string name) => ints.TryGetValue(name, out int value) ? value : 0;
-    public void SetInt(string name, int value) => ints[name] = value;
+    public void SetInt(string name, int value) { if (!Write(name, value)) ints[name] = value; }
+
+    // As the game: a field that exists is written in the save that is loaded now, not in this one.
+    static bool Write(string name, object value)
+    {
+        System.Reflection.FieldInfo field = instance != null ? typeof(PlayerData).GetField(name) : null;
+        if (field == null || field.IsStatic) return false;
+        field.SetValue(instance, value);
+        return true;
+    }
 }
 
 public sealed class HeroController : UnityEngine.Object

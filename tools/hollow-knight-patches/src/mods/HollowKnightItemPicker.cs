@@ -80,13 +80,13 @@ namespace DualSouls.Mods.HollowKnight
             int step = id == "charm_next" ? 1 : -1;
             _charm = _charm == 0 ? (step > 0 ? 1 : Charms) : (_charm - 1 + step + Charms) % Charms + 1;
             return Text(_charm + "/" + Charms + " " + CharmName(data) + ": " + (!data.GetBool("gotCharm_" + _charm) ? "locked" :
-                IsBroken(_charm, data) ? "broken" : data.GetBool("equippedCharm_" + _charm) ? "equipped" : "unlocked"));
+                IsBroken(_charm, data) ? "broken" : data.equippedCharms != null && data.equippedCharms.Contains(_charm) ? "equipped" : "unlocked"));
         }
 
         string CharmName(global::PlayerData data) => HollowKnightPatches.Lower.HkCharmsScreen.CharmName(_charm, data);
 
-        static bool IsBroken(int charm, global::PlayerData data) =>
-            charm >= 23 && charm <= 25 && data.GetBool("brokenCharm_" + charm);
+        // By the save: a row of ACTIVE CHARMS makes a broken charm work without mending it.
+        static bool IsBroken(int charm, global::PlayerData data) => HollowKnightInnateCharms.IsBroken(data, charm);
 
         /// <summary>Adds one charm, whole. True when it was not owned before.</summary>
         public static bool UnlockCharm(int charm, global::PlayerData data)
@@ -97,7 +97,7 @@ namespace DualSouls.Mods.HollowKnight
                 data.SetBool("gotCharm_" + charm, true);
                 data.SetBool("newCharm_" + charm, true);
             }
-            if (IsBroken(charm, data)) data.SetBool("brokenCharm_" + charm, false);
+            HollowKnightInnateCharms.Repair(data, charm);
             // Charm icons read these states: Kingsoul whole (not Void Heart) and
             // Grimmchild at its first level, so both quests continue from there.
             if (charm == 36 && data.royalCharmState < 3) data.SetInt("royalCharmState", 3);
