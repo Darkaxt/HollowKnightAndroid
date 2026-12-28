@@ -601,9 +601,10 @@ public partial class HKDualScreen : MonoBehaviour
         invClosing = false;
         try
         {
-            var g = GameManager.instance;
+            var g = GameManager.UnsafeInstance;
             var invFsm = g != null ? g.inventoryFSM : null;
-            if (invFsm != null)
+            // At the title the machine exists but has not started; that is a closed inventory (#165).
+            if (invFsm != null && invFsm.Fsm.Initialized && !string.IsNullOrEmpty(invFsm.ActiveStateName))
             {
                 string invState = invFsm.ActiveStateName;
                 invOpen = invState != "Closed";

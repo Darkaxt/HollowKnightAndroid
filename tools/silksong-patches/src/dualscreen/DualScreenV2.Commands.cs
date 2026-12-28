@@ -21,8 +21,8 @@ public partial class DualScreenV2
         "pause | mods | skins | skin <list|detail|row N|left N|right N|close> | tab <id> | companion <0|1|config> | " +
         "mods-list | mod <id> <value> | preset [pos <x> <y>|step N|save N|load N|tree] | collect [why <scene>] | mapsetup | touch | " +
         "pdset <field> <value> | pdlist <field> <value>... | crest [tools <type>|equip <slot> <tool>|unlock <tool>] | geo <amount> | shards <amount> | " +
-        "delivery <list|give <name>|hit|break|state> | " +
-        "die | hit <damage> [hp] [near] | hurt <n> | hazard | fly <x> <y> | dash | perform <on|off> | travel <scene> <gate> | " +
+        "delivery <list|give <name>|hit [masks]|break|state> | " +
+        "die | hit <damage> [hp] [near] | hurt <n> | hazard | fly <x> <y> | dash [hit|state] | perform <on|off> | travel <scene> <gate> | " +
         "inv [fsm|next <pane>|send <event>|tools] | fsm <find <text>|show <object>|send <object>|set <object>|goto <object>> | " +
         "save | load <slot> | newgame <slot> | quit-menu";
 
@@ -392,7 +392,7 @@ public partial class DualScreenV2
                 Array.Copy(a, 1, names, 0, names.Length);
                 return DsQaReport.Fields(PlayerData.instance, names);
             case "pdset":
-                if (a.Length != 3) return "error pdset <bool|int|enum field> <value>";
+                if (a.Length != 3) return "error pdset <bool|int|enum|text field> <value>";
                 return DsQaReport.SetBool(PlayerData.instance, a[1], a[2]);
             case "pdlist":
                 return gm == null ? "error no GameManager" : DsQaReport.AddToList(PlayerData.instance, a);
@@ -431,14 +431,14 @@ public partial class DualScreenV2
                 return "ok performing=" + HeroPerformanceRegion.IsPerforming;
             case "hit": return CommandHit(a, gm);
             case "hurt": return CommandHurt(a, gm);
-            case "dash": return CommandDash(gm);
+            case "dash": return CommandDash(a, gm);
             case "travel": return CommandTravel(a, gm);
             case "delivery": return CommandDelivery(a, gm);
             case "crest":
             {
                 // #43: the current crest's slots, unlocked tools of a type, or equip one into a slot.
                 int slotIndex;
-                if (a.Length == 1) return SilksongGameplayFeatures.CrestReport();
+                if (a.Length == 1) return SilksongGameplayFeatures.CrestReport() + "\n" + WornTools();
                 if (a[1] == "tools" && a.Length == 3) return SilksongGameplayFeatures.CrestTools(a[2]);
                 if (a[1] == "equip" && a.Length >= 4 && int.TryParse(a[2], out slotIndex))
                     return SilksongGameplayFeatures.CrestEquip(slotIndex, string.Join(" ", a, 3, a.Length - 3));
@@ -454,7 +454,7 @@ public partial class DualScreenV2
             case "save": return CommandSave(gm);
             case "load": return CommandLoad(a, gm);
             case "newgame": return CommandNewGame(a, gm);
-            case "touch": return InventoryTouchInput.Describe();
+            case "touch": return InventoryTouchInput.Describe() + "\n" + DsTouch.Describe();
             case "quit-menu": return CommandQuitMenu(gm);
             case "fonts": return DsTheme.Report();
             case "sprites":
@@ -512,7 +512,7 @@ public partial class DualScreenV2
     // Ventrica arrival FSMs make. Each reply ends with the active delivery items.
     string CommandDelivery(string[] a, GameManager gm)
     {
-        if (a.Length < 2) return "error delivery <list|give <name>|hit|break|state>";
+        if (a.Length < 2) return "error delivery <list|give <name>|hit [masks]|break|state>";
         if (gm == null) return "error no GameManager";
         var hero = HeroController.SilentInstance;
         string result;
@@ -569,8 +569,10 @@ public partial class DualScreenV2
             {
                 if (hero == null) return "error no HeroController";
                 var pd = PlayerData.instance;
+                int masks = 1;
+                if (a.Length > 2 && (!int.TryParse(a[2], out masks) || masks < 1)) return "error delivery hit [masks]";
                 int before = pd.health;
-                hero.TakeDamage(hero.gameObject, GlobalEnums.CollisionSide.left, 1, GlobalEnums.HazardType.ENEMY);
+                hero.TakeDamage(hero.gameObject, GlobalEnums.CollisionSide.left, masks, GlobalEnums.HazardType.ENEMY);
                 result = "ok health=" + before + "->" + pd.health;
                 break;
             }
@@ -581,7 +583,7 @@ public partial class DualScreenV2
             case "state":
                 result = "ok";
                 break;
-            default: return "error delivery <list|give <name>|hit|break|state>";
+            default: return "error delivery <list|give <name>|hit [masks]|break|state>";
         }
         var items = new StringBuilder();
         foreach (DeliveryQuestItem.ActiveItem active in DeliveryQuestItem.GetActiveItems())
@@ -618,9 +620,20 @@ public partial class DualScreenV2
         return "ok " + DsQaReport.Fields(pd, "health", "maxHealth");
     }
 
-    // dash: the hero's own dash start, as the dash button would trigger it.
-    string CommandDash(GameManager gm)
+    // The tools the game itself answers "worn" for: those in the crest and those of the ACTIVE TOOLS rows.
+    static string WornTools()
     {
+        var sb = new StringBuilder("worn:");
+        foreach (ToolItem tool in ToolItemManager.GetAllTools())
+            if (tool != null && tool.IsEquipped) sb.Append(' ').Append(tool.name).Append(';');
+        return sb.ToString();
+    }
+
+    // dash: the hero's own dash start, as the dash button would trigger it.
+    string CommandDash(string[] a, GameManager gm)
+    {
+        if (a.Length > 1 && a[1] == "state") return "ok " + DsQaReport.LastDashHit;
+        if (a.Length > 1 && a[1] != "hit") return "error dash [hit|state]";
         if (gm == null) return "error no GameManager";
         var hero = HeroController.instance;
         if (hero == null) return "error no HeroController";
@@ -628,6 +641,10 @@ public partial class DualScreenV2
         MethodInfo dash = typeof(HeroController).GetMethod("HeroDash", BindingFlags.NonPublic | BindingFlags.Instance, null, new[] { typeof(bool) }, null);
         if (dash == null) return "error no HeroController.HeroDash(bool)";
         dash.Invoke(hero, new object[] { false });
+        if (a.Length > 1)
+            hero.StartCoroutine(DsQaReport.DashHit(
+                () => DsQaReport.Fields(hero.cState, "dashing") + " " + DsQaReport.Fields(hero.playerData, "health"),
+                () => hero.TakeDamage(hero.gameObject, GlobalEnums.CollisionSide.left, 1, GlobalEnums.HazardType.ENEMY)));
         return "ok " + DsQaReport.Fields(hero.cState, "dashing");
     }
 
@@ -682,6 +699,7 @@ public partial class DualScreenV2
         int slot;
         if (a.Length < 2 || !int.TryParse(a[1], out slot) || slot < 1 || slot > 4) return "error load <1-4>";
         if (gm == null || gm.GameState != GlobalEnums.GameState.MAIN_MENU) return "error not on the main menu";
+        if (DualSouls.Saves.SaveMarks.WhyNotFree(slot) == null) return "error slot " + slot + " is empty";
         MethodInfo load = typeof(GameManager).GetMethod("LoadGameFromUI", BindingFlags.Public | BindingFlags.Instance, null, new[] { typeof(int) }, null);
         if (load == null) return "error no GameManager.LoadGameFromUI(int)";
         load.Invoke(gm, new object[] { slot });

@@ -1,4 +1,4 @@
-// Silksong polls its activity's JNI touch batch for the second screen.
+// Both games poll the activity's JNI touch batch for the second screen.
 
 #if UNITY_ANDROID && !UNITY_EDITOR
 public partial class DsInput

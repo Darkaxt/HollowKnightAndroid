@@ -83,19 +83,21 @@ public sealed class HollowKnightTweakAdapterTests
         Assert.Equal(new[] { "nail:3" }, api.Calls);
     }
 
-    [Fact]
-    public void OneHitKillsEnablesThroughTypedApi()
+    [Theory]
+    [InlineData("on", "one-hit:Regular")]
+    [InlineData("bosses_too", "one-hit:BossesToo")]
+    public void OneHitKillsEnablesThroughTypedApi(string value, string call)
     {
         var api = new RecordingApi();
         var adapter = new HollowKnightTweakAdapter(api);
 
         TweakDescriptor row = adapter.Descriptors.Single(item => item.Id == "one_hit_kills");
-        TweakActionResult result = adapter.Apply("one_hit_kills", "on");
+        TweakActionResult result = adapter.Apply("one_hit_kills", value);
 
         Assert.True(row.IsAvailable);
-        Assert.Equal(new[] { "off", "on" }, row.Values);
+        Assert.Equal(new[] { "off", "on", "bosses_too" }, row.Values);
         Assert.True(result.Success);
-        Assert.Equal(new[] { "one-hit:True" }, api.Calls);
+        Assert.Equal(new[] { call }, api.Calls);
     }
 
     [Fact]
@@ -199,7 +201,7 @@ public sealed class HollowKnightTweakAdapterTests
             ["nail_damage"] = Map(("x1", "nail:restore"), ("x2", "nail:2"), ("x3", "nail:3"), ("x5", "nail:5")),
             ["damage_received"] = Map(("vanilla", "damage:restore"), ("no_mask_loss", "damage:NoMaskLoss"), ("prevent_death", "damage:PreventDeath"), ("invincible", "damage:Invincible")),
             ["damage_cap"] = OffOn("damage-cap"),
-            ["one_hit_kills"] = Map(("off", "one-hit:restore"), ("on", "one-hit:True")),
+            ["one_hit_kills"] = Map(("off", "one-hit:restore"), ("on", "one-hit:Regular"), ("bosses_too", "one-hit:BossesToo")),
             ["unlimited_soul"] = Map(("off", "soul:restore"), ("on", "soul:True")),
             ["health_bars"] = OffOn("health-bars"),
             ["damage_numbers"] = OffOn("damage-numbers"),
@@ -716,10 +718,10 @@ public sealed class HollowKnightTweakAdapterTests
             ActiveGameplay.Remove("nail_damage");
         }
 
-        public void SetOneHitKills(bool enabled)
+        public void SetOneHitKills(OneHitMode mode)
         {
-            Record($"one-hit:{enabled}");
-            if (enabled) ActiveGameplay.Add("one_hit_kills");
+            Record($"one-hit:{mode}");
+            if (mode != OneHitMode.Off) ActiveGameplay.Add("one_hit_kills");
         }
 
         public void RestoreOneHitKills()
@@ -854,7 +856,7 @@ public sealed class HollowKnightTweakAdapterTests
             else if (call.StartsWith("nail:", StringComparison.Ordinal)) _actual["nail_damage"] = call == "nail:2" ? "x2" : call == "nail:3" ? "x3" : call == "nail:5" ? "x5" : "x1";
             else if (call.StartsWith("damage:", StringComparison.Ordinal)) _actual["damage_received"] = call == "damage:NoMaskLoss" ? "no_mask_loss" : call == "damage:PreventDeath" ? "prevent_death" : call == "damage:Invincible" ? "invincible" : "vanilla";
             else if (call.StartsWith("damage-cap:", StringComparison.Ordinal)) _actual["damage_cap"] = BoolValue("damage-cap");
-            else if (call.StartsWith("one-hit:", StringComparison.Ordinal)) _actual["one_hit_kills"] = call == "one-hit:True" ? "on" : "off";
+            else if (call.StartsWith("one-hit:", StringComparison.Ordinal)) _actual["one_hit_kills"] = call == "one-hit:Regular" ? "on" : call == "one-hit:BossesToo" ? "bosses_too" : "off";
             else if (call.StartsWith("soul:", StringComparison.Ordinal)) _actual["unlimited_soul"] = call == "soul:True" ? "on" : "off";
             else if (call.StartsWith("health-bars:", StringComparison.Ordinal)) _actual["health_bars"] = BoolValue("health-bars");
             else if (call.StartsWith("damage-numbers:", StringComparison.Ordinal)) _actual["damage_numbers"] = BoolValue("damage-numbers");

@@ -67,7 +67,9 @@ namespace DualSouls.Mods.HollowKnight
                 case "game_speed":
                     _gameSpeed = value == "x0_5" ? 0.5f : value == "x0_75" ? 0.75f :
                         value == "x1_5" ? 1.5f : value == "x2" ? 2f : 1f;
-                    if (_gameSpeed == 1f) RestoreSpeed(); else MaintainSpeed();
+                    // Back to the game's own speed first: only a normal-speed frame is changed (#168).
+                    RestoreSpeed();
+                    MaintainSpeed();
                     break;
                 case "infinite_air_jump":
                     _airJump = value == "on";
@@ -182,7 +184,7 @@ namespace DualSouls.Mods.HollowKnight
             global::HeroController hero = global::HeroController.UnsafeInstance;
             return "regen=" + _regenInterval + " regenHealth=" + _regenHealth + " dash=" + _dashInvincible +
                 " dashOwned=" + _dashOwned + " dashFrames=" + _dashFrames + " regenGrants=" + _regenGrants +
-                " invulnerable=" + (hero != null && hero.cState.invulnerable) + " " + HollowKnightExtraCheats.Report() + " " + HollowKnightEasyDeliveries.Report() +
+                " invulnerable=" + (hero != null && hero.cState.invulnerable) + " attackCooldown=" + (hero != null ? hero.ATTACK_COOLDOWN_TIME : 0f) + " " + HollowKnightExtraCheats.Report() + " " + HollowKnightEasyDeliveries.Report() +
                 " " + HollowKnightInnateCharms.Report();
         }
 
@@ -326,7 +328,9 @@ namespace DualSouls.Mods.HollowKnight
                     data.AddToMaxHealth(delta);
                     data.heartPieceMax = data.maxHealthBase >= data.maxHealthCap;
                     hero.MaxHealth();
-                    global::PlayMakerFSM.BroadcastEvent(delta > 0 ? "MAX HP UP" : "MAX HP DOWN");
+                    // The game has no event for one mask less; the second one draws the row anew,
+                    // as after a charm that changes the masks (#163).
+                    global::PlayMakerFSM.BroadcastEvent(delta > 0 ? "MAX HP UP" : "CHARM INDICATOR CHECK");
                     return Text("max health " + data.maxHealth);
                 }
                 case "add_geo":

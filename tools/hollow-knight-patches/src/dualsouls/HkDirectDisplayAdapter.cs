@@ -26,8 +26,6 @@ namespace HollowKnightPatches
 
         static HkDirectDisplayAdapter _instance;
 
-        readonly List<DirectDisplayPixelContact> _pixelContacts =
-            new List<DirectDisplayPixelContact>(4);
         readonly List<Camera> _extraCameras = new List<Camera>(2);
 
         DirectDisplayPresentation _presentation;
@@ -53,15 +51,8 @@ namespace HollowKnightPatches
         /// <summary>The content canvas root the lower-screen shell is built in.</summary>
         internal RectTransform ContentRoot =>
             _presentation != null && _presentation.Ready ? _presentation.Root : null;
-        /// <summary>This frame's lower-panel contacts in panel pixels (bottom-left).</summary>
-        internal IReadOnlyList<DirectDisplayPixelContact> PixelContacts => _pixelContacts;
-        /// <summary>The frame PixelContacts were collected on.</summary>
-        internal int TouchFrame => _touchFrame;
-        internal bool TouchCanceledThisFrame =>
-            _touchFrame == Time.frameCount && _touchCanceled;
 
-        int _touchFrame = -1;
-        bool _touchCanceled;
+        float _nextCapture;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         public static void Bootstrap()
@@ -96,9 +87,6 @@ namespace HollowKnightPatches
 
         void Start()
         {
-            DirectDisplayTouch.ConfigureTargetDisplay(DisplayIndex);
-            DirectDisplayTouch.Enabled = false;
-
             _presentation = new DirectDisplayPresentation(
                 transform,
                 DisplayIndex,
@@ -168,11 +156,11 @@ namespace HollowKnightPatches
                 !_presentation.Ready)
                 return;
 
-            DirectDisplayTouch.CollectTargetDisplay(_pixelContacts);
-            _touchCanceled = DirectDisplayTouch.TargetCanceledThisFrame;
-            _touchFrame = Time.frameCount;
-
-            DirectDisplayTouch.InstallFence(gameObject);
+            // Asking takes this frame's touches from the activity, also while the pages do not
+            // read them, so none waits and arrives late. A capture that failed starts again.
+            if (DsTouch.Ready || Time.unscaledTime < _nextCapture) return;
+            _nextCapture = Time.unscaledTime + 1f;
+            DsTouch.Begin();
         }
 
         void OnDisplaysUpdated()
@@ -306,15 +294,9 @@ namespace HollowKnightPatches
 
         void SetTouchFenceActive(bool active)
         {
-            DirectDisplayTouch.Enabled = active;
-            if (active) DirectDisplayTouch.InstallFence(gameObject);
-            else
-            {
-                _pixelContacts.Clear();
-                _touchCanceled = true;
-                _touchFrame = Time.frameCount;
-                DirectDisplayTouch.RemoveFence();
-            }
+            if (!active) { DsTouch.Stop(); return; }
+            if (!DsTouch.Begin())
+                throw new InvalidOperationException("Secondary display input could not be captured");
         }
 
         public void SetTransportActive(bool active)
@@ -385,7 +367,7 @@ namespace HollowKnightPatches
             TryStep(() => Display.onDisplaysUpdated -= OnDisplaysUpdated, failures);
             if (_host != null) TryStep(() => _host.Dispose(), failures);
             _host = null;
-            TryStep(() => DirectDisplayTouch.RemoveFence(), failures);
+            TryStep(DsTouch.Stop, failures);
             TryStep(ReleasePresentation, failures);
             LogFailures("[HK DualSouls] shutdown failed", failures);
         }

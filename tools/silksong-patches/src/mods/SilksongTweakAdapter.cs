@@ -14,7 +14,7 @@ namespace DualSouls.Mods.Silksong
     internal sealed class SilksongAppliedChoiceState
     {
         SilksongDamageMode? _damageMode;
-        bool _oneHitKills;
+        OneHitMode _oneHitKills;
         bool _equipAnywhere;
         bool _instantDialogue;
         bool _worldRumbleDisabled;
@@ -22,7 +22,7 @@ namespace DualSouls.Mods.Silksong
 
         public void SetDamageMode(SilksongDamageMode mode) => _damageMode = mode;
         public void RestoreDamageMode() => _damageMode = null;
-        public void SetOneHitKills(bool enabled) => _oneHitKills = enabled;
+        public void SetOneHitKills(OneHitMode mode) => _oneHitKills = mode;
         public void SetEquipAnywhere(bool enabled) => _equipAnywhere = enabled;
         public void SetInstantDialogue(bool enabled) => _instantDialogue = enabled;
         public void SetWorldRumbleDisabled(bool enabled) => _worldRumbleDisabled = enabled;
@@ -39,7 +39,7 @@ namespace DualSouls.Mods.Silksong
                             : _damageMode.Value == SilksongDamageMode.PreventDeath
                                 ? "prevent_death"
                                 : "invincible");
-                case "one_hit_kills": return OnOff(_oneHitKills);
+                case "one_hit_kills": return Choice(OneHitKills.Value(_oneHitKills));
                 case "equip_anywhere": return OnOff(_equipAnywhere);
                 case "instant_dialogue": return OnOff(_instantDialogue);
                 case "disable_world_rumble": return OnOff(_worldRumbleDisabled);
@@ -75,7 +75,7 @@ namespace DualSouls.Mods.Silksong
         void SetDamageMode(SilksongDamageMode mode);
         void RestoreDamageMode();
         void SetDamageCap(bool enabled);
-        void SetOneHitKills(bool enabled);
+        void SetOneHitKills(OneHitMode mode);
         void RestoreOneHitKills();
         void SetUnlimitedSilk(bool enabled);
         void RestoreUnlimitedSilk();
@@ -130,7 +130,7 @@ namespace DualSouls.Mods.Silksong
             Row("nail_damage", "nail_damage", TweakControlKind.Choice, "COMBAT", "NEEDLE DAMAGE", "Multiply Needle damage while preserving upgrades.", "x1", "x1", "x2", "x3", "x5"),
             Row("damage_received", "damage_taken", TweakControlKind.Choice, "COMBAT", "DAMAGE TAKEN", "Choose normal damage, keep masks, prevent death, or full invincibility.", "vanilla", "vanilla", "no_mask_loss", "prevent_death", "invincible"),
             Row("damage_cap", "damage_cap", TweakControlKind.Choice, "COMBAT", "DAMAGE CAP", "Limit damage received from a single hit.", "off", "off", "on"),
-            Row("one_hit_kills", "one_hit_kills", TweakControlKind.Choice, "COMBAT", "ONE-HIT KILLS", "Use Silksong's managed instant-kill damage state.", "off", "off", "on"),
+            Row("one_hit_kills", "one_hit_kills", TweakControlKind.Choice, "COMBAT", "ONE-HIT KILLS", "Defeat regular enemies in one hit, or bosses too.", "off", "off", "on", "bosses_too"),
             Row("unlimited_silk", "unlimited_soul", TweakControlKind.Choice, "COMBAT", "UNLIMITED SILK", "Keep Silk available using Silksong's own drain and refill paths.", "off", "off", "on"),
             Cheat("quick_attacks", TweakControlKind.Choice, "COMBAT", "QUICK ATTACKS", "Remove Needle attack cooldowns and allow turning mid-slash.", "off", "off", "on"),
             Cheat("all_damage", TweakControlKind.Choice, "COMBAT", "ALL DAMAGE", "Multiply every hit you deal, spells and tools included. Stacks with Needle damage.", "off", "off", "x2", "x3", "x5", "x10"),
@@ -316,7 +316,7 @@ namespace DualSouls.Mods.Silksong
                     case "nail_damage": if (value == "x1") _api.RestoreNeedleDamage(); else _api.SetNeedleDamageMultiplier(Multiplier(value)); break;
                     case "damage_received": if (value == "vanilla") _api.RestoreDamageMode(); else _api.SetDamageMode(value == "no_mask_loss" ? SilksongDamageMode.NoMaskLoss : value == "prevent_death" ? SilksongDamageMode.PreventDeath : SilksongDamageMode.Invincible); break;
                     case "damage_cap": _api.SetDamageCap(On(value)); break;
-                    case "one_hit_kills": if (On(value)) _api.SetOneHitKills(true); else _api.RestoreOneHitKills(); break;
+                    case "one_hit_kills": if (value != "off") _api.SetOneHitKills(OneHitKills.Parse(value)); else _api.RestoreOneHitKills(); break;
                     case "unlimited_silk": if (On(value)) _api.SetUnlimitedSilk(true); else _api.RestoreUnlimitedSilk(); break;
                     case "health_bars": _api.SetEnemyHealthBars(On(value)); break;
                     case "damage_numbers": _api.SetDamageNumbers(On(value)); break;

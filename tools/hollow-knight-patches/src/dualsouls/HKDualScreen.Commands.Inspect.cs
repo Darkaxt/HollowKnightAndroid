@@ -53,6 +53,8 @@ public partial class HKDualScreen
             names.Append(' ').Append(pages.sendEvent[i].Name);
             if (!string.Equals(pages.sendEvent[i].Name, page, StringComparison.OrdinalIgnoreCase)) continue;
             pages.intVariable.Value = pages.compareTo[i].Value;
+            // Opening reads the page from the save first.
+            PlayerData.instance.currentInvPane = pages.compareTo[i].Value;
             return "ok next=" + pages.sendEvent[i].Name + " " + pages.intVariable.Name + "=" + pages.intVariable.Value;
         }
         return "error no page " + page + "; there are:" + names;
@@ -64,8 +66,9 @@ public partial class HKDualScreen
     // Asked every frame while the inventory is open, so the switch is looked up once per inventory.
     static bool OnCharmsPage(PlayMakerFSM fsm)
     {
-        if (fsm == null) return false;
-        if (!ReferenceEquals(pagesOf, fsm)) { pagesOf = fsm; pagesSwitch = PageSwitch(fsm); }
+        // Before the machine has started its states have no actions to read (#165).
+        if (fsm == null || !fsm.Fsm.Initialized) return false;
+        if (!ReferenceEquals(pagesOf, fsm) || pagesSwitch == null) { pagesSwitch = PageSwitch(fsm); pagesOf = fsm; }
         for (int i = 0; pagesSwitch != null && i < pagesSwitch.sendEvent.Length; i++)
             if (pagesSwitch.sendEvent[i] != null && pagesSwitch.sendEvent[i].Name == "CHARMS")
                 return pagesSwitch.intVariable.Value == pagesSwitch.compareTo[i].Value;

@@ -35,7 +35,6 @@ namespace DualSouls.Mods.HollowKnight
         bool _geoMagnet;
         bool _keepGeoOnDeath;
         bool _journalOneKill;
-        bool _oneHitKills;
         int _geoMultiplier = 1;
         HollowKnightFlashMode _lifebloodFlash = HollowKnightFlashMode.Vanilla;
         int _stateSlot = 1;
@@ -122,7 +121,6 @@ namespace DualSouls.Mods.HollowKnight
             _geoMagnet = false;
             _keepGeoOnDeath = false;
             _journalOneKill = false;
-            _oneHitKills = false;
             _geoMultiplier = 1;
             _lifebloodFlash = HollowKnightFlashMode.Vanilla;
             _stateSlot = 1;
@@ -184,17 +182,15 @@ namespace DualSouls.Mods.HollowKnight
             RestoreNailOwner();
         }
 
-        public void SetOneHitKills(bool enabled)
+        public void SetOneHitKills(OneHitMode mode)
         {
-            if (enabled) RequireHook("one_hit_kills");
-            _oneHitKills = enabled;
-            HollowKnightOneHitDamagePatch.SetEnabled(enabled);
+            if (mode != OneHitMode.Off) RequireHook("one_hit_kills");
+            OneHitKills.Mode = mode;
         }
 
         public void RestoreOneHitKills()
         {
-            _oneHitKills = false;
-            HollowKnightOneHitDamagePatch.SetEnabled(false);
+            OneHitKills.Mode = OneHitMode.Off;
         }
 
         public void SetRunSpeedMultiplier(float multiplier)
@@ -400,7 +396,7 @@ namespace DualSouls.Mods.HollowKnight
                                 ? "prevent_death"
                                 : "invincible"), InvincibleMismatch());
                 case "damage_cap": return OnOff(HollowKnightGameplayHooks.DamageCapEnabled);
-                case "one_hit_kills": return OnOff(_oneHitKills);
+                case "one_hit_kills": return Choice(OneHitKills.Value(OneHitKills.Mode));
                 case "unlimited_soul": return OnOff(_unlimitedSoul);
                 case "health_bars": return OnOff(_healthBars);
                 case "damage_numbers": return OnOff(_damageNumbers);
@@ -853,31 +849,6 @@ namespace DualSouls.Mods.HollowKnight
 
     public static class HollowKnightOneHitDamagePatch
     {
-        sealed class TargetEligibility
-        {
-            public TargetEligibility(bool regularEnemy)
-            {
-                RegularEnemy = regularEnemy;
-            }
-
-            public bool RegularEnemy { get; }
-        }
-
-        static bool _enabled;
-        static System.Runtime.CompilerServices.ConditionalWeakTable<
-            global::HealthManager, TargetEligibility> _targets = NewTargetCache();
-
-        public static void SetEnabled(bool enabled)
-        {
-            if (_enabled == enabled)
-            {
-                if (!enabled) _targets = NewTargetCache();
-                return;
-            }
-            _enabled = enabled;
-            _targets = NewTargetCache();
-        }
-
         // #25: mod 19's all-damage multiplier, applied before the one-hit check.
         public static int DamageMultiplier { get; set; } = 1;
 
@@ -896,23 +867,7 @@ namespace DualSouls.Mods.HollowKnight
                 long scaled = (long)hitInstance.DamageDealt * DamageMultiplier;
                 hitInstance.DamageDealt = scaled > int.MaxValue ? int.MaxValue : (int)scaled;
             }
-            if (!_enabled)
-                return;
-
-            if (!_targets.TryGetValue(target, out TargetEligibility eligibility))
-            {
-                eligibility = new TargetEligibility(target.hp > 1 && target.hp < 200);
-                _targets.Add(target, eligibility);
-            }
-            if (eligibility.RegularEnemy && hitInstance.DamageDealt < 9999)
-                hitInstance.DamageDealt = 9999;
-        }
-
-        static System.Runtime.CompilerServices.ConditionalWeakTable<
-            global::HealthManager, TargetEligibility> NewTargetCache()
-        {
-            return new System.Runtime.CompilerServices.ConditionalWeakTable<
-                global::HealthManager, TargetEligibility>();
+            hitInstance.DamageDealt = OneHitKills.Damage(target, target.hp, hitInstance.DamageDealt);
         }
     }
 }

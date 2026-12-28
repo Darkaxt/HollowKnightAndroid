@@ -133,7 +133,7 @@ namespace HollowKnightPatches
         /// <summary>The inventory's own state machine while a page is up and takes input.</summary>
         static PlayMakerFSM OpenInventory()
         {
-            var gm = GameManager.instance;
+            var gm = GameManager.UnsafeInstance;
             var fsm = gm != null ? gm.inventoryFSM : null;
             return fsm != null && fsm.ActiveStateName == "Opened" ? fsm : null;
         }
@@ -510,7 +510,7 @@ namespace HollowKnightPatches
         {
             _dragging = false;
             _map = null;
-            var gm = GameManager.instance;
+            var gm = GameManager.UnsafeInstance;
             var go = gm != null ? gm.gameMap : null;
             var map = go != null ? go.GetComponent<GameMap>() : null;
             var cam = InventoryCamera();

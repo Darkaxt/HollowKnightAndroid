@@ -1,6 +1,8 @@
-// The Android surface consumes secondary touches before Unity can turn them
-// into global touches, mouse clicks or anyKeyDown. JNI carries only pointer
-// events; Unity still renders directly to its own secondary surface.
+// The lower screen's touches in both games. The Android surface consumes them
+// before Unity can turn them into global touches, mouse clicks or anyKeyDown.
+// JNI carries only pointer events; Unity still renders directly to its own
+// secondary surface. Hollow Knight read them through Unity's Input System
+// before, which lost all of them after a cold start with a loaded save (#164).
 
 #if UNITY_ANDROID && !UNITY_EDITOR
 using System;
@@ -12,7 +14,8 @@ public static partial class DsTouch
     const int Header = 4, Stride = 5;
     static AndroidJavaObject _activity;
     static double[] _batch = Array.Empty<double>();
-    static int _frame = -1;
+    static int _frame = -1, _contacts;
+    static Vector2 _last;
 
     public static bool Ready
     {
@@ -77,6 +80,12 @@ public static partial class DsTouch
             _batch = _activity.Call<double[]>("pollSecondaryDisplayTouches");
             if (_batch == null || _batch.Length < Header || (_batch.Length - Header) % Stride != 0)
                 throw new InvalidOperationException("Invalid secondary touch batch");
+            for (int i = Header; i < _batch.Length; i += Stride)
+            {
+                if ((TouchPhase)(int)_batch[i + 1] != TouchPhase.Began) continue;
+                _contacts++;
+                _last = new Vector2((float)_batch[i + 2], (float)_batch[i + 3]);
+            }
         }
         catch (Exception e)
         {
@@ -95,11 +104,19 @@ public static partial class DsTouch
             {
                 FingerId = (int)_batch[i],
                 Phase = (TouchPhase)(int)_batch[i + 1],
-                Position = DsPresentation.FromSurface(
-                    new Vector2((float)_batch[i + 2], (float)_batch[i + 3])),
+                Position = MapToCanvas(new Vector2((float)_batch[i + 2], (float)_batch[i + 3]),
+                                       DsFrame.LayoutSize, DsFrame.InputHeight),
                 Time = _batch[i + 4] / 1000.0,
             });
         }
+    }
+
+    /// <summary>For the test command "touch": what the lower screen has reported since the game started.</summary>
+    public static string Describe()
+    {
+        return "lower ready=" + Ready + " surface=" + SurfaceSize.x + "x" + SurfaceSize.y +
+            " generation=" + Generation + " contacts=" + _contacts +
+            " last=" + _last.x.ToString("0.000") + "," + _last.y.ToString("0.000");
     }
 
     // Surface-local fractions and the actual canvas rect share the same

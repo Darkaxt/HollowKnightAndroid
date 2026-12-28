@@ -121,7 +121,7 @@ public sealed class HollowKnightModsSourceContractTests
         string pane = Source("HkCharmsScreen.cs");
         Assert.Contains("EquipAnywhereActive = enabled;", features, StringComparison.Ordinal);
         Assert.Contains("if (gm.inventoryFSM != null && gm.inventoryFSM.ActiveStateName != \"Closed\") return \"Close the inventory\";", pane, StringComparison.Ordinal);
-        Assert.Contains("if (!pd.atBench && !DualSouls.Mods.HollowKnight.HollowKnightGameplayFeatures.EquipAnywhereActive) return \"Rest at a bench\";", pane, StringComparison.Ordinal);
+        Assert.Contains("if (!pd.atBench && !DualSouls.Mods.HollowKnight.HollowKnightGameplayFeatures.EquipAnywhereActive) return HkCharmPresets.RestAtBench;", pane, StringComparison.Ordinal);
         Assert.DoesNotContain("if (!pd.atBench) return", pane, StringComparison.Ordinal);
     }
 
@@ -137,6 +137,33 @@ public sealed class HollowKnightModsSourceContractTests
             Assert.Contains("deathTally.Tick(player, slot,", features, StringComparison.Ordinal);
             Assert.DoesNotContain("deathTally.Tick(player, player.profileID", features, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public void BothGamesChangeSpeedFromNormalRedrawTheMasksAndKeepTheLiveSave()
+    {
+        foreach (string name in new[] { "HollowKnight", "Silksong" })
+        {
+            string cheats = Source(name + "Cheats.cs"), features = Source(name + "GameplayFeatures.cs");
+            Assert.Matches(@"RestoreSpeed\(\);\s+MaintainSpeed\(\);", cheats);                               // #168
+            Assert.Contains("delta > 0 ? \"MAX HP UP\" : \"CHARM INDICATOR CHECK\"", cheats, StringComparison.Ordinal);   // #163
+            Assert.Contains("DualSouls.Saves.LiveSave.Fill(game.playerData,", features, StringComparison.Ordinal);       // #162
+        }
+    }
+
+    [Fact]
+    public void ThePageButtonsFollowTheBenchRuleInBothGames()
+    {
+        // #167: no button away from a bench, and EQUIP ANYWHERE counts as one.
+        Assert.Contains("if (reason == HkCharmPresets.RestAtBench) return;", Source("HkCharmsScreen.cs"), StringComparison.Ordinal);
+        Assert.Contains("PlayerData.instance.atBench || CheatManager.CanChangeEquipsAnywhere", Source("DsLoadoutScreen.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnInventoryThatHasNotStartedIsClosed()
+    {
+        // #165: at the title the machine exists without a state, and every frame failed on it.
+        Assert.Contains("invFsm != null && invFsm.Fsm.Initialized", Source("HKDualScreen.cs"), StringComparison.Ordinal);
     }
 
     static string Source(string name) =>

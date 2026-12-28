@@ -192,17 +192,20 @@ namespace DualSouls.Mods.Silksong
             _appliedChoices.RestoreDamageMode();
         }
         public void SetDamageCap(bool enabled) { SilksongGameplayHooks.DamageCapEnabled = enabled; }
-        public void SetOneHitKills(bool enabled)
+        public void SetOneHitKills(OneHitMode mode)
         {
             EnsureCaptured();
-            CheatManager.NailDamage = enabled ? CheatManager.NailDamageStates.InstaKill : _nailDamage;
-            _appliedChoices.SetOneHitKills(enabled);
+            // The game's own state knows no bosses; with regular enemies only, the hit hook decides.
+            CheatManager.NailDamage = mode == OneHitMode.BossesToo ? CheatManager.NailDamageStates.InstaKill : _nailDamage;
+            OneHitKills.Mode = mode;
+            _appliedChoices.SetOneHitKills(mode);
         }
         public void RestoreOneHitKills()
         {
             EnsureCaptured();
             CheatManager.NailDamage = _nailDamage;
-            _appliedChoices.SetOneHitKills(false);
+            OneHitKills.Mode = OneHitMode.Off;
+            _appliedChoices.SetOneHitKills(OneHitMode.Off);
         }
 
         public void SetUnlimitedSilk(bool enabled)
@@ -582,6 +585,8 @@ namespace DualSouls.Mods.Silksong
         {
             RestoreRunSpeedOwner();
             RestoreSilkOwner();
+            // The loaded health is no hit.
+            _maskPlayer = null;
             _cheats.PrepareForStateTransfer();
             SilksongGameplayFeatures.RestorePlayerOwnedForStateTransfer();
         }

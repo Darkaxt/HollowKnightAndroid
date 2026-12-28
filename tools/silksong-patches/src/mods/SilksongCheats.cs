@@ -114,7 +114,9 @@ namespace DualSouls.Mods.Silksong
             {
                 case "game_speed":
                     _gameSpeed = SpeedFor(value);
-                    if (_gameSpeed == 1f) RestoreSpeed(); else MaintainSpeed();
+                    // Back to the game's own speed first: only a normal-speed frame is changed (#168).
+                    RestoreSpeed();
+                    MaintainSpeed();
                     break;
                 case "infinite_air_jump":
                     _airJump = value == "on";
@@ -227,7 +229,16 @@ namespace DualSouls.Mods.Silksong
         {
             return "regen=" + _regenInterval + " regenHealth=" + _regenHealth + " dash=" + _dashInvincible +
                 " dashHeld=" + _dashTokenHeld + " dashFrames=" + _dashFrames + " regenGrants=" + _regenGrants +
-                " invincible=" + HeroInvincibilitySource.IsActive + " " + SilksongExtraCheats.Report();
+                " invincible=" + HeroInvincibilitySource.IsActive + " attackCooldown=" + AttackCooldown() + " " + SilksongExtraCheats.Report();
+        }
+
+        // What the game waits between two attacks now, for the test commands.
+        static string AttackCooldown()
+        {
+            HeroController hero = HeroController.UnsafeInstance;
+            HeroControllerConfig config = hero != null ? hero.Config : null;
+            FieldInfo field = config != null ? QuickFieldsFor(config.GetType())[Array.IndexOf(QuickFields, "attackCooldownTime")] : null;
+            return field != null ? Convert.ToString(field.GetValue(config), System.Globalization.CultureInfo.InvariantCulture) : "-";
         }
 
         public void RestoreAll()
@@ -484,7 +495,12 @@ namespace DualSouls.Mods.Silksong
                     if (delta < 0 && data.maxHealthBase <= 1)
                         return TweakActionResult.Fail("Max health is already 1.");
                     // PlayerData's own path: no FIRST_MASK/ALL_MASKS achievement is queued.
+                    int before = data.health;
                     data.AddToMaxHealth(delta);
+                    // It fills the masks by itself, which the display does not see. The game's own refill does.
+                    data.health = Math.Min(before, data.maxHealth);
+                    // One mask appears, or the whole row is drawn anew, as in Hollow Knight (#163).
+                    PlayMakerFSM.BroadcastEvent(delta > 0 ? "MAX HP UP" : "CHARM INDICATOR CHECK");
                     hero.RefillHealthToMax();
                     return Text("max health " + data.CurrentMaxHealth);
                 }

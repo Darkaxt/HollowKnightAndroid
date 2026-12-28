@@ -14,8 +14,8 @@ public partial class HKDualScreen
         "help | report | state | assists | fonts | hudfit | sprites <text> | gates <scene> | pdtests <scene> [text] | pd <field>... | " +
         "pause | mods | skins | skin <list|detail|row N|left N|right N|close> | tab <id> | tabart [dump|set <lo> <hi> <minKept>] | companion <0|1|config> | " +
         "mods-list | mod <id> <value> | preset [pos <x> <y>|step N|save N|load N|tree] | collect [why <scene>] | mapsetup | mapdump | touch | " +
-        "pdset <field> <value> | pdlist <field> <value>... | charm [list|equip <id>|give <id>...] | geo <amount> | delivery <list|give|hit|break|state> | " +
-        "die | hit <damage> [hp] [near] | hurt <n> | hazard | fly <x> <y> | dash | travel <scene> <gate> | " +
+        "pdset <field> <value> | pdlist <field> <value>... | charm [list|equip <id>|give <id>...] | geo <amount> | delivery <list|give|hit [masks]|break|state> | " +
+        "die | hit <damage> [hp] [near] | hurt <n> | hazard | fly <x> <y> | dash [hit|state] | travel <scene> <gate> | " +
         "inv [fsm|next <page>|send <event>|charms] | fsm <find <text>|show <object>|send <object>|set <object>|goto <object>> | " +
         "save | load <slot> | newgame <slot> | quit-menu | voice [on|off|state|stop|list <text>|play <name>|extras]\n";
 
@@ -137,7 +137,7 @@ public partial class HKDualScreen
             }
             case "pd": return CommandPlayerData(a);
             case "pdset":
-                if (a.Length != 3) return "error pdset <bool|int|enum field> <value>";
+                if (a.Length != 3) return "error pdset <bool|int|enum|text field> <value>";
                 return SaveSlotGuard(gm) ?? DsQaReport.SetBool(PlayerData.instance, a[1], a[2]);
             case "pdlist": return SaveSlotGuard(gm) ?? DsQaReport.AddToList(PlayerData.instance, a);
             case "charm": return CommandCharm(a, gm);
@@ -155,7 +155,7 @@ public partial class HKDualScreen
             }
             case "hit": return CommandHit(a, gm);
             case "hurt": return CommandHurt(a, gm);
-            case "dash": return CommandDash(gm);
+            case "dash": return CommandDash(a, gm);
             case "travel": return CommandTravel(a, gm);
             case "die":
             {
@@ -208,10 +208,11 @@ public partial class HKDualScreen
                 int slot;
                 if (a.Length < 2 || !int.TryParse(a[1], out slot) || slot < 1 || slot > 4) return "error load <1-4>";
                 if (gm == null || gm.gameState != GlobalEnums.GameState.MAIN_MENU) return "error not on the main menu";
+                if (DualSouls.Saves.SaveMarks.WhyNotFree(slot) == null) return "error slot " + slot + " is empty";
                 gm.LoadGameFromUI(slot);
                 return "ok loading slot " + slot;
             }
-            case "touch": return HollowKnightPatches.InventoryTouchInput.Describe();
+            case "touch": return HollowKnightPatches.InventoryTouchInput.Describe() + "\n" + DsTouch.Describe();
             case "newgame":
             {
                 // QA: a fresh Classic save in the given slot, through the game's own
@@ -324,8 +325,10 @@ public partial class HKDualScreen
     }
 
     // dash: the hero's own dash start, as the dash button would trigger it.
-    static string CommandDash(GameManager gm)
+    static string CommandDash(string[] a, GameManager gm)
     {
+        if (a.Length > 1 && a[1] == "state") return "ok " + DsQaReport.LastDashHit;
+        if (a.Length > 1 && a[1] != "hit") return "error dash [hit|state]";
         string guard = SaveSlotGuard(gm);
         if (guard != null) return guard;
         var hero = HeroController.instance;
@@ -336,6 +339,10 @@ public partial class HKDualScreen
         if (canDash == null || dash == null) return "error no HeroController.CanDash/HeroDash";
         if (!(bool)canDash.Invoke(hero, null)) return "error hero cannot dash now";
         dash.Invoke(hero, null);
+        if (a.Length > 1)
+            hero.StartCoroutine(DsQaReport.DashHit(
+                () => DsQaReport.Fields(hero.cState, "dashing") + " " + DsQaReport.Fields(hero.playerData, "health"),
+                () => hero.TakeDamage(hero.gameObject, GlobalEnums.CollisionSide.left, 1, 1)));
         return "ok " + DsQaReport.Fields(hero.cState, "dashing");
     }
 

@@ -12,6 +12,7 @@ namespace DualSouls.Mods.HollowKnight
         const int MaximumStateBytes = 4 * 1024 * 1024;
         const float FastTransitionScale = 2.5f;
         static bool fastTimeOwned;
+        static readonly TransitionTimer sceneChange = new TransitionTimer();
         static float fastTimeBaseline = 1f;
         static PlayerData owner;
         static bool mapCaptured;
@@ -169,7 +170,9 @@ namespace DualSouls.Mods.HollowKnight
             return "deaths=" + deathTally.Total + " boss=" + deathTally.BossDeaths + " bossScene=" + (deathTally.BossScene ?? "-") +
                 " label=" + (deathTally.Label ?? "-") + " error=" + (deathTally.LastError ?? "-") +
                 " rebirth=" + RebirthEnabled + " room=" + (rebirthRoom ?? "-") + " gate=" + (rebirthGate ?? "-") +
-                " armed=" + (rebirthArmedScene ?? "-") + " rebirths=" + RebirthCount;
+                " armed=" + (rebirthArmedScene ?? "-") + " rebirths=" + RebirthCount +
+                " transition=" + sceneChange + " radar=" + radarMarks.Count +
+                " mapped=" + (mapCaptured && owner != null ? owner.scenesMapped.Count - mapScenesBaseline.Count : 0);
         }
 
         // An entrance the Knight can be put back through: an active gate without a scripted fade.
@@ -370,11 +373,13 @@ namespace DualSouls.Mods.HollowKnight
                 null, new[] { typeof(SaveGameData), typeof(int) }, null);
             if (load == null) throw new MissingMethodException("GameManager.SetLoadedGameData(SaveGameData,int)");
             stateTransferPreparation?.Invoke();
+            envelope.save.playerData = DualSouls.Saves.LiveSave.Fill(game.playerData, envelope.save.playerData);
             load.Invoke(game, new object[] { envelope.save, currentProfileId });
             // The hero reads PlayerData.instance only in Start and Respawn, so without
             // this its health and silk would keep going to the replaced object.
             HeroController hero = HeroController.UnsafeInstance;
             if (hero != null) hero.playerData = game.playerData;
+            if (hero != null && hero.geoCounter != null) hero.geoCounter.NewSceneRefresh();
             owner = null;
             game.BeginSceneTransition(new StateSceneLoadInfo
             {
@@ -468,6 +473,7 @@ namespace DualSouls.Mods.HollowKnight
 
         static void MaintainFastTransitions(GameManager game, bool enabled)
         {
+            sceneChange.Note(game != null && game.IsInSceneTransition, Time.timeScale, Time.unscaledTime);
             bool transitioning = enabled && game != null && game.IsInSceneTransition;
             if (transitioning && !fastTimeOwned && Mathf.Abs(Time.timeScale - 1f) < 0.01f)
             {

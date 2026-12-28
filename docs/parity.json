@@ -128,7 +128,14 @@
     {
      "id": "frame-rate",
      "name": "The frame cap is that of the display, not Android's 30",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "target 120, and 118.7 frames a second in Crossroads_01 with none over 25 ms",
+       "scope": "e02bb9968c7c476c"
+      }
+     }
     }
    ]
   },
@@ -245,27 +252,92 @@
      "commands": [
       "touch"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "the first tap on Mask Shards, selected already, only selected it, as did one on the Nail",
+       "scope": "1ade43c16beb78c3"
+      },
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "A tap on the Everbloom in the inventory moved the cursor to it and showed its name and text.",
+       "scope": "1ade43c16beb78c3"
+      }
+     }
     },
     {
      "id": "confirm",
      "name": "The second tap on it confirms",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "the second tap on Mask Shards confirmed it",
+       "scope": "bda2dd5520d21690"
+      },
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "A first tap on the Curveclaw selected it and a second tap equipped it in the red socket, read back with the crest command.",
+       "scope": "bda2dd5520d21690"
+      }
+     }
     },
     {
      "id": "pages",
      "name": "A tap on a tab, or on Hollow Knight's arrows and page names, turns the page",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "taps on both arrows and on both page names turned the page each time",
+       "scope": "6b658134141de05d"
+      },
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "Taps on the page icons at the top opened the Crest page and then the Map page.",
+       "scope": "6b658134141de05d"
+      }
+     }
     },
     {
      "id": "map-zoom",
      "name": "Two taps on an area in Hollow Knight, one in Silksong as it has no highlight there, open its map",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "the first tap chose the City of Tears, the second opened its map",
+       "scope": "adae11f00a4e4162"
+      },
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "A tap on an area of the inventory's map zoomed in, and the pad's B zoomed out again.",
+       "scope": "adae11f00a4e4162"
+      }
+     }
     },
     {
      "id": "map-drag",
      "name": "A drag moves the opened map and is never a tap",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "a drag moved the opened map and nothing was chosen",
+       "scope": "2638abfe493e4649"
+      },
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "A swipe over the zoomed map moved it by the same distance as the finger.",
+       "scope": "2638abfe493e4649"
+      }
+     }
     },
     {
      "id": "journal-row",
@@ -289,8 +361,6 @@
     "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
     "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
     "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
-    "tools/silksong-patches/src/dualscreen/DsTouch.cs",
-    "tools/silksong-patches/src/dualscreen/DsInputJni.cs",
     "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
     "tools/silksong-patches/src/dualscreen/DsTestCard.cs",
     "tools/silksong-patches/src/dualscreen/DsProbe.cs",
@@ -313,7 +383,20 @@
     {
      "id": "pause",
      "name": "Pausing shows the logo alone, and the page is back afterwards",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the game's logo alone while paused, the map page afterwards",
+       "scope": "1a122d498fc0e81a"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "paused, the lower screen showed the logo alone, and the map page was back afterwards",
+       "scope": "1a122d498fc0e81a"
+      }
+     }
     },
     {
      "id": "return",
@@ -328,7 +411,20 @@
     {
      "id": "rooms",
      "name": "It survives room changes, deaths and going back to the title",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "rooms, eight deaths and the title kept the lower screen",
+       "scope": "105ae881e29b5f9b"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "it stayed right through room changes, five deaths and a start from the title",
+       "scope": "105ae881e29b5f9b"
+      }
+     }
     }
    ]
   },
@@ -357,7 +453,20 @@
      "commands": [
       "companion=0"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "only the health display was left on the lower screen",
+       "scope": "d0751dd90a6d6abf"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "only the health display stayed on the lower screen",
+       "scope": "d0751dd90a6d6abf"
+      }
+     }
     },
     {
      "id": "on",
@@ -366,7 +475,20 @@
       "companion=1",
       "companion=config"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the map page came back",
+       "scope": "6df69e69bea2cbc9"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "the map page was back with its place",
+       "scope": "6df69e69bea2cbc9"
+      }
+     }
     },
     {
      "id": "held",
@@ -397,14 +519,26 @@
     "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
     "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
     "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
-    "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
-    "tools/silksong-patches/src/dualscreen/DsTouch.cs"
+    "tools/silksong-patches/src/dualscreen/DsPresentation.cs"
    ],
    "checks": [
     {
      "id": "tabs",
      "name": "A tap on a tab slides to its page",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "a tap on the first tab went from the map to the inventory page",
+       "scope": "8a276007b955ca6f"
+      },
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "After a cold start and load, an injected tap on the second tab opened the Crest page and a real touch on the fourth tab opened the Journal page.",
+       "scope": "8a276007b955ca6f"
+      }
+     }
     },
     {
      "id": "pad",
@@ -414,7 +548,20 @@
     {
      "id": "text",
      "name": "Text in the game's own type fits its place",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "names, descriptions, counts and buttons fitted their places on all five pages",
+       "scope": "10819d244273736d"
+      },
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "Titles, tool texts, buttons and the empty message on the Crest, Tasks, Journal, Inventory and Map pages fitted their places in the game's own type.",
+       "scope": "10819d244273736d"
+      }
+     }
     }
    ]
   },
@@ -440,12 +587,32 @@
     {
      "id": "live",
      "name": "Health, Soul or Silk, and Geo or Rosaries follow the game",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "masks, silk and the red tool on the lower screen followed hits, healing, binding and the tool worn",
+       "scope": "213de668d304576b"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "masks, Soul and 1057 Geo matched the game",
+       "scope": "213de668d304576b"
+      }
+     }
     },
     {
      "id": "top-off",
      "name": "'Show health HUD on top screen' off: only on the lower screen",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "the health display was on the lower screen only",
+       "scope": "852fc302dc5ff55a"
+      }
+     }
     },
     {
      "id": "top-on",
@@ -475,7 +642,14 @@
     {
      "id": "title",
      "name": "At the title and on pause",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the logo at the title and on pause",
+       "scope": "b1f81a7f30b6f38c"
+      }
+     }
     }
    ]
   },
@@ -505,12 +679,38 @@
     {
      "id": "items",
      "name": "Everything owned, with counts and descriptions",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "every collectable with counts, name and description",
+       "scope": "ccd0865e5ecc7421"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "abilities, keys, ore, eggs and relics with their counts, and the Shade Cloak's description",
+       "scope": "ccd0865e5ecc7421"
+      }
+     }
     },
     {
      "id": "character",
      "name": "The character's panel with its pieces",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "needle, spool, rosaries and shards",
+       "scope": "dc7e33d32b2e2912"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "nail, mask and vessel pieces, spells, Nail Arts and Dream Nail",
+       "scope": "dc7e33d32b2e2912"
+      }
+     }
     }
    ]
   },
@@ -543,12 +743,26 @@
     {
      "id": "equip",
      "name": "Equip and unequip",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "Straight Pin put on and taken off, shown in its slot",
+       "scope": "cd2c332947e80106"
+      }
+     }
     },
     {
      "id": "bench",
      "name": "Only at a bench, unless EQUIP ANYWHERE is on",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "away from a bench the button said REST AT A BENCH",
+       "scope": "f12d93d4f51bbe25"
+      }
+     }
     },
     {
      "id": "crest",
@@ -599,7 +813,14 @@
       "preset=save",
       "preset=load"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "presets 1 and 2 each brought their own tools back; away from a bench it said Rest at a bench",
+       "scope": "ba2214751af7bbf2"
+      }
+     }
     },
     {
      "id": "native",
@@ -638,7 +859,20 @@
     {
      "id": "list",
      "name": "Its entries with their state, and a message when there are none",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "without pins it said that no map pins were bought, with Map and Quill beside it",
+       "scope": "5afde5b0efbe01b6"
+      },
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "The Tasks page opened by touch and showed \"No tasks accepted\" for a save without tasks.",
+       "scope": "5afde5b0efbe01b6"
+      }
+     }
     }
    ]
   },
@@ -666,7 +900,20 @@
     {
      "id": "entries",
      "name": "Entries with picture, notes and counts",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "Mossgrub with picture and how many are missing for the notes",
+       "scope": "7dc99c1cbf7d8756"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "Crawlid, Vengefly, Tiktik and Shade, with the Crawlid's picture and notes",
+       "scope": "7dc99c1cbf7d8756"
+      }
+     }
     },
     {
      "id": "empty",
@@ -706,7 +953,20 @@
     {
      "id": "view",
      "name": "Zoom, drag, reset and following the player",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the lower map drew the room, followed Hornet from Bone Bottom to The Marrow and marked where she died",
+       "scope": "3c93480af59b182b"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "the area map with the player's place, and the full map",
+       "scope": "3c93480af59b182b"
+      }
+     }
     },
     {
      "id": "markers",
@@ -716,7 +976,14 @@
     {
      "id": "full-map",
      "name": "The full map, without dropped frames when it refreshes",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "FULL MAP by touch showed the whole map with the zoom slider, and the frame report over that time had no frame over 25 ms (p95 16.6 ms).",
+       "scope": "e6e562a7ba2ed6c8"
+      }
+     }
     }
    ]
   },
@@ -835,7 +1102,9 @@
     "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
     "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
     "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
-    "tools/mod-weaver/Program.cs"
+    "tools/mod-weaver/Program.cs",
+    "tools/shared-patches/src/Mods/TransitionTimer.cs",
+    "tools/shared-patches/src/Saves/LiveSave.cs"
    ],
    "checks": [
     {
@@ -844,7 +1113,20 @@
      "rows": [
       "run_speed"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "The hero covered 8.9 units in one second with the row off and 17.6 units with it at +100%, holding the same direction on the pad.",
+       "scope": "3045837af9af6a3c"
+      },
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "The hero covered 7.6 units in one second with the row off and 17.8 units with it at +100%, holding the same direction on the pad.",
+       "scope": "3045837af9af6a3c"
+      }
+     }
     },
     {
      "id": "fast-transitions",
@@ -868,7 +1150,14 @@
      "rows": [
       "innate_compass"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "on, the Knight's place was on the map without the charm; off, it was not",
+       "scope": "e67d7f9361b8ddcd"
+      }
+     }
     },
     {
      "id": "bench-teleport",
@@ -900,7 +1189,20 @@
      "rows": [
       "recall_slot"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "slot 1 chosen and named by mark and recall",
+       "scope": "3a74e518ad2ffeb0"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "slot 1 chosen and used for the recall point",
+       "scope": "3a74e518ad2ffeb0"
+      }
+     }
     },
     {
      "id": "mark-recall",
@@ -908,7 +1210,20 @@
      "rows": [
       "mark_recall"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "recall 1 marked in Tut_01",
+       "scope": "7ba09543a318b52c"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "recall 1 marked in Crossroads_01",
+       "scope": "7ba09543a318b52c"
+      }
+     }
     },
     {
      "id": "recall",
@@ -916,7 +1231,20 @@
      "rows": [
       "recall"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "recalled to slot 1 in this room",
+       "scope": "dfb524c45948f10d"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "returned to the marked place in this room after a dash",
+       "scope": "dfb524c45948f10d"
+      }
+     }
     },
     {
      "id": "state-slot",
@@ -924,7 +1252,20 @@
      "rows": [
       "state_slot"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "slot 2 was chosen, and saving, loading and deleting used it",
+       "scope": "f4d84795f1529b8c"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "slot 2 chosen, and used by saving, loading and deleting",
+       "scope": "f4d84795f1529b8c"
+      }
+     }
     },
     {
      "id": "save-to-slot",
@@ -932,7 +1273,20 @@
      "rows": [
       "save_to_slot"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "saved with 1010 rosaries",
+       "scope": "5e5b3f277117e5a2"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "stored with 1050 Geo",
+       "scope": "5e5b3f277117e5a2"
+      }
+     }
     },
     {
      "id": "load-from-slot",
@@ -940,7 +1294,20 @@
      "rows": [
       "load_from_slot"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "1017 rosaries went back to 1010",
+       "scope": "15075eccae45562c"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "1057 Geo went back to the stored 1050",
+       "scope": "15075eccae45562c"
+      }
+     }
     },
     {
      "id": "delete-slot",
@@ -948,7 +1315,20 @@
      "rows": [
       "delete_slot"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "loading it afterwards was refused as empty",
+       "scope": "b0a99ea318aecc8d"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "deleted, and loading it afterwards was refused as empty",
+       "scope": "b0a99ea318aecc8d"
+      }
+     }
     }
    ]
   },
@@ -984,7 +1364,9 @@
     "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
     "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
     "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
-    "tools/mod-weaver/Program.cs"
+    "tools/mod-weaver/Program.cs",
+    "tools/shared-patches/src/Mods/OneHitKills.cs",
+    "tools/shared-patches/src/Saves/LiveSave.cs"
    ],
    "checks": [
     {
@@ -993,7 +1375,20 @@
      "rows": [
       "damage_received=vanilla"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "a hit by the game's own TakeDamage took health 5 to 4",
+       "scope": "465ed23b3dac2d79"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "a real hit took health from 5 to 4",
+       "scope": "465ed23b3dac2d79"
+      }
+     }
     },
     {
      "id": "damage-taken-no-mask-loss",
@@ -1001,7 +1396,20 @@
      "rows": [
       "damage_received=no_mask_loss"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the same hit left health at 4",
+       "scope": "3383891b9527315e"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "a real hit left health at 4",
+       "scope": "3383891b9527315e"
+      }
+     }
     },
     {
      "id": "damage-taken-prevent-death",
@@ -1009,7 +1417,20 @@
      "rows": [
       "damage_received=prevent_death"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "health 2, hit to 1, two more hits and a spike hit left it at 1",
+       "scope": "ad347369eef09f8e"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "health went 2 to 1 and stayed at 1 through two more hits and spikes",
+       "scope": "ad347369eef09f8e"
+      }
+     }
     },
     {
      "id": "damage-taken-invincible",
@@ -1017,7 +1438,20 @@
      "rows": [
       "damage_received=invincible"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "a hit and a spike hit left health at 4",
+       "scope": "3f673712c0507ab8"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "a real hit and spikes both left health at 4",
+       "scope": "3f673712c0507ab8"
+      }
+     }
     },
     {
      "id": "nail-damage",
@@ -1025,7 +1459,20 @@
      "rows": [
       "nail_damage"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "x3 took 3 instead of 1 from a Mossmir with 200 health",
+       "scope": "e92ffdefb8e7fbb4"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "on x3 the nail's damage in the game rose from 5 to 15, and back to 5 on x1",
+       "scope": "e92ffdefb8e7fbb4"
+      }
+     }
     },
     {
      "id": "damage-cap",
@@ -1037,9 +1484,18 @@
     },
     {
      "id": "one-hit-kills",
-     "name": "One-hit kills",
+     "name": "One-hit kills: off, or regular enemies while bosses keep their health",
      "rows": [
-      "one_hit_kills"
+      "one_hit_kills=off",
+      "one_hit_kills=on"
+     ],
+     "verified": {}
+    },
+    {
+     "id": "one-hit-kills-bosses",
+     "name": "One-hit kills: bosses too",
+     "rows": [
+      "one_hit_kills=bosses_too"
      ],
      "verified": {}
     },
@@ -1057,7 +1513,20 @@
      "rows": [
       "all_damage"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "x5 took 5 instead of 1 from the same enemy",
+       "scope": "2459f7daa57ab85c"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "x5 took 5 instead of 1 from a Climber with 200 health",
+       "scope": "2459f7daa57ab85c"
+      }
+     }
     },
     {
      "id": "health-regen",
@@ -1065,7 +1534,20 @@
      "rows": [
       "health_regen"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "on fast, health rose from 2 to 5 within 14 seconds",
+       "scope": "30c9b0d165790dd2"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "on fast, health rose from 2 to 5 within 12 seconds",
+       "scope": "30c9b0d165790dd2"
+      }
+     }
     },
     {
      "id": "dash-invincibility",
@@ -1081,7 +1563,14 @@
      "rows": [
       "no_hazard_damage"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "on, spikes left health at 3; off, they took it to 2",
+       "scope": "bdbd9464bd8a9bb0"
+      }
+     }
     },
     {
      "id": "easy-deliveries",
@@ -1089,7 +1578,20 @@
      "rows": [
       "easy_deliveries"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "off, a hit took the rasher from 98 to 97 and a break took them all; on, a hit and a break left 97",
+       "scope": "e12a10de74490f61"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "on, a real hit and travelling kept the Delicate Flower; off, travelling broke it",
+       "scope": "e12a10de74490f61"
+      }
+     }
     },
     {
      "id": "health-bars",
@@ -1097,7 +1599,20 @@
      "rows": [
       "health_bars"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "on, a bar stood over a Bone Flyer with 20 health; off, there was none after the next hit",
+       "scope": "9022a45390a65e51"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "an enemy with 40 health showed a small bar above it after a hit, and none with the row off",
+       "scope": "9022a45390a65e51"
+      }
+     }
     },
     {
      "id": "boss-health-bars",
@@ -1105,7 +1620,20 @@
      "rows": [
       "boss_health_bars"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "an enemy raised to 200 health showed the large bar with its name and 199/200; off, none",
+       "scope": "ed2f4f111f361383"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "an enemy raised to 200 health showed the large bar with its name and 199/200",
+       "scope": "ed2f4f111f361383"
+      }
+     }
     },
     {
      "id": "damage-numbers",
@@ -1113,7 +1641,20 @@
      "rows": [
       "damage_numbers"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "on, -1 rose from the enemy that was hit; off, no number at the next hit",
+       "scope": "60fd58924beb7dda"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "a hit of 7 showed -7 beside the enemy, and nothing with the row off",
+       "scope": "60fd58924beb7dda"
+      }
+     }
     },
     {
      "id": "boss-retry",
@@ -1129,7 +1670,20 @@
      "rows": [
       "rebirth_in_scene"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "died in Bone_02 with the last bench in Bone Bottom; after the respawn Hornet was back at the entrance of Bone_02, rebirths=1",
+       "scope": "cab42a2c4320061a"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "after a death in Crossroads_07 the Knight was back in that room by its left entrance; off, at the start of King's Pass",
+       "scope": "cab42a2c4320061a"
+      }
+     }
     },
     {
      "id": "unlimited-resource",
@@ -1137,7 +1691,20 @@
      "rows": [
       "unlimited_soul|unlimited_silk"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "silk went from 0 to 9 of 9 when switched on",
+       "scope": "9510caa99afe079a"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "Soul went from 0 to 99 within a second and stayed there",
+       "scope": "9510caa99afe079a"
+      }
+     }
     },
     {
      "id": "needolin-silk-regen",
@@ -1204,7 +1771,20 @@
      "rows": [
       "equip_anywhere"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "on, presets changed the tools away from a bench; off, the same was refused",
+       "scope": "7711aa7cc2b98d84"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "Away from a bench the lower Charms page's button read REST AT A BENCH with the row off and EQUIP with it on.",
+       "scope": "7711aa7cc2b98d84"
+      }
+     }
     },
     {
      "id": "charm-costs",
@@ -1212,7 +1792,14 @@
      "rows": [
       "charm_costs"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "on free, the cost went from 3 to 0, and back to 3 on normal",
+       "scope": "63be8dad1c509708"
+      }
+     }
     },
     {
      "id": "unlimited-notches",
@@ -1220,7 +1807,14 @@
      "rows": [
       "unlimited_notches"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "With the row on the crest had 13 sockets instead of 7 and the worn tools stayed; off brought back 7 with the same tools.",
+       "scope": "ec78ae83d9bf9da7"
+      }
+     }
     },
     {
      "id": "tool-uses",
@@ -1240,7 +1834,14 @@
      "rows": [
       "active_steady_body|active_weighted_belt"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "its effect flag went on, its cost to 0, and it was not in the worn list",
+       "scope": "e2aa170b733138bc"
+      }
+     }
     },
     {
      "id": "active-longnail",
@@ -1248,7 +1849,14 @@
      "rows": [
       "active_longnail|active_longclaw"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
+       "scope": "399a7b05a597052d"
+      }
+     }
     },
     {
      "id": "active-sprintmaster",
@@ -1256,7 +1864,14 @@
      "rows": [
       "active_sprintmaster|active_silkspeed_anklets"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "its effect flag went on, cost 1 to 0, not in the worn list; off, both were back",
+       "scope": "11c743e56ece014b"
+      }
+     }
     },
     {
      "id": "active-dashmaster",
@@ -1264,7 +1879,14 @@
      "rows": [
       "active_dashmaster|active_scuttlebrace"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
+       "scope": "a27aeff0a2b42499"
+      }
+     }
     },
     {
      "id": "active-baldur-shell",
@@ -1272,7 +1894,14 @@
      "rows": [
       "active_baldur_shell|active_warding_bell"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
+       "scope": "74d52baa0fd700d5"
+      }
+     }
     },
     {
      "id": "active-carefree-melody",
@@ -1280,7 +1909,14 @@
      "rows": [
       "active_carefree_melody|active_magnetite_dice"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "the block was reported on without wearing Grimmchild, and off again afterwards",
+       "scope": "537f56944468629d"
+      }
+     }
     },
     {
      "id": "active-nailmasters-glory",
@@ -1288,7 +1924,14 @@
      "rows": [
       "active_nailmasters_glory|active_pin_badge"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "its effect flag went on, cost 1 to 0, not in the worn list; off, both were back",
+       "scope": "539b04e6a58aaa78"
+      }
+     }
     },
     {
      "id": "active-fragile-greed",
@@ -1296,7 +1939,14 @@
      "rows": [
       "active_fragile_greed|active_thiefs_mark"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
+       "scope": "96032adf2454c41a"
+      }
+     }
     },
     {
      "id": "active-fragile-strength",
@@ -1304,7 +1954,20 @@
      "rows": [
       "active_fragile_strength|active_barbed_bracelet"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "its effect flag went on without a cost, a broken one worked while on, and was broken again with its cost of 3 afterwards",
+       "scope": "bee04fb4a26cc355"
+      },
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "With Barbed Bracelet always active a hit cost two masks (5 to 3) as the worn tool does, and one mask with it off.",
+       "scope": "bee04fb4a26cc355"
+      }
+     }
     },
     {
      "id": "active-soul-catcher",
@@ -1312,7 +1975,14 @@
      "rows": [
       "active_soul_catcher|active_weavelight"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
+       "scope": "6ed50117b61e01e3"
+      }
+     }
     },
     {
      "id": "active-quick-slash",
@@ -1320,7 +1990,14 @@
      "rows": [
       "active_quick_slash|active_quick_sling"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "its effect flag went on, cost 3 to 0, not in the worn list; off, both were back",
+       "scope": "2abc07638bab5c70"
+      }
+     }
     },
     {
      "id": "active-dream-wielder",
@@ -1328,7 +2005,14 @@
      "rows": [
       "active_dream_wielder|active_spider_strings"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "its effect flag went on, cost 1 to 0, not in the worn list; off, both were back",
+       "scope": "4a7bb69e05b8307a"
+      }
+     }
     },
     {
      "id": "active-spell-twister",
@@ -1336,12 +2020,26 @@
      "rows": [
       "active_spell_twister|active_shell_satchel"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
+       "scope": "e57173816c6d6d59"
+      }
+     }
     },
     {
      "id": "choice-kept",
      "name": "With always-active rows on, the game's own page, the lower page and the presets keep to what the player wears, and the innate compass is on the game's own map also right after that page",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "with Steady Body and the compass always active the worn list stayed empty, a stored preset held 0 charms, and loading it took off only Grubsong",
+       "scope": "a8aeaea2c54bbe5d"
+      }
+     }
     },
     {
      "id": "active-gathering-swarm",
@@ -1349,7 +2047,14 @@
      "rows": [
       "geo_magnet|active_magnetite_brooch"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "its effect flag went on, cost 1 to 0, not in the worn list; off, it was off again",
+       "scope": "81614ff4f32f9760"
+      }
+     }
     },
     {
      "id": "active-keep-money",
@@ -1357,7 +2062,14 @@
      "rows": [
       "keep_geo_on_death|active_dead_bugs_purse"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "With Dead Bug's Purse always active a death with 200 rosaries left 100, as the worn purse does; without it a death with 100 left none.",
+       "scope": "9ea085de9d083d14"
+      }
+     }
     },
     {
      "id": "active-shard-pendant",
@@ -1433,7 +2145,20 @@
      "rows": [
       "keep_geo_on_death"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "on, 1010 rosaries were still there after a death; off, 1060 became 0",
+       "scope": "2c5ac77cc2ed8d9e"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "on, 30 Geo stayed after a death; off, they went to the shade",
+       "scope": "2c5ac77cc2ed8d9e"
+      }
+     }
     },
     {
      "id": "journal-one-kill",
@@ -1457,7 +2182,14 @@
      "rows": [
       "lifeblood_flash"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "The strength of the flash read 1.0 at vanilla, 0.35 at soft and 0 at off, from the game's own flash colour.",
+       "scope": "08d34c96791303b0"
+      }
+     }
     },
     {
      "id": "disable-vignette",
@@ -1465,7 +2197,20 @@
      "rows": [
       "disable_vignette"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "The vignette was drawn with the row off (vignette=True) and gone with it on (vignette=False), read from the game's own camera object.",
+       "scope": "58fe8b05ca9e6890"
+      },
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "The dark edge of the picture was there with the row off (vignette=True) and gone with it on (vignette=False), also visible in the screenshots.",
+       "scope": "58fe8b05ca9e6890"
+      }
+     }
     },
     {
      "id": "instant-dialogue",
@@ -1489,7 +2234,20 @@
      "rows": [
       "infinite_air_jump"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "Repeated jump presses in the air rose 16.2 units with the row on and only 2.4 units with it off.",
+       "scope": "7e7b39603745b0f7"
+      },
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "Five jump presses in the air lifted the hero 12.8 units with the row on and she was already falling at 3.5 units with it off.",
+       "scope": "7e7b39603745b0f7"
+      }
+     }
     },
     {
      "id": "noclip",
@@ -1497,7 +2255,20 @@
      "rows": [
       "noclip"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "Hornet flew up from height 17.6 to 68.1 and went on normally after it was switched off",
+       "scope": "411ef543523cec81"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "With the row on, fly 0 1 moved the hero 30 units up through the ceiling; with it off the hero stayed below it.",
+       "scope": "411ef543523cec81"
+      }
+     }
     },
     {
      "id": "no-dash-cooldown",
@@ -1505,7 +2276,20 @@
      "rows": [
       "no_dash_cooldown"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "Three dashes in a row went through with the row on and the dash cooldown read 0 each time; with it off the second dash waited for the cooldown.",
+       "scope": "3c5e1e96368147f4"
+      },
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "The dash cooldown read 0 with the row on and 0.425 seconds with it off, and two dashes in a row went through.",
+       "scope": "3c5e1e96368147f4"
+      }
+     }
     },
     {
      "id": "refill-health",
@@ -1513,7 +2297,20 @@
      "rows": [
       "refill_health"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "health went from 1 to 5 of 5 masks at once",
+       "scope": "73939b6100815218"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "health went from 1 back to 5 of 5",
+       "scope": "73939b6100815218"
+      }
+     }
     },
     {
      "id": "max-health-up",
@@ -1521,7 +2318,14 @@
      "rows": [
       "max_health_up"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the maximum went from 5 to 6 masks, in the save and on the display",
+       "scope": "2ff22cf6829ab2c5"
+      }
+     }
     },
     {
      "id": "max-health-down",
@@ -1529,7 +2333,14 @@
      "rows": [
       "max_health_down"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the maximum went from 6 back to 5 masks",
+       "scope": "03b427dcb8ca9740"
+      }
+     }
     },
     {
      "id": "hero-colour",
@@ -1537,7 +2348,20 @@
      "rows": [
       "hero_colour"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "The hero, the masks and the Geo counter turned blue on the upper screen with the blue choice and returned to normal with it off.",
+       "scope": "2305d9e407cf922c"
+      },
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "The hero turned blue on the upper screen with the blue choice and returned to normal with it off.",
+       "scope": "2305d9e407cf922c"
+      }
+     }
     },
     {
      "id": "scene-colour",
@@ -1545,7 +2369,14 @@
      "rows": [
       "scene_colour"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "With a blue hero colour chosen, switching scene colour on also turned the bell shrine in the room blue; off returned it to normal.",
+       "scope": "f1aee65e4a15313d"
+      }
+     }
     },
     {
      "id": "add-money",
@@ -1553,7 +2384,20 @@
      "rows": [
       "add_geo|add_rosaries"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the player had 10 rosaries and then 1010",
+       "scope": "d55f5c8b0a5b4b0a"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "Geo went from 0 to 1000",
+       "scope": "d55f5c8b0a5b4b0a"
+      }
+     }
     },
     {
      "id": "add-shards",
@@ -1609,7 +2453,20 @@
      "rows": [
       "ability_double_jump"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "hasDoubleJump False to True",
+       "scope": "b7b227c0f038af71"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "hasDoubleJump went from off to on",
+       "scope": "b7b227c0f038af71"
+      }
+     }
     },
     {
      "id": "ability-dash",
@@ -1617,7 +2474,20 @@
      "rows": [
       "ability_dash"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "hasDash False to True, and the hero dashed",
+       "scope": "0c4241de360950f3"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "hasDash went from off to on, and the Knight could dash afterwards",
+       "scope": "0c4241de360950f3"
+      }
+     }
     },
     {
      "id": "ability-wall-jump",
@@ -1625,7 +2495,20 @@
      "rows": [
       "ability_wall_jump"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "hasWalljump False to True",
+       "scope": "33473d790871527d"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "hasWalljump went from off to on",
+       "scope": "33473d790871527d"
+      }
+     }
     },
     {
      "id": "unlock-maps",
@@ -1633,7 +2516,20 @@
      "rows": [
       "unlock_maps"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "34 maps unlocked, their fields False to True, and the lower map drew Bone Bottom",
+       "scope": "d017e4d5a5552016"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "14 maps unlocked, Crossroads, Greenpath and City among them, and the lower map drew the Crossroads",
+       "scope": "d017e4d5a5552016"
+      }
+     }
     },
     {
      "id": "max-collectables",
@@ -1641,7 +2537,20 @@
      "rows": [
       "max_collectables"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "101 collectables filled, the lower inventory shows 99 of each",
+       "scope": "74a879c300ccd043"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "8 collectables filled, pale ore, rancid eggs and keys at 99",
+       "scope": "74a879c300ccd043"
+      }
+     }
     },
     {
      "id": "unlock-extra-modes",
@@ -1649,7 +2558,20 @@
      "rows": [
       "unlock_extra_modes"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the row reported that Steel Soul is unlocked",
+       "scope": "0cd5a4b7d0cf273e"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "Steel Soul and Godseeker reported unlocked",
+       "scope": "0cd5a4b7d0cf273e"
+      }
+     }
     },
     {
      "id": "picker-amount",
@@ -1657,7 +2579,20 @@
      "rows": [
       "picker_amount"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "5 was used by take and add: 99 to 94 to 99 Craftmetal",
+       "scope": "3d190bce3ce642dd"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "with 5 chosen, taking lowered the journal count from 99 to 94",
+       "scope": "3d190bce3ce642dd"
+      }
+     }
     },
     {
      "id": "item-prev",
@@ -1665,7 +2600,20 @@
      "rows": [
       "item_prev"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "stepping back from the first item chose 161/161 Sea Criggle",
+       "scope": "bef972ce6a4ca0b4"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "moved to the last entry, Charm Notches, with 3 owned",
+       "scope": "bef972ce6a4ca0b4"
+      }
+     }
     },
     {
      "id": "item-next",
@@ -1673,7 +2621,20 @@
      "rows": [
       "item_next"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the first step chose 1/161 Faydown Cloak, 1 owned",
+       "scope": "82fc53fa93ef511f"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "moved to Wanderer's Journal with its count of 99",
+       "scope": "82fc53fa93ef511f"
+      }
+     }
     },
     {
      "id": "item-add",
@@ -1681,7 +2642,20 @@
      "rows": [
       "item_add"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "Craftmetal went from 94 to 99 with an amount of 5",
+       "scope": "b9ee828821532e2d"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "added up to the limit of 99 and not beyond it",
+       "scope": "b9ee828821532e2d"
+      }
+     }
     },
     {
      "id": "item-take",
@@ -1689,7 +2663,20 @@
      "rows": [
       "item_take"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "Craftmetal went from 99 to 94 with an amount of 5",
+       "scope": "afb4de4586c94e65"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "Wanderer's Journal went from 99 to 94",
+       "scope": "afb4de4586c94e65"
+      }
+     }
     },
     {
      "id": "item-set",
@@ -1697,7 +2684,20 @@
      "rows": [
       "item_set"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "Craftmetal went from 99 to 5 with an amount of 5",
+       "scope": "742b9c0980767b60"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "Wanderer's Journal went from 94 to the chosen 5",
+       "scope": "742b9c0980767b60"
+      }
+     }
     },
     {
      "id": "award-all-achievements",
@@ -1705,7 +2705,20 @@
      "rows": [
       "award_all_achievements"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the row reported 56/56 achievements unlocked",
+       "scope": "8638d311bc5193b0"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "63 of 63 achievements unlocked",
+       "scope": "8638d311bc5193b0"
+      }
+     }
     },
     {
      "id": "reset-achievements",
@@ -1713,7 +2726,20 @@
      "rows": [
       "reset_achievements"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the row reported 0/56 achievements unlocked",
+       "scope": "090c21ff05723924"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "back to 0 of 63 achievements",
+       "scope": "090c21ff05723924"
+      }
+     }
     },
     {
      "id": "achievement-prev",
@@ -1721,7 +2747,20 @@
      "rows": [
       "achievement_prev"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "stepping back from the first chose 56/56 Angler: locked",
+       "scope": "2c1b7a71a085e9c6"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "moved to the last one, Pure Completion",
+       "scope": "2c1b7a71a085e9c6"
+      }
+     }
     },
     {
      "id": "achievement-next",
@@ -1729,7 +2768,20 @@
      "rows": [
       "achievement_next"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the first step chose 1/56 Equipped: unlocked",
+       "scope": "afd5ac3fd3b84e6f"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "moved to the first one, Protected, shown as locked",
+       "scope": "afd5ac3fd3b84e6f"
+      }
+     }
     },
     {
      "id": "achievement-award",
@@ -1737,7 +2789,20 @@
      "rows": [
       "achievement_award"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "Angler locked to unlocked",
+       "scope": "7f2fd7d04cb1363e"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "Pure Completion went from locked to unlocked",
+       "scope": "7f2fd7d04cb1363e"
+      }
+     }
     },
     {
      "id": "achievement-popups",
@@ -1745,7 +2810,14 @@
      "rows": [
       "achievement_popups"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "reported the popups off",
+       "scope": "62b5dad4a57dc0ed"
+      }
+     }
     },
     {
      "id": "nail-arts",
@@ -1753,7 +2825,20 @@
      "rows": [
       "ability_nail_arts|ability_charge_attack"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "hasChargeSlash False to True",
+       "scope": "57dcc65c6a73d3d5"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "all three Nail Arts and hasNailArt went from off to on",
+       "scope": "57dcc65c6a73d3d5"
+      }
+     }
     },
     {
      "id": "spells",
@@ -1763,7 +2848,14 @@
       "ability_desolate_dive|tool_unlock",
       "ability_howling_wraiths|tool_unlock"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "Vengeful Spirit, Desolate Dive and Howling Wraiths each went from level 0 to 1",
+       "scope": "361cdf752796c411"
+      }
+     }
     },
     {
      "id": "fast-travel",
@@ -1771,7 +2863,20 @@
      "rows": [
       "unlock_stags|unlock_fast_travel"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "18 stations unlocked, their fields False to True",
+       "scope": "356f3ee293f71eb6"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "11 Stag Stations open, Crossroads, Greenpath and City among them",
+       "scope": "356f3ee293f71eb6"
+      }
+     }
     },
     {
      "id": "all-charms",
@@ -1779,7 +2884,20 @@
      "rows": [
       "unlock_all_charms|unlock_all_tools"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "every tool unlocked; red, blue and yellow lists and the lower page show them",
+       "scope": "199e5c12f3fb52c2"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "39 charms added to the one owned, 40 of 40",
+       "scope": "199e5c12f3fb52c2"
+      }
+     }
     },
     {
      "id": "single-charm",
@@ -1789,7 +2907,20 @@
       "charm_next|tool_next",
       "charm_unlock|tool_unlock"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "next, previous and unlock: 70/70 Trextant locked, then unlocked",
+       "scope": "b1e581553c2c0436"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "next and previous moved the choice, and Grimmchild alone was added, 0 to 1 owned",
+       "scope": "b1e581553c2c0436"
+      }
+     }
     },
     {
      "id": "all-crests",
@@ -2012,7 +3143,20 @@
      "commands": [
       "newgame"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "slot 1 was free, a new game began there",
+       "scope": "2f288c89ea09d2b7"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "newgame refused slot 1 with its save, which loaded afterwards as it was, and had started it in a free slot before",
+       "scope": "2f288c89ea09d2b7"
+      }
+     }
     }
    ]
   },
@@ -2151,7 +3295,14 @@
     {
      "id": "steam",
      "name": "Download from Steam",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the files downloaded from Steam ported and ran",
+       "scope": "b7c6d316f9a5a36b"
+      }
+     }
     },
     {
      "id": "gog-download",
@@ -2204,7 +3355,20 @@
     {
      "id": "port",
      "name": "A port from the files to a running game",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "1.1.33502 ported from the Steam files in 23m 35s and ran",
+       "scope": "8cc6b2b0361686ee"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "The game ported from the folder on the device in 10 minutes 59 seconds with this build and reached the title screen and gameplay.",
+       "scope": "8cc6b2b0361686ee"
+      }
+     }
     },
     {
      "id": "resume",
@@ -2278,7 +3442,14 @@
     {
      "id": "cards",
      "name": "Choosing a game, and Play",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the card was chosen and Play started the game",
+       "scope": "caccb6f5f066a99a"
+      }
+     }
     },
     {
      "id": "settings",
@@ -2335,7 +3506,14 @@
     {
      "id": "installs",
      "name": "It installs over the last release, and both ported games start",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "installed over the previous build, the ported game started",
+       "scope": "b521355f97cff545"
+      }
+     }
     },
     {
      "id": "game-mode",
@@ -2366,7 +3544,20 @@
      "commands": [
       "help"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the list of commands",
+       "scope": "21c38f831993d317"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "listed every command",
+       "scope": "21c38f831993d317"
+      }
+     }
     },
     {
      "id": "report-report",
@@ -2374,7 +3565,20 @@
      "commands": [
       "report"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "scene, player, rows, skins, frames and errors",
+       "scope": "336ea74fa3def232"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "version, scene, health display, frames and errors",
+       "scope": "336ea74fa3def232"
+      }
+     }
     },
     {
      "id": "report-state",
@@ -2382,7 +3586,20 @@
      "commands": [
       "state"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "scene and state at the title, in the opening and in play",
+       "scope": "52f5c55f4cfc5630"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "scene, state, slot and menu",
+       "scope": "52f5c55f4cfc5630"
+      }
+     }
     },
     {
      "id": "report-assists",
@@ -2390,7 +3607,20 @@
      "commands": [
       "assists"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "deaths, regeneration, cooldowns and position",
+       "scope": "0a996ce5e606c9d9"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "deaths, regeneration, dash, deliveries and always-active charms",
+       "scope": "0a996ce5e606c9d9"
+      }
+     }
     },
     {
      "id": "report-fonts",
@@ -2398,7 +3628,20 @@
      "commands": [
       "fonts"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "both typefaces of the game",
+       "scope": "facfd78366bbf28e"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "both of the game's fonts with their atlases",
+       "scope": "facfd78366bbf28e"
+      }
+     }
     },
     {
      "id": "report-sprites",
@@ -2406,7 +3649,20 @@
      "commands": [
       "sprites"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "93 sprites matching hud were listed by name",
+       "scope": "cd63bc00e0170258"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "nine HUD pictures found by name",
+       "scope": "cd63bc00e0170258"
+      }
+     }
     },
     {
      "id": "report-gates",
@@ -2414,7 +3670,20 @@
      "commands": [
       "gates"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the entrances of Bonetown",
+       "scope": "a852494229a146bb"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "gates Town listed the room's gates left1, top1, right1, bot1 and the doors, and travel accepted them.",
+       "scope": "a852494229a146bb"
+      }
+     }
     },
     {
      "id": "report-pdtests",
@@ -2422,7 +3691,14 @@
      "commands": [
       "pdtests"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "pdtests Bonetown listed the room's save-data tests with their current result, and none for a text that is not there.",
+       "scope": "bb04e9da79f00731"
+      }
+     }
     },
     {
      "id": "report-pd",
@@ -2430,13 +3706,48 @@
      "commands": [
       "pd"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the fields asked for",
+       "scope": "a5869550dfa829d9"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "health, Geo, charms and abilities were read",
+       "scope": "a5869550dfa829d9"
+      }
+     }
     },
     {
      "id": "dash",
      "name": "dash",
      "commands": [
       "dash"
+     ],
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "with the dash unlocked it answered dashing=True",
+       "scope": "49c42fd77cb61604"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "the Knight dashed when he could, and it was refused before Dash was owned",
+       "scope": "49c42fd77cb61604"
+      }
+     }
+    },
+    {
+     "id": "dash-hit",
+     "name": "dash hit: one hit while the dash runs, and what it did",
+     "commands": [
+      "dash=hit",
+      "dash=state"
      ],
      "verified": {}
     },
@@ -2446,7 +3757,20 @@
      "commands": [
       "die"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "Hornet died by the game's own damage and came back at her respawn point",
+       "scope": "fc1813d0f5337b17"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "the Knight died and came back at his respawn point",
+       "scope": "fc1813d0f5337b17"
+      }
+     }
     },
     {
      "id": "fly",
@@ -2454,7 +3778,14 @@
      "commands": [
       "fly"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "fly 0 1 held the flight upwards, fly 0 0 released it",
+       "scope": "390bb32907dc0a22"
+      }
+     }
     },
     {
      "id": "geo",
@@ -2462,7 +3793,20 @@
      "commands": [
       "geo"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "10 rosaries were added, 0 to 10, and later 7 more",
+       "scope": "bd748046bb9cf7a6"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "Geo went from 1050 to 1057",
+       "scope": "bd748046bb9cf7a6"
+      }
+     }
     },
     {
      "id": "hazard",
@@ -2470,7 +3814,20 @@
      "commands": [
       "hazard"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "a spike hit took one mask",
+       "scope": "f20e7f5a2b254eac"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "a spike hit ran through the game and left health at 4 with invincible on",
+       "scope": "f20e7f5a2b254eac"
+      }
+     }
     },
     {
      "id": "hit",
@@ -2478,7 +3835,20 @@
      "commands": [
       "hit"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "an enemy lost the health asked for",
+       "scope": "63248066f77654b1"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "took 1 of 200 health from a Climber",
+       "scope": "63248066f77654b1"
+      }
+     }
     },
     {
      "id": "hurt",
@@ -2486,7 +3856,14 @@
      "commands": [
       "hurt"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "1 mask and then 2 masks were taken, 5 to 4 to 2",
+       "scope": "8ea3b9401ca4e176"
+      }
+     }
     },
     {
      "id": "load",
@@ -2494,7 +3871,20 @@
      "commands": [
       "load"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "slot 1 was loaded from the title and play went on",
+       "scope": "9b6872355e423f97"
+      },
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "load 1 on the title screen loaded slot 1 into Bonetown in play (state PLAYING, slot 1).",
+       "scope": "9b6872355e423f97"
+      }
+     }
     },
     {
      "id": "mapsetup",
@@ -2502,7 +3892,14 @@
      "commands": [
       "mapsetup"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "mapsetup rebuilt the map (ok SetupMap) and reported the quill and all-rooms flags.",
+       "scope": "26790f0a756533dd"
+      }
+     }
     },
     {
      "id": "pause",
@@ -2510,7 +3907,20 @@
      "commands": [
       "pause"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the pause menu opened, and the game went on at the second call",
+       "scope": "cecc64c61fc68623"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "paused and went on again",
+       "scope": "cecc64c61fc68623"
+      }
+     }
     },
     {
      "id": "pdlist",
@@ -2526,7 +3936,20 @@
      "commands": [
       "pdset"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "health was set to 2 and the next hit took it to 1",
+       "scope": "0a7e6243446af60c"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "set health, overcharmed and a broken charm, each read back",
+       "scope": "0a7e6243446af60c"
+      }
+     }
     },
     {
      "id": "quit-menu",
@@ -2534,7 +3957,14 @@
      "commands": [
       "quit-menu"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "quit-menu returned to the title screen (scene Menu_Title, state MAIN_MENU) and load 1 then loaded the save again.",
+       "scope": "09c6bfd4e4f9ffe5"
+      }
+     }
     },
     {
      "id": "save",
@@ -2542,7 +3972,20 @@
      "commands": [
       "save"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the save of slot 1 was written while playing in Bonetown",
+       "scope": "04d9b1dfd1b6a397"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "wrote user1.dat with its version copy and backup",
+       "scope": "04d9b1dfd1b6a397"
+      }
+     }
     },
     {
      "id": "tab",
@@ -2550,7 +3993,20 @@
      "commands": [
       "tab"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "inventory, loadout, journal and map came up, an unknown one was refused",
+       "scope": "6576dd3f3fe59043"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "went to journal, guide, map and charms, and an unknown name was refused",
+       "scope": "6576dd3f3fe59043"
+      }
+     }
     },
     {
      "id": "travel",
@@ -2558,7 +4014,20 @@
      "commands": [
       "travel"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "arrived in Tut_01 by right1 and in Bonetown by bot1",
+       "scope": "b443c302ff7d2683"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "from Tutorial_01 to Crossroads_01 through top1",
+       "scope": "b443c302ff7d2683"
+      }
+     }
     },
     {
      "id": "loadout-report",
@@ -2566,7 +4035,20 @@
      "commands": [
       "charm|crest"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "crest with its slots and tools",
+       "scope": "ce6c5418d8d47c66"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "notches and the worn charm with its cost",
+       "scope": "ce6c5418d8d47c66"
+      }
+     }
     },
     {
      "id": "inventory-page",
@@ -2574,7 +4056,14 @@
      "commands": [
       "inv=charms|inv=tools"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "inv tools listed the game's own Crest page as drawn, with the seven sockets, their places and the tools in them.",
+       "scope": "657e3d1dfd89eeb3"
+      }
+     }
     },
     {
      "id": "loadout-list",
@@ -2582,7 +4071,14 @@
      "commands": [
       "charm=list|crest=tools"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "red, blue and yellow tools",
+       "scope": "dcfc592d969918ce"
+      }
+     }
     },
     {
      "id": "loadout-give",
@@ -2598,7 +4094,20 @@
      "commands": [
       "charm=equip|crest=equip"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "Straight Pin put on and taken off",
+       "scope": "dbac8c57d2532ee5"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "Grubsong was put on, 1 notch used, and the preset took it off",
+       "scope": "dbac8c57d2532ee5"
+      }
+     }
     },
     {
      "id": "delivery-report",
@@ -2607,7 +4116,20 @@
       "delivery=list",
       "delivery=state"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the quests with their goods",
+       "scope": "089b9587b66c23b3"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "the Delicate Flower, and that it was not carried",
+       "scope": "089b9587b66c23b3"
+      }
+     }
     },
     {
      "id": "delivery-give",
@@ -2615,7 +4137,20 @@
      "commands": [
       "delivery=give"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "8 Courier Supplies Gourmand were collected and carried",
+       "scope": "cac058b85554c653"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "the Delicate Flower was carried",
+       "scope": "cac058b85554c653"
+      }
+     }
     },
     {
      "id": "delivery-hit",
@@ -2623,7 +4158,20 @@
      "commands": [
       "delivery=hit"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "one mask taken by the game's own damage",
+       "scope": "5ae65d7f8f7e722e"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "a real hit took one mask",
+       "scope": "5ae65d7f8f7e722e"
+      }
+     }
     },
     {
      "id": "delivery-break",
@@ -2631,7 +4179,20 @@
      "commands": [
       "delivery=break"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "without Easy Deliveries what was carried was gone",
+       "scope": "1e6f80e7e7a0a386"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "it said what would break it, and broke it with Easy Deliveries off",
+       "scope": "1e6f80e7e7a0a386"
+      }
+     }
     },
     {
      "id": "inventory-report",
@@ -2640,7 +4201,20 @@
       "inv",
       "inv=fsm"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the state of the inventory and its machine",
+       "scope": "da7135eb8f8759f4"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "listed the state of the inventory and its transitions",
+       "scope": "da7135eb8f8759f4"
+      }
+     }
     },
     {
      "id": "inventory-next",
@@ -2648,7 +4222,14 @@
      "commands": [
       "inv=next"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "inv next Tools made the next opening of the inventory start on the Crest page.",
+       "scope": "b45acf38379f1941"
+      }
+     }
     },
     {
      "id": "inventory-send",
@@ -2656,7 +4237,14 @@
      "commands": [
       "inv=send"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "the button event opened the inventory",
+       "scope": "08fafbdc562fc058"
+      }
+     }
     },
     {
      "id": "fsm-find",
@@ -2664,7 +4252,20 @@
      "commands": [
       "fsm=find"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "Bench Control was found on the bench of Bonetown",
+       "scope": "e69c790d5ea04e36"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "found the twelve mask machines with their states",
+       "scope": "e69c790d5ea04e36"
+      }
+     }
     },
     {
      "id": "fsm-show",
@@ -2672,7 +4273,20 @@
      "commands": [
       "fsm=show"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "the bench's machine with its state and variables",
+       "scope": "11b15c13f23a93f8"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "showed the states and variables of a mask's machine",
+       "scope": "11b15c13f23a93f8"
+      }
+     }
     },
     {
      "id": "fsm-send",
@@ -2680,7 +4294,14 @@
      "commands": [
       "fsm=send"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.1.33502",
+       "seen": "UP PRESSED took the bench from Idle to Start Rest and set the respawn point",
+       "scope": "36343839fd4731f4"
+      }
+     }
     },
     {
      "id": "fsm-set",

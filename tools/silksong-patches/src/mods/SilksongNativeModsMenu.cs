@@ -813,6 +813,12 @@ namespace DualSouls.Mods.Silksong
             _selectionBeforeOpen = EventSystem.current != null
                 ? EventSystem.current.currentSelectedGameObject : null;
             if (IsOwnedSelection(_selectionBeforeOpen)) _selectionBeforeOpen = null;
+            // The game highlights a page's first row only while nothing is selected. The entry that opens
+            // this page keeps the selection, and the controller would never reach a row (#159).
+            GameObject current = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            MenuSelectable selected = current != null ? current.GetComponent<MenuSelectable>() : null;
+            if (selected != null) selected.ForceDeselect();
+            else if (current != null) EventSystem.current.SetSelectedGameObject(null);
             _activeTransition = transition;
             _transitionCoroutine = StartCoroutine(OpenRoutine(binding, transition, route));
         }

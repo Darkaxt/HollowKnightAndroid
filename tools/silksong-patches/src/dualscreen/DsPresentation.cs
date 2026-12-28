@@ -70,16 +70,6 @@ public sealed class DsPresentation : DirectDisplayPresentation
         }
     }
 
-    // Surface-local fractions map into the exact authored canvas viewport. The
-    // returned point keeps Unity's bottom-left convention; ToLayout performs
-    // the one top-left conversion used by page hit testing.
-    public static Vector2 FromSurface(Vector2 normalized)
-    {
-        Vector2 size = LayoutSize;
-        float height = PanelH > 0 ? PanelH : size.y;
-        return DsTouch.MapToCanvas(normalized, size, height);
-    }
-
     public new void Dispose()
     {
         if (ReferenceEquals(_current, this)) _current = null;

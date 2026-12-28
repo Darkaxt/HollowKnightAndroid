@@ -29,6 +29,8 @@ namespace HollowKnightPatches.Lower
             return gm != null ? gm.profileID : pd.profileID;
         }
 
+        public const string RestAtBench = "Rest at a bench";
+
         /// <summary>Why presets cannot be loaded right now, or null when they can.</summary>
         public static string BlockReason(PlayerData pd)
         {
@@ -37,7 +39,7 @@ namespace HollowKnightPatches.Lower
             if (gm.gameState != GlobalEnums.GameState.PLAYING || gm.IsInSceneTransition) return "Unavailable";
             if (gm.inventoryFSM != null && gm.inventoryFSM.ActiveStateName != "Closed") return "Close the inventory";
             if (BossSequenceController.BoundCharms) return "Charms are bound";
-            if (!pd.atBench && !DualSouls.Mods.HollowKnight.HollowKnightGameplayFeatures.EquipAnywhereActive) return "Rest at a bench";
+            if (!pd.atBench && !DualSouls.Mods.HollowKnight.HollowKnightGameplayFeatures.EquipAnywhereActive) return RestAtBench;
             return null;
         }
 

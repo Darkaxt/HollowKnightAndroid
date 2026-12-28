@@ -15,6 +15,7 @@ namespace DualSouls.Mods.Silksong
         const int MaximumBenches = 256;
 
         static bool fastTimeOwned;
+        static readonly TransitionTimer sceneChange = new TransitionTimer();
         static float fastTimeBaseline = 1f;
         static PlayerData owner;
         static readonly HashSet<string> mappedScenesOwned = new HashSet<string>(StringComparer.Ordinal);
@@ -353,7 +354,8 @@ namespace DualSouls.Mods.Silksong
             return "deaths=" + deathTally.Total + " boss=" + deathTally.BossDeaths + " bossScene=" + (deathTally.BossScene ?? "-") +
                 " label=" + (deathTally.Label ?? "-") + " error=" + (deathTally.LastError ?? "-") +
                 " rebirth=" + RebirthEnabled + " room=" + (rebirthRoom ?? "-") + " gate=" + (rebirthGate ?? "-") +
-                " armed=" + (rebirthArmedScene ?? "-") + " rebirths=" + RebirthCount;
+                " armed=" + (rebirthArmedScene ?? "-") + " rebirths=" + RebirthCount +
+                " transition=" + sceneChange + " radar=" + radarMarks.Count + " mapped=" + mappedScenesOwned.Count + "+" + mapFlagsOwned.Count;
         }
 
         // An entrance the hero can be put back through: a live gate without a scripted fade.
@@ -495,6 +497,7 @@ namespace DualSouls.Mods.Silksong
                 null, new[] { typeof(SaveGameData), typeof(int) }, null);
             if (load == null) throw new MissingMethodException("GameManager.SetLoadedGameData(SaveGameData,int)");
             stateTransferPreparation?.Invoke();
+            save.playerData = DualSouls.Saves.LiveSave.Fill(game.playerData, save.playerData);
             load.Invoke(game, new object[] { save, profile });
             // The hero reads PlayerData.instance only in Start and Respawn, so without
             // this its health and silk would keep going to the replaced object.
@@ -554,6 +557,7 @@ namespace DualSouls.Mods.Silksong
 
         static void MaintainFastTransitions(GameManager game, bool enabled)
         {
+            sceneChange.Note(game != null && game.IsInSceneTransition, Time.timeScale, Time.unscaledTime);
             bool transitioning = enabled && game != null && game.IsInSceneTransition;
             if (transitioning && !fastTimeOwned && Mathf.Abs(Time.timeScale - 1f) < 0.01f)
             {
@@ -1185,8 +1189,9 @@ namespace DualSouls.Mods.Silksong
             if (target == null || target.isDead || hit.DamageDealt <= 0) return;
             if (hit.IsHeroDamage) CombatOverlay.NoteHeroHit(target.SendDamageTo != null ? target.SendDamageTo : target);
             long factor = (hit.IsNailDamage ? Math.Max(NeedleMultiplier, 1) : 1) * (long)Math.Max(AllDamageMultiplier, 1);
-            if (factor <= 1) return;
-            long scaled = hit.DamageDealt * factor; hit.DamageDealt = scaled > int.MaxValue ? int.MaxValue : (int)scaled;
+            if (factor > 1) { long scaled = hit.DamageDealt * factor; hit.DamageDealt = scaled > int.MaxValue ? int.MaxValue : (int)scaled; }
+            HealthManager body = target.SendDamageTo != null ? target.SendDamageTo : target;
+            hit.DamageDealt = OneHitKills.Damage(body, body.hp, hit.DamageDealt);
         }
         // Set by the noclip cheat (#49) while Hornet is flying.
         public static bool NoclipActive { get; set; }
@@ -1321,7 +1326,7 @@ namespace DualSouls.Mods.Silksong
         }
         public static void Reset()
         {
-            NoclipActive = false; NeedleMultiplier = 1; AllDamageMultiplier = 1; DamageCapEnabled = false; KeepMasks = false; InnateCompassEnabled = false; JournalOneKillEnabled = false; ToolCostsFreeEnabled = false; KeepRosariesEnabled = false; RosaryMultiplier = 1; deathObserved = false; EasyDeliveriesEnabled = false; deliveryDeathPending = false; FleaTargetPercent = 100;
+            NoclipActive = false; NeedleMultiplier = 1; AllDamageMultiplier = 1; OneHitKills.Mode = OneHitMode.Off; DamageCapEnabled = false; KeepMasks = false; InnateCompassEnabled = false; JournalOneKillEnabled = false; ToolCostsFreeEnabled = false; KeepRosariesEnabled = false; RosaryMultiplier = 1; deathObserved = false; EasyDeliveriesEnabled = false; deliveryDeathPending = false; FleaTargetPercent = 100;
         }
     }
 }

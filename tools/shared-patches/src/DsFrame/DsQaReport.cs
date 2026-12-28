@@ -124,7 +124,20 @@ public static class DsQaReport
         return sb.ToString();
     }
 
-    /// <summary>QA: set a public bool or int field of <paramref name="target"/> (e.g. a map flag on a disposable save).</summary>
+    /// <summary>What the last "dash hit" did, for "dash state".</summary>
+    public static string LastDashHit = "none";
+
+    /// <summary>QA: one hit while a dash that has just begun still runs.</summary>
+    public static IEnumerator DashHit(Func<string> read, Action hit)
+    {
+        LastDashHit = "pending";
+        yield return new WaitForSeconds(0.05f);
+        string before = read();
+        hit();
+        LastDashHit = before + " -> " + read();
+    }
+
+    /// <summary>QA: set a public bool, int, enum or text field of <paramref name="target"/>; "-" is an empty text.</summary>
     public static string SetBool(object target, string name, string value)
     {
         if (target == null) return "error no target";
@@ -142,6 +155,11 @@ public static class DsQaReport
             try { parsed = Enum.Parse(intField.FieldType, value, true); }
             catch (ArgumentException) { return "error value must be one of " + string.Join(",", Enum.GetNames(intField.FieldType)); }
             intField.SetValue(target, parsed);
+            return "ok " + Fields(target, name);
+        }
+        if (intField != null && intField.FieldType == typeof(string))
+        {
+            intField.SetValue(target, value == "-" ? "" : value);
             return "ok " + Fields(target, name);
         }
         bool on;

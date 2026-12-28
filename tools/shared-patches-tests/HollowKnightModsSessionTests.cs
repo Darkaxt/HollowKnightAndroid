@@ -315,7 +315,7 @@ public sealed class HollowKnightModsSessionTests
 
         public void RestoreNailDamage() => Calls.Add("nail:restore");
 
-        public void SetOneHitKills(bool enabled) => Calls.Add($"one-hit:{enabled}");
+        public void SetOneHitKills(OneHitMode mode) => Calls.Add($"one-hit:{mode}");
 
         public void RestoreOneHitKills() => Calls.Add("one-hit:restore");
 

@@ -1,5 +1,5 @@
-// The pointer event the shared gesture recogniser consumes. Silksong fills it
-// from its activity's JNI batch (DsTouch.cs); Hollow Knight from Unity touches.
+// The pointer event the shared gesture recogniser consumes, filled from the
+// activity's JNI batch (DsTouch.cs).
 
 #if UNITY_ANDROID && !UNITY_EDITOR
 using UnityEngine;

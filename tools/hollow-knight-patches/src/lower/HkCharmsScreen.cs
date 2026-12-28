@@ -586,7 +586,7 @@ namespace HollowKnightPatches.Lower
             if (BossSequenceController.BoundCharms) return "Charms are bound";
             // The equip-anywhere mod only forces atBench while the game's own inventory is
             // open, which this pane refuses above; honour the mod here directly.
-            if (!pd.atBench && !DualSouls.Mods.HollowKnight.HollowKnightGameplayFeatures.EquipAnywhereActive) return "Rest at a bench";
+            if (!pd.atBench && !DualSouls.Mods.HollowKnight.HollowKnightGameplayFeatures.EquipAnywhereActive) return HkCharmPresets.RestAtBench;
             if (HollowKnightInnateCharms.IsBroken(pd, n)) return "Broken";
             if (n == 36 && (pd.royalCharmState == 1 || pd.royalCharmState == 2)) return "Incomplete";
             if (n == 36 && equipped && pd.royalCharmState == 4) return "Cannot be removed";
@@ -604,6 +604,8 @@ namespace HollowKnightPatches.Lower
 
             bool equipped = pd.equippedCharms.Contains(n);
             string reason = BlockReason(pd, n, equipped);
+            // Away from a bench there is no button, as on Silksong's Crest page (#167).
+            if (reason == HkCharmPresets.RestAtBench) return;
             if (reason != null)
             {
                 into.Add(new DsAction(reason, null, true, DsActionPlace.Pane));

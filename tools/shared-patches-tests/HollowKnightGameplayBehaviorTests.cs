@@ -21,6 +21,7 @@ public sealed class HollowKnightGameplayBehaviorTests : System.IDisposable
     [Theory]
     [InlineData("damage_cap", "on")]
     [InlineData("one_hit_kills", "on")]
+    [InlineData("one_hit_kills", "bosses_too")]
     [InlineData("keep_geo_on_death", "on")]
     [InlineData("journal_one_kill", "on")]
     [InlineData("geo_multiplier", "x2")]
@@ -122,7 +123,7 @@ public sealed class HollowKnightGameplayBehaviorTests : System.IDisposable
             switch (id)
             {
                 case "damage_cap": api.SetDamageCap(on); break;
-                case "one_hit_kills": api.SetOneHitKills(on); break;
+                case "one_hit_kills": api.SetOneHitKills(on ? OneHitMode.Regular : OneHitMode.Off); break;
                 case "keep_geo_on_death": api.SetKeepGeoOnDeath(on); break;
                 case "journal_one_kill": api.SetJournalOneKill(on); break;
                 case "geo_multiplier": api.SetGeoMultiplier(on ? 2 : 1); break;
@@ -234,7 +235,7 @@ public sealed class HollowKnightGameplayBehaviorTests : System.IDisposable
 
         api.SetDamageMode(HollowKnightDamageMode.Invincible);
         api.SetNailDamageMultiplier(3);
-        api.SetOneHitKills(true);
+        api.SetOneHitKills(OneHitMode.BossesToo);
         api.SetRunSpeedMultiplier(1.5f);
         api.SetUnlimitedSoul(true);
         Assert.True(player.isInvincible);
@@ -362,7 +363,7 @@ public sealed class HollowKnightGameplayBehaviorTests : System.IDisposable
         CheatManager.IsInstaKillEnabled = false;
         var api = new HollowKnightGameTweakApi();
 
-        api.SetOneHitKills(true);
+        api.SetOneHitKills(OneHitMode.Regular);
         Assert.False(CheatManager.IsInstaKillEnabled);
 
         var ignored = new HealthManager { hp = 20 };
@@ -389,13 +390,23 @@ public sealed class HollowKnightGameplayBehaviorTests : System.IDisposable
         Assert.Equal(15, disabledTarget.hp);
         Assert.False(disabledTarget.isDead);
 
-        api.SetOneHitKills(true);
+        api.SetOneHitKills(OneHitMode.Regular);
         disabledTarget.Hit(hit);
         Assert.True(disabledTarget.isDead);
+
+        // A boss that is nearly beaten is still a boss, until bosses are included (#161).
+        boss.hp = 200;
+        boss.Hit(hit);
+        boss.hp = 10;
+        boss.Hit(hit);
+        Assert.Equal(5, boss.hp);
+        api.SetOneHitKills(OneHitMode.BossesToo);
+        boss.Hit(hit);
+        Assert.True(boss.isDead);
         api.RestoreOneHitKills();
 
         CheatManager.IsInstaKillEnabled = true;
-        api.SetOneHitKills(true);
+        api.SetOneHitKills(OneHitMode.Regular);
         api.RestoreOneHitKills();
         Assert.True(CheatManager.IsInstaKillEnabled);
     }
@@ -565,7 +576,7 @@ public sealed class HollowKnightGameplayBehaviorTests : System.IDisposable
         HeroController.instance = null;
         GameManager.UnsafeInstance = null;
         CheatManager.IsInstaKillEnabled = false;
-        HollowKnightOneHitDamagePatch.SetEnabled(false);
+        OneHitKills.Mode = OneHitMode.Off;
         HollowKnightGameplayHooks.Reset();
         UnityEngine.Time.unscaledTime = 0f;
         PlayMakerFSM.Broadcasts.Clear();

@@ -69,7 +69,7 @@ public sealed class SilksongTweakAdapterTests
             ["nail_damage"] = Map(("x1", "needle:restore"), ("x2", "needle:2"), ("x3", "needle:3"), ("x5", "needle:5")),
             ["damage_received"] = Map(("vanilla", "damage:restore"), ("no_mask_loss", "damage:NoMaskLoss"), ("prevent_death", "damage:PreventDeath"), ("invincible", "damage:Invincible")),
             ["damage_cap"] = OffOn("damage-cap"),
-            ["one_hit_kills"] = Map(("off", "one-hit:restore"), ("on", "one-hit:True")),
+            ["one_hit_kills"] = Map(("off", "one-hit:restore"), ("on", "one-hit:Regular"), ("bosses_too", "one-hit:BossesToo")),
             ["unlimited_silk"] = Map(("off", "silk:restore"), ("on", "silk:True")),
             ["health_bars"] = OffOn("health-bars"),
             ["damage_numbers"] = OffOn("damage-numbers"),
@@ -280,14 +280,14 @@ public sealed class SilksongTweakAdapterTests
         var state = new SilksongAppliedChoiceState();
 
         state.SetDamageMode(SilksongDamageMode.Invincible);
-        state.SetOneHitKills(true);
+        state.SetOneHitKills(OneHitMode.BossesToo);
         state.SetEquipAnywhere(true);
         state.SetInstantDialogue(true);
         state.SetWorldRumbleDisabled(true);
         state.SetFrostDisabled(true);
 
         AssertChoice(state.Readback("damage_received"), "invincible");
-        AssertChoice(state.Readback("one_hit_kills"), "on");
+        AssertChoice(state.Readback("one_hit_kills"), "bosses_too");
         AssertChoice(state.Readback("equip_anywhere"), "on");
         AssertChoice(state.Readback("instant_dialogue"), "on");
         AssertChoice(state.Readback("disable_world_rumble"), "on");
@@ -514,10 +514,10 @@ public sealed class SilksongTweakAdapterTests
             UnlimitedSilk = false;
         }
 
-        public void SetOneHitKills(bool enabled)
+        public void SetOneHitKills(OneHitMode mode)
         {
-            Mutate($"one-hit:{enabled}");
-            OneHitKills = enabled;
+            Mutate($"one-hit:{mode}");
+            OneHitKills = mode != OneHitMode.Off;
         }
 
         public void RestoreOneHitKills()
@@ -681,7 +681,7 @@ public sealed class SilksongTweakAdapterTests
             else if (call.StartsWith("needle:", StringComparison.Ordinal)) _actual["nail_damage"] = call == "needle:2" ? "x2" : call == "needle:3" ? "x3" : call == "needle:5" ? "x5" : "x1";
             else if (call.StartsWith("damage:", StringComparison.Ordinal)) _actual["damage_received"] = call == "damage:NoMaskLoss" ? "no_mask_loss" : call == "damage:PreventDeath" ? "prevent_death" : call == "damage:Invincible" ? "invincible" : "vanilla";
             else if (call.StartsWith("damage-cap:", StringComparison.Ordinal)) _actual["damage_cap"] = BoolValue("damage-cap");
-            else if (call.StartsWith("one-hit:", StringComparison.Ordinal)) _actual["one_hit_kills"] = call == "one-hit:True" ? "on" : "off";
+            else if (call.StartsWith("one-hit:", StringComparison.Ordinal)) _actual["one_hit_kills"] = call == "one-hit:Regular" ? "on" : call == "one-hit:BossesToo" ? "bosses_too" : "off";
             else if (call.StartsWith("silk:", StringComparison.Ordinal)) _actual["unlimited_silk"] = call == "silk:True" ? "on" : "off";
             else if (call.StartsWith("health-bars:", StringComparison.Ordinal)) _actual["health_bars"] = BoolValue("health-bars");
             else if (call.StartsWith("damage-numbers:", StringComparison.Ordinal)) _actual["damage_numbers"] = BoolValue("damage-numbers");

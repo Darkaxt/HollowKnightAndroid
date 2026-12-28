@@ -44,7 +44,7 @@ public partial class HKDualScreen
     // Stag and the Dreamgate ask when they arrive. Each reply ends with the state of the flower.
     static string CommandDelivery(string[] a, GameManager gm)
     {
-        const string usage = "error delivery <list|give|hit|break|state>";
+        const string usage = "error delivery <list|give|hit [masks]|break|state>";
         var pd = PlayerData.instance;
         if (a.Length < 2) return usage;
         if (pd == null) return "error no PlayerData";
@@ -62,8 +62,10 @@ public partial class HKDualScreen
             {
                 var hero = HeroController.UnsafeInstance;
                 if (hero == null) return "error no HeroController";
+                int masks = 1;
+                if (a.Length > 2 && (!int.TryParse(a[2], out masks) || masks < 1)) return "error delivery hit [masks]";
                 int before = pd.health;
-                hero.TakeDamage(hero.gameObject, GlobalEnums.CollisionSide.left, 1, 1);
+                hero.TakeDamage(hero.gameObject, GlobalEnums.CollisionSide.left, masks, 1);
                 result = "ok health=" + before + "->" + pd.health;
                 break;
             }

@@ -26,7 +26,7 @@ namespace DualSouls.Mods.HollowKnight
         void SetDamageMode(HollowKnightDamageMode mode);
         void RestoreDamageMode();
         void SetDamageCap(bool enabled);
-        void SetOneHitKills(bool enabled);
+        void SetOneHitKills(OneHitMode mode);
         void RestoreOneHitKills();
         void SetUnlimitedSoul(bool enabled);
         void RestoreUnlimitedSoul();
@@ -72,7 +72,7 @@ namespace DualSouls.Mods.HollowKnight
             Row("nail_damage", "nail_damage", TweakControlKind.Choice, "COMBAT", "NAIL DAMAGE", "Multiply nail damage while preserving smith upgrades.", "x1", "x1", "x2", "x3", "x5"),
             Row("damage_received", "damage_taken", TweakControlKind.Choice, "COMBAT", "DAMAGE TAKEN", "Choose normal damage, keep masks, prevent death, or full invincibility.", "vanilla", "vanilla", "no_mask_loss", "prevent_death", "invincible"),
             Row("damage_cap", "damage_cap", TweakControlKind.Choice, "COMBAT", "DAMAGE CAP", "Limit damage received from a single hit.", "off", "off", "on"),
-            Row("one_hit_kills", "one_hit_kills", TweakControlKind.Choice, "COMBAT", "ONE-HIT KILLS", "Defeat regular enemies in one hit while excluding boss-scale targets.", "off", "off", "on"),
+            Row("one_hit_kills", "one_hit_kills", TweakControlKind.Choice, "COMBAT", "ONE-HIT KILLS", "Defeat regular enemies in one hit, or bosses too.", "off", "off", "on", "bosses_too"),
             Row("unlimited_soul", "unlimited_soul", TweakControlKind.Choice, "COMBAT", "UNLIMITED SOUL", "Keep Soul available through the game's normal refill path.", "off", "off", "on"),
             Cheat("quick_attacks", TweakControlKind.Choice, "COMBAT", "QUICK ATTACKS", "Remove nail attack cooldowns.", "off", "off", "on"),
             Cheat("all_damage", TweakControlKind.Choice, "COMBAT", "ALL DAMAGE", "Multiply every hit you deal, spells and tools included. Stacks with nail damage.", "off", "off", "x2", "x3", "x5", "x10"),
@@ -267,7 +267,7 @@ namespace DualSouls.Mods.HollowKnight
                                                  value == "prevent_death" ? HollowKnightDamageMode.PreventDeath : HollowKnightDamageMode.Invincible);
                         break;
                     case "damage_cap": _api.SetDamageCap(On(value)); break;
-                    case "one_hit_kills": if (On(value)) _api.SetOneHitKills(true); else _api.RestoreOneHitKills(); break;
+                    case "one_hit_kills": if (value != "off") _api.SetOneHitKills(OneHitKills.Parse(value)); else _api.RestoreOneHitKills(); break;
                     case "unlimited_soul": if (On(value)) _api.SetUnlimitedSoul(true); else _api.RestoreUnlimitedSoul(); break;
                     case "health_bars": _api.SetEnemyHealthBars(On(value)); break;
                     case "damage_numbers": _api.SetDamageNumbers(On(value)); break;

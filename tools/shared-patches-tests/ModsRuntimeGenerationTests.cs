@@ -103,7 +103,7 @@ public sealed class ModsRuntimeGenerationTests : IDisposable
         SetNative(true);
         var current = new Native.SilksongGameTweakApi(); current.CaptureBaseline();
         current.SetDamageMode(SilksongDamageMode.Invincible);
-        current.SetOneHitKills(true); current.SetBossRetry(true);
+        current.SetOneHitKills(DualSouls.Mods.OneHitMode.BossesToo); current.SetBossRetry(true);
         var prepare = Native.SilksongGameplayFeatures.StateTransferPreparation;
         old.RestoreBaseline(); old.RetireBaseline();
         Assert.Equal(Native.CheatManager.InvincibilityStates.FullInvincible, Native.CheatManager.Invincibility);
@@ -124,7 +124,7 @@ public sealed class ModsRuntimeGenerationTests : IDisposable
     static void Start() { Native.SilksongModsRuntime.EnsureStarted(); Native.GameObject.Invoke(Native.SilksongModsRuntime.Current,"Update"); Assert.True(Native.SilksongModsRuntime.Current.Session.IsReady); }
     static void ApplyAll(Native.SilksongModsRuntime runtime)
     {
-        foreach (var (id,value) in new[] {("damage_received","invincible"),("one_hit_kills","on"),("unlimited_silk","on"),("equip_anywhere","on"),("instant_dialogue","on"),("disable_world_rumble","on"),("ignore_frost_slowdown","on")})
+        foreach (var (id,value) in new[] {("damage_received","invincible"),("one_hit_kills","bosses_too"),("unlimited_silk","on"),("equip_anywhere","on"),("instant_dialogue","on"),("disable_world_rumble","on"),("ignore_frost_slowdown","on")})
             Assert.True(runtime.Session.Controller.Set(id,value).Success);
         Native.GameObject.Invoke(runtime,"Update");
     }

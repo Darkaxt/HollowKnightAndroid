@@ -538,6 +538,22 @@ public sealed class NativeModsMenuBindingTests
         dynamic custom = f.Field("_entrySelectable"); f.Static("World", "Submit", custom.gameObject); f.Static("World", "Pump", 100);
         Assert.Equal(1, f.Count("NativeGameActions")); Assert.True((bool)f.Field("_nativeOpen"));
     }
+    [Theory]
+    [InlineData(false, false)] [InlineData(false, true)] [InlineData(true, false)] [InlineData(true, true)]
+    public void OpeningAPageLetsGoOfTheEntrySoTheControllerReachesItsFirstRow(bool ss, bool skins)
+    {
+        // The game highlights a page's first row only while nothing is selected (#159).
+        var f = new NativeMenuFixture(ss); f.Record("Room_A"); f.Bind();
+        f.SkinSnapshot("PENDING");
+        dynamic entry = f.Field(skins ? "_skinsEntrySelectable" : "_entrySelectable");
+        entry.Select();
+        f.Static("World", "Submit", entry.gameObject);
+        Assert.Null((object)f.Static("EventSystems.EventSystem", "current").currentSelectedGameObject);
+        f.Static("World", "Pump", 100);
+        Assert.True((bool)f.Field("_nativeOpen"));
+        Assert.NotNull((object)f.Static("EventSystems.EventSystem", "current").currentSelectedGameObject);
+        Assert.NotSame((object)entry.gameObject, (object)f.Static("EventSystems.EventSystem", "current").currentSelectedGameObject);
+    }
     static dynamic OpenThroughOwnedEntry(NativeMenuFixture f, bool skins)
     {
         f.SkinSnapshot("PENDING");

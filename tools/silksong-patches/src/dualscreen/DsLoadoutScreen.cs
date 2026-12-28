@@ -204,7 +204,7 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
         // Rebuilding the whole list every second would churn the canvas for no
         // reason, so it only happens when something actually changed. The
         // signature is cheap and catches equip/unequip and pickups.
-        int sig = ToolSignature();
+        int sig = ToolSignature(crest);
         string crestId = crest != null ? crest.name : null;
         if (!force && sig == _toolSignature && crestId == _crestId) return;
         _toolSignature = sig;
@@ -215,7 +215,7 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
         BuildList();
     }
 
-    int ToolSignature()
+    int ToolSignature(ToolCrest crest)
     {
         int hash = 17;
         try
@@ -246,6 +246,13 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
             }
             foreach (var extra in DsGameArt.ExtraToolSlots())
                 hash = hash * 31 + extra.Id.GetHashCode() + (int)extra.Type;
+            // A socket opened with a Memory Locket, or added to the crest (#167).
+            if (crest != null)
+            {
+                hash = hash * 31 + (crest.Slots != null ? crest.Slots.Length : 0);
+                foreach (var socket in crest.SaveData.Slots ?? new List<ToolCrestsData.SlotData>())
+                    hash = hash * 31 + (socket.IsUnlocked ? 1 : 0);
+            }
         }
         catch { }
         return DsGameArt.ToolListRing(null) != null ? hash : ~hash;
@@ -1305,17 +1312,14 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
     }
 
     /// <summary>
-    /// At a bench, which is the game's own condition for changing equips
-    /// (InventoryItemToolManager.CanChangeEquips reads playerData.atBench).
-    ///
-    /// Deliberately only that. The game also lets a cheat flag override it, and
-    /// honouring that here would make the panel disagree with the bench rule
-    /// the rest of the game is played by.
+    /// At a bench, or anywhere with EQUIP ANYWHERE: the game's own condition for
+    /// changing equips (InventoryItemToolManager.CanChangeEquips), as the presets
+    /// and Hollow Knight's Charms page have it (#167).
     /// </summary>
     static bool AtBench()
     {
         if (!DsGameData.InGame) return false;
-        try { return PlayerData.instance.atBench; } catch { return false; }
+        try { return PlayerData.instance.atBench || CheatManager.CanChangeEquipsAnywhere; } catch { return false; }
     }
 
     ToolItem SelectedTool()
