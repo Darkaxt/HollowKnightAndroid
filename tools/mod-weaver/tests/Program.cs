@@ -35,7 +35,8 @@ internal static class Program
             ("builtin Hollow Knight gameplay event hooks", HollowKnightGameplayBuiltins),
             ("builtin HK map authority uses singleton and outer finally", HollowKnightMapAuthorityBuiltin),
             ("builtin HK voices follow every page and survive a second run", HollowKnightVoiceBuiltin),
-            ("builtin HK voices never stop a port", HollowKnightVoiceMisfit),
+            ("builtin HK voices never stop a port: another method", () => HollowKnightVoiceMisfit("method")),
+            ("builtin HK voices never stop a port: a renamed member", () => HollowKnightVoiceMisfit("member")),
             ("builtin HK missing game assembly fails closed", () => HollowKnightUnreadableGame(false)),
             ("builtin HK unreadable game assembly fails closed", () => HollowKnightUnreadableGame(true)),
             ("builtin HK missing required target preserves files", () => HollowKnightRequiredFailure("missing")),
@@ -52,6 +53,7 @@ internal static class Program
             ("builtin Silksong partial gameplay weave fails closed", SilksongPartialGameplayWeaveFailsClosed),
             ("builtin Silksong missing gameplay signature fails closed", SilksongMissingGameplaySignatureFailsClosed),
             ("builtin names a target that does not fit and exits 1", BuiltinNamesItsFailure),
+            ("builtin tells trouble with the files apart", BuiltinUnwritableGame),
             ("__instance on a static target is null", StaticInstance),
         };
         var failed = 0;
@@ -449,16 +451,20 @@ internal static class Program
     }
 
     // A dialogue box with an early return, reached by a branch, like the game's own.
-    static void AddVoiceFixture(Fixture fixture, bool matching)
+    static void AddVoiceFixture(Fixture fixture, string changed = "")
     {
         var gamePath = Path.Combine(fixture.Staged, "Assembly-CSharp.dll");
         var patchPath = Path.Combine(fixture.Staged, "HollowKnightPatches.dll");
         using var game = AssemblyDefinition.ReadAssembly(gamePath, new ReaderParameters { InMemory = true });
         using var patch = AssemblyDefinition.ReadAssembly(patchPath, new ReaderParameters { InMemory = true });
-        var box = new TypeDefinition("", "DialogueBox", TypeAttributes.Public, game.MainModule.TypeSystem.Object);
+        var behaviour = new TypeDefinition("UnityEngine", "MonoBehaviour", TypeAttributes.Public, game.MainModule.TypeSystem.Object);
+        game.MainModule.Types.Add(behaviour);
+        var box = new TypeDefinition("", "DialogueBox", TypeAttributes.Public, behaviour);
         game.MainModule.Types.Add(box);
+        Fixture.Field(box, "currentPage", game.MainModule.TypeSystem.Int32, isStatic: false);
+        Fixture.Field(box, changed == "member" ? "conversation" : "currentConversation", game.MainModule.TypeSystem.String, isStatic: false);
         var show = Fixture.Method(box, "ShowPage", game.MainModule.TypeSystem.Void, isStatic: false);
-        Fixture.Parameter(show, "pageNum", matching ? game.MainModule.TypeSystem.Int32 : game.MainModule.TypeSystem.String);
+        Fixture.Parameter(show, "pageNum", changed == "method" ? game.MainModule.TypeSystem.String : game.MainModule.TypeSystem.Int32);
         var il = show.Body.GetILProcessor();
         var last = il.Create(OpCodes.Ret);
         il.Emit(OpCodes.Ldarg_1);
@@ -471,7 +477,9 @@ internal static class Program
             TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed, patch.MainModule.TypeSystem.Object);
         patch.MainModule.Types.Add(hooks);
         var shown = Fixture.Method(hooks, "AfterShowPage", patch.MainModule.TypeSystem.Void);
-        Fixture.Parameter(shown, "box", patch.MainModule.ImportReference(box));
+        Fixture.Parameter(shown, "box", patch.MainModule.ImportReference(behaviour));
+        Fixture.Parameter(shown, "conversation", patch.MainModule.TypeSystem.String);
+        Fixture.Parameter(shown, "shown", patch.MainModule.TypeSystem.Int32);
         Fixture.Parameter(shown, "page", patch.MainModule.TypeSystem.Int32);
         shown.Body.GetILProcessor().Emit(OpCodes.Ret);
         Fixture.Method(hooks, "BeforeHideText", patch.MainModule.TypeSystem.Void).Body.GetILProcessor().Emit(OpCodes.Ret);
@@ -482,7 +490,7 @@ internal static class Program
     {
         using var fixture = new Fixture();
         PrepareHollowKnightRequiredFixture(fixture);
-        AddVoiceFixture(fixture, matching: true);
+        AddVoiceFixture(fixture);
         Builtin.Apply(fixture.Staged);
         var path = Path.Combine(fixture.Staged, "Assembly-CSharp.dll");
         using (var game = AssemblyDefinition.ReadAssembly(path, new ReaderParameters { InMemory = true }))
@@ -493,8 +501,11 @@ internal static class Program
             Equal(2, exits.Count, "both returns are kept");
             True(exits.All(i => i.Previous.Operand is MethodReference { Name: "AfterShowPage" }), "every return tells the voices");
             var target = (Instruction)show.Single(i => i.OpCode == OpCodes.Brtrue || i.OpCode == OpCodes.Brtrue_S).Operand;
-            True(target.OpCode == OpCodes.Ldarg_0 && target.Next.Next.Operand is MethodReference { Name: "AfterShowPage" },
+            var handed = Enumerable.Range(0, 7).Aggregate(new List<Instruction> { target }, (list, _) => { list.Add(list[^1].Next); return list; });
+            True(target.OpCode == OpCodes.Ldarg_0 && handed[6].Operand is MethodReference { Name: "AfterShowPage" },
                 "a jump to a return runs the hook");
+            True(handed[2].Operand is FieldReference { Name: "currentConversation" } &&
+                handed[4].Operand is FieldReference { Name: "currentPage" }, "the hook gets the box's own values");
             True(box.Methods.Single(m => m.Name == "HideText").Body.Instructions[0].Operand is MethodReference { Name: "BeforeHideText" },
                 "hiding the text stops the voice");
             True(game.MainModule.GetType("DualSoulsHollowKnightVoiceGate") != null, "voices report themselves available");
@@ -504,11 +515,11 @@ internal static class Program
         True(before.SequenceEqual(File.ReadAllBytes(path)), "second run changes nothing");
     }
 
-    static void HollowKnightVoiceMisfit()
+    static void HollowKnightVoiceMisfit(string changed)
     {
         using var fixture = new Fixture();
         PrepareHollowKnightRequiredFixture(fixture);
-        AddVoiceFixture(fixture, matching: false);
+        AddVoiceFixture(fixture, changed);
         True(Builtin.Apply(fixture.Staged).Any(n => n.Contains("ported without voices", StringComparison.Ordinal)), "the misfit is reported");
         using var game = AssemblyDefinition.ReadAssembly(Path.Combine(fixture.Staged, "Assembly-CSharp.dll"));
         True(game.MainModule.GetType("DualSoulsHollowKnightHookGate") != null, "the gameplay hooks are woven all the same");
@@ -1001,6 +1012,38 @@ internal static class Program
             "missing Silksong gameplay hook signature must fail closed");
     }
 
+    static (int Code, string LastLine) RunBuiltin(string staged)
+    {
+        var stderr = Console.Error;
+        var said = new StringWriter();
+        Console.SetError(said);
+        try
+        {
+            int code = (int)typeof(Builtin).Assembly.GetType("ModWeaver.Program")!
+                .GetMethod("RunBuiltin", Reflection.BindingFlags.Static | Reflection.BindingFlags.NonPublic)!
+                .Invoke(null, new object[] { new[] { "builtin", "--assemblies", staged } })!;
+            return (code, said.ToString().TrimEnd().Split('\n')[^1].TrimEnd('\r'));
+        }
+        finally { Console.SetError(stderr); }
+    }
+
+    // Trouble with the files must not send the player looking for an update.
+    static void BuiltinUnwritableGame()
+    {
+        using var fixture = new Fixture();
+        PrepareSilksongGameplayFixture(fixture);
+        var path = Path.Combine(fixture.Staged, "Assembly-CSharp.dll");
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+        try
+        {
+            var (code, line) = RunBuiltin(fixture.Staged);
+            Equal(1, code, "a game that cannot be written ends with exit 1");
+            True(line.StartsWith("mod-weaver failed: Mandatory gameplay hooks could not be written: ", StringComparison.Ordinal),
+                "it is reported as trouble with the files: " + line);
+        }
+        finally { File.SetAttributes(path, FileAttributes.Normal); }
+    }
+
     static void BuiltinNamesItsFailure()
     {
         using var fixture = new Fixture();
@@ -1012,20 +1055,10 @@ internal static class Program
             hero.Methods.Remove(hero.Methods.Single(method => method.Name == "TakeDamage"));
             game.Write(path);
         }
-        var stderr = Console.Error;
-        var said = new StringWriter();
-        Console.SetError(said);
-        int code;
-        try
-        {
-            code = (int)typeof(Builtin).Assembly.GetType("ModWeaver.Program")!
-                .GetMethod("RunBuiltin", Reflection.BindingFlags.Static | Reflection.BindingFlags.NonPublic)!
-                .Invoke(null, new object[] { new[] { "builtin", "--assemblies", fixture.Staged } })!;
-        }
-        finally { Console.SetError(stderr); }
+        var (code, line) = RunBuiltin(fixture.Staged);
         Equal(1, code, "a gameplay weave that does not fit ends with exit 1");
-        Equal("mod-weaver failed: Silksong gameplay target signature is missing or ambiguous: HeroController.TakeDamage",
-            said.ToString().TrimEnd().Split('\n')[^1].TrimEnd('\r'), "the last line names the target");
+        Equal("mod-weaver misfit: Silksong gameplay target signature is missing or ambiguous: HeroController.TakeDamage",
+            line, "the last line names the target");
     }
 
     static void PrepareSilksongGameplayFixture(Fixture fixture, bool current = false)

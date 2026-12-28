@@ -17,7 +17,9 @@ internal static class VoiceBundle
 {
     private const int MinimumFormat = 6;
     private const int MaximumFormat = 8;
-    private const int MaximumBlockInfo = 64 * 1024 * 1024;
+    // Unity's own LZ4 blocks are 128 KB. What has to be held in memory is limited to this.
+    private const int MaximumInMemory = 16 * 1024 * 1024;
+    private const int MaximumDictionary = 64 * 1024 * 1024;
     private const int CompressionMask = 0x3F;
     private const int BlockInfoAtEnd = 0x80;
     private const int BlockInfoPadding = 0x200;
@@ -27,6 +29,12 @@ internal static class VoiceBundle
     // Exit codes the launcher turns into its own messages.
     internal const int NoBundle = 3;
     internal const int Damaged = 4;
+    internal const int TooLarge = 5;
+
+    /// <summary>A library of recordings has thousands of sounds, the mod's menu bundle one.</summary>
+    internal const int FewestRecordings = 100;
+    private const int AudioClip = 83;
+    private const int MonoBehaviour = 114;
 
     private static readonly byte[] Signature = Encoding.ASCII.GetBytes("UnityFS\0");
 
@@ -39,8 +47,11 @@ internal static class VoiceBundle
         internal long Unpacked => Blocks.Sum(block => (long)block.Unpacked);
     }
 
-    /// <summary>convert-voices &lt;file&gt; &lt;output folder&gt;: every bundle in the file becomes bundle-N.</summary>
-    internal static int Run(string input, string outputFolder)
+    /// <summary>
+    /// convert-voices &lt;file&gt; &lt;output folder&gt; [most bytes to write]: a bundle of voice
+    /// recordings becomes recordings-N, any other bundle-N.
+    /// </summary>
+    internal static int Run(string input, string outputFolder, long room = long.MaxValue)
     {
         try
         {
@@ -51,16 +62,21 @@ internal static class VoiceBundle
                 Console.Error.WriteLine("  ✗ no Unity bundle in this file");
                 return NoBundle;
             }
+            if (found.Sum(bundle => ReadLayout(source, bundle).Unpacked) > room)
+            {
+                Console.Error.WriteLine("  ✗ not enough space for the unpacked file");
+                return TooLarge;
+            }
             Directory.CreateDirectory(outputFolder);
             for (int i = 0; i < found.Count; i++)
             {
-                var output = Path.Combine(outputFolder, "bundle-" + i);
-                var part = output + ".part";
+                var part = Path.Combine(outputFolder, i + ".part");
                 try
                 {
-                    var names = Convert(source, found[i], part);
+                    var (names, sounds) = Convert(source, found[i], part);
+                    var output = Path.Combine(outputFolder, (sounds >= FewestRecordings ? "recordings-" : "bundle-") + i);
                     File.Move(part, output, overwrite: true);
-                    Console.Error.WriteLine($"  ✓ bundle-{i}: {new FileInfo(output).Length} bytes, {string.Join(", ", names)}");
+                    Console.Error.WriteLine($"  ✓ {Path.GetFileName(output)}: {new FileInfo(output).Length} bytes, {sounds} sounds, {string.Join(", ", names)}");
                 }
                 finally
                 {
@@ -126,7 +142,7 @@ internal static class VoiceBundle
         catch (EndOfStreamException) { return 0; }
     }
 
-    internal static List<string> Convert(Stream source, Found bundle, string output)
+    private static (List<string> Names, int Sounds) Convert(Stream source, Found bundle, string output)
     {
         var layout = ReadLayout(source, bundle);
         long total = layout.Unpacked;
@@ -148,10 +164,11 @@ internal static class VoiceBundle
             if (target.Position - before != block.Unpacked) throw new InvalidDataException("a block unpacked to the wrong size");
             source.Position = packedStart + block.Packed;
         }
+        int sounds = 0;
         foreach (var node in layout.Nodes.Where(node => (node.Flags & SerializedNode) != 0))
-            StampAndroid(target, dataStart + node.Offset, node.Size);
+            sounds += StampAndroid(target, dataStart + node.Offset, node.Size);
         target.Flush();
-        return layout.Nodes.Select(node => node.Name).ToList();
+        return (layout.Nodes.Select(node => node.Name).ToList(), sounds);
     }
 
     private static Layout ReadLayout(Stream source, Found bundle)
@@ -165,7 +182,7 @@ internal static class VoiceBundle
         uint packed = BigUInt32(reader);
         uint unpacked = BigUInt32(reader);
         uint flags = BigUInt32(reader);
-        if (packed > MaximumBlockInfo || unpacked > MaximumBlockInfo) throw new InvalidDataException("block list too large");
+        if (packed > MaximumInMemory || unpacked > MaximumInMemory) throw new InvalidDataException("block list too large");
         if (format >= 7) source.Position = bundle.Offset + Align16(source.Position - bundle.Offset);
         long dataStart = source.Position;
         if ((flags & BlockInfoAtEnd) != 0) source.Position = bundle.Offset + bundle.Size - packed;
@@ -240,9 +257,10 @@ internal static class VoiceBundle
                 break;
             case 2:
             case 3:
-                var packed = new byte[checked((int)block.Packed)];
+                if (block.Packed > MaximumInMemory || block.Unpacked > MaximumInMemory) throw new InvalidDataException("LZ4 block too large");
+                var packed = new byte[block.Packed];
                 source.ReadExactly(packed);
-                var unpacked = new byte[checked((int)block.Unpacked)];
+                var unpacked = new byte[block.Unpacked];
                 try
                 {
                     using var decoder = new Lz4DecoderStream(new MemoryStream(packed));
@@ -265,6 +283,8 @@ internal static class VoiceBundle
         var properties = new byte[5];
         if (block.Packed < properties.Length) throw new InvalidDataException("LZMA block too small");
         source.ReadExactly(properties);
+        if (BinaryPrimitives.ReadUInt32LittleEndian(properties.AsSpan(1)) > MaximumDictionary)
+            throw new InvalidDataException("LZMA dictionary too large");
         var decoder = new SevenZip.Compression.LZMA.Decoder();
         try
         {
@@ -295,8 +315,9 @@ internal static class VoiceBundle
     /// Changes the one field that says which platform the file was built for.
     /// It follows the engine version text in the metadata, which starts right
     /// after the header, so nothing has to be written again around it.
+    /// Returns how many sounds the file holds.
     /// </summary>
-    private static void StampAndroid(Stream target, long start, long size)
+    private static int StampAndroid(Stream target, long start, long size)
     {
         const int largeFiles = 22;
         if (size < 48) throw new InvalidDataException("serialized file too small");
@@ -315,6 +336,48 @@ internal static class VoiceBundle
         else BinaryPrimitives.WriteInt32LittleEndian(platform, SerializedFileTransformer.AndroidBuildTarget);
         target.Position = field;
         target.Write(platform);
+        return CountSounds(target, start, size, (int)format, bigEndian);
+    }
+
+    // The metadata after the platform: the types with their layouts, then the list of objects.
+    private static int CountSounds(Stream file, long start, long size, int format, bool bigEndian)
+    {
+        const int unity2017 = 17;
+        if (format < unity2017) return 0;
+        using var reader = new BinaryReader(file, Encoding.UTF8, leaveOpen: true);
+        int Number(int each)
+        {
+            int count = Raw();
+            if (count < 0 || (long)count * each > start + size - file.Position) throw new InvalidDataException("serialized file metadata");
+            return count;
+        }
+        int Raw() => bigEndian ? BinaryPrimitives.ReverseEndianness(reader.ReadInt32()) : reader.ReadInt32();
+        void Skip(long count)
+        {
+            if (count > start + size - file.Position) throw new InvalidDataException("serialized file metadata");
+            file.Position += count;
+        }
+
+        bool layouts = reader.ReadByte() != 0;
+        var types = new int[Number(23)];
+        for (int i = 0; i < types.Length; i++)
+        {
+            types[i] = Raw();
+            Skip(1 + 2 + (types[i] == MonoBehaviour ? 16 : 0) + 16);
+            if (!layouts) continue;
+            int fields = Number(24), names = Number(1);
+            Skip((long)fields * (format >= 19 ? 32 : 24) + names);
+            if (format >= 21) Skip((long)Number(4) * 4);
+        }
+        int entry = format >= 22 ? 24 : 20, sounds = 0;
+        for (int left = Number(entry); left > 0; left--)
+        {
+            Skip((4 - (file.Position - start) % 4) % 4 + entry - 4);
+            int type = Raw();
+            if (type < 0 || type >= types.Length) throw new InvalidDataException("object of an unknown type");
+            if (types[type] == AudioClip) sounds++;
+        }
+        return sounds;
     }
 
     private static long Align16(long value) => (value + 15) & ~15L;

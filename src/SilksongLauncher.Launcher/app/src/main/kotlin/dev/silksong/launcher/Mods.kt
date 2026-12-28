@@ -563,12 +563,16 @@ object Mods {
 
     /** What the player reads when the port's own weaves fail: the weaver's last words. */
     internal fun weaveFailure(output: List<String>, code: Int): String {
-        val reason = output.lastOrNull { it.startsWith(WEAVER_FAILED) }?.removePrefix(WEAVER_FAILED)?.trim()
-            ?: return "Mandatory gameplay weave failed with exit $code"
-        return "This version of the game does not fit this version of Dual Souls. " +
-            "Look for a Dual Souls update. ($reason)"
+        fun said(marker: String) = output.lastOrNull { it.startsWith(marker) }?.removePrefix(marker)?.trim()
+        said(WEAVER_MISFIT)?.let {
+            return "This version of the game does not fit this version of Dual Souls. " +
+                "Look for a Dual Souls update. ($it)"
+        }
+        said(WEAVER_FAILED)?.let { return "Dual Souls could not change the game's files. ($it)" }
+        return "Mandatory gameplay weave failed with exit $code"
     }
 
+    private const val WEAVER_MISFIT = "mod-weaver misfit:"
     private const val WEAVER_FAILED = "mod-weaver failed:"
 
     /**

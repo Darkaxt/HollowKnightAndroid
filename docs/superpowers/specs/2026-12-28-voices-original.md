@@ -17,7 +17,7 @@ The list behind [the voices specification](2026-12-28-voices.md). One row for ev
 | # | What the original does | Req |
 | --- | --- | --- |
 | 1 | Plays the recording of each dialogue page when the page appears: `<conversation>_<page-1>`, for every character | V3 |
-| 2 | Stops it when the text is hidden; a new page replaces the old recording | V3 |
+| 2 | Stops it when the text is hidden; a new page replaces the old recording. In the middle of a two-part conversation (`Use Stop` is off in the box's "Dialogue Page Control") the text is hidden but the recording goes on | V3 |
 | 3 | Skips the first 0.6 s of a recording on the first page and 0.75 s on later pages | V3 |
 | 4 | Lore tablets and inspect texts, through the same dialogue box | V3 |
 | 5 | Jinn's offer, which is not shown as a normal page (`JINN_OFFER_TALK_0`) | V4 |
@@ -76,7 +76,7 @@ The list behind [the voices specification](2026-12-28-voices.md). One row for ev
 | 43 | Auto Scroll turns pages silently and stops at choices and at the end of a conversation | V12 |
 | 44 | Scroll Lock: a page heard for the first time cannot be passed until its recording ends; off by default; remembered per save | V12 |
 | 45 | The "next page" arrow is hidden when both are on | V12 |
-| 46 | Dampen Audio: the game's sound drops by 45 % over 1 s while a voice plays; off by default; dream music and the Dream Nail sound stay; it also holds for as long as the shop or inventory is open | V13 |
+| 46 | Dampen Audio: the game's sound drops by 45 % over 1 s while a voice plays; off by default; dream music and the Dream Nail sound stay; it also holds for as long as the shop or inventory is open, and through the middle of a two-part conversation (row 2) | V13 |
 | 47 | Dampen Audio is refused while the game's volumes are below 9 or above the voice volume | V13 |
 
 ## Extras
@@ -89,9 +89,9 @@ The list behind [the voices specification](2026-12-28-voices.md). One row for ev
 | 51 | Holding 5 and 7 on the keyboard has Zote recite his 57 precepts | V14 |
 | 52 | Achievements: Disdain, Kindness, Alubafar (hidden); Consideration, Ambition, Chronology, Acquisition, Compendium Vocalization (hear every line of each kind), with pictures and progress kept across saves | V16 |
 | 53 | Main menu style "Reclaim Hallownest": a video with its own music, selected once by itself | V17 |
-| 54 | Title picture, with an alternative shown one time in a thousand | V17 |
+| 54 | Title picture; once the settings have been opened, an alternative one time in a thousand | V17 |
 | 55 | Small mod icon beside the title | V17 |
-| 56 | Credits: own scrolling credits, from Extras and after endings C, D and E, scrollable; then the game's credits or the main menu | V17 |
+| 56 | Own scrolling credits, scrollable. From Extras: without music, then back to the main menu. After endings C, D and E, in place of the game's credits: with their music, then a thank-you page where the player chooses the main menu or the game's own credits | V17 |
 | 57 | "Please wait while audio is loading" with a percentage, when a game is started too early | V1 |
 | 58 | A note on the save screen that recommends reviewing the audio settings, until they are opened once | V2 |
 | 59 | Settings page, and a button to it from the game's audio options | V2 |

@@ -2,6 +2,7 @@ package dev.silksong.launcher
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -32,6 +33,14 @@ class VoiceImportTest {
         val working = folder.newFolder()
         val found = VoiceImport.sources(zip("../../escape.dll" to ByteArray(10)), working)
         assertEquals(listOf(working), found.map { it.parentFile })
+    }
+
+    @Test fun `a bundle that holds no recordings never replaces them`() {
+        val converted = folder.newFolder()
+        File(converted, "bundle-0").writeBytes(ByteArray(9000))
+        assertNull(VoiceImport.recordings(converted))
+        val recordings = File(converted, "recordings-1").apply { writeBytes(ByteArray(10)) }
+        assertEquals(recordings, VoiceImport.recordings(converted))
     }
 
     @Test fun `a file that is no zip is used as it is`() {

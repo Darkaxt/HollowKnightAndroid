@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The voice recordings stay on the device: they are the player's own file, 320 MB,
+  and can be chosen again. Everything else is backed up as before.
+-->
+<full-backup-content>
+    <exclude domain="external" path="voices" />
+</full-backup-content>

@@ -68,6 +68,42 @@ public sealed class VoiceBundleTests : IDisposable
         Assert.Empty(Directory.GetFiles(_folder, "*.part"));
     }
 
+    [Theory]
+    [InlineData(VoiceBundle.FewestRecordings, "recordings-0")]
+    [InlineData(1, "bundle-0")] // the mod's menu: a video and its music
+    public void Only_a_library_of_sounds_counts_as_recordings(int sounds, string expected)
+    {
+        Assert.Equal(0, VoiceBundle.Run(Write(Bundle(1, WithObjects(sounds))), _folder));
+        Assert.True(File.Exists(Path.Combine(_folder, expected)));
+    }
+
+    [Fact]
+    public void Object_list_that_lies_about_its_length_is_refused()
+    {
+        var file = WithObjects(3);
+        BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(file.Length - 3 * 24 - 4), int.MaxValue);
+        Assert.Equal(VoiceBundle.Damaged, VoiceBundle.Run(Write(Bundle(0, file)), _folder));
+    }
+
+    [Fact]
+    public void Nothing_is_written_when_the_unpacked_file_would_not_fit()
+    {
+        var output = Path.Combine(_folder, "small");
+        long unpacked = 400 + Sound.Length;
+        Assert.Equal(VoiceBundle.TooLarge, VoiceBundle.Run(Write(Bundle(1)), output, unpacked - 1));
+        Assert.False(Directory.Exists(output));
+        Assert.Equal(0, VoiceBundle.Run(Write(Bundle(1)), output, unpacked));
+    }
+
+    [Fact]
+    public void Dictionary_that_would_fill_the_memory_is_refused()
+    {
+        var bundle = Bundle(1);
+        int packed = bundle.Length - Pack([.. SerializedFile(), .. Sound], 1).Length;
+        BinaryPrimitives.WriteUInt32LittleEndian(bundle.AsSpan(packed + 1), uint.MaxValue);
+        Assert.Equal(VoiceBundle.Damaged, VoiceBundle.Run(Write(bundle), _folder));
+    }
+
     [Fact]
     public void Signature_across_a_read_boundary_is_found()
     {
@@ -100,17 +136,40 @@ public sealed class VoiceBundleTests : IDisposable
         return file;
     }
 
-    private static byte[] Bundle(int packing)
+    // The same, with a list of objects: a MonoBehaviour type with fields, then sounds.
+    private static byte[] WithObjects(int sounds)
     {
-        byte[] data = [.. SerializedFile(), .. Sound];
+        using var file = new MemoryStream();
+        file.Write(SerializedFile().AsSpan(0, 63));
+        using var writer = new BinaryWriter(file);
+        writer.Write(true);
+        writer.Write(2);
+        writer.Write(114); writer.Write(new byte[1 + 2 + 16 + 16]);
+        writer.Write(1); writer.Write(5); writer.Write(new byte[32 + 5]);
+        writer.Write(1); writer.Write(0);
+        writer.Write(83); writer.Write(new byte[1 + 2 + 16]);
+        writer.Write(0); writer.Write(0); writer.Write(0);
+        writer.Write(sounds);
+        for (int i = 0; i < sounds; i++)
+        {
+            while (file.Position % 4 != 0) writer.Write((byte)0);
+            writer.Write((long)i); writer.Write(0L); writer.Write(0); writer.Write(1);
+        }
+        return file.ToArray();
+    }
+
+    private static byte[] Bundle(int packing, byte[]? serialized = null)
+    {
+        serialized ??= SerializedFile();
+        byte[] data = [.. serialized, .. Sound];
         byte[] packed = Pack(data, packing);
         using var info = new MemoryStream();
         info.Write(new byte[16]);
         Big(info, 1u); Big(info, (uint)data.Length); Big(info, (uint)packed.Length);
         info.Write([0, (byte)packing]);
         Big(info, 2u);
-        Big(info, 0L); Big(info, 400L); Big(info, 4u); info.Write("CAB-voices\0"u8);
-        Big(info, 400L); Big(info, (long)Sound.Length); Big(info, 0u); info.Write("CAB-voices.resource\0"u8);
+        Big(info, 0L); Big(info, (long)serialized.Length); Big(info, 4u); info.Write("CAB-voices\0"u8);
+        Big(info, (long)serialized.Length); Big(info, (long)Sound.Length); Big(info, 0u); info.Write("CAB-voices.resource\0"u8);
         using var bundle = new MemoryStream();
         bundle.Write("UnityFS\0"u8);
         Big(bundle, 7u);

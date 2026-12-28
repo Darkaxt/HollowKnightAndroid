@@ -347,6 +347,8 @@ XML
                  android:extractNativeLibs="true"
                  android:usesCleartextTraffic="true"
                  android:largeHeap="true"
+                 android:fullBackupContent="@xml/backup_rules"
+                 android:dataExtractionRules="@xml/data_extraction_rules"
                  android:hasFragileUserData="true" $app_attrs>
 $launcher_block
         <!--
@@ -393,7 +395,7 @@ EOF
 EOF
 
     mkdir -p "$sh/res/xml"
-    cp -f "$SCRIPT_DIR/shell/res/xml/game_mode_config.xml" "$sh/res/xml/"
+    cp -f "$SCRIPT_DIR"/shell/res/xml/*.xml "$sh/res/xml/"
 
     # The launcher icon, at every density plus the adaptive variant. Copied
     # rather than generated: they are ours, they do not change per build, and

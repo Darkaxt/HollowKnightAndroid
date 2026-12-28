@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The voice recordings stay on the device: they are the player's own file, 320 MB,
+  and can be chosen again. Everything else is backed up as before.
+  Android 12 and later read this file instead of backup_rules.xml.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="external" path="voices" />
+    </cloud-backup>
+</data-extraction-rules>

@@ -51,9 +51,12 @@ import android.os.RemoteException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
@@ -67,6 +70,14 @@ object MonoRuntime {
 
     /** Bumped when the staged copy has to be replaced rather than reused. */
     private const val STAGE_VERSION = "1"
+
+    /**
+     * One run, and one unpacking, at a time. The builder processes are cleaned up on
+     * the understanding that no two runs overlap, and an import of recordings can meet
+     * a port: whichever asks second waits for the other's current run.
+     */
+    private val oneRun = Mutex()
+    private val oneStage = Mutex()
 
     data class Progress(val step: String, val fraction: Float, val detail: String = "")
 
@@ -263,6 +274,15 @@ object MonoRuntime {
         cwd: File? = null,
         env: Map<String, String> = emptyMap(),
         onLine: (String) -> Unit = {},
+    ): Toolchain.Result = oneRun.withLock { runAlone(context, assembly, args, cwd, env, onLine) }
+
+    private suspend fun runAlone(
+        context: Context,
+        assembly: File,
+        args: List<String>,
+        cwd: File?,
+        env: Map<String, String>,
+        onLine: (String) -> Unit,
     ): Toolchain.Result = withContext(Dispatchers.IO) {
         if (!assembly.isFile) throw IOException("no such assembly: $assembly")
 
@@ -1124,12 +1144,15 @@ object MonoRuntime {
      * for, so an interrupted copy is not mistaken for a finished one and an
      * upgrade replaces what the previous version left.
      */
-    fun stage(context: Context): Flow<Progress> = channelFlow {
+    fun stage(context: Context): Flow<Progress> = channelFlow { oneStage.withLock { unpack(context) } }
+        .flowOn(Dispatchers.IO)
+
+    private suspend fun ProducerScope<Progress>.unpack(context: Context) {
         val dir = bclDir(context)
         val mark = stamp(context)
         if (mark.isFile && mark.readText().trim() == STAGE_VERSION) {
             send(Progress(".NET ready", 1f))
-            return@channelFlow
+            return
         }
 
         if (!File(runtimeDir(context), "libmonojni.so").isFile) {
@@ -1161,5 +1184,5 @@ object MonoRuntime {
         mark.writeText(STAGE_VERSION)
         LauncherLog.log("staged the .NET class library: ${names.size} files")
         send(Progress(".NET ready", 1f))
-    }.flowOn(Dispatchers.IO)
+    }
 }

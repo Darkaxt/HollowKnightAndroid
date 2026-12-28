@@ -23,6 +23,8 @@ namespace DualSouls.Voices
         static readonly List<AssetBundle> Bundles = new List<AssetBundle>();
         static VideoPlayer _video;
         static string _scene, _error;
+        static AsyncOperation _loading;
+        static bool _closing;
 
         /// <summary>voice extras [load | video | scene | close]</summary>
         public static string Command(string verb)
@@ -30,7 +32,11 @@ namespace DualSouls.Voices
             switch (verb)
             {
                 case "": return Describe();
-                case "load": Close(); Load(); return Describe();
+                case "load":
+                    Close();
+                    if (_closing) return "error still closing, load again";
+                    Load();
+                    return Describe();
                 case "video": return ShowVideo();
                 case "scene": return ShowScene();
                 case "close": Close(); return "ok";
@@ -79,11 +85,14 @@ namespace DualSouls.Voices
 
         static string ShowScene()
         {
+            if (_scene != null) return "error the scene is open";
             foreach (AssetBundle bundle in Bundles)
             {
                 if (!bundle.isStreamedSceneAssetBundle) continue;
                 _scene = Path.GetFileNameWithoutExtension(bundle.GetAllScenePaths()[0]);
-                SceneManager.LoadSceneAsync(_scene, LoadSceneMode.Additive);
+                _loading = SceneManager.LoadSceneAsync(_scene, LoadSceneMode.Additive);
+                if (_loading == null) { _scene = null; return "error the scene does not load"; }
+                _loading.completed += done => { _loading = null; if (_closing) CloseScene(); };
                 return "ok " + _scene;
             }
             return "error no scene";
@@ -95,11 +104,27 @@ namespace DualSouls.Voices
             _video = null;
         }
 
+        // A scene that is still loading is closed once it is there: until then nothing can unload it.
         static void Close()
         {
             HideVideo();
-            if (_scene != null && SceneManager.GetSceneByName(_scene).isLoaded) SceneManager.UnloadSceneAsync(_scene);
+            if (_closing) return;
+            _closing = true;
+            if (_loading == null) CloseScene();
+        }
+
+        static void CloseScene()
+        {
+            AsyncOperation unloading = _scene != null && SceneManager.GetSceneByName(_scene).isLoaded
+                ? SceneManager.UnloadSceneAsync(_scene) : null;
+            if (unloading != null) unloading.completed += done => Closed();
+            else Closed();
+        }
+
+        static void Closed()
+        {
             _scene = _error = null;
+            _closing = false;
             foreach (AssetBundle bundle in Bundles) bundle.Unload(false);
             Bundles.Clear();
         }

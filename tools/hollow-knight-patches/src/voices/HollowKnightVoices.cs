@@ -118,17 +118,17 @@ namespace DualSouls.Voices
 
         // ── Hooks ──────────────────────────────────────────────────────────
 
-        internal static void PageShown(DialogueBox box)
+        internal static void PageShown(MonoBehaviour box, string conversation, int shown)
         {
-            if (_current == null || box == null || string.IsNullOrEmpty(box.currentConversation)) return;
+            if (_current == null || box == null || string.IsNullOrEmpty(conversation)) return;
             try
             {
-                int page = box.currentPage - 1;
+                int page = shown - 1;
                 string scene = SceneManager.GetActiveScene().name;
-                VoiceEffect effect = VoiceRooms.ForConversation(box.currentConversation,
+                VoiceEffect effect = VoiceRooms.ForConversation(conversation,
                     InDreamBox(box) ? VoiceEffect.Dream : VoiceRooms.ForScene(scene));
                 // A page without a recording is silent, never the end of the page before it.
-                if (!Play(box.currentConversation + "_" + page, effect, VoiceRooms.TrimForPage(page))) Stop();
+                if (!Play(conversation + "_" + page, effect, VoiceRooms.TrimForPage(page))) Stop();
             }
             catch (Exception e) { HookFailed(e); }
         }
@@ -140,7 +140,7 @@ namespace DualSouls.Voices
             catch (Exception e) { HookFailed(e); }
         }
 
-        static bool InDreamBox(DialogueBox box)
+        static bool InDreamBox(MonoBehaviour box)
         {
             Transform manager = box.transform.parent;
             Transform dream = manager != null ? manager.Find("Box Dream") : null;
@@ -496,17 +496,18 @@ namespace DualSouls.Voices
         {
             get
             {
-                if (_woven == null) _woven = typeof(DialogueBox).Assembly.GetType(GateType, false) != null;
+                if (_woven == null) _woven = typeof(HeroController).Assembly.GetType(GateType, false) != null;
                 return _woven.Value;
             }
         }
 
-        public static void AfterShowPage(DialogueBox box, int page)
+        // The weaver passes what it found in the dialogue box: a build that names it differently has no hook.
+        public static void AfterShowPage(MonoBehaviour box, string conversation, int shown, int page)
         {
             // Asked for a page that does not exist, the box only ends the conversation.
-            if (!HollowKnightVoices.Active || box == null || box.currentPage != page) return;
+            if (!HollowKnightVoices.Active || shown != page) return;
             Pages++;
-            HollowKnightVoices.PageShown(box);
+            HollowKnightVoices.PageShown(box, conversation, shown);
         }
 
         public static void BeforeHideText()

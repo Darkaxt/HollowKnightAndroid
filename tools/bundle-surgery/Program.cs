@@ -86,7 +86,7 @@ internal static class Program
             Console.Error.WriteLine("  retarget-classic-tree <source-root> <output-root> <profile-manifest.json> <report.json>");
             Console.Error.WriteLine("  manifest-classic-tree <source-root> <report.json>");
             Console.Error.WriteLine("  create-classic-profile-manifest <source-root> <profile-id> <game-version> <unity-version> <manifest.json>");
-            Console.Error.WriteLine("  convert-voices <file> <output-dir>               — unpack every Unity bundle in a file for Android (the player's voice recordings)");
+            Console.Error.WriteLine("  convert-voices <file> <output-dir> [max-bytes]   — unpack every Unity bundle in a file for Android; recordings-N holds voice recordings, bundle-N anything else");
             Console.Error.WriteLine();
             Console.Error.WriteLine("inspection (diagnostic):");
             return 2;
@@ -112,6 +112,8 @@ internal static class Program
                 ClassicTreeCommands.Retarget(args[1], args[2], args[3], args[4]),
             "extract-vulkan-android" when args.Length >= 3 => ExtractVulkanAndroid(args[1], args[2]),
             "convert-voices" when args.Length == 3 => VoiceBundle.Run(args[1], args[2]),
+            "convert-voices" when args.Length == 4 && long.TryParse(args[3], out var room) =>
+                VoiceBundle.Run(args[1], args[2], room),
             "shader-report" when args.Length >= 2 => ShaderReport(args[1]),
             _ => Usage(),
         };

@@ -156,7 +156,10 @@ internal static class Program
         {
             // Left to the runtime, this ends the builder process in a crash that hides the reason.
             Console.Error.WriteLine(e);
-            Console.Error.WriteLine($"mod-weaver failed: {e.Message}");
+            // Our own checks throw this without a cause; anything else is trouble with files or the tool.
+            var misfit = e is InvalidOperationException { InnerException: null };
+            var reason = e.InnerException is { } cause ? $"{e.Message}: {cause.Message}" : e.Message;
+            Console.Error.WriteLine($"mod-weaver {(misfit ? "misfit" : "failed")}: {reason.ReplaceLineEndings(" ")}");
             return 1;
         }
         finally

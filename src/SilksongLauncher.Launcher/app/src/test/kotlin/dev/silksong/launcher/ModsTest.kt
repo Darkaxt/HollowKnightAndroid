@@ -38,12 +38,16 @@ class ModsTest {
     @Test
     fun `a gameplay weave that does not fit tells the player why`() {
         val told = Mods.weaveFailure(
-            listOf("System.InvalidOperationException: long trace", "mod-weaver failed: HeroController.TakeDamage is missing"), 1,
+            listOf("System.InvalidOperationException: long trace", "mod-weaver misfit: HeroController.TakeDamage is missing"), 1,
         )
         assertEquals(
             "This version of the game does not fit this version of Dual Souls. " +
                 "Look for a Dual Souls update. (HeroController.TakeDamage is missing)",
             told,
+        )
+        assertEquals(
+            "Dual Souls could not change the game's files. (No space left on device)",
+            Mods.weaveFailure(listOf("mod-weaver failed: No space left on device"), 1),
         )
         assertEquals("Mandatory gameplay weave failed with exit 139", Mods.weaveFailure(listOf("a crash"), 139))
     }
