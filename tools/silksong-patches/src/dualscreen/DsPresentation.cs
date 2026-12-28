@@ -47,6 +47,7 @@ public sealed class DsPresentation : DirectDisplayPresentation
             DsTouch.Begin,
             () => DsTouch.Ready,
             () => DsTouch.SurfaceSize,
+            () => DsTouch.Generation,
             DsTouch.Stop)
     {
         _current = this;

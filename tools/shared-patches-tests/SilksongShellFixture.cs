@@ -94,7 +94,8 @@ public static partial class DsTouch
     public static Vector2 SurfaceSize=new(1240,1080);
     public static long Generation=1;
     public static readonly List<Point> Events=new();
-    public static bool Begin(){Ready=true;return true;}public static void Stop(){Ready=false;Events.Clear();Generation++;}
+    public static bool CaptureFails,SurfaceMissing;
+    public static bool Begin(){if(CaptureFails)return false;Ready=!SurfaceMissing;return true;}public static void Stop(){Ready=false;Events.Clear();Generation++;}
     public static void CollectSecondScreen(List<Point> into){into.Clear();if(Ready)into.AddRange(Batch);}
 }
 public class DsTestCard{public DsTestCard(RectTransform root,int w,int h){}public void Tick(){}}

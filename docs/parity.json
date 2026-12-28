@@ -52,7 +52,16 @@
     "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
     "tools/hollow-knight-patches/entrypoints.json",
     "tools/silksong-patches/entrypoints.json",
-    "tools/shared-patches/src/Port/PortSettings.cs"
+    "tools/shared-patches/src/Port/PortSettings.cs",
+    "tools/shared-patches/src/DualScreen/SurfaceArrival.cs",
+    "tools/shared-patches/src/DualScreen/SurfaceSettling.cs",
+    "tools/shared-patches/src/DualScreen/DirectDisplayPresentation.cs",
+    "tools/shared-patches/src/DualScreen/DirectDisplayHost.cs",
+    "tools/shared-patches/src/DualScreen/TouchRecovery.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+    "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/shared-patches/src/Port/ShaderWarmup.cs"
    ],
    "checks": [
     {
@@ -250,7 +259,14 @@
     "tools/shared-patches/src/Port/ShaderWarmup.cs",
     "tools/hollow-knight-patches/entrypoints.json",
     "tools/silksong-patches/entrypoints.json",
-    "tools/shared-patches/src/DualScreen/SurfaceArrival.cs"
+    "tools/shared-patches/src/DualScreen/SurfaceArrival.cs",
+    "tools/shared-patches/src/DualScreen/SurfaceSettling.cs",
+    "tools/shared-patches/src/DualScreen/DirectDisplayPresentation.cs",
+    "tools/shared-patches/src/DualScreen/DirectDisplayHost.cs",
+    "tools/shared-patches/src/DualScreen/TouchRecovery.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+    "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs"
    ],
    "checks": [
     {
@@ -484,7 +500,8 @@
     "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Bottom.Layering.cs",
     "tools/silksong-patches/src/dualscreen/DsHudLifecycle.cs",
     "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
-    "tools/shared-patches/src/DsFrame/*.cs"
+    "tools/shared-patches/src/DsFrame/*.cs",
+    "tools/shared-patches/src/Port/ShaderWarmup.cs"
    ],
    "checks": [
     {

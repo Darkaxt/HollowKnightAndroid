@@ -8,9 +8,6 @@ namespace DualSouls.DualScreen
     /// </summary>
     public static class SurfaceArrival
     {
-        /// <summary>How long a surface must have existed before long work may start.</summary>
-        public const int SettleFrames = 10;
-
         public static bool Pending { get; private set; }
 
         public static void Begin() { Pending = true; }

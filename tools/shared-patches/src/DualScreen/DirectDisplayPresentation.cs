@@ -50,6 +50,7 @@ namespace DualSouls.DualScreen
         readonly Func<bool> _beginSurfaceCapture;
         readonly Func<bool> _surfaceReady;
         readonly Func<Vector2> _surfaceSize;
+        readonly Func<long> _surfaceGeneration;
         readonly Action _stopSurfaceCapture;
         CanvasScaler _scaler;
         CanvasScaler _overlayScaler;
@@ -70,6 +71,7 @@ namespace DualSouls.DualScreen
             Func<bool> beginSurfaceCapture = null,
             Func<bool> surfaceReady = null,
             Func<Vector2> surfaceSize = null,
+            Func<long> surfaceGeneration = null,
             Action stopSurfaceCapture = null)
         {
             if (displayIndex < 0)
@@ -96,6 +98,7 @@ namespace DualSouls.DualScreen
             _beginSurfaceCapture = beginSurfaceCapture;
             _surfaceReady = surfaceReady;
             _surfaceSize = surfaceSize;
+            _surfaceGeneration = surfaceGeneration;
             _stopSurfaceCapture = stopSurfaceCapture;
         }
 
@@ -191,25 +194,22 @@ namespace DualSouls.DualScreen
                 {
                     SurfaceArrival.Begin();
                     SetVisible(true);
-                    float waited = 0f;
-                    while (!_surfaceReady())
+                    var settling = new SurfaceSettling();
+                    while (!settling.Observe(_surfaceReady(),
+                               _surfaceGeneration != null ? _surfaceGeneration() : 0,
+                               Time.unscaledDeltaTime))
                     {
-                        if (_disposed || availabilityRevision != _availabilityRevision)
-                            yield break;
-                        waited += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
-                        if (waited > 5f)
+                        if (settling.Expired)
                         {
                             MarkUnavailable();
                             if (_stopSurfaceCapture != null) _stopSurfaceCapture();
-                            Debug.LogError("[DualScreen] secondary surface/input did not become ready");
+                            Debug.LogError("[DualScreen] secondary surface/input did not become ready and stay so");
                             yield break;
                         }
                         yield return null;
+                        if (_disposed || availabilityRevision != _availabilityRevision)
+                            yield break;
                     }
-
-                    for (int i = 0; i < SurfaceArrival.SettleFrames; i++) yield return null;
-                    if (_disposed || availabilityRevision != _availabilityRevision)
-                        yield break;
 
                     Vector2 surface = _surfaceSize != null ? _surfaceSize() : Vector2.zero;
                     if (surface.x <= 0f || surface.y <= 0f)

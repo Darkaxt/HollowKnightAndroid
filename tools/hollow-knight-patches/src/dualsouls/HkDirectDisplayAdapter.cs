@@ -98,6 +98,7 @@ namespace HollowKnightPatches
                 DsTouch.Begin,
                 () => DsTouch.Ready,
                 () => DsTouch.SurfaceSize,
+                () => DsTouch.Generation,
                 DsTouch.Stop);
             _host = new DirectDisplayHost(
                 requestActivation: RequestActivation,
