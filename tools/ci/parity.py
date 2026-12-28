@@ -7,20 +7,25 @@ behaviour that can work or fail on its own. A check is settled in one of two way
   * "verified": for each of the two games what was seen, the commit of the build it was seen
                 in, and the version of the game; or
   * "only_in":  the one game that has it, with the reason why the other has nothing like it,
-                and what was looked at in the current version of the other game.
+                what was looked at in the current version of the other game, and the commit
+                whose files that was held against ("reviewed").
 
 There is no third way: a behaviour that is missing, planned or half done keeps the check red.
 What was seen counts for the files as they were in that build. When one of the feature's
 files is different now, it has to be seen again, or someone who read the change says for
-that check why it cannot matter ("still_holds", which ends with the next change).
+that check why it cannot matter ("still_holds", which ends with the next change). An
+exception is reviewed again when a file of its feature changed. Both also end when the check
+itself is changed: its name, rows, commands, the values its rows offer, or its reason.
 
 Nothing can be left out: every tracked file that ends up in the app belongs to a feature, and
-every row of the Mods menus and every test command to a check. A row that both games have
-offers the same values in both.
+every row of the Mods menus and every action of the test commands to a check. A row that both
+games have offers the same values in both. The help text of the commands lists the actions,
+and has to list exactly those that the code answers to.
 
   parity.py check                             exits 1 and lists what is not settled
   parity.py seen GAME COMMIT < lines          enters what was seen; a line is "feature/check: text"
   parity.py still-holds REASON ID ...         the files changed, but not what these checks say
+  parity.py reviewed COMMIT ID ...            the reasons of these exceptions hold for that commit
 
 release.yml runs the check and publishes nothing when it fails.
 """
@@ -56,7 +61,7 @@ COMMANDS = {
 }
 MINIMUM_TEXT = 20
 FEATURE_FIELDS = {"id", "name", "sources", "checks"}
-CHECK_FIELDS = {"id", "name", "rows", "commands", "verified", "only_in", "reason", "looked_at", "still_holds"}
+CHECK_FIELDS = {"id", "name", "rows", "commands", "verified", "only_in", "reason", "looked_at", "reviewed", "still_holds"}
 
 
 # ── files ────────────────────────────────────────────────────────────────────
@@ -108,7 +113,11 @@ def digest(files):
 # ── what the games offer ─────────────────────────────────────────────────────
 
 ROW = re.compile(r'\b(?:Row|Cheat)\(\s*"(\w+)",\s*(?:"\w+",\s*)?TweakControlKind\.\w+,((?:\s*"(?:[^"\\]|\\.)*"\s*,?)+)\)')
-COMMAND = re.compile(r'^            case "([\w-]+)":', re.MULTILINE)
+CASE = re.compile(r'^            case "([\w-]+)":', re.MULTILINE)
+HELP = re.compile(r'const string CommandHelp =((?:\s*\+?\s*"(?:[^"\\]|\\.)*")+)')
+WORD = re.compile(r'\b(?:a\[1\]|sub|verb)\s*[!=]=\s*"([\w-]+)"')
+WORD_SWITCH = re.compile(r'switch \((?:a\[1\]|sub|verb)\)')
+HANDLER = re.compile(r'\b(?:[\w.]*?(\w+)\.)?(\w+)\((?:a|line)\b')
 
 
 def mod_rows(root, game):
@@ -121,44 +130,161 @@ def mod_rows(root, game):
     return {row: re.findall(r'"((?:[^"\\]|\\.)*)"', strings)[4:] for row, strings in ROW.findall(text)}
 
 
+def _alternatives(text):
+    """Splits at each | that is in no bracket."""
+    parts, depth = [""], 0
+    for character in text:
+        depth += (character in "<[") - (character in ">]")
+        if character == "|" and not depth:
+            parts.append("")
+        else:
+            parts[-1] += character
+    return [part.strip() for part in parts]
+
+
 def test_commands(root, game):
+    """
+    {command: its actions} by the help text. "" is the command by itself, when it does something then:
+    "skin <list|row N>" has two actions, "inv [fsm|send <event>]" three, "hit <damage> [near]" only "".
+    """
     path = root / COMMANDS[game]
-    if not path.is_file():
-        return set()
-    return set(COMMAND.findall(path.read_text(encoding="utf-8-sig").partition(" string RunCommand(")[2].partition("\n    }\n")[0]))
+    text = HELP.search(path.read_text(encoding="utf-8-sig")) if path.is_file() else None
+    if not text:
+        return {}
+    listed = "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', text[1])).replace("\\n", "")
+    found = {}
+    for entry in _alternatives(listed):
+        name, _, rest = entry.partition(" ")
+        actions = [""]
+        group = re.match(r"<(.*)>|\[(.*)\]", rest) if len(_alternatives(rest)) == 1 else None
+        inner = (group[1] or group[2]) if group else ""
+        # A single <argument> or [argument] is no action, but [why <scene>] is one.
+        if "|" in inner or re.match(r"[\w-]+ ", inner):
+            actions = ([] if group[1] else [""]) + [part.split()[0] for part in _alternatives(inner)]
+        found[name] = actions
+    return found
 
 
-def offer_problems(kind, offered, checks):
-    """Rows or commands ({game: {id: values}}) that no check names, or that one names wrongly."""
+def _body(text, start):
+    """The block that opens at or after a position."""
+    begin = text.find("{", start)
+    depth = 0
+    for end in range(begin, len(text)):
+        depth += (text[end] == "{") - (text[end] == "}")
+        if not depth:
+            return text[begin:end + 1]
+    return text[begin:]
+
+
+def handled_words(root, game):
+    """{command: the action words its code compares with}, following it into the method that handles it."""
+    main = root / COMMANDS[game]
+    if not main.is_file():
+        return {}
+    own = {path.stem: path.read_text(encoding="utf-8-sig") for path in sorted(main.parent.glob(main.stem + "*.cs"))}
+    sources = [path for folder in (f"tools/{game}-patches/src", "tools/shared-patches/src")
+               for path in sorted((root / folder).rglob("*.cs"))]
+
+    def method(owner, name):
+        if not owner:
+            texts = own.values()
+        else:   # a class, or a field named after its class: companion of DsCompanion
+            texts = [path.read_text(encoding="utf-8-sig") for path in sources if path.stem.lower().endswith(owner.lstrip("_").lower())]
+        for text in texts:
+            match = re.search(r"\b(?:string|bool) " + name + r"\(string(?:\[\])? \w+[^;{]*\)\s*\{", text)
+            if match:
+                return _body(text, match.start())
+        return ""
+
+    text = own[main.stem]
+    start = re.search(r"\bstring RunCommand\(", text)
+    if not start:
+        return {}
+    body = _body(text, start.start())
+    found = {}
+    labels = list(CASE.finditer(body))
+    for label, following in zip(labels, labels[1:] + [None]):
+        part = body[label.end():following.start() if following else len(body)]
+        words = set(WORD.findall(part))
+        for owner, name in HANDLER.findall(part):
+            called = method(owner, name)
+            words |= set(WORD.findall(called))
+            for switch in WORD_SWITCH.finditer(called):
+                block = _body(called, switch.start())
+                indent = min((len(space) for space in re.findall(r'^( *)case "', block, re.MULTILINE)), default=0)
+                words |= set(re.findall(r'^ {%d}case "([\w-]+)":' % indent, block, re.MULTILINE))
+        found[label[1]] = words
+    return found
+
+
+def help_problems(root, game, listed):
+    handled = handled_words(root, game)
+    found = [f"command {name} of {game} is not in its help" for name in sorted(handled.keys() - listed.keys())]
+    found += [f"command {name} of {game} is in its help, but does not exist" for name in sorted(listed.keys() - handled.keys())]
+    for name in sorted(handled.keys() & listed.keys()):
+        actions = set(listed[name]) - {""}
+        for word in sorted(handled[name] ^ actions):
+            found.append(f"command {name} {word} of {game} is " + (
+                "not in its help" if word in handled[name] else "in its help, but nothing compares with it"))
+    return found
+
+
+def command_problems(offered, checks):
+    """Every action of a command needs a check. Which game has it is told for each action by itself."""
+    found = []
+    have = {game: {(name, action) for name, actions in offered[game].items() for action in actions} for game in GAMES}
+    named = {game: set() for game in GAMES}
+    for where, check in checks:
+        entries = [entry.partition("=")[::2] for entry in check.get("commands") or []]
+        games = (check["only_in"],) if check.get("only_in") in GAMES else GAMES
+        for entry in entries:
+            holders = [game for game in GAMES if entry in have[game]]
+            said = "=".join(filter(None, entry))
+            if not holders:
+                found.append(f"{where}: no game has the command {said}")
+            elif "only_in" in check and holders != list(games):
+                found.append(f"{where}: the other game has the command {said} too")
+            for game in games:
+                named[game].add(entry)
+        for game in games:
+            if entries and not have[game].intersection(entries):
+                found.append(f"{where}: names no command of {game}")
+    for game in GAMES:
+        found += [f"command {' '.join(entry).strip()} of {game} belongs to no check" for entry in sorted(have[game] - named[game])]
+    return found
+
+
+def row_problems(offered, checks):
+    """Rows ({game: {row: values}}) that no check names, or that one names wrongly."""
     problems = []
     named = {game: {} for game in GAMES}
     for where, check in checks:
         games = (check["only_in"],) if check.get("only_in") in GAMES else GAMES
-        entries = [entry.partition("=")[::2] for entry in check.get(kind + "s") or []]
+        entries = [entry.partition("=")[::2] for entry in check.get("rows") or []]
         for name, value in entries:
             holders = [game for game in GAMES if name in offered[game]]
             if not holders:
-                problems.append(f"{where}: no game has the {kind} {name}")
+                problems.append(f"{where}: no game has the row {name}")
             if "only_in" in check and holders and holders != list(games):
-                problems.append(f"{where}: the other game has the {kind} {name} too")
+                problems.append(f"{where}: the other game has the row {name} too")
             for game in set(holders) & set(games):
                 if value and value not in offered[game][name]:
-                    problems.append(f"{where}: {kind} {name} has no value {value} in {game}")
+                    problems.append(f"{where}: row {name} has no value {value} in {game}")
                 named[game].setdefault(name, set()).add(value)
         for game in games:
             if entries and not any(name in offered[game] for name, _ in entries):
-                problems.append(f"{where}: names no {kind} of {game}")
+                problems.append(f"{where}: names no row of {game}")
     for game in GAMES:
         for name, values in offered[game].items():
             covered = named[game].get(name)
             if covered is None:
-                problems.append(f"{kind} {name} of {game} belongs to no check")
+                problems.append(f"row {name} of {game} belongs to no check")
             elif "" not in covered and set(values) - covered:
-                problems.append(f"{kind} {name} of {game}: no check for " + ", ".join(sorted(set(values) - covered)))
+                problems.append(f"row {name} of {game}: no check for " + ", ".join(sorted(set(values) - covered)))
     first, second = GAMES
     for name in sorted(set(offered[first]) & set(offered[second])):
         if offered[first][name] != offered[second][name]:
-            problems.append(f"{kind} {name} does not offer the same values in both games")
+            problems.append(f"row {name} does not offer the same values in both games")
     return problems
 
 
@@ -172,12 +298,23 @@ class Repository:
     def __init__(self, root):
         self.root = root
         self.now = files_now(root)
+        self.rows = {game: mod_rows(root, game) for game in GAMES}
+        self.commands = {game: test_commands(root, game) for game in GAMES}
         self._past = {}
 
     def at(self, commit):
         if commit not in self._past:
             self._past[commit] = files_at(self.root, commit)
         return self._past[commit]
+
+
+def scope(repository, versions, feature, check):
+    """What a check says, as one digest: who entered something for it entered it for exactly this."""
+    rows = {entry: [repository.rows[game].get(entry.partition("=")[0]) for game in GAMES] for entry in check.get("rows") or []}
+    said = [feature.get("name"), check.get("name"), rows, sorted(check.get("commands") or [])]
+    if "only_in" in check:
+        said += [check.get(field) for field in ("only_in", "reason", "looked_at")] + [versions]
+    return hashlib.sha256(json.dumps(said, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
 
 def changed_since(repository, feature, commit):
@@ -196,6 +333,8 @@ def evidence_problems(repository, versions, feature, check, game):
     problems = []
     if entry.get("game") != versions.get(game):
         problems.append(f"was seen in {game} {entry.get('game')}, not in {versions.get(game)}")
+    if entry.get("scope") != scope(repository, versions, feature, check):
+        problems.append(f"says something else now than when it was seen in {game}")
     commit = str(entry.get("commit"))
     changed = changed_since(repository, feature, commit) if re.fullmatch(r"[0-9a-f]{7,40}", commit) else None
     if changed is None:
@@ -206,6 +345,20 @@ def evidence_problems(repository, versions, feature, check, game):
             more = f" and {len(changed) - 3} more" if len(changed) > 3 else ""
             problems.append(f"changed since it was seen in {game}: " + ", ".join(changed[:3]) + more)
     return problems
+
+
+def review_problems(repository, versions, feature, check):
+    entry = check.get("reviewed")
+    if not isinstance(entry, dict):
+        return ["is not reviewed: say with which commit its reason was compared"]
+    if entry.get("scope") != scope(repository, versions, feature, check):
+        return ["says something else now than when it was reviewed"]
+    commit = str(entry.get("commit"))
+    changed = changed_since(repository, feature, commit) if re.fullmatch(r"[0-9a-f]{7,40}", commit) else None
+    if changed is None:
+        return ["names no commit of this repository for its review"]
+    more = f" and {len(changed) - 3} more" if len(changed) > 3 else ""
+    return ["changed since it was reviewed: " + ", ".join(changed[:3]) + more] if changed else []
 
 
 def check_problems(repository, versions, feature, check):
@@ -219,18 +372,22 @@ def check_problems(repository, versions, feature, check):
         for game in GAMES:
             problems += evidence_problems(repository, versions, feature, check, game)
         problems += [f"names an unknown game: {game}" for game in set(check.get("verified") or {}) - set(GAMES)]
+        if "reviewed" in check:
+            problems.append("is reviewed, but only what is in one game can be")
         return problems
     if check["only_in"] not in GAMES:
         return problems + ["only_in names no game"]
     if "verified" in check:
         problems.append("is both verified in the two games and only in one")
+    if "still_holds" in check:
+        problems.append("is only in one game, so it is reviewed again instead")
     for field in ("reason", "looked_at"):
         if not _said(check.get(field)):
             problems.append(f"does not say {field.replace('_', ' ')}")
     other = GAMES[1 - GAMES.index(check["only_in"])]
     if str(versions.get(other)) not in str(check.get("looked_at")):
         problems.append(f"looked_at does not name {other} {versions.get(other)}")
-    return problems
+    return problems + review_problems(repository, versions, feature, check)
 
 
 def problems(root, record):
@@ -265,8 +422,10 @@ def problems(root, record):
             checks.append((where, check))
             found += [f"{where}: {problem}" for problem in check_problems(repository, versions, feature, check)]
     found += [f"{name}: belongs to no feature" for name in repository.now if name not in covered]
-    found += offer_problems("row", {game: mod_rows(root, game) for game in GAMES}, checks)
-    found += offer_problems("command", {game: dict.fromkeys(test_commands(root, game), ()) for game in GAMES}, checks)
+    found += row_problems(repository.rows, checks)
+    for game in GAMES:
+        found += help_problems(root, game, repository.commands[game])
+    found += command_problems(repository.commands, checks)
     return found
 
 
@@ -287,16 +446,32 @@ def find(record, name):
 
 
 def enter_seen(root, game, commit, lines):
-    record = load(root)
+    record, repository = load(root), Repository(root)
     commit = git(root, "rev-parse", "--verify", commit + "^{commit}").strip()
     for line in filter(str.strip, lines):
         name, _, text = line.partition(":")
-        _, check = find(record, name.strip())
+        feature, check = find(record, name.strip())
         if "only_in" in check:
             raise SystemExit(f"{name}: is only in {check['only_in']}")
         if not _said(text):
             raise SystemExit(f"{name}: say what was seen")
-        check.setdefault("verified", {})[game] = {"commit": commit, "game": record["games"][game], "seen": text.strip()}
+        check.setdefault("verified", {})[game] = {
+            "commit": commit, "game": record["games"][game], "seen": text.strip(),
+            "scope": scope(repository, record["games"], feature, check)}
+    save(root, record)
+
+
+def enter_reviewed(root, commit, names):
+    record, repository = load(root), Repository(root)
+    commit = git(root, "rev-parse", "--verify", commit + "^{commit}").strip()
+    for name in names:
+        feature, check = find(record, name)
+        if "only_in" not in check:
+            raise SystemExit(f"{name}: both games have it, so it has to be seen in both")
+        check["reviewed"] = {"commit": commit, "scope": scope(repository, record["games"], feature, check)}
+        left = check_problems(repository, record["games"], feature, check)
+        if left:
+            raise SystemExit(f"{name}: " + "; ".join(left))
     save(root, record)
 
 
@@ -348,12 +523,18 @@ def main(arguments=None):
     holds = commands.add_parser("still-holds")
     holds.add_argument("reason")
     holds.add_argument("ids", nargs="+")
+    reviewed = commands.add_parser("reviewed")
+    reviewed.add_argument("commit")
+    reviewed.add_argument("ids", nargs="+")
     options = parser.parse_args(arguments)
     if options.command == "seen":
         enter_seen(ROOT, options.game, options.commit, sys.stdin.read().splitlines())
         return 0
     if options.command == "still-holds":
         still_holds(ROOT, options.reason, options.ids)
+        return 0
+    if options.command == "reviewed":
+        enter_reviewed(ROOT, options.commit, options.ids)
         return 0
     try:
         found = problems(ROOT, load(ROOT))

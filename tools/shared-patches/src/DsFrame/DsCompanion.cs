@@ -34,10 +34,10 @@ public sealed class DsCompanion
 
     public string Command(string[] words)
     {
-        string value = words.Length > 1 ? words[1] : "";
-        if (value == "config") _chosen = null;
-        else if (value == "1") _chosen = true;
-        else if (value == "0") _chosen = false;
+        string sub = words.Length > 1 ? words[1] : "";
+        if (sub == "config") _chosen = null;
+        else if (sub == "1") _chosen = true;
+        else if (sub == "0") _chosen = false;
         else return Usage;
         return "ok companion=" + Chosen;
     }

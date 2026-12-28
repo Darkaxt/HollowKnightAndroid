@@ -19,7 +19,7 @@ class CloudSaves(private val activity: Activity, private val profile: GameProfil
         folder = SaveDir.of(activity, profile),
         syncs = profile.saves.synced::matches,
         maximumCloudFiles = if (account is CloudAccount.Steam) profile.saves.steamMaximumFiles else Int.MAX_VALUE,
-        openRecord = { record(account) },
+        recordFile = record(account),
         marks = marks(activity, profile),
         kept = kept(activity, profile),
         ask = this,
@@ -27,19 +27,13 @@ class CloudSaves(private val activity: Activity, private val profile: GameProfil
         log = LauncherLog::log,
     )
 
-    private fun record(account: CloudAccount) =
-        SyncRecord(File(root(activity, profile), account.key(activity) + ".json"))
+    private fun record(account: CloudAccount) = File(root(activity, profile), account.key(activity) + ".json")
 
     /** Whether a transfer has the game's save folder, whichever screen started it. */
     val isBusy: Boolean get() = SaveLocks.isBusy(SaveDir.of(activity, profile))
 
     /** The game starts without a look at the cloud: the upload after it has to ask. */
-    fun startsUnchecked(account: CloudAccount) {
-        val record = record(account)
-        if (record.unchecked) return
-        record.unchecked = true
-        record.save()
-    }
+    fun startsUnchecked(account: CloudAccount) = SyncRecord.notChecked(record(account), LauncherLog::log)
 
     suspend fun download(account: CloudAccount, manual: Boolean) = sync(account).download(manual)
 

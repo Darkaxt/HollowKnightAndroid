@@ -55,6 +55,7 @@ class SteamCloudClient(session: SteamSession) {
         val filename: String,
         val size: Long,
         val timestampUnix: Long,
+        val sha: String,
     )
 
     /** Enumerates every cloud file the user has for [appId]. Paginated. */
@@ -80,6 +81,7 @@ class SteamCloudClient(session: SteamSession) {
                         filename = f.filename,
                         size = f.fileSize.toLong(),
                         timestampUnix = f.timestamp,
+                        sha = f.fileSha.orEmpty(),
                     )
                 )
             }

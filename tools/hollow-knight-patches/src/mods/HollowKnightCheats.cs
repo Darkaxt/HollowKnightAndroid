@@ -104,6 +104,11 @@ namespace DualSouls.Mods.HollowKnight
                     HollowKnightGameplayFeatures.RebirthEnabled = value == "on";
                     break;
                 default:
+                    if (id.StartsWith("active_", StringComparison.Ordinal))
+                    {
+                        HollowKnightInnateCharms.Set(id, value == "on");
+                        break;
+                    }
                     if (!HollowKnightExtraCheats.IsChoice(id))
                         throw new ArgumentException("Not a Hollow Knight cheat choice: " + id);
                     _extra.SetChoice(id, value);
@@ -177,12 +182,14 @@ namespace DualSouls.Mods.HollowKnight
             global::HeroController hero = global::HeroController.UnsafeInstance;
             return "regen=" + _regenInterval + " regenHealth=" + _regenHealth + " dash=" + _dashInvincible +
                 " dashOwned=" + _dashOwned + " dashFrames=" + _dashFrames + " regenGrants=" + _regenGrants +
-                " invulnerable=" + (hero != null && hero.cState.invulnerable) + " " + HollowKnightExtraCheats.Report() + " " + HollowKnightEasyDeliveries.Report();
+                " invulnerable=" + (hero != null && hero.cState.invulnerable) + " " + HollowKnightExtraCheats.Report() + " " + HollowKnightEasyDeliveries.Report() +
+                " " + HollowKnightInnateCharms.Report();
         }
 
         public void RestoreAll()
         {
             _extra.RestoreAll();
+            HollowKnightInnateCharms.AllOff();
             _regenInterval = 0f;
             _regenHealth = -1;
             _dashInvincible = false;

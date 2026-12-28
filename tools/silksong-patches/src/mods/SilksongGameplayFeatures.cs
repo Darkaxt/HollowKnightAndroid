@@ -960,7 +960,7 @@ namespace DualSouls.Mods.Silksong
             return sb.ToString();
         }
 
-        // QA (#43): put an unlocked tool in slot index of the current crest.
+        // QA (#43): put an unlocked tool in slot index of the current crest, or take it out when it is there.
         public static string CrestEquip(int index, string toolName)
         {
             PlayerData player = PlayerData.instance;
@@ -975,7 +975,7 @@ namespace DualSouls.Mods.Silksong
             if (data.Slots == null) data.Slots = new List<ToolCrestsData.SlotData>();
             while (data.Slots.Count <= index) data.Slots.Add(new ToolCrestsData.SlotData { IsUnlocked = true });
             ToolCrestsData.SlotData slot = data.Slots[index];
-            slot.EquippedTool = tool.name;
+            slot.EquippedTool = slot.EquippedTool == tool.name ? null : tool.name;
             data.Slots[index] = slot;
             player.ToolEquips.SetData(crest.name, data);
             ToolItemManager.SendEquippedChangedEvent(true);

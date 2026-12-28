@@ -183,11 +183,14 @@ public sealed class SilksongCheats
     public DualSouls.Mods.TweakActionResult Run(string id) =>
         DualSouls.Mods.TweakActionResult.Ok(DualSouls.Mods.TweakReadback.Text(id));
 }
+internal static class HollowKnightInnateCharms
+{
+    public static void ReleaseAll(PlayerData player, int[] freeCosts) { }
+}
 internal static partial class HollowKnightGameplayFeatures
 {
     static int[] charmCostBaseline;
-    static bool charmCostsApplied, notchCaptured, compassOwned, magnetOwned, benchOwned;
-    static int compassCostBaseline, magnetCostBaseline;
+    static bool charmCostsApplied, notchCaptured, benchOwned;
     static string bossScene, inspectedBossScene;
     static bool bossDeathArmed;
     public static void MapTick(GameManager game, PlayerData player, bool enabled)
@@ -201,7 +204,6 @@ internal static partial class HollowKnightGameplayFeatures
     static void RemoveRadar() { }
     static void RemoveCombatOverlays() { }
     static void ReleaseVisualResources() { }
-    static void MaintainInnateCharm(PlayerData p, int i, bool on, ref bool owned, ref int cost) { }
     static void MaintainCharmCosts(PlayerData p,bool enabled) { }
     static void MaintainNotches(PlayerData p,bool enabled) { }
     static void MaintainEquipAnywhere(PlayerData p,bool enabled) { }

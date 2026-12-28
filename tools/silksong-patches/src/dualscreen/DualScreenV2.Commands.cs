@@ -15,8 +15,16 @@ using UnityEngine;
 
 public partial class DualScreenV2
 {
+    // The check of the parity record reads this: "command [action ...|action ...]", or "command <argument>".
     const string CommandHelp =
-        "help | report | state | pause | mods | skins | skin <list|row N|left N|right N|close> | tab <id> | companion <0|1|config> | mods-list | mod <id> <value> | pd <field>... | pdset <bool|int|enum field> <value> | mapsetup | die, hit <damage> [hp] [near] | hurt <n>, hazard, fly <x> <y>, dash, perform on|off, travel <scene> <gate> | delivery <list|give <name>|hit|break|state> | crest [tools <type>|equip <slot> <tool>|unlock <tool>] | inv [fsm|next <pane>|send <event>|tools] | fsm find <text> | fsm show|send|set|goto <object>[#n]|<fsm>|<arg>[|<value>] | gates <scene> | pdtests <scene> [text] | geo <amount> | shards <amount> | save | load <slot> | newgame <slot> | touch | quit-menu | fonts | sprites [text] | assists | collect [why <scene prefix>]";
+        "help | report | state | assists | fonts | sprites [text] | gates <scene> | pdtests <scene> [text] | pd <field>... | " +
+        "pause | mods | skins | skin <list|detail|row N|left N|right N|close> | tab <id> | companion <0|1|config> | " +
+        "mods-list | mod <id> <value> | preset [pos <x> <y>|step N|save N|load N|tree] | collect [why <scene>] | mapsetup | touch | " +
+        "pdset <field> <value> | pdlist <field> <value>... | crest [tools <type>|equip <slot> <tool>|unlock <tool>] | geo <amount> | shards <amount> | " +
+        "delivery <list|give <name>|hit|break|state> | " +
+        "die | hit <damage> [hp] [near] | hurt <n> | hazard | fly <x> <y> | dash | perform <on|off> | travel <scene> <gate> | " +
+        "inv [fsm|next <pane>|send <event>|tools] | fsm <find <text>|show <object>|send <object>|set <object>|goto <object>> | " +
+        "save | load <slot> | newgame <slot> | quit-menu";
 
     static readonly string[] ReportPlayerFields =
         { "health", "maxHealth", "healthBlue", "silk", "silkMax", "geo", "ShellShards" };
@@ -386,6 +394,8 @@ public partial class DualScreenV2
             case "pdset":
                 if (a.Length != 3) return "error pdset <bool|int|enum field> <value>";
                 return DsQaReport.SetBool(PlayerData.instance, a[1], a[2]);
+            case "pdlist":
+                return gm == null ? "error no GameManager" : DsQaReport.AddToList(PlayerData.instance, a);
             case "mapsetup":
                 // The game's own room-state pass (what opening its map runs): mapped/visited rooms
                 // pick up scenesMapped, mapAllRooms and the quill. QA after pdset on a disposable save.

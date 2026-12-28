@@ -180,20 +180,6 @@ namespace HollowKnightPatches.Lower
                 if (!int.TryParse(a[2], out s)) return "error preset step <+1|-1>";
                 Step(s);
             }
-            if (a.Length >= 2 && a[1] == "why" && _pane != null)
-            {
-                var sb = new System.Text.StringBuilder();
-                int act = HkCharmPresets.Active - 1;
-                Describe(sb, "icon", act >= 0 && act < _icons.Length ? _icons[act] : null);
-                Describe(sb, "ref", Reference(_pane));
-                foreach (var cam in Camera.allCameras)
-                {
-                    sb.Append("\ncam ").Append(cam.name).Append(" mask=").Append(cam.cullingMask.ToString("X")).Append(" depth=").Append(cam.depth)
-                      .Append(" pos=").Append(cam.transform.position.ToString("F2")).Append(" ortho=").Append(cam.orthographic).Append(" size=").Append(cam.orthographicSize.ToString("F2"));
-                    if (_group != null) sb.Append(" vp=").Append(cam.WorldToViewportPoint(_group.transform.position).ToString("F2"));
-                }
-                return sb.ToString();
-            }
             if (a.Length >= 2 && a[1] == "tree" && _pane != null)
             {
                 var sb = new System.Text.StringBuilder("pane " + _pane.transform.position.ToString("F2"));
@@ -245,20 +231,6 @@ namespace HollowKnightPatches.Lower
             foreach (var r in root.GetComponentsInChildren<SpriteRenderer>(false))
                 if (r.sprite != null && r.enabled) return r;
             return null;
-        }
-
-        static void Describe(System.Text.StringBuilder sb, string label, SpriteRenderer r)
-        {
-            sb.Append('\n').Append(label);
-            if (r == null) { sb.Append(" none"); return; }
-            var sp = r.sprite;
-            sb.Append(' ').Append(r.name).Append(" on=").Append(r.gameObject.activeInHierarchy).Append(" en=").Append(r.enabled)
-              .Append(" L").Append(r.gameObject.layer).Append(" s").Append(r.sortingLayerName).Append('/').Append(r.sortingOrder)
-              .Append(" c=").Append(r.color.ToString("F2"))
-              .Append(" mat=").Append(r.sharedMaterial != null ? r.sharedMaterial.name + "|" + (r.sharedMaterial.shader != null ? r.sharedMaterial.shader.name : "-") : "null")
-              .Append(" sprite=").Append(sp != null ? sp.name + "|" + (sp.texture != null ? sp.texture.name + " " + sp.texture.width + "x" + sp.texture.height : "notex") + " rect=" + sp.rect.ToString("F0") + " ppu=" + sp.pixelsPerUnit.ToString("F0") : "null")
-              .Append(" bounds=").Append(r.bounds.center.ToString("F2")).Append('+').Append(r.bounds.size.ToString("F2"))
-              .Append(" scale=").Append(r.transform.lossyScale.ToString("F2"));
         }
 
         static void ShowActive()

@@ -7,7 +7,7 @@
 //          selected charm's name, description and notch cost, and EQUIP/UNEQUIP
 //
 // Equipping writes the save through the same clean path the gameplay mods use
-// (HollowKnightGameplayFeatures.MaintainInnateCharm): the equippedCharm_N bool,
+// (HollowKnightInnateCharms): the equippedCharm_N bool,
 // PlayerData.EquipCharm/UnequipCharm, CalculateNotchesUsed, then the game's own
 // refreshes -- GameManager.RefreshOvercharm, HeroController.CharmUpdate and the
 // "CHARM INDICATOR CHECK" / "UPDATE BLUE HEALTH" broadcasts. It is only offered

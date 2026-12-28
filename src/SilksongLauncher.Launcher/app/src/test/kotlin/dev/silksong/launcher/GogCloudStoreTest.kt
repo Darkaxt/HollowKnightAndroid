@@ -16,8 +16,8 @@ class GogCloudStoreTest {
         ]"""
         val files = GogCloudStore.parseListing(json)
         assertEquals(listOf(
-            CloudFile("saves/user1.dat", "user1.dat", 120, 1775162040L),
-            CloudFile("saves/Restore_Points1/restoreData3.dat", "Restore_Points1/restoreData3.dat", 120, 1775162040L),
+            CloudFile("saves/user1.dat", "user1.dat", 120, 1775162040L, "0123456789abcdef0123456789abcdef"),
+            CloudFile("saves/Restore_Points1/restoreData3.dat", "Restore_Points1/restoreData3.dat", 120, 1775162040L, "fedcba9876543210fedcba9876543210"),
         ), files)
     }
 

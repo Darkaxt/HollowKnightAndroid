@@ -258,10 +258,6 @@ public static class SsNativeLoadoutPresets
             _offset = new Vector2(x, y);
             Place();
         }
-        else if (a.Length >= 2 && a[1] == "select" && _btn != null && _mgr != null)
-        {
-            _mgr.SetSelected(_btn, null);
-        }
         else if (a.Length >= 3 && a[1] == "step")
         {
             int d;

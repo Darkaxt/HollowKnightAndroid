@@ -14,6 +14,7 @@ internal static partial class Builtin
     ///
     /// Optional, like the voices: without it a port still works, and the launcher
     /// asks about a save it has no mark for instead of uploading it by itself.
+    /// Silksong's restore points are saves of their own and are told of as well.
     /// </summary>
     static bool WeaveSaveMarks(AssemblyDefinition game, AssemblyDefinition patches, List<string> notes)
     {
@@ -59,6 +60,37 @@ internal static partial class Builtin
         module.Types.Add(new TypeDefinition("", SaveMarksGate,
             TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed, module.TypeSystem.Object));
         notes.Add("save marks: woven into the game's save method");
+        if (module.GetType("DesktopSaveRestoreHandler") is { } restore)
+            notes.Add(WeaveRestorePoints(module, restore)
+                ? "save marks: woven into the game's restore points"
+                : "save marks: the game's restore points are not as expected; the launcher will ask about them");
         return true;
+
+        // Silksong only. Written: the call that writes the file, which lies in a lambda, becomes the marks' own.
+        // Restored: the marks are told before the game makes one of them the slot's save.
+        bool WeaveRestorePoints(ModuleDefinition module, TypeDefinition handler)
+        {
+            var writes = handler.NestedTypes.Append(handler).SelectMany(type => type.Methods)
+                .Where(method => method.HasBody && method.Body.Instructions.Any(i =>
+                    i.OpCode == OpCodes.Newobj && i.Operand is MethodReference { DeclaringType.Name: "RestorePointFileWrapper" }))
+                .SelectMany(method => method.Body.Instructions)
+                .Where(i => i.OpCode == OpCodes.Call && i.Operand is MethodReference
+                    { Name: "WriteAllBytes", DeclaringType.FullName: "System.IO.File", Parameters.Count: 2 }).ToList();
+            var button = module.GetType("UnityEngine.UI.SaveSlotButton");
+            var back = Find(button, "OverrideSaveData", false, "RestorePointData");
+            var slot = button?.Properties.SingleOrDefault(p => p.Name == "SaveSlotIndex" && p.PropertyType.MetadataType == MetadataType.Int32)?.GetMethod;
+            var writePoint = Find(marks, "WriteRestorePoint", true, "System.String", "System.Byte[]");
+            var beforeRestore = Find(marks, "BeforeRestore", true, "System.Int32");
+            if (writes.Count != 1 || back is null || slot is null || writePoint is null || beforeRestore is null) return false;
+
+            writes[0].Operand = module.ImportReference(writePoint);
+            LengthenBranches(back);
+            var il = back.Body.GetILProcessor();
+            var first = back.Body.Instructions[0];
+            il.InsertBefore(first, il.Create(OpCodes.Ldarg_0));
+            il.InsertBefore(first, il.Create(OpCodes.Call, slot));
+            il.InsertBefore(first, il.Create(OpCodes.Call, module.ImportReference(beforeRestore)));
+            return true;
+        }
     }
 }

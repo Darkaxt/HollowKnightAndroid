@@ -154,6 +154,22 @@ public static class DsQaReport
         return "ok " + Fields(target, name);
     }
 
+    /// <summary>
+    /// QA: "pdlist field value...": adds names to a public list or set of names of <paramref name="target"/>, such
+    /// as the rooms on the map, and leaves what is there. Hollow Knight keeps lists, Silksong mostly sets.
+    /// </summary>
+    public static string AddToList(object target, string[] a)
+    {
+        if (a.Length < 3) return "error pdlist <list field> <value>...";
+        if (target == null) return "error no target";
+        FieldInfo f = target.GetType().GetField(a[1], BindingFlags.Public | BindingFlags.Instance);
+        var names = f != null ? f.GetValue(target) as System.Collections.Generic.ICollection<string> : null;
+        if (names == null || names.IsReadOnly) return "error no list of names " + a[1];
+        int before = names.Count;
+        for (int i = 2; i < a.Length; i++) if (!names.Contains(a[i])) names.Add(a[i]);
+        return "ok " + a[1] + " added=" + (names.Count - before) + " count=" + names.Count;
+    }
+
     static string Format(object value)
     {
         if (value == null) return "null";

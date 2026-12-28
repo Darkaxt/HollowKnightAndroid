@@ -43,21 +43,53 @@ namespace DualSouls.Mods.HollowKnight
         {
             foreach (HutongGames.PlayMaker.FsmState state in machine.FsmStates)
             {
-                if (state.Name == null || state.Name.IndexOf("Flower", System.StringComparison.Ordinal) < 0) continue;
-                PlayerDataBoolTrueAndFalse test = null;
-                bool breaks = false;
-                foreach (HutongGames.PlayMaker.FsmStateAction action in state.Actions)
-                {
-                    var asks = action as PlayerDataBoolTrueAndFalse;
-                    if (asks != null && asks.trueBool.Value == Carried && asks.falseBool.Value == Broken) test = asks;
-                    var sets = action as SetPlayerDataBool;
-                    breaks |= sets != null && sets.boolName.Value == Broken && sets.value.Value;
-                }
-                if (test == null || !breaks) continue;
+                PlayerDataBoolTrueAndFalse test = BreakTest(state);
+                if (test == null || test.trueBool.Value != Carried) continue;
                 test.trueBool.Value = Broken;
                 _closed.Add(test);
                 Debug.Log("[DualSouls] flower kept in " + machine.gameObject.name + "|" + machine.FsmName + "|" + state.Name);
             }
+        }
+
+        /// <summary>The question a state asks before it breaks the flower, or null when it does no such thing.</summary>
+        static PlayerDataBoolTrueAndFalse BreakTest(HutongGames.PlayMaker.FsmState state)
+        {
+            if (state.Name == null || state.Name.IndexOf("Flower", System.StringComparison.Ordinal) < 0) return null;
+            PlayerDataBoolTrueAndFalse test = null;
+            bool breaks = false;
+            foreach (HutongGames.PlayMaker.FsmStateAction action in state.Actions)
+            {
+                var asks = action as PlayerDataBoolTrueAndFalse;
+                if (asks != null && asks.falseBool.Value == Broken) test = asks;
+                var sets = action as SetPlayerDataBool;
+                breaks |= sets != null && sets.boolName.Value == Broken && sets.value.Value;
+            }
+            return breaks ? test : null;
+        }
+
+        /// <summary>QA: asks every loaded machine that can break the flower its own question, and breaks it when one says so.</summary>
+        public static string Travel()
+        {
+            global::PlayerData data = global::PlayerData.instance;
+            var said = new System.Text.StringBuilder();
+            bool broken = false;
+            foreach (PlayMakerFSM machine in PlayMakerFSM.FsmList)
+                foreach (HutongGames.PlayMaker.FsmState state in machine.FsmStates)
+                {
+                    PlayerDataBoolTrueAndFalse test = BreakTest(state);
+                    if (test == null) continue;
+                    bool breaks = data.GetBool(test.trueBool.Value) && !data.GetBool(test.falseBool.Value);
+                    broken |= breaks;
+                    said.Append(' ').Append(machine.gameObject.name).Append('|').Append(state.Name).Append(breaks ? "=breaks" : "=keeps");
+                }
+            if (broken) Break(data);
+            return said.Length == 0 ? "no machine here can break it" : said.ToString().Trim();
+        }
+
+        static void Break(global::PlayerData data)
+        {
+            data.SetBool(Broken, true);
+            data.IncrementInt("xunFlowerBrokeTimes");
         }
 
         void Restore()
@@ -71,8 +103,7 @@ namespace DualSouls.Mods.HollowKnight
         {
             global::PlayerData data = global::PlayerData.instance;
             if (data == null || !data.hasXunFlower || data.xunFlowerBroken) return;
-            data.SetBool(Broken, true);
-            data.IncrementInt("xunFlowerBrokeTimes");
+            Break(data);
         };
 
         public static string Report()

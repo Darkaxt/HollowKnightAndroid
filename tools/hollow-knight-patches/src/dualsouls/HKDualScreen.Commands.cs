@@ -9,11 +9,15 @@ using UnityEngine;
 // save, and reads back the real game state. See DsCommandFile for the channel.
 public partial class HKDualScreen
 {
+    // The check of the parity record reads this: "command [action ...|action ...]", or "command <argument>".
     const string CommandHelp =
-        "help | report | state | pause | mods | skins | skin <list|detail|row N|left N|right N|close> | tab <inventory|charms|guide|journal|map> | tabart [dump|set <lo> <hi> <minKept>] | companion <0|1|config> | " +
-        "mods-list | mod <id> <value> | pd <field>... | pdset <bool|int|enum field> <value> | pdlist <list field> <value>... | charm give <id>... | geo <amount> | die | hit <damage> [hp] [near] | hurt <n> | hazard | fly <x> <y> | dash | travel <scene> <gate> | " +
-        "inv [fsm|send <event>] | fsm find <text> | fsm show|send|set|goto <object>[#n]|<fsm>|<arg>[|<value>] | gates <scene> | pdtests <scene> [text] | " +
-        "save | load <slot> | newgame <slot> | touch | quit-menu | fonts | hudfit | sprites <text> | voice [on|off|stop|list <text>|play <name>[|effect[|trim]]] | assists | collect [why <scene>] | mapsetup | mapdump\n";
+        "help | report | state | assists | fonts | hudfit | sprites <text> | gates <scene> | pdtests <scene> [text] | pd <field>... | " +
+        "pause | mods | skins | skin <list|detail|row N|left N|right N|close> | tab <id> | tabart [dump|set <lo> <hi> <minKept>] | companion <0|1|config> | " +
+        "mods-list | mod <id> <value> | preset [pos <x> <y>|step N|save N|load N|tree] | collect [why <scene>] | mapsetup | mapdump | touch | " +
+        "pdset <field> <value> | pdlist <field> <value>... | charm [list|equip <id>|give <id>...] | geo <amount> | delivery <list|give|hit|break|state> | " +
+        "die | hit <damage> [hp] [near] | hurt <n> | hazard | fly <x> <y> | dash | travel <scene> <gate> | " +
+        "inv [fsm|next <page>|send <event>] | fsm <find <text>|show <object>|send <object>|set <object>|goto <object>> | " +
+        "save | load <slot> | newgame <slot> | quit-menu | voice [on|off|state|stop|list <text>|play <name>|extras]\n";
 
     // QA: one hero nail hit on the nearest live enemy through HealthManager.Hit, as a slash
     // would land. The optional hp first sets the target's health, e.g. above the boss threshold.
@@ -114,7 +118,7 @@ public partial class HKDualScreen
             case "preset":
             {
                 // #69: "preset" alone reports the Charms-pane selector; "pos x y" moves it, "step +1|-1" switches.
-                if (a.Length == 1 || a[1] == "pos" || a[1] == "step" || a[1] == "tree" || a[1] == "why") return HollowKnightPatches.Lower.HkNativeCharmPresets.Command(a);
+                if (a.Length == 1 || a[1] == "pos" || a[1] == "step" || a[1] == "tree") return HollowKnightPatches.Lower.HkNativeCharmPresets.Command(a);
                 int n;
                 if (a.Length < 3 || !int.TryParse(a[2], out n)) return "error preset [pos x y | step N | save N | load N]";
                 if (a[1] == "save") return "ok " + HollowKnightPatches.Lower.HkCharmPresets.Save(n);
@@ -135,21 +139,9 @@ public partial class HKDualScreen
             case "pdset":
                 if (a.Length != 3) return "error pdset <bool|int|enum field> <value>";
                 return SaveSlotGuard(gm) ?? DsQaReport.SetBool(PlayerData.instance, a[1], a[2]);
-            case "pdlist":
-            {
-                // QA: add scene names to a PlayerData string list (e.g. scenesMapped) on a disposable save.
-                if (a.Length < 3) return "error pdlist <list field> <value>...";
-                string guard = SaveSlotGuard(gm);
-                if (guard != null) return guard;
-                var pd = PlayerData.instance;
-                var f = pd != null ? typeof(PlayerData).GetField(a[1], BindingFlags.Public | BindingFlags.Instance) : null;
-                var list = f != null ? f.GetValue(pd) as System.Collections.Generic.List<string> : null;
-                if (list == null) return "error no string list " + a[1];
-                int added = 0;
-                for (int i = 2; i < a.Length; i++) if (!list.Contains(a[i])) { list.Add(a[i]); added++; }
-                return "ok " + a[1] + " added=" + added + " count=" + list.Count;
-            }
-            case "charm": return SaveSlotGuard(gm) ?? CommandCharm(a);
+            case "pdlist": return SaveSlotGuard(gm) ?? DsQaReport.AddToList(PlayerData.instance, a);
+            case "charm": return CommandCharm(a, gm);
+            case "delivery": return CommandDelivery(a, gm);
             case "geo":
             {
                 string guard = SaveSlotGuard(gm);
@@ -370,25 +362,6 @@ public partial class HKDualScreen
     {
         if (gm == null) return "error no GameManager";
         return null;
-    }
-
-    // QA: own charms on a disposable save so the Charms pane can be exercised without playing to them.
-    static string CommandCharm(string[] a)
-    {
-        var pd = PlayerData.instance;
-        if (pd == null) return "error no PlayerData";
-        if (a.Length < 3 || a[1] != "give") return "error charm give <id>...";
-        var sb = new StringBuilder("ok");
-        for (int i = 2; i < a.Length; i++)
-        {
-            int id;
-            FieldInfo f = int.TryParse(a[i], out id)
-                ? typeof(PlayerData).GetField("gotCharm_" + id, BindingFlags.Public | BindingFlags.Instance) : null;
-            if (f == null || f.FieldType != typeof(bool)) { sb.Append(' ').Append(a[i]).Append("=?"); continue; }
-            f.SetValue(pd, true);
-            sb.Append(' ').Append(id).Append("=owned");
-        }
-        return sb.ToString();
     }
 
     string CommandHudFit()

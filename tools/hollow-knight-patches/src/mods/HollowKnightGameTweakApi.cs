@@ -349,7 +349,8 @@ namespace DualSouls.Mods.HollowKnight
         static bool IsCheatChoice(string id) =>
             id == "game_speed" || id == "infinite_air_jump" || id == "quick_attacks" || id == "hero_colour" || id == "scene_colour" || id == "picker_amount" || id == "boss_health_bars" ||
             id == "all_damage" || id == "health_regen" || id == "dash_invincibility" || id == "rebirth_in_scene" || id == "easy_deliveries" ||
-            id == "noclip" || id == "no_dash_cooldown" || id == "no_hazard_damage" || id == "disable_vignette" || id == "instant_dialogue" || id == "disable_world_rumble" || id == "recall_slot";
+            id == "noclip" || id == "no_dash_cooldown" || id == "no_hazard_damage" || id == "disable_vignette" || id == "instant_dialogue" || id == "disable_world_rumble" || id == "recall_slot" ||
+            id.StartsWith("active_", System.StringComparison.Ordinal);
 
         public void SetCheatChoice(string id, string value)
         {

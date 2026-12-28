@@ -256,7 +256,7 @@ class GogCloudStore private constructor(
                     return@mapNotNull null
                 }
                 val time = parseTimestamp(item.optString("last_modified")) ?: return@mapNotNull null
-                CloudFile(name, rest, item.optLong("bytes", -1L), time)
+                CloudFile(name, rest, item.optLong("bytes", -1L), time, hash)
             }
         }
 

@@ -139,6 +139,71 @@ public sealed class SaveMarksTests : IDisposable
         Assert.Equal("clean", State(Write(1, "new")));
     }
 
+    byte[] Point(int slot, int number, string content)
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(_root, "Restore_Points" + slot)).FullName;
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(content);
+        string path = Path.Combine(folder, "restoreData" + number + ".dat");
+        SaveMarks.WriteRestorePoint(path, bytes);
+        Assert.Equal(bytes, File.ReadAllBytes(path));
+        return bytes;
+    }
+
+    [Fact]
+    public void A_restore_point_has_the_mark_of_the_game_it_was_taken_from()
+    {
+        _slot = 1;
+        Write(1, "start");
+        Assert.Equal("clean", State(Point(1, 1, "early")));
+        SaveMarks.ToolUsed("give_all");
+        Assert.Equal("marked", State(Point(1, 2, "late")));
+        Assert.Equal("clean", State(Point(2, 1, "of an empty slot")));
+
+        File.WriteAllText(Save(3), "from the PC");
+        Assert.Null(State(Point(3, 1, "taken from it")));
+    }
+
+    [Fact]
+    public void A_restore_point_is_written_whatever_happens_to_its_mark()
+    {
+        string problem = null;
+        SaveMarks.Problem = text => problem = text;
+        SaveMarks.WriteRestorePoint(Path.Combine(_root, "elsewhere.dat"), new byte[] { 1 });
+        Assert.True(File.Exists(Path.Combine(_root, "elsewhere.dat")));
+        Assert.NotNull(problem);
+    }
+
+    [Fact]
+    public void Going_back_to_a_restore_point_takes_the_worst_mark_there_is()
+    {
+        byte[] Back(int slot, string content) { SaveMarks.BeforeRestore(slot); return Write(slot, content); }
+
+        Write(1, "clean"); Point(1, 1, "clean too");
+        Assert.Equal("clean", State(Back(1, "restored")));
+
+        // Another run's marked point beside a clean save, as after a save came down from the cloud.
+        SaveMarks.ToolSet("one_hit_kill", true);
+        Point(1, 2, "with a tool");
+        Restart();
+        Assert.Equal("clean", State(Write(1, "played on")));
+        Assert.Equal("marked", State(Back(1, "restored again")));
+        Assert.Equal("marked", State(Write(1, "played on from there")));
+
+        Write(2, "clean as well"); Point(2, 1, "known");
+        File.WriteAllText(Path.Combine(_root, "Restore_Points2", "restoreData9.dat"), "from the PC");
+        Assert.Null(State(Back(2, "nobody knows")));
+
+        // The save itself is broken or gone.
+        SaveMarks.ToolSet("one_hit_kill", true);
+        Point(3, 1, "all that is left");
+        Restart();
+        Assert.Equal("marked", State(Back(3, "rescued")));
+
+        // An older version's copy lies beside the save.
+        File.WriteAllText(Path.Combine(_root, "user4_1.0.1.dat"), "unknown copy");
+        Assert.Null(State(Back(4, "from the copy")));
+    }
+
     [Fact]
     public void A_line_cut_short_does_not_swallow_the_next()
     {
@@ -230,6 +295,16 @@ public sealed class SaveMarksTests : IDisposable
     [InlineData("crest equip 0 Pin", "error not at a bench", "clean")]
     [InlineData("crest equip 0 Pin", null, "clean")]
     [InlineData("crest tools Red", "ok", "clean")]
+    [InlineData("charm give 1", "ok", "marked")]
+    [InlineData("charm equip 1", "ok", "marked")]
+    [InlineData("charm equip 1", "error Rest at a bench", "clean")]
+    [InlineData("charm list", "ok", "clean")]
+    [InlineData("pdlist scenesMapped Town", "ok", "marked")]
+    [InlineData("delivery give Flower", "ok", "marked")]
+    [InlineData("delivery hit", "ok", "marked")]
+    [InlineData("delivery break", "ok", "marked")]
+    [InlineData("delivery list", "ok", "clean")]
+    [InlineData("delivery state", "ok", "clean")]
     [InlineData("companion 0", "ok", "clean")]
     [InlineData("save", "ok", "clean")]
     [InlineData("report", "ok", "clean")]
@@ -261,6 +336,10 @@ public sealed class SaveMarksTests : IDisposable
 
         SaveMarks.Configure(Marks, () => _slot, slot => Path.Combine(_root, "not there yet", "user" + slot + ".dat"));
         Assert.Null(SaveMarks.WhyNotFree(1));
+        // A file in the way of the folder: Directory.Exists only says no, as it does without permission.
+        File.WriteAllText(Path.Combine(_root, "blocked"), "");
+        SaveMarks.Configure(Marks, () => _slot, slot => Path.Combine(_root, "blocked", "user" + slot + ".dat"));
+        Assert.Contains("cannot be checked", SaveMarks.WhyNotFree(1));
         SaveMarks.Configure(Marks, () => _slot, _ => throw new IOException("unreadable"));
         Assert.Contains("cannot be checked", SaveMarks.WhyNotFree(1));
         SaveMarks.Configure(Marks, () => _slot, null);

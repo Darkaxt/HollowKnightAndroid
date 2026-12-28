@@ -94,7 +94,7 @@ class SaveSync(
     private val folder: File,
     private val syncs: (String) -> Boolean,
     private val maximumCloudFiles: Int,
-    private val openRecord: () -> SyncRecord,
+    private val recordFile: File,
     private val marks: SaveMarkFile,
     private val kept: KeptSaves,
     private val ask: SaveQuestions,
@@ -126,23 +126,16 @@ class SaveSync(
         var cloudBytes: ByteArray? = null
     }
 
-    suspend fun download(manual: Boolean): Outcome = alone { record ->
-        var complete = false
-        try {
-            Transfer(record, up = false, manual).run().also { complete = it.failed == 0 && !it.cancelled }
-        } finally {
-            // The upload after playing has to know that nobody looked at the cloud before.
-            if (!complete && !manual) {
-                record.unchecked = true
-                record.save()
-            }
-        }
+    suspend fun download(manual: Boolean): Outcome = alone {
+        // Until this ends well nobody has looked at the cloud, and the upload after playing has to know that.
+        if (!manual) SyncRecord.notChecked(recordFile, log)
+        Transfer(SyncRecord(recordFile), up = false, manual).run()
     }
 
-    suspend fun upload(manual: Boolean): Outcome = alone { Transfer(it, up = true, manual).run() }
+    suspend fun upload(manual: Boolean): Outcome = alone { Transfer(SyncRecord(recordFile), up = true, manual).run() }
 
-    private suspend fun alone(work: suspend (SyncRecord) -> Outcome): Outcome = withContext(Dispatchers.IO) {
-        SaveLocks.of(folder).withLock { work(openRecord()) }
+    private suspend fun alone(work: suspend () -> Outcome): Outcome = withContext(Dispatchers.IO) {
+        SaveLocks.of(folder).withLock { work() }
     }
 
     /** One look at both sides, the questions it raises, and then what moves. */
@@ -266,11 +259,11 @@ class SaveSync(
                     lists.forEach { it.removeAll(files.toSet()) }
                     continue
                 }
-                // The game takes a restore point from the save as it is then, and drops them all with the save. That
-                // tools were used stays with a save, so its restore points are no worse than the save is now.
-                marks.state(locals[SaveName.primary(slot)]?.hash.orEmpty())?.let { state ->
+                // Restore points beside a save that tools were used in are most likely of the same game. The other
+                // way round nothing follows: a clean save can have replaced the one they were taken from.
+                if (marks.state(locals[SaveName.primary(slot)]?.hash) == SaveMarkFile.MARKED) {
                     files.filter { SaveName.isRestorePoint(it.name) && marks.state(it.local!!.hash) == null }
-                        .forEach { marks.add(it.local!!.hash, state) }
+                        .forEach { marks.add(it.local!!.hash, SaveMarkFile.MARKED) }
                 }
                 val unknown = files.filter { marks.state(it.local!!.hash) == null }
                 if (unknown.isNotEmpty()) {
@@ -362,12 +355,21 @@ class SaveSync(
             }
             val listing = store.list()
             cloudFiles = listing.size
-            val now = listing.associateBy { it.path }
             for (item in uploads + downloads) {
-                val was = item.cloud
-                val same = if (was != null) now[was.path] == was else listing.none { it.basename == item.name }
-                if (!same || !unchangedHere(item)) leave(item, "changed in the meantime")
+                if (!isAsSeen(item, listing) || !unchangedHere(item)) leave(item, "changed in the meantime")
             }
+        }
+
+        /** Whether the cloud has of [item] what it had when the player or the record decided about it. */
+        private fun isAsSeen(item: Item, listing: List<CloudFile>): Boolean =
+            if (item.cloud != null) item.cloud in listing else listing.none { it.basename == item.name }
+
+        /**
+         * The last thing before a file in the cloud is written or deleted: other files went before it, which
+         * takes long enough for another device to change this one. Neither store can be asked to do both at once.
+         */
+        private fun checkCloud(item: Item) {
+            if (!isAsSeen(item, store.list())) throw IOException("changed in the cloud in the meantime")
         }
 
         /** Room in the cloud goes to the saves themselves before the game's copies of them. */
@@ -414,6 +416,7 @@ class SaveSync(
             // was clean says nothing about what comes down now: this may be another game in the same slot.
             val hash = SaveMarkFile.hash(bytes)
             if (wasMarked(item)) marks.add(hash, SaveMarkFile.MARKED)
+            if (!unchangedHere(item)) throw IOException("changed on this device in the meantime")
             replaceFile(part, target)
             target.setLastModified(item.cloud!!.timestampUnix * 1000L)
             remember(item.name, item.cloud, hash)
@@ -435,6 +438,7 @@ class SaveSync(
                 kept.add(slot, SaveQuestions.Side.CLOUD, files.filter { it.cloudBytes != null }.associate { it.name to it.cloudBytes!! })
             }
             val sent = uploads - several(uploads) { item ->
+                checkCloud(item)
                 store.upload(item.cloud?.path ?: store.pathFor(item.name), item.local!!.bytes, item.local.time)
             }.toSet()
             // The cloud's own listing says what arrived, and with which time. Steam has accepted uploads that it
@@ -471,12 +475,13 @@ class SaveSync(
                     for (item in files) record.declined[item.name] = item.cloud!!.timestampUnix
                     continue
                 }
-                val now = store.list().associateBy { it.path }
-                val same = files.filter { now[it.cloud!!.path] == it.cloud && isGoneHere(it) }
+                val listing = store.list()
+                val same = files.filter { isAsSeen(it, listing) && isGoneHere(it) }
                 val safe = (same - fetch(same).toSet()).filter(::isAsRecorded)
                 if (safe.isNotEmpty()) kept.add(slot, SaveQuestions.Side.CLOUD, safe.associate { it.name to it.cloudBytes!! })
                 val done = safe - several(safe) {
                     if (!isGoneHere(it)) throw IOException("the save folder changed in the meantime")
+                    checkCloud(it)
                     store.delete(it.cloud!!)
                 }.toSet()
                 for (item in done) {

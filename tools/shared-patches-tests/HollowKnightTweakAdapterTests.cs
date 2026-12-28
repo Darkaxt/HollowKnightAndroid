@@ -19,8 +19,8 @@ public sealed class HollowKnightTweakAdapterTests
         "geo_magnet", "keep_geo_on_death", "journal_one_kill", "geo_multiplier",
     };
 
-    static readonly string[] CheatIds = { "game_speed", "recall_slot", "mark_recall", "recall", "quick_attacks", "all_damage", "health_regen", "dash_invincibility", "no_hazard_damage", "easy_deliveries", "boss_health_bars", "rebirth_in_scene", "add_geo", "disable_vignette", "instant_dialogue", "disable_world_rumble", "infinite_air_jump", "noclip", "no_dash_cooldown", "refill_health", "max_health_up", "max_health_down", "hero_colour", "scene_colour", "ability_double_jump", "ability_dash", "ability_wall_jump", "ability_crystal_heart", "ability_shade_cloak", "ability_ismas_tear", "ability_dream_nail", "ability_nail_arts", "ability_vengeful_spirit", "ability_desolate_dive", "ability_howling_wraiths", "unlock_stags", "unlock_maps", "unlock_all_charms", "max_collectables", "unlock_extra_modes", "picker_amount", "item_prev", "item_next", "item_add", "item_take", "item_set", "charm_prev", "charm_next", "charm_unlock", "award_all_achievements", "reset_achievements", "achievement_prev", "achievement_next", "achievement_award", "achievement_popups" };
-    static readonly string[] CheatChoiceIds = { "hero_colour", "scene_colour", "picker_amount", "boss_health_bars", "game_speed", "quick_attacks", "all_damage", "health_regen", "dash_invincibility", "rebirth_in_scene", "easy_deliveries", "infinite_air_jump", "recall_slot", "no_hazard_damage", "disable_vignette", "instant_dialogue", "disable_world_rumble", "noclip", "no_dash_cooldown" };
+    static readonly string[] CheatIds = { "game_speed", "recall_slot", "mark_recall", "recall", "quick_attacks", "all_damage", "health_regen", "dash_invincibility", "no_hazard_damage", "easy_deliveries", "boss_health_bars", "rebirth_in_scene", "add_geo", "disable_vignette", "instant_dialogue", "disable_world_rumble", "infinite_air_jump", "noclip", "no_dash_cooldown", "refill_health", "max_health_up", "max_health_down", "hero_colour", "scene_colour", "ability_double_jump", "ability_dash", "ability_wall_jump", "ability_crystal_heart", "ability_shade_cloak", "ability_ismas_tear", "ability_dream_nail", "ability_nail_arts", "ability_vengeful_spirit", "ability_desolate_dive", "ability_howling_wraiths", "active_steady_body", "active_fragile_strength", "active_spell_twister", "active_carefree_melody", "active_dashmaster", "active_dream_wielder", "active_sprintmaster", "active_fragile_greed", "active_longnail", "active_nailmasters_glory", "active_quick_slash", "active_soul_catcher", "active_baldur_shell", "unlock_stags", "unlock_maps", "unlock_all_charms", "max_collectables", "unlock_extra_modes", "picker_amount", "item_prev", "item_next", "item_add", "item_take", "item_set", "charm_prev", "charm_next", "charm_unlock", "award_all_achievements", "reset_achievements", "achievement_prev", "achievement_next", "achievement_award", "achievement_popups" };
+    static readonly string[] CheatChoiceIds = { "active_steady_body", "active_fragile_strength", "active_spell_twister", "active_carefree_melody", "active_dashmaster", "active_dream_wielder", "active_sprintmaster", "active_fragile_greed", "active_longnail", "active_nailmasters_glory", "active_quick_slash", "active_soul_catcher", "active_baldur_shell", "hero_colour", "scene_colour", "picker_amount", "boss_health_bars", "game_speed", "quick_attacks", "all_damage", "health_regen", "dash_invincibility", "rebirth_in_scene", "easy_deliveries", "infinite_air_jump", "recall_slot", "no_hazard_damage", "disable_vignette", "instant_dialogue", "disable_world_rumble", "noclip", "no_dash_cooldown" };
 
     [Fact]
     public void CatalogStartsWithExactRequiredContractAndAppendsExtras()
@@ -827,6 +827,19 @@ public sealed class HollowKnightTweakAdapterTests
             ["disable_world_rumble"] = "off",
             ["noclip"] = "off",
             ["no_dash_cooldown"] = "off",
+            ["active_steady_body"] = "off",
+            ["active_fragile_strength"] = "off",
+            ["active_spell_twister"] = "off",
+            ["active_carefree_melody"] = "off",
+            ["active_dashmaster"] = "off",
+            ["active_dream_wielder"] = "off",
+            ["active_sprintmaster"] = "off",
+            ["active_fragile_greed"] = "off",
+            ["active_longnail"] = "off",
+            ["active_nailmasters_glory"] = "off",
+            ["active_quick_slash"] = "off",
+            ["active_soul_catcher"] = "off",
+            ["active_baldur_shell"] = "off",
         };
 
         void Track(string call)

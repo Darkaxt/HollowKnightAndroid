@@ -23,11 +23,36 @@ public partial class HKDualScreen
             fsm.SendEvent(name);
             return "ok sent=" + name + " state=" + before + "->" + fsm.ActiveStateName;
         }
-        if (sub != "fsm") return "error inv [fsm|send <event>]";
+        if (sub == "next" && a.Length == 3) return SetNextPage(fsm, a[2]);
+        if (sub != "fsm") return "error inv [fsm|next <page>|send <event>]";
         var sb = new StringBuilder();
         sb.Append("state=").Append(fsm.ActiveStateName);
         AppendTransitions(sb, fsm, "");
         return sb.ToString();
+    }
+
+    // The page the inventory opens on, by the name the machine itself has for it: INV, CHARMS, JOURNAL or MAP.
+    static string SetNextPage(PlayMakerFSM fsm, string page)
+    {
+        var names = new StringBuilder();
+        foreach (var state in fsm.FsmStates)
+        {
+            if (state.Name != "Check Current Pane") continue;
+            foreach (var action in state.Actions)
+            {
+                var pages = action as HutongGames.PlayMaker.Actions.IntSwitch;
+                if (pages == null) continue;
+                for (int i = 0; i < pages.sendEvent.Length; i++)
+                {
+                    if (pages.sendEvent[i] == null) continue;
+                    names.Append(' ').Append(pages.sendEvent[i].Name);
+                    if (!string.Equals(pages.sendEvent[i].Name, page, StringComparison.OrdinalIgnoreCase)) continue;
+                    pages.intVariable.Value = pages.compareTo[i].Value;
+                    return "ok next=" + pages.sendEvent[i].Name + " " + pages.intVariable.Name + "=" + pages.intVariable.Value;
+                }
+            }
+        }
+        return "error no page " + page + "; there are:" + names;
     }
 
     static void AppendTransitions(StringBuilder sb, PlayMakerFSM fsm, string filter)

@@ -29,12 +29,20 @@ def adapter(*rows):
     return "class Adapter {\n" + "\n".join(lines) + "\n}\n"
 
 
-def commands(*names):
-    cases = "".join(f'            case "{name}": return "";\n' for name in names)
+def commands(*entries, words=None):
+    """A game's command file: entries as in its help, and for a command its code when it has actions."""
+    words = words or {}
+    cases = "".join(f'            case "{name}": {words.get(name, "return null;")}\n'
+                    for name in (entry.split()[0] for entry in entries))
     # The case after the method is one of a command's own words, not a command.
-    return ("class Commands\n{\n    string RunCommand(string line)\n    {\n        switch (line)\n        {\n" + cases +
-            '        }\n    }\n\n    string Other(string word)\n    {\n        switch (word)\n        {\n'
-            '            case "nested": return "";\n        }\n    }\n}\n')
+    return ('class Commands\n{\n    const string CommandHelp =\n        "' + ' | " +\n        "'.join(entries) + '\\n";\n\n'
+            "    string RunCommand(string line)\n    {\n        switch (line)\n        {\n" + cases +
+            '        }\n    }\n\n    static string Bag(string[] a, object game)\n    {\n        switch (a[1])\n        {\n'
+            '            case "list": return "";\n            case "give":\n                switch (a[2]) {\n'
+            '                    case "nested": return "";\n                }\n                return "";\n        }\n    }\n}\n')
+
+
+BAG = {"bag": "return Bag(a, game);"}
 
 
 class TemporaryRepository(unittest.TestCase):
@@ -57,11 +65,12 @@ class TemporaryRepository(unittest.TestCase):
              "checks": [self.verified("hits"), self.verified("off")]},
             {"id": "crest", "name": "Crests", "sources": [CREST], "checks": [
                 {"id": "locks", "name": "Locked crests", "only_in": SS, "reason": "Hollow Knight has no crests, only charms.",
-                 "looked_at": "PlayerData of Hollow Knight 1.5.12620"}]},
+                 "looked_at": "PlayerData of Hollow Knight 1.5.12620", "reviewed": {"commit": self.built}}]},
             {"id": "mods", "name": "Mods", "sources": ["tools/*/src/mods/*", "tools/*Commands.cs"], "checks": [
                 self.verified("no-damage", rows=["damage=none"]), self.verified("damage", rows=["damage=vanilla"]),
                 self.verified("speed", rows=["speed"]), self.verified("report", commands=["report"])]},
         ]}
+        self.scoped()
 
     def git(self, *arguments):
         return subprocess.run(["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
@@ -81,6 +90,14 @@ class TemporaryRepository(unittest.TestCase):
     def verified(self, name, **more):
         return {"id": name, "name": name, **more, "verified": {
             game: {"commit": self.built, "game": VERSIONS[game], "seen": "It was watched on the device."} for game in parity.GAMES}}
+
+    def scoped(self):
+        """Enters what each check says now, as `seen` and `reviewed` do."""
+        repository = parity.Repository(self.root)
+        for feature in self.record["features"]:
+            for check in feature["checks"]:
+                for entry in [check["reviewed"]] if "only_in" in check else check["verified"].values():
+                    entry["scope"] = parity.scope(repository, self.record["games"], feature, check)
 
     def check(self, feature, index=0):
         return self.record["features"][feature]["checks"][index]
@@ -150,6 +167,31 @@ class ParityCheckTest(TemporaryRepository):
     def test_what_only_one_game_has_is_looked_at_again_in_a_new_version_of_the_other(self):
         self.record["games"][HK] = "1.5.99999"
         self.assert_blocked("crest/locks: looked_at does not name hollow-knight 1.5.99999")
+        self.assert_blocked("crest/locks: says something else now than when it was reviewed")
+
+    def test_an_exception_is_reviewed_again_when_its_feature_or_its_reason_changes(self):
+        self.put(CREST, "class Crest { int locks; }\n")
+        now = self.commit()
+        self.assertEqual(["crest/locks: changed since it was reviewed: " + CREST], self.found())
+        self.check(1)["reviewed"]["commit"] = now
+        self.assertEqual([], self.found())
+        self.check(1)["reason"] = "Hollow Knight has charms, which are never locked."
+        self.assertEqual(["crest/locks: says something else now than when it was reviewed"], self.found())
+
+    def test_what_was_seen_counts_for_what_the_check_said_then(self):
+        for change in ({"name": "hits and misses"}, {"commands": ["report"]}, {"rows": ["speed"]}):
+            record = copy.deepcopy(self.record)
+            record["features"][0]["checks"][0].update(change)
+            for game in parity.GAMES:
+                self.assert_blocked(f"rumble/hits: says something else now than when it was seen in {game}", record)
+        # Another value for a row, though the file with the rows were to say that it still holds.
+        for game in parity.GAMES:
+            self.put(parity.MOD_ROWS[game], adapter(("damage", ("vanilla", "none")), ("speed", ("off", "on", "faster"))))
+        self.commit()
+        parity.save(self.root, self.record)
+        with self.assertRaises(SystemExit):
+            parity.still_holds(self.root, "Only another value was added.", ["mods/speed"])
+        self.assert_blocked("mods/speed: says something else now")
 
     def test_every_shipped_file_must_belong_to_a_feature(self):
         for name in ("tools/silksong-patches/src/New.cs", "tools/a-new-tool/run.sh",
@@ -184,6 +226,10 @@ class ParityCheckTest(TemporaryRepository):
             ("does not say looked at", changed(1, looked_at=None)),
             ("only_in names no game", changed(1, only_in="neither")),
             ("both verified", changed(1, verified={HK: entry, SS: entry})),
+            ("is not reviewed", changed(1, reviewed=None)),
+            ("names no commit", changed(1, reviewed={**self.check(1)["reviewed"], "commit": "0" * 40})),
+            ("only what is in one game", changed(0, reviewed=self.check(1)["reviewed"])),
+            ("reviewed again instead", changed(1, still_holds={"digest": "", "reason": "It cannot matter at all."})),
             ("unknown field deferred", changed(0, deferred="to the next release")),
             ("missing or repeated id", changed(0, id="off")),
             ("lists no features", {"games": VERSIONS, "features": []}),
@@ -227,8 +273,62 @@ class RowsAndCommandsTest(TemporaryRepository):
 
     def test_a_command_of_one_game_needs_an_answer_too(self):
         self.put(parity.COMMANDS[HK], commands("report", "companion"))
-        self.assertEqual({"report", "companion"}, parity.test_commands(self.root, HK))
-        self.assert_blocked("command companion of hollow-knight belongs to no check")
+        self.assertEqual({"report": [""], "companion": [""]}, parity.test_commands(self.root, HK))
+        self.assertEqual(["command companion of hollow-knight belongs to no check"], self.found_now())
+
+    def found_now(self):
+        """Without what follows from the files having changed."""
+        return [problem for problem in self.found() if "changed since" not in problem]
+
+    def test_the_actions_of_a_command_are_in_its_help(self):
+        self.put(parity.COMMANDS[HK], commands(
+            "report", "sprites [text]", "hit <damage> [hp] [near]", "collect [why <scene>]", "skin <list|row N>",
+            "fsm <find <text>|set <object>>", "inv [fsm|send <event>]", "tab <id>"))
+        self.assertEqual({"report": [""], "sprites": [""], "hit": [""], "collect": ["", "why"], "skin": ["list", "row"],
+                          "fsm": ["find", "set"], "inv": ["", "fsm", "send"], "tab": [""]}, parity.test_commands(self.root, HK))
+
+    def test_an_action_that_one_game_lacks_does_not_hide_behind_the_command(self):
+        self.put(parity.COMMANDS[HK], commands(
+            "report", "bag [list|sort]", words={"bag": 'if (a[1] == "list" || a[1] == "sort") return "";'}))
+        self.put(parity.COMMANDS[SS], commands("report", "bag <list|sort|give <name>>", words={
+            "bag": 'if (a[1] == "sort") return ""; return Bag(a, game);'}))
+        self.record["features"][2]["checks"].append(self.verified("bag", commands=["bag"]))
+        self.scoped()
+        self.assertEqual({"mods/bag: names no command of silksong"} | {
+            f"command bag {action} of {game} belongs to no check" for action, game in (
+                ("list", HK), ("list", SS), ("sort", HK), ("sort", SS), ("give", SS))},
+                         set(self.found_now()))
+        self.check(2, 4)["commands"] = ["bag", "bag=list", "bag=sort"]
+        self.scoped()
+        self.assertEqual(["command bag give of silksong belongs to no check"], self.found_now())
+        self.record["features"][2]["checks"].append(self.verified("give", commands=["bag=give"]))
+        self.scoped()
+        self.assertEqual(["mods/give: names no command of hollow-knight"], self.found_now())
+        exception = {**copy.deepcopy(self.check(1)), "id": "give", "commands": ["bag=give", "bag=list"]}
+        self.record["features"][2]["checks"][5] = exception
+        self.scoped()
+        self.assertEqual(["mods/give: the other game has the command bag=list too"], self.found_now())
+
+    def test_the_help_lists_what_the_code_answers_to(self):
+        self.put(parity.COMMANDS[HK], commands("report", "bag <list>", words=BAG))
+        self.assert_blocked("command bag give of hollow-knight is not in its help")
+        self.put(parity.COMMANDS[HK], commands("report", "bag <list|give|take>", words=BAG))
+        self.assert_blocked("command bag take of hollow-knight is in its help, but nothing compares with it")
+        self.assertFalse([problem for problem in self.found() if "nested" in problem])
+        text = commands("report", "bag <list|give>", words=BAG)
+        self.put(parity.COMMANDS[HK], text.replace('            case "bag"', '            case "hidden": return "";\n            case "bag"'))
+        self.assert_blocked("command hidden of hollow-knight is not in its help")
+        self.put(parity.COMMANDS[HK], text.replace("report | ", "report | gone | ").replace('"report"', '"report"', 1))
+        self.put(parity.COMMANDS[HK], text.replace('"report | " +', '"report | gone | " +'))
+        self.assert_blocked("command gone of hollow-knight is in its help, but does not exist")
+
+    def test_a_handler_in_another_file_is_read_too(self):
+        self.put("tools/shared-patches/src/DsBag.cs",
+                 "class DsBag\n{\n    public string Command(string[] words)\n    {\n        string sub = words[1];\n"
+                 '        if (sub == "open") return "";\n        return "";\n    }\n}\n')
+        self.git("add", "-A")
+        self.put(parity.COMMANDS[HK], commands("report", "bag <list>", words={"bag": "return _bag.Command(a);"}))
+        self.assert_blocked("command bag open of hollow-knight is not in its help")
 
 
 class EnteringTest(TemporaryRepository):
@@ -243,13 +343,26 @@ class EnteringTest(TemporaryRepository):
         for game in parity.GAMES:
             parity.enter_seen(self.root, game, now[:10], [f"rumble/hits: {text}", "", f"rumble/off: {text}"])
         self.record = parity.load(self.root)
-        self.assertEqual({"commit": now, "game": "1.5.12620", "seen": text}, self.check(0)["verified"][HK])
+        entry = dict(self.check(0)["verified"][HK])
+        self.assertEqual(16, len(entry.pop("scope")))
+        self.assertEqual({"commit": now, "game": "1.5.12620", "seen": text}, entry)
         self.assertEqual([], self.found())
 
     def test_seen_refuses_what_it_cannot_enter(self):
         for line in ("rumble/gone: It was watched on the device.", "rumble/hits: yes", "crest/locks: It was watched there."):
             with self.subTest(line=line), self.assertRaises(SystemExit):
                 parity.enter_seen(self.root, HK, self.built, [line])
+
+    def test_reviewed_is_for_exceptions_and_for_the_files_as_they_are(self):
+        self.put(CREST, "class Crest { int locks; }\n")
+        now = self.commit()
+        for commit, name in ((self.built, "crest/locks"), (now, "rumble/hits")):
+            with self.subTest(name=name), self.assertRaises(SystemExit):
+                parity.enter_reviewed(self.root, commit, [name])
+        parity.enter_reviewed(self.root, now[:10], ["crest/locks"])
+        self.record = parity.load(self.root)
+        self.assertEqual(now, self.check(1)["reviewed"]["commit"])
+        self.assertEqual([], self.found())
 
     def test_a_change_that_cannot_matter_is_said_for_each_check_and_ends_with_the_next(self):
         reason = "Only a comment in the file changed."
@@ -277,7 +390,8 @@ class ParityOfThisRepositoryTest(unittest.TestCase):
     def test_only_evidence_can_be_missing_from_the_record(self):
         record = parity.load(ROOT)
         # CI checks out a copy without the history, so the commits of the evidence are not looked at here.
-        evidence = ("is not verified in", "changed since it was seen", "names no commit of this repository", "was seen in")
+        evidence = ("is not verified in", "changed since it was", "names no commit of this repository", "was seen in",
+                    "is not reviewed", "says something else now")
         self.assertEqual([], [problem for problem in parity.problems(ROOT, record)
                               if not any(text in problem for text in evidence)])
 
@@ -289,8 +403,19 @@ class ParityOfThisRepositoryTest(unittest.TestCase):
                 self.assertEqual(len(re.findall(r"TweakControlKind\.\w+, *\"", text)), len(rows))
                 self.assertEqual(["vanilla", "no_mask_loss", "prevent_death", "invincible"], rows["damage_received"])
                 names = parity.test_commands(ROOT, game)
-                self.assertLessEqual({"report", "companion", "mod", "newgame", "travel"}, names)
-                self.assertTrue(names.isdisjoint({"give", "break"}))
+                self.assertLessEqual({"report", "companion", "mod", "newgame", "travel"}, names.keys())
+                self.assertTrue(names.keys().isdisjoint({"give", "break"}))
+                self.assertEqual({"list", "give", "hit", "break", "state"}, set(names["delivery"]))
+                self.assertEqual([], parity.help_problems(ROOT, game, names))
+
+    def test_a_change_in_what_decides_over_a_feature_makes_it_stale(self):
+        launcher = "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherActivity.kt"
+        sources = {feature["id"]: feature["sources"] for feature in parity.load(ROOT)["features"]}
+        for feature, names in (("cloud-saves", [launcher]), ("save-marks", list(parity.COMMANDS.values())),
+                               ("skip-intro", ["tools/shared-patches/src/Port/PortSettings.cs"]),
+                               ("mods-loadout", ["tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs"])):
+            with self.subTest(feature=feature):
+                self.assertEqual(names, parity.matching(names, sources[feature]))
 
     def test_publishing_needs_the_check_and_a_dry_run_only_shows_it(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")

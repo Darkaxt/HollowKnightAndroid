@@ -778,13 +778,7 @@ class LauncherActivity : Activity() {
         }
         val c = account
         if (c == null || !settings.autoPull) {
-            if (c != null) {
-                try {
-                    cloudSaves.startsUnchecked(c)
-                } catch (e: java.io.IOException) {
-                    LauncherLog.log("Could not note that the cloud was not checked", e)
-                }
-            }
+            if (c != null) cloudSaves.startsUnchecked(c)
             launchGame()
             return
         }

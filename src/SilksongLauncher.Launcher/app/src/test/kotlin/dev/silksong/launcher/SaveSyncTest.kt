@@ -109,7 +109,7 @@ class SaveSyncTest(private val game: String) {
 
     private fun sync(account: String = "record") = SaveSync(
         folder, profile.saves.synced::matches, profile.saves.steamMaximumFiles,
-        { SyncRecord(File(root, "$account.json")) }, marks, kept, ask, { open() }, { },
+        File(root, "$account.json"), marks, kept, ask, { open() }, { },
     )
 
     private fun up(manual: Boolean = false) = runBlocking { sync().upload(manual) }
@@ -308,6 +308,44 @@ class SaveSyncTest(private val game: String) {
         assertEquals(listOf("conflict 1"), ask.asked)
     }
 
+    /** The third listing is the one right before the write, after other files may have taken their time. */
+    @Test
+    fun aSaveThatArrivesWhileOtherFilesGoUpIsNotReplaced() {
+        synced()
+        save("user1.dat", "two")
+        cloud.restartCount()
+        cloud.onList = { if (it == 3) cloud.put("user1.dat", "theirs") }
+        assertEquals(1, up().failed)
+        assertEquals("theirs", cloud.text("user1.dat"))
+        assertEquals(SaveMarkFile.hash("one".toByteArray()), record.files.getValue("user1.dat").localHash)
+        cloud.onList = {}
+        up()
+        assertEquals(listOf("conflict 1"), ask.asked)
+    }
+
+    @Test
+    fun aNewSaveThatAppearsInTheCloudWhileOtherFilesGoUpIsNotReplaced() {
+        synced()
+        save("user2.dat", "mine")
+        cloud.restartCount()
+        cloud.onList = { if (it == 3) cloud.put("user2.dat", "theirs") }
+        assertEquals(1, up().failed)
+        assertEquals("theirs", cloud.text("user2.dat"))
+    }
+
+    @Test
+    fun aSaveThatChangesWhileOtherFilesAreDeletedStays() {
+        clearedSlotTwo()
+        ask.delete = true
+        cloud.restartCount()
+        cloud.onList = { if (it == 3) cloud.put("user2.dat", "played on the PC") }
+        val result = up()
+        assertEquals(0, result.deleted)
+        assertEquals(1, result.failed)
+        assertEquals("played on the PC", cloud.text("user2.dat"))
+        assertTrue(cloud.deletes.isEmpty())
+    }
+
     @Test
     fun aSaveThatArrivesRightAfterTheUploadIsNotTakenForOurs() {
         synced()
@@ -434,6 +472,38 @@ class SaveSyncTest(private val game: String) {
         cloud.brokenDownloads = false
         assertEquals(1, down().downloaded)
         assertFalse(record.unchecked)
+    }
+
+    /** Nothing can be written there while a folder has the name of the part file. */
+    private fun withoutARecordToWrite(work: () -> Unit) {
+        val inTheWay = File(root, "record.json.part").apply { mkdirs() }
+        try { work() } finally { inTheWay.deleteRecursively() }
+    }
+
+    @Test
+    fun aStartWithoutALookAtTheCloudIsRememberedWhenItCannotBeWrittenDown() {
+        synced()
+        withoutARecordToWrite { SyncRecord.notChecked(File(root, "record.json")) { } }
+        assertFalse("the file still says otherwise", File(root, "record.json").readText().contains("\"unchecked\":true"))
+        save("user1.dat", "played")
+        assertEquals(0, up().uploaded)
+        assertEquals(listOf("unchecked [1]"), ask.asked)
+        ask.unchecked = true
+        assertEquals(1, up().uploaded)
+        save("user1.dat", "played on")
+        assertEquals(1, up().uploaded)
+        assertEquals("settled by the upload", 2, ask.asked.size)
+    }
+
+    @Test
+    fun aDownloadThatCannotEvenOpenTheCloudOrWriteTheRecordMakesTheUploadAsk() {
+        synced()
+        open = { throw IOException("no connection") }
+        withoutARecordToWrite { try { down(); fail() } catch (_: IOException) { } }
+        open = { cloud }
+        save("user1.dat", "played")
+        assertEquals(0, up().uploaded)
+        assertEquals(listOf("unchecked [1]"), ask.asked)
     }
 
     // ── deleting ──────────────────────────────────────────────────────────
@@ -712,7 +782,7 @@ class SaveSyncTest(private val game: String) {
 
     @Test
     fun restorePointsGoBothWaysAndOnlyForSilksong() {
-        save("user1.dat", "one"); save(point(1), "before the boss", state = null)
+        save("user1.dat", "one"); save(point(1), "before the boss")
         cloud.put(point(7, slot = 2), "from the PC"); cloud.put("user2.dat", "two")
         up(); down()
         assertTrue(ask.asked.isEmpty())
@@ -735,6 +805,39 @@ class SaveSyncTest(private val game: String) {
         assertTrue(cloud.files.isEmpty())
         assertEquals("marked", marks.state(SaveMarkFile.hash("rich too".toByteArray())))
         assertNull(marks.state(SaveMarkFile.hash("new too".toByteArray())))
+    }
+
+    /** The save may have replaced the one the point was taken from, so its being clean says nothing about the point. */
+    @Test
+    fun aRestorePointNobodyKnowsIsAskedAboutBesideACleanSave() {
+        if (game != "silksong") return
+        save("user1.dat", "one"); save(point(1), "of another run", state = null)
+        ask.tools = true
+        assertEquals(mapOf(1 to SaveSync.Withheld.MARKED_COPY), up().withheld)
+        assertEquals(listOf("tools 1"), ask.asked)
+        assertEquals("one", cloud.text("user1.dat"))
+        assertNull(cloud.text(point(1)))
+        assertEquals("marked", marks.state(SaveMarkFile.hash("of another run".toByteArray())))
+    }
+
+    @Test
+    fun aRestorePointWithoutItsSaveIsAskedAboutByHand() {
+        if (game != "silksong") return
+        save("user1.dat", "one"); save(point(1, slot = 2), "alone", state = null)
+        up()
+        assertTrue("not by itself", ask.asked.isEmpty())
+        assertNull(cloud.text(point(1, slot = 2)))
+        ask.tools = null
+        assertEquals(mapOf(2 to SaveSync.Withheld.UNKNOWN_COPY), up(manual = true).withheld)
+        assertEquals(listOf("tools 2"), ask.asked)
+        assertNull(cloud.text(point(1, slot = 2)))
+    }
+
+    @Test
+    fun noSaveHasNoMark() {
+        File(root, "marks.txt").writeText("\nclean clean\n clean\n")
+        assertNull(marks.state(null))
+        assertNull(marks.state(""))
     }
 
     @Test

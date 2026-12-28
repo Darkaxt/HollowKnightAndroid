@@ -17,9 +17,13 @@ package dev.silksong.launcher
 import android.content.Context
 import dev.silksong.launcher.profiles.GameProfile
 import java.io.Closeable
+import java.io.IOException
 
-/** A save file in the cloud. [path] is the store's own name for it; [basename] is its name in the save folder on the device. */
-data class CloudFile(val path: String, val basename: String, val size: Long, val timestampUnix: Long)
+/**
+ * A save file in the cloud. [path] is the store's own name for it; [basename] is its name in the save folder on the
+ * device. [hash] is of the content, in whatever way the store lists it, to tell two versions with one time and size apart.
+ */
+data class CloudFile(val path: String, val basename: String, val size: Long, val timestampUnix: Long, val hash: String = "")
 
 interface CloudStore : Closeable {
     /** For the log: "Steam Cloud", "GOG cloud". */
@@ -143,7 +147,7 @@ class SteamCloudStore(credentials: TokenStore.Credentials, private val profile: 
     override val label get() = "Steam Cloud"
 
     /** Derived from the first listing, and kept for uploads of new files. */
-    private var prefix: String? = null
+    @Volatile private var prefix: String? = null
 
     override fun list(): List<CloudFile> {
         val all = cloud.enumerateFiles(profile.steamAppId)
@@ -153,7 +157,7 @@ class SteamCloudStore(credentials: TokenStore.Credentials, private val profile: 
         if (root.size != all.size) {
             LauncherLog.log("Cloud: ignoring ${all.size - root.size} file(s) outside ${profile.displayName}'s save folder")
         }
-        return root.map { CloudFile(it.filename, it.filename.substring(p.length), it.size, it.timestampUnix) }
+        return root.map { CloudFile(it.filename, it.filename.substring(p.length), it.size, it.timestampUnix, it.sha) }
     }
 
     override fun pathFor(basename: String): String {
@@ -185,18 +189,22 @@ class SteamCloudStore(credentials: TokenStore.Credentials, private val profile: 
          * something there. An empty cloud used to fall back to the bare root
          * with no account folder, and Steam silently dropped every upload.
          *
-         * Silksong's saves have also been seen under another account folder;
-         * then the file with the fewest folders says where they are, because
-         * the desktop game scatters backups over Restore_Points1/ and so on
-         * below it. Hollow Knight has one fixed folder, and anything elsewhere
-         * is not its saves.
+         * Silksong's saves have also been seen under another account's folder,
+         * which is the first one below the game's, whatever lies in it: that can
+         * be restore points in their own folders and nothing else. With several
+         * of them nothing says which holds the player's saves, so nothing is
+         * read or written. Hollow Knight has one fixed folder, and anything
+         * elsewhere is not its saves.
          */
         fun cloudPrefix(profile: GameProfile, accountId: Long, names: List<String>): String {
             val saves = profile.saves
             val own = saves.steamFolder + if (saves.steamAccountFolder) "$accountId/" else ""
             if (!saves.steamAccountFolder || names.isEmpty() || names.any { it.startsWith(own) }) return own
-            val shortest = names.filter { it.startsWith(saves.steamFolder) }.minByOrNull { name -> name.count { it == '/' } }
-            return shortest?.substringBeforeLast('/')?.plus("/")?.takeIf { it.length > saves.steamFolder.length } ?: own
+            val accounts = names.filter { it.startsWith(saves.steamFolder) }
+                .map { it.substring(saves.steamFolder.length).substringBefore('/', "") }
+                .filter { it.isNotEmpty() && it.all(Char::isDigit) }.distinct()
+            if (accounts.size > 1) throw IOException("the cloud has saves of ${accounts.size} other Steam accounts and none of this one")
+            return accounts.firstOrNull()?.let { "${saves.steamFolder}$it/" } ?: own
         }
 
         /** In the folder, or in one below it. */

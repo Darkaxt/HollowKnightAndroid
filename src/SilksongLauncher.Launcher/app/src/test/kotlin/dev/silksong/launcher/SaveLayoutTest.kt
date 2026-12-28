@@ -4,6 +4,7 @@ import dev.silksong.launcher.profiles.GameProfiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 class SaveLayoutTest {
@@ -59,6 +60,14 @@ class SaveLayoutTest {
         assertEquals("${ss}42/", prefix(silksong))
         assertEquals("${ss}42/", prefix(silksong, "${ss}7/user1.dat", "${ss}42/user1.dat"))
         assertEquals("${ss}7/", prefix(silksong, "${ss}7/Restore_Points1/user1.dat", "${ss}7/user1.dat"))
+
+        assertEquals("restore points alone", "${ss}7/", prefix(silksong, "${ss}7/Restore_Points1/restoreData1.dat"))
+        assertEquals("${ss}42/", prefix(silksong, "${ss}8/user1.dat", "${ss}7/user1.dat", "${ss}42/Restore_Points1/restoreData1.dat"))
+        assertEquals("no account's folder", "${ss}42/", prefix(silksong, "${ss}user1.dat", "${ss}Restore_Points1/restoreData1.dat", "${ss}7"))
+        try {
+            prefix(silksong, "${ss}7/user1.dat", "${ss}8/Restore_Points1/restoreData1.dat")
+            fail("two accounts, and neither is this one")
+        } catch (_: java.io.IOException) { }
 
         assertTrue(SteamCloudStore.inFolder("${hk}user1.dat", hk))
         assertFalse(SteamCloudStore.inFolder("${ss}42/user1.dat", hk))

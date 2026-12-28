@@ -27,6 +27,15 @@ public sealed class PlayerData
     public int MPCharge;
     public int geo;
     public int geoPool;
+    public List<int> equippedCharms = new List<int>();
+    public int grimmChildLevel;
+    public int NotchesCounted;
+    public bool brokenCharm_24, brokenCharm_25;
+    public bool equippedCharm_2, equippedCharm_14, equippedCharm_24, equippedCharm_26, equippedCharm_40;
+    public int charmCost_2 = 1, charmCost_14 = 1, charmCost_24 = 2, charmCost_26 = 1;
+    public void EquipCharm(int charm) => equippedCharms.Add(charm);
+    public void UnequipCharm(int charm) => equippedCharms.Remove(charm);
+    public void CalculateNotchesUsed() => NotchesCounted++;
     readonly Dictionary<string, bool> bools = new Dictionary<string, bool>();
     readonly Dictionary<string, int> ints = new Dictionary<string, int>();
     public bool GetBool(string name) => bools.TryGetValue(name, out bool value) && value;
@@ -42,6 +51,10 @@ public sealed class HeroController : UnityEngine.Object
 
     public float RUN_SPEED;
     public float WALK_SPEED;
+    public float NAIL_CHARGE_TIME_DEFAULT = 1.35f, NAIL_CHARGE_TIME_CHARM = 0.75f;
+    public bool carefreeShieldEquipped;
+    float nailChargeTime = 1.35f;
+    public float NailChargeTime => nailChargeTime;
     public int HealthAdded { get; private set; }
     public int SoulAdded { get; private set; }
 

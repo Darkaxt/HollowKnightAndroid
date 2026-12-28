@@ -549,6 +549,7 @@ internal static class Program
         Fixture.Parameter(clear, "slotIndex", types.Int32);
         Fixture.Parameter(clear, "callback", callback);
         clear.Body.GetILProcessor().Emit(OpCodes.Ret);
+        if (silksong) RestorePointFixture.Add(game.MainModule);
         game.Write(gamePath);
 
         types = patch.MainModule.TypeSystem;
@@ -562,6 +563,13 @@ internal static class Program
         var beforeClear = Fixture.Method(marks, "BeforeClear", types.Void);
         Fixture.Parameter(beforeClear, "slot", types.Int32);
         beforeClear.Body.GetILProcessor().Emit(OpCodes.Ret);
+        var writePoint = Fixture.Method(marks, "WriteRestorePoint", types.Void);
+        Fixture.Parameter(writePoint, "path", types.String);
+        Fixture.Parameter(writePoint, "bytes", new ArrayType(types.Byte));
+        writePoint.Body.GetILProcessor().Emit(OpCodes.Ret);
+        var beforeRestore = Fixture.Method(marks, "BeforeRestore", types.Void);
+        Fixture.Parameter(beforeRestore, "slot", types.Int32);
+        beforeRestore.Body.GetILProcessor().Emit(OpCodes.Ret);
         patch.Write(patchPath);
     }
 
@@ -582,6 +590,17 @@ internal static class Program
             True(write[2].Operand is MethodReference { Name: "BeforeWrite" }, "the marks see the save first");
             var clear = platform.Methods.Single(m => m.Name == "ClearSaveSlot").Body.Instructions;
             True(clear[1].Operand is MethodReference { Name: "BeforeClear" }, "the marks see a cleared slot");
+            if (silksong)
+            {
+                string Written(string method) => game.MainModule.GetType("DesktopSaveRestoreHandler").NestedTypes[0].Methods.Single(m => m.Name == method)
+                    .Body.Instructions.Select(i => i.Operand).OfType<MethodReference>().Last().Name;
+                Equal("WriteRestorePoint", Written("WritePoint"), "the marks write a restore point");
+                Equal("WriteAllBytes", Written("WriteVersionCopy"), "an older copy has the content of a save they have seen");
+                var back = game.MainModule.GetType("UnityEngine.UI.SaveSlotButton").Methods.Single(m => m.Name == "OverrideSaveData").Body.Instructions;
+                Equal(4, back.Count, "one call in front of the way back");
+                True(back[1].Operand is MethodReference { Name: "get_SaveSlotIndex" }, "the slot is handed over");
+                True(back[2].Operand is MethodReference { Name: "BeforeRestore" }, "the marks see a restored slot");
+            }
         }
         var before = File.ReadAllBytes(path);
         Builtin.Apply(fixture.Staged);

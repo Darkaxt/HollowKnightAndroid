@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -22,6 +23,8 @@ namespace DualSouls.Saves
         public const string Folder = "dualsouls-save-marks";
         public const string Clean = "clean";
         public const string Marked = "marked";
+        /// <summary>Silksong's folder of a slot's restore points, with the slot behind it.</summary>
+        const string RestorePoints = "Restore_Points";
         // Of clean saves. A marked line is never dropped: without it the save could be declared clean.
         const int KeptLines = 400, MaximumLines = 600;
 
@@ -38,15 +41,16 @@ namespace DualSouls.Saves
         static readonly HashSet<string> ChangingCommands = new HashSet<string>(StringComparer.Ordinal)
         {
             "pdset", "pdlist", "mapsetup", "die", "hazard", "fly", "perform", "hit", "hurt", "dash", "travel",
-            "delivery", "geo", "shards", "charm", "crest unlock", "fsm send", "fsm set", "fsm goto",
+            "delivery give", "delivery hit", "delivery break", "geo", "shards", "charm give", "crest unlock", "fsm send", "fsm set", "fsm goto",
         };
 
         /// <summary>The same, for those that check a lot first and often change nothing.</summary>
-        static readonly HashSet<string> ChangingWhenOk = new HashSet<string>(StringComparer.Ordinal) { "crest equip" };
+        static readonly HashSet<string> ChangingWhenOk = new HashSet<string>(StringComparer.Ordinal) { "crest equip", "charm equip" };
 
         static readonly object Gate = new object();
         static readonly HashSet<string> Active = new HashSet<string>(StringComparer.Ordinal);
         static readonly HashSet<int> Used = new HashSet<int>();
+        static readonly HashSet<int> Restoring = new HashSet<int>();
         static readonly Dictionary<int, KeyValuePair<string, long>> Written = new Dictionary<int, KeyValuePair<string, long>>();
         static readonly List<string> Lines = new List<string>();
         static readonly Dictionary<string, string> States = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -75,6 +79,7 @@ namespace DualSouls.Saves
                 _readLength = -1;
                 Active.Clear();
                 Used.Clear();
+                Restoring.Clear();
                 Written.Clear();
                 Lines.Clear();
                 States.Clear();
@@ -126,8 +131,9 @@ namespace DualSouls.Saves
                 lock (Gate) path = _savePath;
                 if (path == null) return "the save folder is not known yet";
                 var file = new FileInfo(path(slot));
-                if (!file.Directory.Exists) return null;
-                // Reading the names fails for a folder that cannot be read, where File.Exists only says no.
+                // Directory.Exists and File.Exists also say no to what cannot be read. Making the folder, which
+                // the game does anyway, and reading its names fail then.
+                Directory.CreateDirectory(file.DirectoryName);
                 foreach (string name in Directory.GetFileSystemEntries(file.DirectoryName))
                     if (string.Equals(Path.GetFileName(name), file.Name, StringComparison.OrdinalIgnoreCase))
                         return "slot " + slot + " holds a save; clear it in the game first";
@@ -164,17 +170,46 @@ namespace DualSouls.Saves
                 lock (Gate)
                 {
                     if (_file == null) return;
-                    Read();
-                    string hash = Hash(bytes);
-                    string state = Active.Count != 0 || Used.Contains(slot) ? Marked : StateBefore(slot);
+                    string hash = Mark(slot, bytes, Restoring.Remove(slot));
                     Written[slot] = new KeyValuePair<string, long>(hash, bytes.Length);
-                    string known;
-                    // A save that is already marked stays marked, however its content came up again.
-                    if (state == null || (States.TryGetValue(hash, out known) && (known == state || known == Marked))) return;
-                    Append(hash + " " + state);
                 }
             }
             catch (Exception e) { Report("a mark", e); }
+        }
+
+        /// <summary>
+        /// Woven in front of Silksong's own step back to a restore point or an older copy, which the slot's next
+        /// write makes its save. The game does not say which one it is, so it counts as the worst of them.
+        /// </summary>
+        public static void BeforeRestore(int slot)
+        {
+            lock (Gate) Restoring.Add(slot);
+        }
+
+        /// <summary>
+        /// Woven in the place of the call that writes one of Silksong's restore points, which the game takes from
+        /// what is being played. On a thread of its own, so nothing here may ask Unity.
+        /// </summary>
+        public static void WriteRestorePoint(string path, byte[] bytes)
+        {
+            try
+            {
+                int slot = int.Parse(Path.GetFileName(Path.GetDirectoryName(path)).Substring(RestorePoints.Length), CultureInfo.InvariantCulture);
+                lock (Gate) if (_file != null) Mark(slot, bytes, false);
+            }
+            catch (Exception e) { Report("the mark of a restore point", e); }
+            File.WriteAllBytes(path, bytes);
+        }
+
+        static string Mark(int slot, byte[] bytes, bool restored)
+        {
+            Read();
+            string hash = Hash(bytes), known;
+            string state = Active.Count != 0 || Used.Contains(slot) ? Marked : StateBefore(slot, restored);
+            // A save that is already marked stays marked, however its content came up again.
+            if (state != null && !(States.TryGetValue(hash, out known) && (known == state || known == Marked)))
+                Append(hash + " " + state);
+            return hash;
         }
 
         /// <summary>Woven in front of the game's own ClearSaveSlot: what comes next in the slot is a new game.</summary>
@@ -183,20 +218,42 @@ namespace DualSouls.Saves
             lock (Gate)
             {
                 Used.Remove(slot);
+                Restoring.Remove(slot);
                 Written.Remove(slot);
             }
         }
 
-        /// <summary>What the save now in the slot is; null when nobody knows. An empty slot starts clean.</summary>
-        static string StateBefore(int slot)
+        /// <summary>
+        /// What the save now in the slot is, or with its copies the worst of them; null when nobody knows. An
+        /// empty slot starts clean.
+        /// </summary>
+        static string StateBefore(int slot, bool withCopies)
         {
             var file = new FileInfo(_savePath(slot));
-            if (!file.Exists) return Clean;
-            KeyValuePair<string, long> last;
-            string hash = Written.TryGetValue(slot, out last) && last.Value == file.Length
-                ? last.Key : Hash(File.ReadAllBytes(file.FullName));
-            string state;
-            return States.TryGetValue(hash, out state) ? state : null;
+            string worst = Clean, state;
+            if (file.Exists)
+            {
+                KeyValuePair<string, long> last;
+                string hash = Written.TryGetValue(slot, out last) && last.Value == file.Length
+                    ? last.Key : Hash(File.ReadAllBytes(file.FullName));
+                worst = States.TryGetValue(hash, out state) ? state : null;
+            }
+            if (withCopies)
+                foreach (string copy in Copies(file.Directory, "user" + slot + "_*.dat", RestorePoints + slot))
+                {
+                    if (worst == Marked) break;
+                    worst = !States.TryGetValue(Hash(File.ReadAllBytes(copy)), out state) ? null : state == Marked ? Marked : worst;
+                }
+            return worst;
+        }
+
+        static List<string> Copies(DirectoryInfo folder, string saves, string points)
+        {
+            var found = new List<string>();
+            if (!folder.Exists) return found;
+            found.AddRange(Directory.GetFiles(folder.FullName, saves));
+            foreach (string below in Directory.GetDirectories(folder.FullName, points)) found.AddRange(Directory.GetFiles(below, "*.dat"));
+            return found;
         }
 
         static void Read()
@@ -260,9 +317,8 @@ namespace DualSouls.Saves
         {
             var live = new HashSet<string>(StringComparer.Ordinal);
             foreach (var written in Written.Values) live.Add(written.Key);
-            var folder = new DirectoryInfo(Path.GetDirectoryName(_savePath(1)));
-            if (folder.Exists)
-                foreach (var save in folder.GetFiles("user*")) live.Add(Hash(File.ReadAllBytes(save.FullName)));
+            foreach (string save in Copies(new FileInfo(_savePath(1)).Directory, "user*", RestorePoints + "*"))
+                live.Add(Hash(File.ReadAllBytes(save)));
 
             var kept = new List<string>();
             var seen = new HashSet<string>(StringComparer.Ordinal);

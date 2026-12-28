@@ -26,10 +26,6 @@ namespace DualSouls.Mods.HollowKnight
         static bool charmCostsApplied;
         static int notchBaseline;
         static bool notchCaptured;
-        static bool compassOwned;
-        static int compassCostBaseline;
-        static bool magnetOwned;
-        static int magnetCostBaseline;
         static bool benchOwned;
         static bool benchBaseline;
         // Read by the lower Charms pane: equip-anywhere stands in for a bench there too.
@@ -129,8 +125,9 @@ namespace DualSouls.Mods.HollowKnight
             MaintainFastTransitions(game, fastTransitions);
             MaintainAutoMap(game, player, autoMap);
             MaintainCharmCosts(player, charmCostsFree);
-            MaintainInnateCharm(player, 2, innateCompass, ref compassOwned, ref compassCostBaseline);
-            MaintainInnateCharm(player, 1, geoMagnet, ref magnetOwned, ref magnetCostBaseline);
+            HollowKnightInnateCharms.SetCompass(innateCompass);
+            HollowKnightInnateCharms.SetMagnet(geoMagnet);
+            HollowKnightInnateCharms.Tick(player, charmCostBaseline);
             MaintainNotches(player, unlimitedNotches);
             MaintainEquipAnywhere(player, equipAnywhere);
             MaintainKeepGeo(player, keepGeoOnDeath);
@@ -258,7 +255,7 @@ namespace DualSouls.Mods.HollowKnight
             try
             {
                 bool owned = ReferenceEquals(owner, live) &&
-                    (mapCaptured || compassOwned || magnetOwned || charmCostsApplied || notchCaptured || benchOwned);
+                    (mapCaptured || HollowKnightInnateCharms.Any || charmCostsApplied || notchCaptured || benchOwned);
                 Func<PlayerData, bool> owns = saveOwnership;
                 bool others = owns != null && owns(live);
                 if (!owned && !others) return;
@@ -291,12 +288,13 @@ namespace DualSouls.Mods.HollowKnight
                 copy.scenesMapped = new List<string>();
                 ApplyMapBaseline(copy);
             }
-            bool charms = compassOwned || magnetOwned || charmCostsApplied || notchCaptured;
+            bool charms = HollowKnightInnateCharms.Any || charmCostsApplied || notchCaptured;
             if (!charms) { if (benchOwned) copy.atBench = benchBaseline; return; }
-            if (compassOwned || magnetOwned)
+            if (HollowKnightInnateCharms.Any)
+            {
                 copy.equippedCharms = live.equippedCharms != null ? new List<int>(live.equippedCharms) : new List<int>();
-            if (compassOwned) CleanInnateCharm(copy, 2, compassCostBaseline);
-            if (magnetOwned) CleanInnateCharm(copy, 1, magnetCostBaseline);
+                HollowKnightInnateCharms.Clean(copy);
+            }
             if (charmCostsApplied && charmCostBaseline != null)
                 for (int i = 1; i <= 40; i++) SetCopyField(copy, "charmCost_" + i, charmCostBaseline[i - 1]);
             if (notchCaptured) copy.charmSlots = notchBaseline;
@@ -310,13 +308,6 @@ namespace DualSouls.Mods.HollowKnight
                 }
             SetCopyField(copy, "charmSlotsFilled", filled);
             if (benchOwned) copy.atBench = benchBaseline;
-        }
-
-        static void CleanInnateCharm(PlayerData copy, int charm, int baselineCost)
-        {
-            copy.equippedCharms.Remove(charm);
-            SetCopyField(copy, "equippedCharm_" + charm, false);
-            SetCopyField(copy, "charmCost_" + charm, charmCostsApplied ? 0 : baselineCost);
         }
 
         static FieldInfo CopyField(string name) =>
@@ -670,39 +661,6 @@ namespace DualSouls.Mods.HollowKnight
             }
         }
 
-        static void MaintainInnateCharm(PlayerData player, int charm, bool enabled, ref bool owned, ref int baselineCost)
-        {
-            bool equipped = player.equippedCharms != null && player.equippedCharms.Contains(charm);
-            if (enabled)
-            {
-                if (equipped && !owned) return;
-                if (!owned)
-                {
-                    baselineCost = player.GetInt("charmCost_" + charm);
-                    owned = true;
-                }
-                player.SetInt("charmCost_" + charm, 0);
-                if (!equipped)
-                {
-                    player.EquipCharm(charm);
-                    player.SetBool("equippedCharm_" + charm, true);
-                    player.CalculateNotchesUsed();
-                    HeroController hero = HeroController.UnsafeInstance;
-                    if (hero != null) hero.CharmUpdate();
-                }
-            }
-            else if (owned)
-            {
-                player.UnequipCharm(charm);
-                player.SetBool("equippedCharm_" + charm, false);
-                player.SetInt("charmCost_" + charm, charmCostsApplied ? 0 : baselineCost);
-                player.CalculateNotchesUsed();
-                HeroController hero = HeroController.UnsafeInstance;
-                if (hero != null) hero.CharmUpdate();
-                owned = false;
-            }
-        }
-
         static void MaintainCharmCosts(PlayerData player, bool enabled)
         {
             if (enabled && !charmCostsApplied)
@@ -710,7 +668,7 @@ namespace DualSouls.Mods.HollowKnight
                 charmCostBaseline = new int[40];
                 for (int i = 1; i <= 40; i++)
                 {
-                    charmCostBaseline[i - 1] = player.GetInt("charmCost_" + i);
+                    charmCostBaseline[i - 1] = HollowKnightInnateCharms.TrueCost(player, i);
                     player.SetInt("charmCost_" + i, 0);
                 }
                 player.CalculateNotchesUsed();
@@ -719,7 +677,7 @@ namespace DualSouls.Mods.HollowKnight
             else if (!enabled && charmCostsApplied)
             {
                 for (int i = 1; i <= 40; i++)
-                    player.SetInt("charmCost_" + i, charmCostBaseline[i - 1]);
+                    if (!HollowKnightInnateCharms.IsForced(i)) player.SetInt("charmCost_" + i, charmCostBaseline[i - 1]);
                 player.CalculateNotchesUsed();
                 charmCostBaseline = null;
                 charmCostsApplied = false;
@@ -788,8 +746,7 @@ namespace DualSouls.Mods.HollowKnight
             if (player != null)
             {
                 if (mapCaptured) RestoreMapBaseline(player);
-                MaintainInnateCharm(player, 2, false, ref compassOwned, ref compassCostBaseline);
-                MaintainInnateCharm(player, 1, false, ref magnetOwned, ref magnetCostBaseline);
+                HollowKnightInnateCharms.ReleaseAll(player, charmCostBaseline);
                 MaintainCharmCosts(player, false);
                 MaintainNotches(player, false);
                 MaintainEquipAnywhere(player, false);
@@ -801,8 +758,6 @@ namespace DualSouls.Mods.HollowKnight
             charmCostBaseline = null;
             charmCostsApplied = false;
             notchCaptured = false;
-            compassOwned = false;
-            magnetOwned = false;
             benchOwned = false;
         }
 

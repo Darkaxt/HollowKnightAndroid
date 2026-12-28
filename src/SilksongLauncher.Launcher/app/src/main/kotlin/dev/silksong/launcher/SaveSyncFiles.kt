@@ -11,6 +11,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.Base64
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.spec.SecretKeySpec
 
@@ -36,8 +37,8 @@ class SyncRecord(private val file: File) {
     /** Cloud files the player did not want deleted, with the time they had then. */
     val declined = mutableMapOf<String, Long>()
 
-    /** The download before the last start did not finish. */
-    var unchecked = false
+    /** The download before the last start was skipped or did not finish. */
+    var unchecked = file.absolutePath in notChecked
 
     init {
         // One that cannot be read is no record: everything is asked again, and nothing is replaced silently.
@@ -51,7 +52,7 @@ class SyncRecord(private val file: File) {
                 }
                 val no = json.getJSONObject("declined")
                 for (name in no.keys()) declined[name] = no.getLong(name)
-                unchecked = json.getBoolean("unchecked")
+                unchecked = unchecked || json.getBoolean("unchecked")
             }
         } catch (_: JSONException) {
             files.clear(); declined.clear(); unchecked = true
@@ -66,16 +67,33 @@ class SyncRecord(private val file: File) {
         val no = JSONObject()
         for ((name, time) in declined) no.put(name, time)
         writeWhole(file, JSONObject().put("files", all).put("declined", no).put("unchecked", unchecked).toString().toByteArray())
+        if (!unchecked) notChecked -= file.absolutePath
+    }
+
+    companion object {
+        /** Records whose game started without a look at the cloud, which holds also when the file cannot say so. */
+        private val notChecked: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+        /** The upload after the next session has to ask, whatever happens to the record in [file]. */
+        fun notChecked(file: File, log: (String) -> Unit) {
+            notChecked += file.absolutePath
+            try {
+                SyncRecord(file).save()
+            } catch (e: IOException) {
+                log("Could not write down that the cloud was not checked: ${e.message}")
+            }
+        }
     }
 }
 
 /** The game's own list of clean and marked saves (SaveMarks.cs), one "hash state" per line. */
 class SaveMarkFile(private val file: File) {
-    fun state(hash: String): String? {
-        if (!file.isFile) return null
+    /** Null for a save without a line, and for no save. */
+    fun state(hash: String?): String? {
+        if (hash == null || !file.isFile) return null
         var found: String? = null
         file.forEachLine { line ->
-            if (line.length > 65 && line[64] == ' ' && line.startsWith(hash)) {
+            if (line.length > 65 && line[64] == ' ' && line.substring(0, 64) == hash) {
                 val state = line.substring(65).trim()
                 if (state == CLEAN || state == MARKED) found = state
             }
