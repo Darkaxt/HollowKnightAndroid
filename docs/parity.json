@@ -727,6 +727,10 @@
     "tools/shared-patches/src/Mods/Collectible*.cs",
     "tools/hollow-knight-patches/src/lower/HkCollectible*.cs",
     "tools/silksong-patches/src/dualscreen/SsCollectible*.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
     "tools/hollow-knight-patches/src/lower/HkMapScreen.cs",
     "tools/hollow-knight-patches/src/lower/HkMapView.cs",
     "tools/silksong-patches/src/dualscreen/DsMap*.cs",
@@ -762,6 +766,10 @@
     "tools/silksong-patches/src/mods/SilksongNativeModsMenu.cs",
     "tools/silksong-patches/src/mods/SilksongNativeMenuLifecycle.cs",
     "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
     "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
     "tools/shared-patches/src/Input/TwoTap.cs",
     "tools/shared-patches/src/Input/TapLatch.cs",
@@ -808,6 +816,7 @@
     "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightCharmCosts.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightNotches.cs",
     "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
     "tools/mod-weaver/Builtin.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
@@ -821,7 +830,12 @@
     "tools/shared-patches/src/Mods/TweakSession.cs",
     "tools/shared-patches/src/Mods/TweakContracts.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
-    "tools/silksong-patches/src/mods/SilksongModsRuntime.cs"
+    "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+    "tools/mod-weaver/Program.cs"
    ],
    "checks": [
     {
@@ -949,6 +963,7 @@
     "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightCharmCosts.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightNotches.cs",
     "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
     "tools/mod-weaver/Builtin.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
@@ -964,7 +979,12 @@
     "tools/shared-patches/src/Mods/TweakSession.cs",
     "tools/shared-patches/src/Mods/TweakContracts.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
-    "tools/silksong-patches/src/mods/SilksongModsRuntime.cs"
+    "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+    "tools/mod-weaver/Program.cs"
    ],
    "checks": [
     {
@@ -1152,6 +1172,7 @@
     "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightCharmCosts.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightNotches.cs",
     "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
     "tools/mod-weaver/Builtin.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
@@ -1166,10 +1187,15 @@
     "tools/shared-patches/src/Mods/TweakContracts.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
     "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
     "tools/hollow-knight-patches/src/lower/HkCharm*.cs",
     "tools/hollow-knight-patches/src/lower/HkNativeCharmPresets.cs",
     "tools/silksong-patches/src/dualscreen/DsLoadout*.cs",
-    "tools/silksong-patches/src/dualscreen/SsNativeLoadoutPresets.cs"
+    "tools/silksong-patches/src/dualscreen/SsNativeLoadoutPresets.cs",
+    "tools/mod-weaver/Program.cs"
    ],
    "checks": [
     {
@@ -1314,7 +1340,7 @@
     },
     {
      "id": "choice-kept",
-     "name": "With always-active rows on, the game's own page, the lower page and the presets keep to what the player wears, and the innate compass is on the map also right after that page",
+     "name": "With always-active rows on, the game's own page, the lower page and the presets keep to what the player wears, and the innate compass is on the game's own map also right after that page",
      "verified": {}
     },
     {
@@ -1366,6 +1392,7 @@
     "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightCharmCosts.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightNotches.cs",
     "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
     "tools/mod-weaver/Builtin.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
@@ -1384,7 +1411,12 @@
     "tools/shared-patches/src/Mods/TweakSession.cs",
     "tools/shared-patches/src/Mods/TweakContracts.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
-    "tools/silksong-patches/src/mods/SilksongModsRuntime.cs"
+    "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+    "tools/mod-weaver/Program.cs"
    ],
    "checks": [
     {
@@ -1564,7 +1596,11 @@
     "tools/shared-patches/src/Mods/TweakSession.cs",
     "tools/shared-patches/src/Mods/TweakContracts.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
-    "tools/silksong-patches/src/mods/SilksongModsRuntime.cs"
+    "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs"
    ],
    "checks": [
     {
@@ -1866,7 +1902,8 @@
     "tools/hollow-knight-patches/src/mods/HollowKnightModsRuntime.cs",
     "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
     "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs",
-    "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs"
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs",
+    "tools/bundle-surgery/Program.cs"
    ],
    "checks": [
     {
@@ -1916,7 +1953,9 @@
     "tools/shared-patches/src/Port/PortSettings.cs",
     "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherActivity.kt",
     "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs",
-    "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs"
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs",
+    "tools/mod-weaver/Program.cs",
+    "tools/bundle-surgery/Program.cs"
    ],
    "checks": [
     {
@@ -1953,7 +1992,8 @@
     "tools/shared-patches/src/Mods/TweakContracts.cs",
     "tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs",
     "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
-    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SaveSyncFiles.kt"
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SaveSyncFiles.kt",
+    "tools/mod-weaver/Program.cs"
    ],
    "checks": [
     {
@@ -1999,7 +2039,8 @@
     "tools/shared-patches/src/Port/SaveMarksHost.cs",
     "tools/hollow-knight-patches/src/saves/*.cs",
     "tools/silksong-patches/src/saves/*.cs",
-    "tools/mod-weaver/Builtin.Saves.cs"
+    "tools/mod-weaver/Builtin.Saves.cs",
+    "tools/mod-weaver/Program.cs"
    ],
    "checks": [
     {
@@ -2155,7 +2196,9 @@
     "tools/*-patches/*.csproj",
     "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherActivity.kt",
     "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Depot*.kt",
-    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/*.kt"
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/*.kt",
+    "tools/mod-weaver/Program.cs",
+    "tools/bundle-surgery/Program.cs"
    ],
    "checks": [
     {
@@ -2195,7 +2238,8 @@
     "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherActivity.kt",
     "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SetupActivity.kt",
     "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Il2cppConverter.kt",
-    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/PlayerImage.kt"
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/PlayerImage.kt",
+    "tools/mod-weaver/Program.cs"
    ],
    "checks": [
     {

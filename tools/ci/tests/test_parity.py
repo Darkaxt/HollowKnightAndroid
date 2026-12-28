@@ -485,6 +485,22 @@ class ParityOfThisRepositoryTest(unittest.TestCase):
                 repository._past["build"] = {**before, file: "other"}
                 self.assertEqual([file], parity.changed_since(repository, feature, "build"))
 
+    def test_what_starts_and_runs_the_rows_and_pages_makes_them_stale(self):
+        """Checked with the real files: nothing in a row or a page refers to what registers, ticks and draws it."""
+        repository, features = parity.Repository(ROOT), parity.load(ROOT)["features"]
+        drivers = {"tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+                   "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+                   "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+                   "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs"}
+        for feature in features:
+            files = repository.deciding(feature).keys()
+            with self.subTest(feature=feature["id"]):
+                if feature["id"].startswith(("page-", "mods-")) or feature["id"] in ("collectibles", "loadout-presets"):
+                    self.assertLessEqual(drivers, files)
+                for tool in ("mod-weaver", "bundle-surgery"):
+                    if any(name.startswith(f"tools/{tool}/") for name in files):
+                        self.assertIn(f"tools/{tool}/Program.cs", files)
+
     def test_publishing_needs_the_check_and_a_dry_run_only_shows_it(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
         steps = re.split(r"\n      - ", workflow)

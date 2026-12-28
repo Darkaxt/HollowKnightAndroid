@@ -187,9 +187,13 @@ internal static class HollowKnightCharmCosts
 {
     public static void Leave(PlayerData player) { }
 }
+internal static class HollowKnightNotches
+{
+    public static void Leave(PlayerData player) { }
+}
 internal static partial class HollowKnightGameplayFeatures
 {
-    static bool notchCaptured, benchOwned;
+    static bool benchOwned;
     static string bossScene, inspectedBossScene;
     static bool bossDeathArmed;
     public static void MapTick(GameManager game, PlayerData player, bool enabled)
@@ -203,6 +207,5 @@ internal static partial class HollowKnightGameplayFeatures
     static void RemoveRadar() { }
     static void RemoveCombatOverlays() { }
     static void ReleaseVisualResources() { }
-    static void MaintainNotches(PlayerData p,bool enabled) { }
     static void MaintainEquipAnywhere(PlayerData p,bool enabled) { }
 }

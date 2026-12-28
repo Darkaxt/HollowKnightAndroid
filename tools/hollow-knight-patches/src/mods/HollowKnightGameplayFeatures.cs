@@ -22,8 +22,6 @@ namespace DualSouls.Mods.HollowKnight
         static int mapUpdateDepth;
         static List<string> mapScenesLive;
         static MapRegionBaseline mapRegionsLive;
-        static int notchBaseline;
-        static bool notchCaptured;
         static bool benchOwned;
         static bool benchBaseline;
         // Read by the lower Charms pane: equip-anywhere stands in for a bench there too.
@@ -127,7 +125,7 @@ namespace DualSouls.Mods.HollowKnight
             bool page = global::HKDualScreen.GameCharmsPageOpen;
             if (HollowKnightCharmCosts.Tick(player, charmCostsFree, page) && page)
                 HollowKnightPatches.Lower.HkNativeCharmPresets.RefreshCollected();
-            MaintainNotches(player, unlimitedNotches);
+            HollowKnightNotches.Tick(player, unlimitedNotches);
             MaintainEquipAnywhere(player, equipAnywhere);
             MaintainKeepGeo(player, keepGeoOnDeath);
             MaintainCombatOverlays(healthBars, damageNumbers);
@@ -254,7 +252,7 @@ namespace DualSouls.Mods.HollowKnight
             try
             {
                 bool owned = ReferenceEquals(owner, live) &&
-                    (mapCaptured || HollowKnightInnateCharms.Any || HollowKnightCharmCosts.Free || notchCaptured || benchOwned);
+                    (mapCaptured || HollowKnightInnateCharms.Any || HollowKnightCharmCosts.Free || HollowKnightNotches.Held(live) || benchOwned);
                 Func<PlayerData, bool> owns = saveOwnership;
                 bool others = owns != null && owns(live);
                 if (!owned && !others) return;
@@ -287,10 +285,10 @@ namespace DualSouls.Mods.HollowKnight
                 copy.scenesMapped = new List<string>();
                 ApplyMapBaseline(copy);
             }
-            bool charms = HollowKnightInnateCharms.Any || HollowKnightCharmCosts.Free || notchCaptured;
+            bool charms = HollowKnightInnateCharms.Any || HollowKnightCharmCosts.Free || HollowKnightNotches.Held(live);
             if (!charms) { if (benchOwned) copy.atBench = benchBaseline; return; }
             HollowKnightCharmCosts.Clean(copy);
-            if (notchCaptured) copy.charmSlots = TrueNotches(copy);
+            if (HollowKnightNotches.Held(live)) HollowKnightNotches.Clean(copy);
             // RestorePlayerOwned ends with CalculateNotchesUsed on the restored costs.
             int filled = 0;
             if (copy.equippedCharms != null)
@@ -654,30 +652,6 @@ namespace DualSouls.Mods.HollowKnight
             }
         }
 
-        // A notch that the game added since the last look counts, also when the save comes first.
-        static int TrueNotches(PlayerData player) => notchBaseline + Math.Max(0, player.charmSlots - 99);
-
-        static void MaintainNotches(PlayerData player, bool enabled)
-        {
-            if (enabled && !notchCaptured)
-            {
-                notchBaseline = player.charmSlots;
-                notchCaptured = true;
-            }
-            if (enabled)
-            {
-                notchBaseline = TrueNotches(player);
-                player.charmSlots = 99;
-                player.overcharmed = false;
-            }
-            else if (notchCaptured)
-            {
-                player.charmSlots = TrueNotches(player);
-                player.CalculateNotchesUsed();
-                notchCaptured = false;
-            }
-        }
-
         static void MaintainEquipAnywhere(PlayerData player, bool enabled)
         {
             EquipAnywhereActive = enabled;
@@ -720,14 +694,13 @@ namespace DualSouls.Mods.HollowKnight
             {
                 if (mapCaptured) RestoreMapBaseline(player);
                 HollowKnightCharmCosts.Leave(player);
-                MaintainNotches(player, false);
+                HollowKnightNotches.Leave(player);
                 MaintainEquipAnywhere(player, false);
             }
             owner = null;
             mapCaptured = false;
             mapScenesBaseline = null;
             mapRegionBaseline = null;
-            notchCaptured = false;
             benchOwned = false;
         }
 

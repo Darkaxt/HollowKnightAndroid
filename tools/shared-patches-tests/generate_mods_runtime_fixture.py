@@ -34,7 +34,7 @@ def block(pattern):
         depth += (source[end] == '{') - (source[end] == '}')
         end += 1
     return source[match.start():end]
-fields = source[source.index('        static PlayerData owner;'):source.index('        static int notchBaseline;')]
+fields = source[source.index('        static PlayerData owner;'):source.index('        static bool benchOwned;')]
 region_declaration = block(r'        sealed class MapRegionBaseline\s*\{')
 hk = [fields, region_declaration]
 identities.append({'source':str(path), 'source_sha256':sha(path.read_bytes()),

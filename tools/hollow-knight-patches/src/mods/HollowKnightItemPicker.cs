@@ -12,6 +12,7 @@ namespace DualSouls.Mods.HollowKnight
     internal sealed class HollowKnightItemPicker
     {
         public const string AmountId = "picker_amount";
+        const string Notches = "charmSlots";
         public static readonly string[] Amounts = { "1", "5", "10", "50", "99" };
 
         // Display name, count field, "found" flag that shows it in the inventory, limit.
@@ -25,7 +26,7 @@ namespace DualSouls.Mods.HollowKnight
             new object[] { "Rancid Egg", "rancidEggs", null, 99 },
             new object[] { "Pale Ore", "ore", null, 99 },
             new object[] { "Essence", "dreamOrbs", null, 9999 },
-            new object[] { "Charm Notches", "charmSlots", null, 11 },
+            new object[] { "Charm Notches", Notches, null, 11 },
         };
 
         int _item = -1, _charm, _amount = 1;
@@ -52,19 +53,24 @@ namespace DualSouls.Mods.HollowKnight
                 int step = id == "item_next" ? 1 : -1;
                 _item = _item < 0 ? (step > 0 ? 0 : Items.Length - 1) : ((_item + step) % Items.Length + Items.Length) % Items.Length;
                 object[] entry = Items[_item];
-                return Text((_item + 1) + "/" + Items.Length + " " + entry[0] + ": " + data.GetInt((string)entry[1]) + " owned");
+                return Text((_item + 1) + "/" + Items.Length + " " + entry[0] + ": " + Count((string)entry[1], data) + " owned");
             }
             if (_item < 0) return TweakActionResult.Fail("Pick an item first with NEXT ITEM.");
             object[] item = Items[_item];
             string field = (string)item[1];
             int limit = (int)item[3];
-            int before = data.GetInt(field);
+            int before = Count(field, data);
             int target = id == "item_add" ? before + _amount : id == "item_take" ? before - _amount : _amount;
             target = Math.Max(0, Math.Min(limit, target));
-            data.SetInt(field, target);
+            if (field == Notches) HollowKnightNotches.Set(data, target);
+            else data.SetInt(field, target);
             if (target > 0 && item[2] != null) data.SetBool((string)item[2], true);
             return Text(item[0] + ": " + before + " to " + target);
         }
+
+        // By the save, also while UNLIMITED NOTCHES shows the game 99.
+        static int Count(string field, global::PlayerData data) =>
+            field == Notches ? HollowKnightNotches.Of(data) : data.GetInt(field);
 
         const int Charms = 40;
 
@@ -116,7 +122,7 @@ namespace DualSouls.Mods.HollowKnight
             foreach (object[] item in Items)
             {
                 string field = (string)item[1];
-                if (field == "charmSlots") continue;
+                if (field == Notches) continue;
                 int limit = (int)item[3];
                 int before = data.GetInt(field);
                 if (before >= limit) continue;
