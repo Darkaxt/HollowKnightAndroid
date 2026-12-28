@@ -673,7 +673,7 @@
     },
     {
      "id": "pad",
-     "name": "The controller moves the cursor and gives the input back to the game",
+     "name": "The controller stays with the game while the lower pages are shown; the pages answer touch only",
      "verified": {}
     },
     {
