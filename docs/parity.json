@@ -61,7 +61,8 @@
     "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
     "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
     "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
-    "tools/shared-patches/src/Port/ShaderWarmup.cs"
+    "tools/shared-patches/src/Port/ShaderWarmup.cs",
+    "tools/depot-to-apk/shell/SecondaryDisplay.java"
    ],
    "checks": [
     {
@@ -266,7 +267,8 @@
     "tools/shared-patches/src/DualScreen/TouchRecovery.cs",
     "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
     "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
-    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs"
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/depot-to-apk/shell/SecondaryDisplay.java"
    ],
    "checks": [
     {
