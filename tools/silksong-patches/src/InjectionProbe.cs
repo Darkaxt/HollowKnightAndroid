@@ -10,11 +10,7 @@
 // called; and a stale unity_app_guid runs new code against cached metadata
 // from an older build, where the type indices no longer line up.
 //
-// So this logs, and does nothing else. It reports every initialization phase
-// separately, which is worth more than a single line: it says not only that
-// injection works but WHEN our code gets control, and the answer decides
-// where the real patches can hook. SubsystemRegistration is before the engine
-// has a scene; AfterSceneLoad is after the game's own objects exist.
+// So this logs, and does nothing else.
 //
 // It is deliberately free of game references. This has to be able to fail for
 // exactly one reason -- injection not working -- so it does not depend on
@@ -28,30 +24,6 @@ namespace SilksongPatches
     {
         const string Tag = "[SilksongPatches] probe: ";
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void SubsystemRegistration()
-        {
-            Debug.Log(Tag + "SubsystemRegistration");
-        }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
-        public static void AfterAssembliesLoaded()
-        {
-            Debug.Log(Tag + "AfterAssembliesLoaded");
-        }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSplashScreen)]
-        public static void BeforeSplashScreen()
-        {
-            Debug.Log(Tag + "BeforeSplashScreen");
-        }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        public static void BeforeSceneLoad()
-        {
-            Debug.Log(Tag + "BeforeSceneLoad");
-        }
-
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         public static void AfterSceneLoad()
         {
@@ -61,7 +33,7 @@ namespace SilksongPatches
             // And what the launcher asked for. Reported from inside the game
             // rather than trusted from the launcher's side, because the whole
             // question is whether the settings crossed the process boundary.
-            Debug.Log(Tag + "settings: " + Settings.Describe());
+            Debug.Log(Tag + "settings: " + PortSettings.Describe());
         }
     }
 }

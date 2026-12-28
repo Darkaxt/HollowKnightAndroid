@@ -58,20 +58,14 @@ jobs:
           set -euo pipefail
           version="$(tr -d ' \t\r\n' < VERSION)"
           [[ -n "$version" ]] || { echo "::error::VERSION is empty"; exit 1; }
-          # major.minor.patch with an optional -prerelease: the same shape
-          # build.sh accepts when it derives versionCode.
+          # major.minor.patch with an optional -prerelease. The parts may grow
+          # past 99: versionCode is a build count and has nothing to do with them.
           if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "::error::VERSION '$version' is not major.minor.patch[-prerelease]"
             exit 1
           fi
 
-          core="${version%%-*}"
-          IFS='.' read -r major minor patch <<< "$core"
-          if (( 10#$minor >= 100 || 10#$patch >= 100 )); then
-            echo "::error::VERSION '$version' has a minor or patch component above 99"
-            exit 1
-          fi
-          version_code=$((10#$major * 10000 + 10#$minor * 100 + 10#$patch))
+          version_code="$(bash tools/ci/version_code.sh)"
 
           case "${{ inputs.prerelease }}" in
             "true")  pre=true ;;
@@ -93,6 +87,22 @@ jobs:
             echo "- dry run: \`${{ inputs.dry_run }}\`"
             echo "- versionCode: \`$version_code\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Both games get the same features, or nothing is published. docs/parity.json
+      # holds the evidence for each feature and a digest of its source, so a commit
+      # that changed one of them since cannot be released. There is no input to skip
+      # this; a dry run publishes nothing and only shows what is missing.
+      - name: Require the same features in both games
+        run: |
+          set -euo pipefail
+          if python3 tools/ci/parity.py check; then
+            echo "- parity: every feature is settled in both games" >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "${{ inputs.dry_run }}" == "true" ]]; then
+            echo "::warning::parity is not settled; a real run would refuse to publish."
+          else
+            echo "::error::parity between the two games is not settled. See docs/parity.json and docs/MAINTAINING.md."
+            exit 1
+          fi
 
       # A bare tag counts too: gh release create attaches to an existing tag
       # as-is, so the release would describe whatever commit it points at
@@ -208,6 +218,7 @@ jobs:
             --mount "type=bind,src=$RUNNER_TEMP/release.p12,dst=/run/secrets/release.p12,readonly" \
             -e GRADLE_DAEMON=0 \
             -e DEBUGGABLE=0 \
+            -e VERSION_CODE="${{ steps.version.outputs.version_code }}" \
             -e KEYSTORE=/run/secrets/release.p12 \
             -e KS_PASS -e KEY_PASS -e KEY_ALIAS \
             silksong-apk:latest apk

@@ -120,6 +120,7 @@ public sealed class HeroController
 {
     public static HeroController instance;
     public float RUN_SPEED = 8, WALK_SPEED = 4;
+    public void AddHealth(int amount) { PlayerData.instance.health += amount; }
     public void RefillSilkToMaxSilent() { PlayerData.instance.silk = 10; }
 }
 public sealed class GameManager
@@ -138,7 +139,7 @@ public sealed class GameCameras
 public sealed class SilkSpool { public void RefreshSilk() { } }
 public static class SilksongGameplayHooks
 {
-    public static bool InnateCompassEnabled, DamageCapEnabled, ToolCostsFreeEnabled,
+    public static bool InnateCompassEnabled, DamageCapEnabled, KeepMasks, ToolCostsFreeEnabled,
         KeepRosariesEnabled, JournalOneKillEnabled;
     public static int NeedleMultiplier = 1, RosaryMultiplier = 1;
     public static void CompleteDeathHandling() { }

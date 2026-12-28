@@ -56,6 +56,10 @@
       <HintPath>$(HollowKnightManaged)/UnityEngine.AnimationModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="UnityEngine.IMGUIModule">
+      <HintPath>$(HollowKnightManaged)/UnityEngine.IMGUIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UnityEngine.ImageConversionModule">
       <HintPath>$(HollowKnightManaged)/UnityEngine.ImageConversionModule.dll</HintPath>
       <Private>false</Private>

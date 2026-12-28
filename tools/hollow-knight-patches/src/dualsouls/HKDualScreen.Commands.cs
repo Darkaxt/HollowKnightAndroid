@@ -13,7 +13,7 @@ public partial class HKDualScreen
         "help | report | state | pause | mods | skins | skin <list|detail|row N|left N|right N|close> | tab <inventory|charms|guide|journal|map> | tabart [dump|set <lo> <hi> <minKept>] | companion <0|1|config> | " +
         "mods-list | mod <id> <value> | pd <field>... | pdset <bool|int|enum field> <value> | pdlist <list field> <value>... | charm give <id>... | geo <amount> | die | hit <damage> [hp] [near] | hurt <n> | hazard | fly <x> <y> | dash | travel <scene> <gate> | " +
         "inv [fsm|send <event>] | fsm find <text> | fsm show|send|set|goto <object>[#n]|<fsm>|<arg>[|<value>] | gates <scene> | pdtests <scene> [text] | " +
-        "save | load <slot> | newgame <slot> | quit-menu | fonts | hudfit | sprites <text> | voice [on|off|stop|list <text>|play <name>[|effect[|trim]]] | assists | collect [why <scene>] | mapsetup | mapdump\n";
+        "save | load <slot> | newgame <slot> | touch | quit-menu | fonts | hudfit | sprites <text> | voice [on|off|stop|list <text>|play <name>[|effect[|trim]]] | assists | collect [why <scene>] | mapsetup | mapdump\n";
 
     // QA: one hero nail hit on the nearest live enemy through HealthManager.Hit, as a slash
     // would land. The optional hp first sets the target's health, e.g. above the boss threshold.
@@ -57,6 +57,7 @@ public partial class HKDualScreen
         string[] a = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
         var gm = GameManager.instance;
         var ui = UIManager.instance;
+        DualSouls.Saves.SaveMarks.TestCommand(a);
         switch (a[0].ToLowerInvariant())
         {
             case "help": return CommandHelp;
@@ -222,6 +223,7 @@ public partial class HKDualScreen
                 gm.LoadGameFromUI(slot);
                 return "ok loading slot " + slot;
             }
+            case "touch": return HollowKnightPatches.InventoryTouchInput.Describe();
             case "newgame":
             {
                 // QA: a fresh Classic save in the given slot, through the game's own

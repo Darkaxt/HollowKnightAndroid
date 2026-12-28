@@ -159,12 +159,14 @@ namespace DualSouls.Mods.HollowKnight
         public void SetDamageMode(HollowKnightDamageMode mode)
         {
             _damageMode = mode;
+            HollowKnightGameplayHooks.DamageMode = mode;
             MaintainDamageMode();
         }
 
         public void RestoreDamageMode()
         {
             _damageMode = null;
+            HollowKnightGameplayHooks.DamageMode = null;
             RestoreDamageOwner();
         }
 
@@ -393,7 +395,9 @@ namespace DualSouls.Mods.HollowKnight
                     return Live(Choice(!_damageMode.HasValue ? "vanilla" :
                         _damageMode.Value == HollowKnightDamageMode.NoMaskLoss
                             ? "no_mask_loss"
-                            : "invincible"), InvincibleMismatch());
+                            : _damageMode.Value == HollowKnightDamageMode.PreventDeath
+                                ? "prevent_death"
+                                : "invincible"), InvincibleMismatch());
                 case "damage_cap": return OnOff(HollowKnightGameplayHooks.DamageCapEnabled);
                 case "one_hit_kills": return OnOff(_oneHitKills);
                 case "unlimited_soul": return OnOff(_unlimitedSoul);
@@ -692,7 +696,8 @@ namespace DualSouls.Mods.HollowKnight
 
             RestoreDamageInvincibility();
             int health = player.health;
-            if (_lastHealth > 0 && health > 0 && health < _lastHealth)
+            // The hook below spares hits; this covers a hit it does not see.
+            if (_damageMode.Value == HollowKnightDamageMode.NoMaskLoss && _lastHealth > 0 && health > 0 && health < _lastHealth)
             {
                 int damage = _lastHealth - health;
                 if (damage <= 4)
@@ -764,8 +769,10 @@ namespace DualSouls.Mods.HollowKnight
 
         // Set by the noclip cheat (#49) while the hero is flying.
         public static bool NoclipActive { get; set; }
-        /// <summary>Set while NO HAZARD DAMAGE is on; spares the mask loss of a hazard hit.</summary>
-        public static System.Action SpareHazardHit { get; set; }
+        public static bool NoHazardDamage { get; set; }
+        public static HollowKnightDamageMode? DamageMode { get; set; }
+        /// <summary>Makes the hit that is being dealt cost no mask, whatever else it does.</summary>
+        public static System.Action SpareHit { get; set; }
 
         // Woven at the head of HeroController.TakeDamage; hazardType is the game's own
         // value (1 enemy, 2 spikes, 3 acid, 4 lava, 5 pit).
@@ -773,7 +780,25 @@ namespace DualSouls.Mods.HollowKnight
         {
             if (NoclipActive) { damageAmount = 0; return; }
             if (DamageCapEnabled && damageAmount > 1) damageAmount = 1;
-            if (damageAmount > 0 && hazardType > 1 && SpareHazardHit != null) SpareHazardHit();
+            if (damageAmount <= 0) return;
+            bool spare = NoHazardDamage && hazardType > 1 || DamageMode == HollowKnightDamageMode.NoMaskLoss;
+            if (DamageMode == HollowKnightDamageMode.PreventDeath) spare |= !LeavesOneMask(ref damageAmount);
+            if (spare && SpareHit != null) SpareHit();
+        }
+
+        /// <summary>
+        /// Trims a hit that would kill, so that one mask is left, as Silksong's own "prevent
+        /// death" does. False when there is nothing left to take.
+        /// </summary>
+        static bool LeavesOneMask(ref int damageAmount)
+        {
+            global::PlayerData player = global::PlayerData.instance;
+            if (player == null) return true;
+            int factor = player.overcharmed ? 2 : 1;   // the game doubles the hit afterwards
+            int spareable = player.health + player.healthBlue - 1;
+            if (damageAmount * factor <= spareable) return true;
+            damageAmount = System.Math.Max(damageAmount > 0 ? 1 : 0, spareable / factor);
+            return spareable >= factor;
         }
 
         public static void BeforeAddGeo(ref int amount)
@@ -808,7 +833,8 @@ namespace DualSouls.Mods.HollowKnight
         public static void Reset()
         {
             NoclipActive = false;
-            SpareHazardHit = null;
+            NoHazardDamage = false;
+            DamageMode = null;
             DamageCapEnabled = false;
             KeepGeoEnabled = false;
             JournalOneKillEnabled = false;

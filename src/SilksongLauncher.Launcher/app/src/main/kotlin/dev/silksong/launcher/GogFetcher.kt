@@ -1,7 +1,7 @@
 // GogFetcher — downloads the Linux installer from the user's GOG library.
 //
-// GOG has no Linux depots for Silksong, only the offline installer, so this
-// fetches that one file (2.5 GB) and GogInstaller unpacks it exactly as it does
+// GOG has no Linux depots for either game, only the offline installer, so this
+// fetches that one file (1 to 3 GB) and GogInstaller unpacks it exactly as it does
 // one the user picked. The installer is the app's own while it is here: it is
 // deleted once it has been unpacked, and by a reset that removes the game.
 //
@@ -20,6 +20,7 @@ package dev.silksong.launcher
 
 import android.content.Context
 import android.net.Uri
+import dev.silksong.launcher.profiles.GameProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -51,30 +52,31 @@ object GogFetcher {
     private const val REPORT_EVERY = 8L shl 20
 
     /** Where the installer is downloaded. Not under the depot: an unpack empties that first. */
-    fun dir(context: Context): File? = context.getExternalFilesDir(null)?.let { File(it, DIR) }
+    fun dir(context: Context, profile: GameProfile): File? =
+        context.getExternalFilesDir(null)?.let { File(it, DIR + GogInstaller.stateSuffix(profile)) }
 
     /** A download that was started and has not finished. */
-    fun partial(context: Context): File? =
-        dir(context)?.listFiles()?.firstOrNull { it.isFile && it.name.endsWith(".part") }
+    fun partial(context: Context, profile: GameProfile): File? =
+        dir(context, profile)?.listFiles()?.firstOrNull { it.isFile && it.name.endsWith(".part") }
 
     /** The finished download, if there is one. */
-    fun downloaded(context: Context): File? {
-        val d = dir(context) ?: return null
+    fun downloaded(context: Context, profile: GameProfile): File? {
+        val d = dir(context, profile) ?: return null
         val name = runCatching { File(d, DONE).readText().trim() }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return null
         return File(d, name).takeIf { it.isFile }
     }
 
     /** Whether [uri] is an installer this app downloaded, and so may delete. */
-    fun isOurs(context: Context, uri: Uri): Boolean {
+    fun isOurs(context: Context, profile: GameProfile, uri: Uri): Boolean {
         if (uri.scheme != "file") return false
-        val d = dir(context) ?: return false
+        val d = dir(context, profile) ?: return false
         val path = uri.path ?: return false
         return File(path).parentFile?.canonicalPath == runCatching { d.canonicalPath }.getOrNull()
     }
 
     /** Deletes the downloaded installer, finished or not. */
-    fun clear(context: Context) {
-        dir(context)?.let { if (it.exists() && it.deleteRecursively()) LauncherLog.log("gog: download deleted") }
+    fun clear(context: Context, profile: GameProfile) {
+        dir(context, profile)?.let { if (it.exists() && it.deleteRecursively()) LauncherLog.log("gog: download deleted") }
     }
 
     /** The Linux installer from [installers]: English when there is one, else the first. */
@@ -87,19 +89,19 @@ object GogFetcher {
      * Downloads the installer, or finishes the download that was interrupted.
      * When it is done, [downloaded] is the file.
      */
-    fun download(context: Context): Flow<DepotCopy.Progress> = channelFlow {
-        val dir = dir(context) ?: throw IOException("no external storage to download the game into")
-        downloaded(context)?.let {
+    fun download(context: Context, profile: GameProfile): Flow<DepotCopy.Progress> = channelFlow {
+        val dir = dir(context, profile) ?: throw IOException("no external storage to download the game into")
+        downloaded(context, profile)?.let {
             LauncherLog.log("gog: already downloaded: ${it.name}")
             return@channelFlow
         }
 
         send(DepotCopy.Progress(STEP, -1f, "checking your GOG library"))
-        if (!GogApi.owns(context, GogInstaller.PRODUCT_ID)) {
-            throw IOException("this GOG account does not own Hollow Knight: Silksong")
+        if (!GogApi.owns(context, profile.gogProductId)) {
+            throw IOException("this GOG account does not own ${profile.displayName}")
         }
-        val installer = pick(GogApi.installers(context, GogInstaller.PRODUCT_ID))
-            ?: throw IOException("GOG offers no Linux installer for Silksong")
+        val installer = pick(GogApi.installers(context, profile.gogProductId))
+            ?: throw IOException("GOG offers no Linux installer for ${profile.displayName}")
         val file = installer.files.singleOrNull()
             ?: throw IOException("GOG's Linux installer is in ${installer.files.size} parts, which this app cannot put together")
         LauncherLog.log("gog: installer ${installer.id} ${installer.version} (${installer.language}), ${file.size} bytes")
@@ -184,7 +186,7 @@ object GogFetcher {
         send(DepotCopy.Progress(STEP, -1f, "checking the download"))
         verify(part, checksumUrl)
 
-        val target = File(dir, safeName(name ?: "hollow_knight_silksong_${installer.version}.sh"))
+        val target = File(dir, safeName(name ?: "${profile.id}_${installer.version}.sh"))
         target.delete()
         if (!part.renameTo(target)) throw IOException("could not move $part into place")
         BuildInstallation.writeAtomic(File(dir, DONE), target.name)

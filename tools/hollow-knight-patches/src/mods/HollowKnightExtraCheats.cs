@@ -73,7 +73,7 @@ namespace DualSouls.Mods.HollowKnight
                     break;
                 case "no_hazard_damage":
                     NoHazardDamage = value == "on";
-                    HollowKnightGameplayHooks.SpareHazardHit = NoHazardDamage ? SpareHit : null;
+                    HollowKnightGameplayHooks.NoHazardDamage = NoHazardDamage;
                     break;
                 case "disable_vignette":
                     _noVignette = value == "on";
@@ -97,6 +97,7 @@ namespace DualSouls.Mods.HollowKnight
         public void Tick()
         {
             ReleaseSparedHit();
+            HollowKnightGameplayHooks.SpareHit = SpareHit;
             MaintainArrival();
             MaintainFlight();
             MaintainDashCooldown();
@@ -112,7 +113,7 @@ namespace DualSouls.Mods.HollowKnight
             _noDashCooldown = false;
             RestoreDashCooldown();
             NoHazardDamage = false;
-            HollowKnightGameplayHooks.SpareHazardHit = null;
+            HollowKnightGameplayHooks.NoHazardDamage = false;
             ReleaseSparedHit();
             _noVignette = false;
             RestoreVignette();
@@ -195,11 +196,12 @@ namespace DualSouls.Mods.HollowKnight
         }
 
         // #52: called from the woven TakeDamage head for hazard hits (spikes, acid,
-        // pits). The game's own takeNoDamage flag skips the mask loss while the rest of
-        // the hit, including the hazard respawn, runs normally. Released next tick.
-        static readonly Action SpareHit = SpareHazardHit;
+        // pits) and for DAMAGE TAKEN. The game's own takeNoDamage flag skips the mask loss
+        // while the rest of the hit, including the hazard respawn, runs normally. Released
+        // next tick.
+        static readonly Action SpareHit = SpareThisHit;
 
-        internal static void SpareHazardHit()
+        internal static void SpareThisHit()
         {
             global::HeroController hero = global::HeroController.UnsafeInstance;
             if (hero == null || hero.takeNoDamage) return;

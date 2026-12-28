@@ -59,10 +59,10 @@ public static class DsConfig
     public static bool Bool(string key,bool fallback)=>fallback;
     public static string Str(string key,string fallback)=>fallback;
 }
-public static class SilksongPatches
+public static class PortSettings
 {
-    public static readonly SettingsBoundary Settings=new();
-    public class SettingsBoundary{public bool Enabled=true;public bool GetBool(string key,bool fallback)=>key=="dualscreen_enabled"?Enabled:fallback;}
+    public static bool Enabled=true;
+    public static bool GetBool(string key,bool fallback)=>key=="dualscreen_enabled"?Enabled:fallback;
 }
 public static class SilksongProcessStartup
 {

@@ -392,6 +392,38 @@ public class InventoryTouchInput : MonoBehaviour
         return best;
     }
 
+    /// <summary>For the test command: the page, its selection, and where each item can be tapped.</summary>
+    public static string Describe()
+    {
+        if (!PlayerData.HasInstance || !PlayerData.instance.isInventoryOpen) return "closed";
+        var cam = PickMapCamera();
+        var mgr = FindActiveManager();
+        if (cam == null || mgr == null) return "no page takes input";
+        var sb = new System.Text.StringBuilder();
+        sb.Append(mgr.name).Append(" item=").Append(mgr.CurrentSelected != null ? mgr.CurrentSelected.name : "none");
+        foreach (var tab in Object.FindObjectsOfType<InventoryPaneListItem>())
+        {
+            var icon = GetTabIcon(tab);
+            var pane = GetTabPane(tab);
+            if (icon != null) Line(sb, cam, "tab:" + (pane != null ? pane.name : "none"), icon.bounds.center);
+        }
+        foreach (var item in Object.FindObjectsOfType<InventoryItemSelectable>())
+        {
+            var box = item.GetComponentInChildren<Collider2D>(false);
+            var sprite = box == null ? item.GetComponentInChildren<SpriteRenderer>(false) : null;
+            if (box != null) Line(sb, cam, item.name, box.bounds.center);
+            else if (sprite != null) Line(sb, cam, item.name, sprite.bounds.center);
+        }
+        return sb.ToString();
+    }
+
+    static void Line(System.Text.StringBuilder sb, Camera cam, string name, Vector3 world)
+    {
+        Vector3 at = cam.WorldToScreenPoint(world);
+        if (at.x < 0 || at.y < 0 || at.x > Screen.width || at.y > Screen.height) return;
+        sb.Append('\n').Append(name).Append(' ').Append((int)at.x).Append(' ').Append(Screen.height - (int)at.y);
+    }
+
     // One-shot diagnostics so a miss is debuggable from logcat alone.
     static void DumpDiag(Vector2 screen, InventoryItemSelectable[] items, List<Camera> cams, InventoryItemManager mgr)
     {

@@ -9,7 +9,7 @@ namespace ModWeaver;
 ///
 /// ── why this exists at all ─────────────────────────────────────────────────
 ///
-/// Silksong clamps the shape it will render into. ForceCameraAspect:
+/// Both games clamp the shape they will render into. ForceCameraAspect:
 ///
 ///     AutoScaleViewportShared:
 ///         MinMaxFloat(1.6f, 2.3916667f).GetClampedBetween(w / (float)h)
@@ -131,7 +131,7 @@ internal static partial class Builtin
         var mandatorySilksongGameplayChanged = false;
         var mandatoryHollowKnightGameplayChanged = false;
         var silksongPatchPath = Path.Combine(assemblies, SilksongPatchAssembly);
-        if (File.Exists(silksongPatchPath))
+        if (requiresHollowKnightHooks || File.Exists(silksongPatchPath))
         {
             try
             {
@@ -141,7 +141,10 @@ internal static partial class Builtin
             {
                 notes.Add($"aspect floor: not applied ({e.GetType().Name}: {e.Message})");
             }
+        }
 
+        if (File.Exists(silksongPatchPath))
+        {
             using var silksongPatches = AssemblyDefinition.ReadAssembly(silksongPatchPath, new ReaderParameters
             {
                 InMemory = true,
@@ -155,6 +158,7 @@ internal static partial class Builtin
                     WeaveSilksongGameplayHooks(assembly, silksongPatches, notes);
                 changed |= mandatorySilksongGameplayChanged;
             }
+            changed |= WeaveSaveMarks(assembly, silksongPatches, notes);
         }
 
         var patchPath = Path.Combine(assemblies, HollowKnightPatchAssembly);
@@ -169,6 +173,7 @@ internal static partial class Builtin
                 WeaveHollowKnightRequiredHooks(assembly, patches, notes);
             changed |= mandatoryHollowKnightGameplayChanged;
             changed |= WeaveHollowKnightVoiceHooks(assembly, patches, notes);
+            changed |= WeaveSaveMarks(assembly, patches, notes);
         }
 
         if (!changed) return notes;

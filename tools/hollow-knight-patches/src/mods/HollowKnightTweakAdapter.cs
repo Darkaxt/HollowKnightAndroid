@@ -4,7 +4,7 @@ using DualSouls.Mods;
 
 namespace DualSouls.Mods.HollowKnight
 {
-    public enum HollowKnightDamageMode { NoMaskLoss, Invincible }
+    public enum HollowKnightDamageMode { NoMaskLoss, PreventDeath, Invincible }
     public enum HollowKnightFlashMode { Soft, Vanilla, Off }
 
     public interface IHollowKnightTweakApi
@@ -70,7 +70,7 @@ namespace DualSouls.Mods.HollowKnight
             Cheat("mark_recall", TweakControlKind.Command, "WORLD", "MARK RECALL POINT", "Remember this room and the Knight's position in the selected slot.", "run", "run"),
             Cheat("recall", TweakControlKind.Command, "WORLD", "RECALL", "Return the Knight to the selected recall point. Health, items and progress stay as they are now.", "run", "run"),
             Row("nail_damage", "nail_damage", TweakControlKind.Choice, "COMBAT", "NAIL DAMAGE", "Multiply nail damage while preserving smith upgrades.", "x1", "x1", "x2", "x3", "x5"),
-            Row("damage_received", "damage_taken", TweakControlKind.Choice, "COMBAT", "DAMAGE TAKEN", "Choose normal damage, keep masks, or ignore damage entirely.", "vanilla", "vanilla", "no_mask_loss", "invincible"),
+            Row("damage_received", "damage_taken", TweakControlKind.Choice, "COMBAT", "DAMAGE TAKEN", "Choose normal damage, keep masks, prevent death, or full invincibility.", "vanilla", "vanilla", "no_mask_loss", "prevent_death", "invincible"),
             Row("damage_cap", "damage_cap", TweakControlKind.Choice, "COMBAT", "DAMAGE CAP", "Limit damage received from a single hit.", "off", "off", "on"),
             Row("one_hit_kills", "one_hit_kills", TweakControlKind.Choice, "COMBAT", "ONE-HIT KILLS", "Defeat regular enemies in one hit while excluding boss-scale targets.", "off", "off", "on"),
             Row("unlimited_soul", "unlimited_soul", TweakControlKind.Choice, "COMBAT", "UNLIMITED SOUL", "Keep Soul available through the game's normal refill path.", "off", "off", "on"),
@@ -241,7 +241,8 @@ namespace DualSouls.Mods.HollowKnight
                         break;
                     case "damage_received":
                         if (value == "vanilla") _api.RestoreDamageMode();
-                        else _api.SetDamageMode(value == "no_mask_loss" ? HollowKnightDamageMode.NoMaskLoss : HollowKnightDamageMode.Invincible);
+                        else _api.SetDamageMode(value == "no_mask_loss" ? HollowKnightDamageMode.NoMaskLoss :
+                                                 value == "prevent_death" ? HollowKnightDamageMode.PreventDeath : HollowKnightDamageMode.Invincible);
                         break;
                     case "damage_cap": _api.SetDamageCap(On(value)); break;
                     case "one_hit_kills": if (On(value)) _api.SetOneHitKills(true); else _api.RestoreOneHitKills(); break;

@@ -26,7 +26,6 @@ namespace DualSouls.Voices
         const string ObjectName = "__HollowKnightVoices__";
         const string Folder = "voices";
         const string MainFile = "recordings.bundle";
-        const string SettingsFile = "game-settings.txt";
         const string EnabledKey = "voices";
         const float BlendSeconds = 0.1f;
         const float VolumeSteps = 10f;
@@ -66,7 +65,7 @@ namespace DualSouls.Voices
 
         public static void EnsureStarted()
         {
-            if (_current != null || !EnabledInSettings()) return;
+            if (_current != null || !PortSettings.GetBool(EnabledKey)) return;
             StartNow();
         }
 
@@ -75,23 +74,6 @@ namespace DualSouls.Voices
             var go = new GameObject(ObjectName);
             DontDestroyOnLoad(go);
             go.AddComponent<HollowKnightVoices>();
-        }
-
-        static bool EnabledInSettings()
-        {
-            try
-            {
-                string path = Path.Combine(Application.persistentDataPath, SettingsFile);
-                if (!File.Exists(path)) return false;
-                foreach (string line in File.ReadAllLines(path))
-                {
-                    int separator = line.IndexOf('=');
-                    if (separator <= 0 || line.Substring(0, separator).Trim() != EnabledKey) continue;
-                    return string.Equals(line.Substring(separator + 1).Trim(), "true", StringComparison.OrdinalIgnoreCase);
-                }
-            }
-            catch (Exception e) { Debug.LogWarning("[HK voices] settings: " + e.Message); }
-            return false;
         }
 
         public static bool Has(string name)

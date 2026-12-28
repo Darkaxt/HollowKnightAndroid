@@ -1,5 +1,6 @@
 package dev.silksong.launcher
 
+import dev.silksong.launcher.profiles.GameProfiles
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
 import org.junit.Assert.assertEquals
@@ -17,6 +18,9 @@ import java.nio.file.StandardOpenOption
 class GogInstallerTest {
     @get:Rule val temp = TemporaryFolder()
 
+    private val silksong = GameProfiles.require("silksong")
+    private val hollowKnight = GameProfiles.require("hollow-knight")
+
     private val game = mapOf(
         "Hollow Knight Silksong" to "elf",
         "UnityPlayer.so" to "player",
@@ -29,7 +33,18 @@ class GogInstallerTest {
      * A .sh the way a script with a ZIP appended to it looks: a stub, then the
      * archive, whose offsets count from the archive rather than the file.
      */
-    private fun installer(productId: String = GogInstaller.PRODUCT_ID, name: String = "Hollow Knight: Silksong"): File {
+    private val hollowKnightFiles = mapOf(
+        "hollow_knight.x86_64" to "elf",
+        "UnityPlayer.so" to "player",
+        "hollow_knight_Data/globalgamemanagers" to "ggm",
+        "hollow_knight_Data/Managed/Assembly-CSharp.dll" to "code",
+    )
+
+    private fun installer(
+        productId: String = silksong.gogProductId,
+        name: String = "Hollow Knight: Silksong",
+        game: Map<String, String> = this.game,
+    ): File {
         val file = temp.newFile("game.sh")
         FileOutputStream(file).use { out ->
             out.write("#!/bin/sh\n# makeself stub\n".toByteArray() + ByteArray(4096) { 'x'.code.toByte() })
@@ -55,7 +70,7 @@ class GogInstallerTest {
         val sh = installer()
         val dest = temp.newFolder("depot")
         open(sh) { installer ->
-            assertNull(installer.problem())
+            assertNull(installer.problem(silksong))
             assertEquals("1.0.30000", installer.info?.version)
             installer.unpackInto(dest)
         }
@@ -86,7 +101,33 @@ class GogInstallerTest {
     @Test fun anotherGamesInstallerIsRefused() {
         val sh = installer(productId = "1207664663", name = "Hollow Knight")
         open(sh) { installer ->
-            assertEquals("that is the GOG installer for Hollow Knight, not for Silksong", installer.problem())
+            assertEquals("that is the GOG installer for Hollow Knight, not for Hollow Knight: Silksong", installer.problem(silksong))
         }
+    }
+
+    @Test fun hollowKnightsInstallerUnpacksForHollowKnightOnly() {
+        val sh = installer(hollowKnight.gogProductId, "Hollow Knight", hollowKnightFiles)
+        val dest = temp.newFolder("hk-depot")
+        open(sh) { installer ->
+            assertNull(installer.problem(hollowKnight))
+            assertEquals("that is the GOG installer for Hollow Knight, not for Hollow Knight: Silksong", installer.problem(silksong))
+            installer.unpackInto(dest)
+        }
+        for ((path, text) in hollowKnightFiles) assertEquals(path, text, File(dest, path).readText())
+    }
+
+    @Test fun theGameFolderHasToBeTheOneOfTheChosenGame() {
+        val sh = installer(hollowKnight.gogProductId, "Hollow Knight", game)
+        open(sh) { installer ->
+            assertEquals(
+                "that installer has no \"hollow_knight_Data\" with a globalgamemanagers in it",
+                installer.problem(hollowKnight),
+            )
+        }
+    }
+
+    @Test fun eachGameKeepsItsOwnChoiceAndSilksongKeepsItsOldNames() {
+        assertEquals("", GogInstaller.stateSuffix(silksong))
+        assertEquals("-hollow-knight", GogInstaller.stateSuffix(hollowKnight))
     }
 }

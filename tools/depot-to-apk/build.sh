@@ -103,13 +103,10 @@ LAUNCHER_DEPS="${LAUNCHER_DEPS:-$LAUNCHER_OUT/runtime-deps}"
 # is a one-line commit and CI reads the same file to name the tag.
 #
 # A semantic version may carry a prerelease suffix (0.2.0-rc.1). versionName
-# takes it verbatim; versionCode must be a plain increasing integer, so it is
-# derived as major*10000 + minor*100 + patch. That keeps increasing as long as
-# minor and patch stay below 100, which is checked rather than assumed.
-#
-# The suffix deliberately does NOT change versionCode: 0.2.0-rc.1 and 0.2.0
-# are the same integer, so installing the final build over the candidate reads
-# as an update rather than the downgrade Android would refuse.
+# takes it verbatim. versionCode is what Android compares, so it only has to
+# rise with every build: tools/ci/version_code.sh counts the commits, and the
+# release workflow passes the same number in. No part of the version is packed
+# into it, so 2.0.100 and 2.100.0 are ordinary updates.
 if [[ -z "${VERSION_NAME:-}" ]]; then
     if [[ -f "$REPO_ROOT/VERSION" ]]; then
         VERSION_NAME="$(tr -d ' \t\r\n' < "$REPO_ROOT/VERSION")"
@@ -128,14 +125,8 @@ fi
 APK_NAME="${APK_NAME:-DualSouls-$VERSION_NAME.apk}"
 
 if [[ -z "${VERSION_CODE:-}" ]]; then
-    _core="${VERSION_NAME%%-*}"
-    IFS='.' read -r _maj _min _pat <<< "$_core"
-    _maj="${_maj:-0}"; _min="${_min:-0}"; _pat="${_pat:-0}"
-    [[ "$_maj" =~ ^[0-9]+$ && "$_min" =~ ^[0-9]+$ && "$_pat" =~ ^[0-9]+$ ]] \
-        || fail "VERSION '$VERSION_NAME' is not major.minor.patch[-prerelease]"
-    (( _min < 100 && _pat < 100 )) \
-        || fail "VERSION '$VERSION_NAME': minor and patch must be below 100, or versionCode stops increasing"
-    VERSION_CODE=$(( _maj * 10000 + _min * 100 + _pat ))
+    VERSION_CODE="$(bash "$REPO_ROOT/tools/ci/version_code.sh")" \
+        || fail "cannot count the commits for versionCode; set VERSION_CODE"
 fi
 
 should_run() { case ",$STEPS," in *",$1,"*) return 0 ;; *) return 1 ;; esac; }

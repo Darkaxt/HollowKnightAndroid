@@ -6,6 +6,18 @@ internal val HollowKnightProfile = GameProfile(
     displayName = "Hollow Knight",
     steamAppId = 367520,
     steamDepotId = 367523,
+    gogProductId = "1308320804",
+    gogInstallerGb = 1.2,
+    gameFilesGb = 5.5,
+    // The saves lie beside this app's own files, so only the four slots count, and the copy
+    // the game writes of each per game version. They are also what Steam's own rule matches.
+    saves = SaveLayout(
+        folder = "",
+        synced = Regex("""user[1-4](_[0-9]+(\.[0-9]+)*)?\.dat"""),
+        steamFolder = "%WinAppDataLocalLow%Team Cherry/Hollow Knight/",
+        steamAccountFolder = false,
+        steamMaximumFiles = 16,
+    ),
     unityVersion = "6000.0.61f1",
     currentGameVersion = "1.5.12620",
     backwardCompatibilityVersions = setOf("1.5.12612"),

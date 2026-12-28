@@ -142,7 +142,7 @@ public sealed class DsHudView : MonoBehaviour, IDsHeaderHud
             if (_overlayRoot == null)
                 throw new InvalidOperationException("The companion overlay graph is unavailable");
             _showTop = DsConfig.Bool("hud_show_top",
-                SilksongPatches.Settings.GetBool("dualscreen_show_top_hud", false));
+                PortSettings.GetBool("dualscreen_show_top_hud", false));
             _zoom = DsConfig.Int("hud_zoom", 100) / 100f;
             if (_zoom < 0.5f || _zoom > 2f)
                 throw new ArgumentOutOfRangeException("hud_zoom", "Use a percentage from 50 to 200");

@@ -20,6 +20,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -64,6 +65,7 @@ class LauncherActivity : Activity() {
         @Volatile var lastResult: String? = null
     }
 
+    private val cloudSaves by lazy { CloudSaves(this, profile) }
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val selectedGameStore by lazy { SelectedGameStore(this) }
@@ -339,7 +341,6 @@ class LauncherActivity : Activity() {
     private fun refreshStatusLine() {
         val cloud = when {
             account == null -> getString(R.string.home_cloud_off)
-            profile.id != "silksong" -> getString(R.string.home_cloud_hk)
             settings.autoPull || settings.autoPush -> getString(
                 R.string.home_cloud_on,
                 listOfNotNull(
@@ -431,12 +432,6 @@ class LauncherActivity : Activity() {
             confirmSignOut(current)
             return
         }
-        if (profile.id != GogInstaller.PROFILE_ID) {
-            // Hollow Knight has no GOG route here: Steam is the only sign-in.
-            @Suppress("DEPRECATION")
-            startActivityForResult(Intent(this, LoginActivity::class.java), REQ_LOGIN)
-            return
-        }
         android.app.AlertDialog.Builder(this)
             .setTitle(R.string.sign_in_pick_title)
             .setItems(arrayOf("Steam", "GOG")) { _, which ->
@@ -508,9 +503,7 @@ class LauncherActivity : Activity() {
 
     private fun refreshLoginUi() {
         val a = account
-        // Cloud saves are Silksong's only; the account is shared by both games
-        // (Steam's also downloads Hollow Knight's depot).
-        val cloudSupported = profile.id == "silksong"
+        // One account for both games, which each have their own saves in it.
         if (a == null) {
             txtLoginStatus.text = getString(R.string.home_steam_signed_out)
             btnLogin.text = getString(R.string.action_sign_in)
@@ -521,12 +514,11 @@ class LauncherActivity : Activity() {
             // line above has always shown stays there; GOG's sign-in carries
             // no name to show.
             txtLoginStatus.text =
-                ((a as? CloudAccount.Steam)?.let { getString(R.string.home_steam_signed_in, it.credentials.accountName) }
-                    ?: getString(R.string.home_gog_signed_in)) +
-                    if (cloudSupported) "" else "\n" + getString(R.string.home_cloud_unsupported)
+                (a as? CloudAccount.Steam)?.let { getString(R.string.home_steam_signed_in, it.credentials.accountName) }
+                    ?: getString(R.string.home_gog_signed_in)
             btnLogin.text = getString(R.string.action_signed_into, a.label)
-            btnPull.isEnabled = cloudSupported && cloudJob?.isActive != true
-            btnPush.isEnabled = cloudSupported && cloudJob?.isActive != true
+            btnPull.isEnabled = cloudJob?.isActive != true
+            btnPush.isEnabled = cloudJob?.isActive != true
         }
         if (::txtStatusLine.isInitialized) refreshStatusLine()
     }
@@ -539,61 +531,25 @@ class LauncherActivity : Activity() {
             LauncherLog.log("Pull: not logged in")
             return
         }
-        runCloudJob(spinPull, btnPull, R.string.action_pull_saves_busy) { pullFlow(c, source = "manual") }
+        runCloudJob(spinPull, btnPull, R.string.action_pull_saves_busy) { pullFlow(c, manual = true) }
     }
 
     /**
-     * Shared analyze + conflict-prompt + download pipeline used by the
-     * Pull button and the pre-launch sync. Either pulls EVERYTHING the
-     * analyzer flagged (safe set + conflicts when the user keeps remote)
-     * or pulls NOTHING — never a per-slot mix.
-     *
-     * Returns true if the caller may proceed (synced, nothing to do, or
-     * the conflict was resolved by keeping local/remote); false only
-     * when the user cancelled an unresolved conflict — the pre-launch
-     * path uses that to abort the game launch.
+     * Brings newer cloud saves down; see [SaveSync] for what may be replaced
+     * without a question. Returns false only when the player left a question
+     * about a conflict open, which keeps the game from starting. A cloud that
+     * cannot be reached does not: the game starts on the saves on the device.
      */
-    private suspend fun pullFlow(c: CloudAccount, source: String): Boolean {
+    private suspend fun pullFlow(c: CloudAccount, manual: Boolean): Boolean {
         try {
-            LauncherLog.log("Analyzing cloud vs local saves ($source pull)…")
-            val analysis = CloudSync.analyzePull(this@LauncherActivity, c)
-
-            if (analysis.toDownload.isEmpty() && analysis.conflicts.isEmpty()) {
-                LauncherLog.log("Pull: nothing newer on cloud")
-                recordResult("cloud saves already up to date")
-                return true
-            }
-
-            if (analysis.hasConflicts) {
-                when (confirmConflictResolution(analysis.conflicts.map { it.localFile.name }, newerSide = "local")) {
-                    ConflictChoice.KEEP_LOCAL -> {
-                        LauncherLog.log("Conflict: keep local — pushing local saves over cloud")
-                        pushLocalOverCloud(c)
-                        return true
-                    }
-                    ConflictChoice.CANCEL -> {
-                        LauncherLog.log("Pull cancelled by user (local is newer for ${analysis.conflicts.size} file(s))")
-                        recordResult("download cancelled (save conflict)")
-                        return false
-                    }
-                    ConflictChoice.KEEP_REMOTE -> {
-                        // Fall through: download EVERYTHING flagged (safe +
-                        // conflicts), clobbering the newer local copies with
-                        // cloud. All-or-nothing — never a mix of slots.
-                        LauncherLog.log("Conflict: keep remote — overwriting local with cloud")
-                    }
-                }
-                CloudSync.pullItems(this@LauncherActivity, c, analysis.toDownload + analysis.conflicts).collect { }
-                recordResult("downloaded ${analysis.toDownload.size + analysis.conflicts.size} save file(s)")
-            } else {
-                CloudSync.pullItems(this@LauncherActivity, c, analysis.toDownload).collect { }
-                recordResult("downloaded ${analysis.toDownload.size} save file(s)")
-            }
-            return true
+            val result = cloudSaves.download(c, manual)
+            recordResult(cloudSaves.describe(result))
+            return !result.cancelled
         } catch (t: Throwable) {
-            LauncherLog.log("Pull failed: ${t.message ?: t.javaClass.simpleName}")
-            recordResult("cloud download failed")
-            android.util.Log.e("SilksongLauncher.Cloud", "pull flow failed ($source)", t)
+            if (t is CancellationException) throw t
+            LauncherLog.log("Cloud download failed: ${t.message ?: t.javaClass.simpleName}")
+            recordResult(getString(R.string.cloud_result_download_failed))
+            android.util.Log.e("SilksongLauncher.Cloud", "download failed", t)
             signInLost(c, t)
             return true
         }
@@ -607,70 +563,29 @@ class LauncherActivity : Activity() {
             LauncherLog.log("Push: not logged in")
             return
         }
-        runCloudJob(spinPush, btnPush, R.string.action_push_saves_busy) { pushFlow(c) }
+        runCloudJob(spinPush, btnPush, R.string.action_push_saves_busy) { pushFlow(c, manual = true) }
     }
 
     /**
      * Settings → auto-push, triggered from [onResume] when we just
-     * came back from the game. Same execution path as the manual
-     * Push button: a conflict prompt still appears if any local
-     * file is older than the cloud copy.
+     * came back from the game. Unlike the button it leaves saves alone
+     * that tools were used in, and the status line says so.
      */
     private fun maybeAutoPush() {
         val c = account ?: return
         if (!settings.autoPush) return
         LauncherLog.log("Auto-push: starting (returned from game, settings enabled)")
-        runCloudJob(spinPush, btnPush, R.string.action_push_saves_busy) { pushFlow(c) }
+        runCloudJob(spinPush, btnPush, R.string.action_push_saves_busy) { pushFlow(c, manual = false) }
     }
 
-    private suspend fun pushFlow(c: CloudAccount) {
+    private suspend fun pushFlow(c: CloudAccount, manual: Boolean) {
         try {
-            LauncherLog.log("Analyzing local vs cloud saves…")
-            val analysis = CloudSync.analyzePush(this@LauncherActivity, c)
-
-            // Proceed when there's anything to do — uploads, conflicts,
-            // OR cloud orphans to prune. Without the toDelete check we
-            // bail out whenever nothing is queued for upload, so a
-            // "delete-only" push (local pruned a rotated userN.dat.bakM
-            // backup that cloud still holds, with no newer file to send)
-            // would skip pushItems/toDelete entirely and leak the orphan.
-            if (analysis.toUpload.isEmpty() &&
-                analysis.conflicts.isEmpty() &&
-                analysis.toDelete.isEmpty()
-            ) {
-                LauncherLog.log("Push: nothing to do (all ${analysis.skipped.size} local file(s) already match cloud, no orphans)")
-                recordResult("cloud saves already up to date")
-                return
-            }
-
-            if (analysis.hasConflicts) {
-                when (confirmConflictResolution(analysis.conflicts.map { it.localFile.name }, newerSide = "cloud")) {
-                    ConflictChoice.KEEP_REMOTE -> {
-                        LauncherLog.log("Conflict: keep remote — pulling cloud saves over local")
-                        pullCloudOverLocal(c)
-                        return
-                    }
-                    ConflictChoice.CANCEL -> {
-                        LauncherLog.log("Push cancelled by user (cloud is newer for ${analysis.conflicts.size} file(s))")
-                        recordResult("upload cancelled (save conflict)")
-                        return
-                    }
-                    ConflictChoice.KEEP_LOCAL -> {
-                        // Fall through: upload EVERYTHING (safe + conflicts),
-                        // clobbering the newer cloud copies with local.
-                        LauncherLog.log("Conflict: keep local — overwriting cloud with local")
-                    }
-                }
-                CloudSync.pushItems(this@LauncherActivity, c, analysis.all, toDelete = analysis.toDelete).collect { }
-                recordResult("uploaded ${analysis.all.size} save file(s)")
-            } else {
-                CloudSync.pushItems(this@LauncherActivity, c, analysis.toUpload, toDelete = analysis.toDelete).collect { }
-                recordResult("uploaded ${analysis.toUpload.size} save file(s)")
-            }
+            recordResult(cloudSaves.describe(cloudSaves.upload(c, manual)))
         } catch (t: Throwable) {
-            LauncherLog.log("Push failed: ${t.message ?: t.javaClass.simpleName}")
-            recordResult("cloud upload failed")
-            android.util.Log.e("SilksongLauncher.Cloud", "push flow failed", t)
+            if (t is CancellationException) throw t
+            LauncherLog.log("Cloud upload failed: ${t.message ?: t.javaClass.simpleName}")
+            recordResult(getString(R.string.cloud_result_upload_failed))
+            android.util.Log.e("SilksongLauncher.Cloud", "upload failed", t)
             signInLost(c, t)
         }
     }
@@ -698,81 +613,6 @@ class LauncherActivity : Activity() {
             .setMessage(getString(R.string.sign_in_expired_message, failed.label))
             .setPositiveButton(android.R.string.ok, null)
             .show()
-    }
-
-    private enum class ConflictChoice { KEEP_LOCAL, KEEP_REMOTE, CANCEL }
-
-    /**
-     * Conflict resolver shown when local and cloud have diverged since
-     * the last sync (one side is strictly newer than the other). Offers
-     * a clear three-way choice instead of an ambiguous "overwrite?":
-     *
-     *   Keep local  → upload this device's saves, replacing the cloud.
-     *   Keep remote → download the cloud saves, replacing this device.
-     *   Cancel      → do nothing.
-     *
-     * Both directions are all-or-nothing — the winning side replaces the
-     * other for the whole save set, never a per-slot mix. [newerSide] is
-     * context for the message only ("the cloud copy is newer", etc.); the
-     * choice itself is symmetric regardless of which button (Push or
-     * Pull) opened the flow.
-     */
-    private suspend fun confirmConflictResolution(
-        conflictFiles: List<String>,
-        newerSide: String,
-    ): ConflictChoice = kotlinx.coroutines.suspendCancellableCoroutine { cont ->
-        fun finish(choice: ConflictChoice) {
-            if (cont.isActive) cont.resumeWith(Result.success(choice))
-        }
-        val count = conflictFiles.size
-        val msg = buildString {
-            append("Your device and the cloud have both changed since the last sync ")
-            append("(the $newerSide copy is newer).\n\n")
-            append("Conflicting file(s):\n")
-            for (name in conflictFiles.take(8)) append("• ").append(name).append('\n')
-            if (count > 8) append("…and ").append(count - 8).append(" more\n")
-            append("\nKeep local: upload this device's saves, replacing the cloud copy.\n")
-            append("Keep remote: download the cloud saves, replacing this device's copy.")
-        }
-        android.app.AlertDialog.Builder(this@LauncherActivity)
-            .setTitle("Save conflict")
-            .setMessage(msg)
-            .setPositiveButton("Keep local") { _, _ -> finish(ConflictChoice.KEEP_LOCAL) }
-            .setNegativeButton("Keep remote") { _, _ -> finish(ConflictChoice.KEEP_REMOTE) }
-            .setNeutralButton("Cancel") { _, _ -> finish(ConflictChoice.CANCEL) }
-            .setOnCancelListener { finish(ConflictChoice.CANCEL) }
-            .show()
-    }
-
-    /**
-     * Forced full pull (no prompt): the user chose "keep remote", so
-     * download the entire cloud set, clobbering local — including files
-     * where local was newer. Re-analyses from scratch because the
-     * originating flow may have been a push, which has no pull picture.
-     */
-    private suspend fun pullCloudOverLocal(c: CloudAccount) {
-        val analysis = CloudSync.analyzePull(this@LauncherActivity, c)
-        val items = analysis.toDownload + analysis.conflicts
-        if (items.isEmpty()) {
-            LauncherLog.log("Keep remote: nothing on cloud to pull")
-            return
-        }
-        CloudSync.pullItems(this@LauncherActivity, c, items).collect { }
-    }
-
-    /**
-     * Forced full push (no prompt): the user chose "keep local", so
-     * upload the entire local set, clobbering cloud — including files
-     * where cloud was newer. Re-analyses from scratch because the
-     * originating flow may have been a pull, which has no push picture.
-     */
-    private suspend fun pushLocalOverCloud(c: CloudAccount) {
-        val analysis = CloudSync.analyzePush(this@LauncherActivity, c)
-        if (analysis.all.isEmpty() && analysis.toDelete.isEmpty()) {
-            LauncherLog.log("Keep local: nothing local to push")
-            return
-        }
-        CloudSync.pushItems(this@LauncherActivity, c, analysis.all, toDelete = analysis.toDelete).collect { }
     }
 
     // ── Settings ───────────────────────────────────────────────────────
@@ -828,7 +668,7 @@ class LauncherActivity : Activity() {
                 btnPull.text = getString(R.string.action_pull_saves)
                 btnPush.text = getString(R.string.action_push_saves)
                 btnLaunch.isEnabled = true
-                if (account != null && profile.id == "silksong") {
+                if (account != null) {
                     btnPull.isEnabled = true
                     btnPush.isEnabled = true
                 }
@@ -932,8 +772,8 @@ class LauncherActivity : Activity() {
             return
         }
         runCloudJob(spinPull, btnPull, R.string.action_pull_saves_busy) {
-            LauncherLog.log("Pre-launch sync: pulling latest cloud saves…")
-            if (pullFlow(c, source = "pre-launch")) {
+            LauncherLog.log("Looking for newer cloud saves before the start…")
+            if (pullFlow(c, manual = false)) {
                 launchGame()
             } else {
                 LauncherLog.log("Launch aborted — unresolved save conflict")
@@ -997,7 +837,7 @@ class LauncherActivity : Activity() {
             // before the engine owns the save directory. See SaveDir -- the
             // game promotes a stranded save temp over the real save without
             // saying so, and clearing them is only possible from out here.
-            SaveDir.prepare(this)
+            SaveDir.prepare(this, profile)
             val mods = Mods.dir(this)
             Mods.ensure(mods, buildPaths.modStateRoot)
             // Last mutable launch input, resolved and verified from the current

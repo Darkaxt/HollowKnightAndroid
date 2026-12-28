@@ -42,8 +42,8 @@ public class ShaderWarmup : MonoBehaviour
         Debug.Log("[ShaderWarmup] registered");
     }
 
-    void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
-    void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
+    void OnEnable() => UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+    void OnDisable() => UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
 
     void OnSceneLoaded(Scene s, LoadSceneMode m)
     {

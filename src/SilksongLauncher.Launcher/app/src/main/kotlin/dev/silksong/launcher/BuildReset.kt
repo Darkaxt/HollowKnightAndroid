@@ -79,10 +79,8 @@ object BuildReset {
             // still in it is theirs. The copies in the app's own directories
             // are the app's, and are what is in the way of a new version.
             DepotLocation.forget(paths)
-            if (paths.profile.id == GogInstaller.PROFILE_ID) {
-                GogInstaller.forgetChoice(context)
-                GogFetcher.clear(context)
-            }
+            GogInstaller.forgetChoice(context, paths.profile)
+            GogFetcher.clear(context, paths.profile)
             freed += removeGameFiles(context, paths.profile)
         }
 

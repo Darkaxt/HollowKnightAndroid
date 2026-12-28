@@ -63,7 +63,7 @@ public sealed class HollowKnightTweakAdapterTests
         TweakActionResult result = adapter.Apply("damage_received", "no_mask_loss");
 
         Assert.True(row.IsAvailable);
-        Assert.Equal(new[] { "vanilla", "no_mask_loss", "invincible" }, row.Values);
+        Assert.Equal(new[] { "vanilla", "no_mask_loss", "prevent_death", "invincible" }, row.Values);
         Assert.True(result.Success);
         Assert.Equal(new[] { "damage:NoMaskLoss" }, api.Calls);
     }
@@ -197,7 +197,7 @@ public sealed class HollowKnightTweakAdapterTests
             ["bench_teleport"] = One("open", "bench-teleport:open"),
             ["secret_radar"] = OffOn("secret-radar"),
             ["nail_damage"] = Map(("x1", "nail:restore"), ("x2", "nail:2"), ("x3", "nail:3"), ("x5", "nail:5")),
-            ["damage_received"] = Map(("vanilla", "damage:restore"), ("no_mask_loss", "damage:NoMaskLoss"), ("invincible", "damage:Invincible")),
+            ["damage_received"] = Map(("vanilla", "damage:restore"), ("no_mask_loss", "damage:NoMaskLoss"), ("prevent_death", "damage:PreventDeath"), ("invincible", "damage:Invincible")),
             ["damage_cap"] = OffOn("damage-cap"),
             ["one_hit_kills"] = Map(("off", "one-hit:restore"), ("on", "one-hit:True")),
             ["unlimited_soul"] = Map(("off", "soul:restore"), ("on", "soul:True")),
@@ -838,7 +838,7 @@ public sealed class HollowKnightTweakAdapterTests
             else if (call.StartsWith("compass:", StringComparison.Ordinal)) _actual["innate_compass"] = BoolValue("compass");
             else if (call.StartsWith("secret-radar:", StringComparison.Ordinal)) _actual["secret_radar"] = BoolValue("secret-radar");
             else if (call.StartsWith("nail:", StringComparison.Ordinal)) _actual["nail_damage"] = call == "nail:2" ? "x2" : call == "nail:3" ? "x3" : call == "nail:5" ? "x5" : "x1";
-            else if (call.StartsWith("damage:", StringComparison.Ordinal)) _actual["damage_received"] = call == "damage:NoMaskLoss" ? "no_mask_loss" : call == "damage:Invincible" ? "invincible" : "vanilla";
+            else if (call.StartsWith("damage:", StringComparison.Ordinal)) _actual["damage_received"] = call == "damage:NoMaskLoss" ? "no_mask_loss" : call == "damage:PreventDeath" ? "prevent_death" : call == "damage:Invincible" ? "invincible" : "vanilla";
             else if (call.StartsWith("damage-cap:", StringComparison.Ordinal)) _actual["damage_cap"] = BoolValue("damage-cap");
             else if (call.StartsWith("one-hit:", StringComparison.Ordinal)) _actual["one_hit_kills"] = call == "one-hit:True" ? "on" : "off";
             else if (call.StartsWith("soul:", StringComparison.Ordinal)) _actual["unlimited_soul"] = call == "soul:True" ? "on" : "off";

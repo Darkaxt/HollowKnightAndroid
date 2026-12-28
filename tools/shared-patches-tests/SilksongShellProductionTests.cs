@@ -21,7 +21,7 @@ public partial class SilksongShellProductionTests
             Time.unscaledTime=10;Time.frameCount=1;DsGameData.InGame=true;
             DsTouch.SurfaceSize=new(1240,1080);Time.realtimeSinceStartup=10;
             Display.displays=new[]{new Display(),new Display()};
-            SilksongPatches.Settings.Enabled=true;DsTouch.Ready=true;DsTouch.Events.Clear();Debug.Errors.Clear();
+            PortSettings.Enabled=true;DsTouch.Ready=true;DsTouch.Events.Clear();Debug.Errors.Clear();
             Manager=new(){isPaused=paused};Manager.ui.uiState=paused?GlobalEnums.UIState.PAUSED:GlobalEnums.UIState.PLAYING;
             GameManager.SilentInstance=Manager;
             GameObject.LastAdded=null;

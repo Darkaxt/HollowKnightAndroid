@@ -17,6 +17,7 @@ package dev.silksong.launcher
 
 import android.content.Context
 import android.net.Uri
+import dev.silksong.launcher.profiles.GameProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -79,6 +80,9 @@ object GogAuth {
 
     fun isSignedIn(context: Context): Boolean = read(context)?.optString("refresh_token").isNullOrEmpty().not()
 
+    /** GOG's number for the signed-in user; empty when nobody is. */
+    fun userId(context: Context): String = read(context)?.optString("user_id").orEmpty()
+
     fun signOut(context: Context) {
         store(context).clear()
         LauncherLog.log("gog: signed out")
@@ -136,19 +140,20 @@ object GogAuth {
 
     // ── a game's own client, for its cloud storage ─────────────────────────
 
-    private const val GAME_CLIENT_SLOT = "game-client"
+    /** Silksong's name is from when it was the only game here. */
+    private fun clientSlot(profile: GameProfile) = "game-client" + GogInstaller.stateSuffix(profile)
     private fun gameSlot(clientId: String) = "game:$clientId"
 
     /** The game's client id and secret, once GogCloudStore has found them. */
-    fun gameClient(context: Context): Pair<String, String>? {
-        val json = store(context).readString(GAME_CLIENT_SLOT)?.let { runCatching { JSONObject(it) }.getOrNull() }
+    fun gameClient(context: Context, profile: GameProfile): Pair<String, String>? {
+        val json = store(context).readString(clientSlot(profile))?.let { runCatching { JSONObject(it) }.getOrNull() }
         val id = json?.optString("clientId").orEmpty()
         val secret = json?.optString("clientSecret").orEmpty()
         return if (id.isNotEmpty() && secret.isNotEmpty()) id to secret else null
     }
 
-    fun keepGameClient(context: Context, clientId: String, clientSecret: String) {
-        store(context).writeString(GAME_CLIENT_SLOT, JSONObject().put("clientId", clientId).put("clientSecret", clientSecret).toString())
+    fun keepGameClient(context: Context, profile: GameProfile, clientId: String, clientSecret: String) {
+        store(context).writeString(clientSlot(profile), JSONObject().put("clientId", clientId).put("clientSecret", clientSecret).toString())
     }
 
     /**

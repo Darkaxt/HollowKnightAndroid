@@ -370,7 +370,8 @@ namespace NativeMenuFixture.PROFILE.Engine
     }
     public class PlayerData
     {
-        public bool atBench, isInvincible; public string respawnScene, respawnMarkerName;
+        public static PlayerData instance;
+        public bool atBench, isInvincible, overcharmed; public int healthBlue; public string respawnScene, respawnMarkerName;
         public int respawnType, health = 5, nailDamage = 5, nailSmithUpgrades, MPCharge;
         public bool respawnFacingRight;
         public int RespawnCalls; public bool ThrowRespawn; public object[] LastRespawn;

@@ -43,6 +43,7 @@
     { "nameSpace": "DualSouls.Controllers", "className": "TriggerClick", "methodName": "Bootstrap", "loadTypes": 1 },
     { "nameSpace": "DualSouls.Controllers", "className": "PadEventOrder", "methodName": "Bootstrap", "loadTypes": 1 },
     { "nameSpace": "DualSouls.Controllers", "className": "FrameDeadlineHint", "methodName": "Bootstrap", "loadTypes": 0 },
+    { "className": "SilksongSaveMarks", "methodName": "Bootstrap", "loadTypes": 1 },
     { "className": "InputProbe", "methodName": "Bootstrap", "loadTypes": 0 },
     { "nameSpace": "DualSouls.Controllers", "className": "ControllerRecovery", "methodName": "Bootstrap", "loadTypes": 0 }
   ]

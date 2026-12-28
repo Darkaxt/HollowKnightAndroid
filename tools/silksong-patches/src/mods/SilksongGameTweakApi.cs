@@ -175,15 +175,20 @@ namespace DualSouls.Mods.Silksong
         public void SetDamageMode(SilksongDamageMode mode)
         {
             EnsureCaptured();
-            CheatManager.Invincibility = mode == SilksongDamageMode.PreventDeath
-                ? CheatManager.InvincibilityStates.PreventDeath
-                : CheatManager.InvincibilityStates.FullInvincible;
+            // Kept masks also count as "prevent death" for the game, for a hit that the hook does not see.
+            CheatManager.Invincibility = mode == SilksongDamageMode.Invincible
+                ? CheatManager.InvincibilityStates.FullInvincible
+                : CheatManager.InvincibilityStates.PreventDeath;
+            SilksongGameplayHooks.KeepMasks = mode == SilksongDamageMode.NoMaskLoss;
+            _maskPlayer = null;
             _appliedChoices.SetDamageMode(mode);
         }
         public void RestoreDamageMode()
         {
             EnsureCaptured();
             CheatManager.Invincibility = _invincibility;
+            SilksongGameplayHooks.KeepMasks = false;
+            _maskPlayer = null;
             _appliedChoices.RestoreDamageMode();
         }
         public void SetDamageCap(bool enabled) { SilksongGameplayHooks.DamageCapEnabled = enabled; }
@@ -417,10 +422,28 @@ namespace DualSouls.Mods.Silksong
                 "Silksong save-state load timed out before scene completion."));
             MaintainRunSpeed();
             MaintainUnlimitedSilk();
+            MaintainMasks();
             _cheats.Tick();
             SilksongGameplayFeatures.Tick(_fastTransitions, _autoMap, _innateCompass,
                 _secretRadar, _healthBars, _damageNumbers, _bossRetry,
                 _unlimitedToolSlots, _rosaryMagnet, _keepRosaries);
+        }
+
+        PlayerData _maskPlayer;
+        int _lastHealth;
+
+        /// <summary>Gives back what a hit took that the damage hook does not see, such as frost and poison.</summary>
+        void MaintainMasks()
+        {
+            if (!SilksongGameplayHooks.KeepMasks) return;
+            PlayerData data = PlayerData.HasInstance ? PlayerData.instance : null;
+            if (data == null) { _maskPlayer = null; return; }
+            HeroController hero = HeroController.instance;
+            int lost = ReferenceEquals(_maskPlayer, data) ? _lastHealth - data.health : 0;
+            // More than four at once is the story taking them, not a hit.
+            if (hero != null && data.health > 0 && lost > 0 && lost <= 4) hero.AddHealth(lost);
+            _maskPlayer = data;
+            _lastHealth = data.health;
         }
 
         void MaintainRunSpeed()

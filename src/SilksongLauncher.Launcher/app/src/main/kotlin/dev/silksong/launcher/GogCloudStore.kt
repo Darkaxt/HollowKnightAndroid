@@ -1,12 +1,12 @@
-// GogCloudStore — Silksong's saves in GOG's cloud storage.
+// GogCloudStore — a game's saves in GOG's cloud storage.
 //
 // What GOG Galaxy syncs on Windows and macOS, so a save made there is picked
 // up here and the other way round. GOG's remote config for the game
 // (remote-config.gog.com/components/galaxy_client/clients/<clientId>) names
-// one location, "saves", which is
-//   Windows:  <LocalLow>/Team Cherry/Hollow Knight Silksong/default
-//   macOS:    <Application Support>/unity.Team-Cherry.Silksong/default
-// -- the same "default" folder the Android game uses (SaveDir.SUBDIR), so a
+// one location for each game, "saves", which is on Windows
+//   Silksong:       <LocalLow>/Team Cherry/Hollow Knight Silksong/default
+//   Hollow Knight:  <LocalLow>/Team Cherry/Hollow Knight
+// -- the same folders the Android games use below their files (SaveDir), so a
 // cloud name is just "saves/" + the file's own name. The Linux build has no
 // Galaxy and syncs nothing.
 //
@@ -30,6 +30,7 @@
 package dev.silksong.launcher
 
 import android.content.Context
+import dev.silksong.launcher.profiles.GameProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -82,7 +83,7 @@ class GogCloudStore private constructor(
             // GOG stores the gzip and serves it as Content-Encoding: gzip, which
             // OkHttp undoes on its own. Undone here too if it ever arrives as
             // plain bytes: a gzip written over a save is a save the game cannot
-            // read, and no save of Silksong's starts with gzip's magic.
+            // read, and no save of either game starts with gzip's magic.
             ungzipIfGzipped(response.body?.bytes() ?: ByteArray(0))
         }
 
@@ -159,7 +160,7 @@ class GogCloudStore private constructor(
         baseUrl().apply { path.split('/').filter { it.isNotEmpty() }.forEach { addPathSegment(it) } }.build()
 
     companion object {
-        /** The cloud location GOG's remote config names for Silksong. */
+        /** The cloud location GOG's remote config names for both games. */
         const val LOCATION = "saves"
 
         /**
@@ -173,29 +174,29 @@ class GogCloudStore private constructor(
         internal const val DELETED_MD5 = "aadd86936a80ee8a369579c3926f1b3c"
 
         /** Signs in to the game's cloud storage with the GOG sign-in. */
-        suspend fun open(context: Context): GogCloudStore = withContext(Dispatchers.IO) {
+        suspend fun open(context: Context, profile: GameProfile): GogCloudStore = withContext(Dispatchers.IO) {
             val galaxy = GogAuth.credentials(context)
-            val (clientId, clientSecret) = gameClient(context)
+            val (clientId, clientSecret) = gameClient(context, profile)
             val game = GogAuth.gameCredentials(context, clientId, clientSecret)
             GogCloudStore(context.applicationContext, galaxy.userId, clientId, clientSecret, game.accessToken)
         }
 
         /**
-         * Silksong's own GOG client id and secret, from its Windows build
+         * The game's own GOG client id and secret, from its Windows build
          * manifest -- public, but fetched rather than written down, because
          * they are GOG's to change. Kept with the sign-in once found, and
          * dropped with it.
          */
-        private fun gameClient(context: Context): Pair<String, String> {
-            GogAuth.gameClient(context)?.let { return it }
-            val builds = getJson("https://content-system.gog.com/products/${GogInstaller.PRODUCT_ID}/os/windows/builds?generation=2")
+        private fun gameClient(context: Context, profile: GameProfile): Pair<String, String> {
+            GogAuth.gameClient(context, profile)?.let { return it }
+            val builds = getJson("https://content-system.gog.com/products/${profile.gogProductId}/os/windows/builds?generation=2")
             val link = builds.optJSONArray("items")?.optJSONObject(0)?.optString("link").orEmpty()
-            if (link.isEmpty() || !GogApi.isTrustedGogUrl(link)) throw IOException("GOG lists no Windows build for Silksong")
+            if (link.isEmpty() || !GogApi.isTrustedGogUrl(link)) throw IOException("GOG lists no Windows build for ${profile.displayName}")
             val manifest = JSONObject(String(inflateIfCompressed(getBytes(link)), Charsets.UTF_8))
             val id = manifest.optString("clientId")
             val secret = manifest.optString("clientSecret")
-            if (id.isEmpty() || secret.isEmpty()) throw IOException("Silksong's GOG build names no cloud client")
-            GogAuth.keepGameClient(context, id, secret)
+            if (id.isEmpty() || secret.isEmpty()) throw IOException("${profile.displayName}'s GOG build names no cloud client")
+            GogAuth.keepGameClient(context, profile, id, secret)
             return id to secret
         }
 

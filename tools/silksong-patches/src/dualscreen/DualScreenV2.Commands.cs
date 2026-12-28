@@ -16,7 +16,7 @@ using UnityEngine;
 public partial class DualScreenV2
 {
     const string CommandHelp =
-        "help | report | state | pause | mods | skins | skin <list|row N|left N|right N|close> | tab <id> | mods-list | mod <id> <value> | pd <field>... | pdset <bool|int|enum field> <value> | mapsetup | die, hit <damage> [hp] [near] | hurt <n>, hazard, fly <x> <y>, dash, perform on|off, travel <scene> <gate> | delivery <list|give <name>|hit|break|state> | crest [tools <type>|equip <slot> <tool>|unlock <tool>] | inv [fsm|next <pane>|send <event>|tools] | fsm find <text> | fsm show|send|set|goto <object>[#n]|<fsm>|<arg>[|<value>] | gates <scene> | pdtests <scene> [text] | geo <amount> | shards <amount> | save | load <slot> | quit-menu | fonts | sprites [text] | assists | collect [why <scene prefix>]";
+        "help | report | state | pause | mods | skins | skin <list|row N|left N|right N|close> | tab <id> | mods-list | mod <id> <value> | pd <field>... | pdset <bool|int|enum field> <value> | mapsetup | die, hit <damage> [hp] [near] | hurt <n>, hazard, fly <x> <y>, dash, perform on|off, travel <scene> <gate> | delivery <list|give <name>|hit|break|state> | crest [tools <type>|equip <slot> <tool>|unlock <tool>] | inv [fsm|next <pane>|send <event>|tools] | fsm find <text> | fsm show|send|set|goto <object>[#n]|<fsm>|<arg>[|<value>] | gates <scene> | pdtests <scene> [text] | geo <amount> | shards <amount> | save | load <slot> | newgame <slot> | touch | quit-menu | fonts | sprites [text] | assists | collect [why <scene prefix>]";
 
     static readonly string[] ReportPlayerFields =
         { "health", "maxHealth", "healthBlue", "silk", "silkMax", "geo", "ShellShards" };
@@ -316,6 +316,7 @@ public partial class DualScreenV2
     {
         string[] a = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
         GameManager gm = _gameManager;
+        DualSouls.Saves.SaveMarks.TestCommand(a);
         switch (a[0].ToLowerInvariant())
         {
             case "help": return CommandHelp;
@@ -436,6 +437,8 @@ public partial class DualScreenV2
             case "shards": return CommandCurrency(a, gm, CurrencyType.Shard);
             case "save": return CommandSave(gm);
             case "load": return CommandLoad(a, gm);
+            case "newgame": return CommandNewGame(a, gm);
+            case "touch": return InventoryTouchInput.Describe();
             case "quit-menu": return CommandQuitMenu(gm);
             case "fonts": return DsTheme.Report();
             case "sprites":
@@ -667,6 +670,17 @@ public partial class DualScreenV2
         if (load == null) return "error no GameManager.LoadGameFromUI(int)";
         load.Invoke(gm, new object[] { slot });
         return "ok loading slot " + slot;
+    }
+
+    // newgame: a fresh Classic save through the game's own path, so test saves need no menu navigation (as HK's).
+    static string CommandNewGame(string[] a, GameManager gm)
+    {
+        int slot;
+        if (a.Length < 2 || !int.TryParse(a[1], out slot) || slot < 1 || slot > 4) return "error newgame <1-4>";
+        if (gm == null || gm.GameState != GlobalEnums.GameState.MAIN_MENU) return "error not on the main menu";
+        gm.profileID = slot;
+        gm.StartNewGame(false, false);
+        return "ok new game in slot " + slot;
     }
 
     // quit-menu: UIManager's own ReturnToMainMenu coroutine, as HK's pause-menu quit runs it.

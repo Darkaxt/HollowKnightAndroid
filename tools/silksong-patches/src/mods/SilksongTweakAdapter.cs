@@ -4,7 +4,7 @@ using DualSouls.Mods;
 
 namespace DualSouls.Mods.Silksong
 {
-    public enum SilksongDamageMode { PreventDeath, Invincible }
+    public enum SilksongDamageMode { NoMaskLoss, PreventDeath, Invincible }
 
     /// <summary>
     /// Tracks the Mods choices applied over the captured runtime baseline. Readback
@@ -34,9 +34,11 @@ namespace DualSouls.Mods.Silksong
             {
                 case "damage_received":
                     return Choice(!_damageMode.HasValue ? "vanilla" :
-                        _damageMode.Value == SilksongDamageMode.PreventDeath
-                            ? "prevent_death"
-                            : "invincible");
+                        _damageMode.Value == SilksongDamageMode.NoMaskLoss
+                            ? "no_mask_loss"
+                            : _damageMode.Value == SilksongDamageMode.PreventDeath
+                                ? "prevent_death"
+                                : "invincible");
                 case "one_hit_kills": return OnOff(_oneHitKills);
                 case "equip_anywhere": return OnOff(_equipAnywhere);
                 case "instant_dialogue": return OnOff(_instantDialogue);
@@ -126,7 +128,7 @@ namespace DualSouls.Mods.Silksong
             Cheat("recall", TweakControlKind.Command, "WORLD", "RECALL", "Return Hornet to the selected recall point. Health, items and progress stay as they are now.", "run", "run"),
 
             Row("nail_damage", "nail_damage", TweakControlKind.Choice, "COMBAT", "NEEDLE DAMAGE", "Multiply Needle damage while preserving upgrades.", "x1", "x1", "x2", "x3", "x5"),
-            Row("damage_received", "damage_taken", TweakControlKind.Choice, "COMBAT", "DAMAGE TAKEN", "Choose normal damage, prevent death, or full invincibility.", "vanilla", "vanilla", "prevent_death", "invincible"),
+            Row("damage_received", "damage_taken", TweakControlKind.Choice, "COMBAT", "DAMAGE TAKEN", "Choose normal damage, keep masks, prevent death, or full invincibility.", "vanilla", "vanilla", "no_mask_loss", "prevent_death", "invincible"),
             Row("damage_cap", "damage_cap", TweakControlKind.Choice, "COMBAT", "DAMAGE CAP", "Limit damage received from a single hit.", "off", "off", "on"),
             Row("one_hit_kills", "one_hit_kills", TweakControlKind.Choice, "COMBAT", "ONE-HIT KILLS", "Use Silksong's managed instant-kill damage state.", "off", "off", "on"),
             Row("unlimited_silk", "unlimited_soul", TweakControlKind.Choice, "COMBAT", "UNLIMITED SILK", "Keep Silk available using Silksong's own drain and refill paths.", "off", "off", "on"),
@@ -311,7 +313,7 @@ namespace DualSouls.Mods.Silksong
                     case "bench_teleport": _api.OpenBenchTeleport(operationToken); break;
                     case "secret_radar": _api.SetSecretRadar(On(value)); break;
                     case "nail_damage": if (value == "x1") _api.RestoreNeedleDamage(); else _api.SetNeedleDamageMultiplier(Multiplier(value)); break;
-                    case "damage_received": if (value == "vanilla") _api.RestoreDamageMode(); else _api.SetDamageMode(value == "prevent_death" ? SilksongDamageMode.PreventDeath : SilksongDamageMode.Invincible); break;
+                    case "damage_received": if (value == "vanilla") _api.RestoreDamageMode(); else _api.SetDamageMode(value == "no_mask_loss" ? SilksongDamageMode.NoMaskLoss : value == "prevent_death" ? SilksongDamageMode.PreventDeath : SilksongDamageMode.Invincible); break;
                     case "damage_cap": _api.SetDamageCap(On(value)); break;
                     case "one_hit_kills": if (On(value)) _api.SetOneHitKills(true); else _api.RestoreOneHitKills(); break;
                     case "unlimited_silk": if (On(value)) _api.SetUnlimitedSilk(true); else _api.RestoreUnlimitedSilk(); break;

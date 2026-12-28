@@ -38,6 +38,7 @@
     <Content Include="../hollow-knight-patches/src/skins/runtime/HollowKnightSkinRuntime.cs" Link="native-skin-contracts/HollowKnightSkinRuntime.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/skins/runtime/SilksongSkinRuntime.cs" Link="native-skin-contracts/SilksongSkinRuntime.cs" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\shared-patches\src\**\*.cs" Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Remove="..\shared-patches\src\Port\PortSettings.cs" />
     <Compile Include="../silksong-patches/src/dualscreen/DsHudLifecycle.cs" Link="Silksong/DsHudLifecycle.cs" />
     <Compile Include="../hollow-knight-patches/src/lower/HkShellPolicy.cs" Link="HollowKnight/HkShellPolicy.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceRooms.cs" Link="HollowKnight/VoiceRooms.cs" />

@@ -322,17 +322,14 @@ class SetupActivity : Activity() {
     private fun engineDescriptor(): UnityToolchainDescriptor =
         UnityFetcher.descriptorFor(profile, depotDir)
 
-    /** GOG is Silksong's only: its product, installer checks and cloud paths are. */
-    private val gogAvailable: Boolean get() = profile.id == GogInstaller.PROFILE_ID
-
-    /** An unfinished GOG unpack, for the one profile GOG exists for. */
-    private fun unpackPending() = if (gogAvailable) GogInstaller.pending(this) else null
+    /** This game's unfinished GOG unpack. */
+    private fun unpackPending() = GogInstaller.pending(this, profile)
 
     /** The GOG installer picked and not yet unpacked, likewise. */
-    private fun installerChosen() = if (gogAvailable) GogInstaller.chosen(this) else null
+    private fun installerChosen() = GogInstaller.chosen(this, profile)
 
     /** The installer the next port unpacks, likewise. */
-    private fun installerSource() = if (gogAvailable) GogInstaller.source(this) else null
+    private fun installerSource() = GogInstaller.source(this, profile)
 
     /**
      * The game is built and ready to play.
@@ -617,7 +614,7 @@ class SetupActivity : Activity() {
         val copyPending = DepotCopy.pending(this, profile) != null
         val unpackPending = unpackPending() != null
         val installerChosen = installerChosen() != null
-        val gogPartial = gogAvailable && GogFetcher.partial(this) != null
+        val gogPartial = GogFetcher.partial(this, profile) != null
         secondaryIsGog = false
         tertiary.visibility = View.GONE
 
@@ -678,8 +675,9 @@ class SetupActivity : Activity() {
                 status.text = message ?: "Ready to port ${profile.displayName}"
                 detail.text = portingDetail(
                     "First the game's Linux installer is downloaded from your GOG library " +
-                        "(about 2.5 GB) and unpacked into the app. That needs about 11 GB of free " +
-                        "space while it runs, and 8.5 GB once it is done.\n\n",
+                        "(about ${profile.gogInstallerGb} GB) and unpacked into the app. That needs about " +
+                        "${profile.gogInstallerGb + profile.gameFilesGb} GB of free space while it " +
+                        "runs, and ${profile.gameFilesGb} GB once it is done.\n\n",
                 )
                 primary.text = "Start porting"
                 primary.visibility = View.VISIBLE
@@ -691,7 +689,7 @@ class SetupActivity : Activity() {
                 status.text = message ?: "Ready to port ${profile.displayName}"
                 detail.text = portingDetail(
                     "First the game's files are unpacked from the GOG installer you chose into the " +
-                        "app, which needs about 8.5 GB of free space. The installer is not changed, " +
+                        "app, which needs about ${profile.gameFilesGb} GB of free space. The installer is not changed, " +
                         "and once porting is done the app no longer needs it.\n\n",
                 )
                 primary.text = "Start porting"
@@ -716,7 +714,7 @@ class SetupActivity : Activity() {
                     "This port is built from the Linux version, depot " +
                     "${profile.steamDepotId}. Install ${profile.displayName} for Linux in Steam, or " +
                     "download that depot with DepotDownloader, then point this at it." +
-                    if (gogAvailable) " GOG's Linux installer (.sh) works too." else ""
+                    " GOG's Linux installer (.sh) works too."
                 primary.visibility = View.GONE
                 secondary.text = "More options"
                 secondary.visibility = View.VISIBLE
@@ -766,25 +764,17 @@ class SetupActivity : Activity() {
             }
             else -> {
                 status.text = message ?: "Where is your copy of ${profile.displayName}?"
-                detail.text = if (gogAvailable) {
-                    "Sign in to Steam or GOG to download it, or supply it yourself: the " +
-                        "folder you copied the game's Linux files into, or the Linux installer (.sh) " +
-                        "you downloaded from GOG.\n\n"
-                } else {
-                    "Sign in to Steam to download it, or supply it yourself: the folder you " +
-                        "copied the game's Linux files into.\n\n"
-                } + "Copying the files to\n${depotDir?.absolutePath ?: "external storage"}\nworks too."
+                detail.text = "Sign in to Steam or GOG to download it, or supply it yourself: the " +
+                    "folder you copied the game's Linux files into, or the Linux installer (.sh) " +
+                    "you downloaded from GOG.\n\n" +
+                    "Copying the files to\n${depotDir?.absolutePath ?: "external storage"}\nworks too."
                 primary.text = if (signedIn()) "Download from Steam" else "Sign in to Steam"
                 primary.visibility = View.VISIBLE
                 // The three ways in, side by side, rather than one of them
-                // and a list. Two where there is no GOG release to sign in for.
-                if (gogAvailable) {
-                    secondaryIsGog = true
-                    secondary.text = if (GogAuth.isSignedIn(this)) "Download from GOG" else "Sign in to GOG"
-                    secondary.visibility = View.VISIBLE
-                } else {
-                    secondary.visibility = View.GONE
-                }
+                // and a list.
+                secondaryIsGog = true
+                secondary.text = if (GogAuth.isSignedIn(this)) "Download from GOG" else "Sign in to GOG"
+                secondary.visibility = View.VISIBLE
                 tertiary.visibility = View.VISIBLE
             }
         }
@@ -916,7 +906,7 @@ class SetupActivity : Activity() {
             DepotCopy.pending(this, profile) != null -> startPort()
             installerSource() != null -> startPort()
             // "Download from GOG", continuing the download that did not finish.
-            !readyToPort && !haveGameFiles() && !downloadInterrupted() && GogFetcher.partial(this) != null ->
+            !readyToPort && !haveGameFiles() && !downloadInterrupted() && GogFetcher.partial(this, profile) != null ->
                 onGogClicked()
             readyToPort || haveGameFiles() -> startPort()
             else -> onSteamClicked()
@@ -960,9 +950,9 @@ class SetupActivity : Activity() {
         }
         // "Forget installer": back to wherever the screen was before it.
         installerChosen()?.let { chosen ->
-            GogInstaller.forgetChoice(this)
-            // One this app downloaded is the app's, and 2.5 GB nobody will use.
-            if (GogFetcher.isOurs(this, chosen)) GogFetcher.clear(this)
+            GogInstaller.forgetChoice(this, profile)
+            // One this app downloaded is the app's, and space nobody will use.
+            if (GogFetcher.isOurs(this, profile, chosen)) GogFetcher.clear(this, profile)
             LauncherLog.log("gog: installer choice forgotten")
             message = null
             refresh()
@@ -986,13 +976,11 @@ class SetupActivity : Activity() {
      * select a file and its file picker cannot select a folder.
      */
     private fun chooseSource() {
-        val gogSignedIn = gogAvailable && GogAuth.isSignedIn(this)
+        val gogSignedIn = GogAuth.isSignedIn(this)
         val options = listOfNotNull(
             (if (signedIn()) "Download from Steam" else "Sign in to Steam and download") to ::onSteamClicked,
-            if (gogAvailable) {
-                (if (gogSignedIn) "Download from GOG" else "Sign in to GOG and download") to ::onGogClicked
-            } else null,
-            if (gogAvailable) "The Linux installer from GOG (.sh file)" to ::pickInstaller else null,
+            (if (gogSignedIn) "Download from GOG" else "Sign in to GOG and download") to ::onGogClicked,
+            "The Linux installer from GOG (.sh file)" to ::pickInstaller,
             "A folder with the game's Linux files" to ::chooseFolder,
             if (gogSignedIn) "Sign out of GOG" to ::signOutOfGog else null,
         )
@@ -1005,11 +993,6 @@ class SetupActivity : Activity() {
 
     /** "Supply manually": the two ways of handing over files already on the device. */
     private fun chooseManually() {
-        if (!gogAvailable) {
-            // Only the one way to hand files over: straight to the picker.
-            chooseFolder()
-            return
-        }
         val options = listOf(
             "A folder with the game's Linux files" to ::chooseFolder,
             "The Linux installer from GOG (.sh file)" to ::pickInstaller,
@@ -1067,14 +1050,14 @@ class SetupActivity : Activity() {
     }
 
     private suspend fun checkGogLibrary() {
-        if (!GogApi.owns(this, GogInstaller.PRODUCT_ID)) {
-            LauncherLog.log("gog: the account does not own Silksong")
-            say("This GOG account does not own Hollow Knight: Silksong.")
+        if (!GogApi.owns(this, profile.gogProductId)) {
+            LauncherLog.log("gog: the account does not own ${profile.displayName}")
+            say("This GOG account does not own ${profile.displayName}.")
             return
         }
-        LauncherLog.log("gog: the account owns Silksong")
+        LauncherLog.log("gog: the account owns ${profile.displayName}")
         // GOG is the answer now, over an installer or folder chosen before.
-        installerChosen()?.let { if (!GogFetcher.isOurs(this, it)) GogInstaller.forgetChoice(this) }
+        installerChosen()?.let { if (!GogFetcher.isOurs(this, profile, it)) GogInstaller.forgetChoice(this, profile) }
         readyToPort = false
         pendingCreds = null
         readyToPortGog = true
@@ -1159,7 +1142,7 @@ class SetupActivity : Activity() {
         detail.text = ""
         scope.launch {
             val problem = try {
-                withContext(Dispatchers.IO) { GogInstaller.check(this@SetupActivity, uri) }
+                withContext(Dispatchers.IO) { GogInstaller.check(this@SetupActivity, profile, uri) }
             } finally {
                 busy = false
             }
@@ -1174,7 +1157,7 @@ class SetupActivity : Activity() {
                 return@launch
             }
             try {
-                withContext(Dispatchers.IO) { GogInstaller.choose(this@SetupActivity, uri) }
+                withContext(Dispatchers.IO) { GogInstaller.choose(this@SetupActivity, profile, uri) }
             } catch (e: java.io.IOException) {
                 refresh()
                 say("Could not use that installer: ${e.message}")
@@ -1257,7 +1240,7 @@ class SetupActivity : Activity() {
         }
         DepotLocation.remember(buildPaths, dir)
         // A folder now, so not the installer picked before it, nor GOG.
-        if (gogAvailable) GogInstaller.forgetChoice(this)
+        GogInstaller.forgetChoice(this, profile)
         readyToPortGog = false
         // A different folder is a different copy of the game, quite possibly a
         // different version, so nothing built from the last one can be trusted
@@ -1393,10 +1376,7 @@ class SetupActivity : Activity() {
                 // The game's files went with the build, so this is now the
                 // "where is it" screen and the message has to agree with the
                 // buttons under it.
-                say(
-                    if (gogAvailable) "Reset. Download the game from Steam, or choose the folder or GOG installer it is in."
-                    else "Reset. Download the game from Steam, or choose the folder it is in.",
-                )
+                say("Reset. Download the game from Steam or GOG, or choose the folder or GOG installer it is in.")
             }
             refresh()
         }
@@ -1484,8 +1464,8 @@ class SetupActivity : Activity() {
         // at the next rebuild. Neither is touched, only forgotten -- except an
         // installer this app downloaded, which is its own and 2.5 GB.
         installerChosen()?.let {
-            GogInstaller.forgetChoice(this)
-            if (GogFetcher.isOurs(this, it)) GogFetcher.clear(this)
+            GogInstaller.forgetChoice(this, profile)
+            if (GogFetcher.isOurs(this, profile, it)) GogFetcher.clear(this, profile)
         }
         DepotLocation.picked(buildPaths)?.let { DepotLocation.forget(buildPaths) }
         message = null
@@ -1543,12 +1523,12 @@ class SetupActivity : Activity() {
         // nothing else lives. A copy already on the device is built from the
         // app's own directory too, and copied there first when it was chosen
         // anywhere else -- or the copy that was interrupted is finished. An
-        // installer from GOG (Silksong only) is unpacked into the app's own
+        // installer from GOG is unpacked into the app's own
         // directory as well, and when one is chosen it is what the game is
         // built from. One downloaded from GOG first is unpacked the same way.
-        val useGog = gog && gogAvailable
+        val useGog = gog
         val unpackFrom = if (download == null && !useGog) installerSource() else null
-        val unpackTo = if (unpackFrom != null || useGog) GogInstaller.target(this) else null
+        val unpackTo = if (unpackFrom != null || useGog) GogInstaller.target(this, profile) else null
         val pendingCopy = if (unpackFrom == null && !useGog) DepotCopy.pending(this, profile) else null
         val start = when {
             download != null -> DepotLocation.downloadTarget(buildPaths)
@@ -1614,7 +1594,7 @@ class SetupActivity : Activity() {
                 if (unpackFrom != null) {
                     setBusy(true, "checking the installer and free space", -1f, "")
                     val problem = withContext(Dispatchers.IO) {
-                        GogInstaller.problem(this@SetupActivity, unpackFrom, Il2cppConverter.sourcesBytes(out))
+                        GogInstaller.problem(this@SetupActivity, profile, unpackFrom, Il2cppConverter.sourcesBytes(out))
                     }
                     if (problem != null) {
                         LauncherLog.log("gog: refused before starting: $problem")
@@ -1650,19 +1630,19 @@ class SetupActivity : Activity() {
                 var unpacking = unpackFrom
                 if (useGog) {
                     setStep(1, "Downloading the game from GOG")
-                    GogFetcher.download(this@SetupActivity)
+                    GogFetcher.download(this@SetupActivity, profile)
                         .collect { setBusy(true, it.step, it.fraction, it.detail) }
-                    val installer = withContext(Dispatchers.IO) { GogFetcher.downloaded(this@SetupActivity) }
+                    val installer = withContext(Dispatchers.IO) { GogFetcher.downloaded(this@SetupActivity, profile) }
                         ?: throw java.io.IOException("the download from GOG left no installer behind")
                     val uri = Uri.fromFile(installer)
                     // From here it is an installer like one the user picked,
                     // and remembered as one: a port stopped after this point
                     // unpacks it without downloading anything again.
-                    withContext(Dispatchers.IO) { GogInstaller.choose(this@SetupActivity, uri) }
+                    withContext(Dispatchers.IO) { GogInstaller.choose(this@SetupActivity, profile, uri) }
                     readyToPortGog = false
                     setBusy(true, "checking the installer and free space", -1f, "")
                     val problem = withContext(Dispatchers.IO) {
-                        GogInstaller.problem(this@SetupActivity, uri, Il2cppConverter.sourcesBytes(out))
+                        GogInstaller.problem(this@SetupActivity, profile, uri, Il2cppConverter.sourcesBytes(out))
                     }
                     if (problem != null) {
                         LauncherLog.log("gog: refused before unpacking: $problem")
@@ -1674,7 +1654,7 @@ class SetupActivity : Activity() {
                     setStep(1, "Unpacking the GOG installer")
                     // First, for the same reasons as the copy above.
                     withContext(Dispatchers.IO) { BuildReset.clearGameDerived(out) }
-                    GogInstaller.unpack(this@SetupActivity, unpacking)
+                    GogInstaller.unpack(this@SetupActivity, profile, unpacking)
                         .collect { setBusy(true, it.step, it.fraction, it.detail) }
                 }
 

@@ -6,6 +6,7 @@ What a maintainer needs beyond the dev loop in [COPILOT.md](../COPILOT.md): rele
 
 `master` and `reset/lean-core` point at the same commit. Releasing itself is described in COPILOT.md. Around it:
 
+0. `python tools/ci/parity.py check` passes (see below).
 1. Compile both patch assemblies against the real game assemblies locally. CI cannot do this, because the game DLLs are licensed and never leave the maintainer's machine.
 2. Run the launcher unit tests (`:app:testDebugUnitTest`). Host tests for the shared C# code are in `tools/shared-patches-tests`; CI does not compile that project. Any new Unity member used by the shared or Silksong shell code needs a stub in its fixtures (for example `SilksongShellEngineFixture.cs`). Code inside `#if UNITY_ANDROID && !UNITY_EDITOR` cannot be host-tested, so keep testable logic in separate Unity-free files.
 3. Bump `VERSION`, push, and run **Release APK** with `dry_run=true`. Download the APK by artifact name (`gh run download <run> -n DualSouls-X.Y.Z.apk`); without `-n`, gh also tries a Docker build record and fails.
@@ -15,6 +16,17 @@ What a maintainer needs beyond the dev loop in [COPILOT.md](../COPILOT.md): rele
 If the publish job says "Artifact not found" right after a successful upload, `gh run rerun --failed` fixes it. `gh run watch ... | tail` hides the exit status, so check the status separately.
 
 The title-card logos are generated from `docs/ui-source/steamgriddb` with `tools/title-logos/make_logo_art.py` (needs Pillow).
+
+## Parity between the two games
+
+A feature that both games can have works the same in both, in the same release. `docs/parity.json` is the record: every feature with its source files, and what was seen of it in each game. The release workflow refuses to publish while a feature is unsettled.
+
+- `python tools/ci/parity.py check` lists what is not settled. A changed source file makes the evidence of its feature stale, and a new source file has to be named by a feature.
+- Every change, fix and upstream merge gets an answer for both games before it is written: mirrored, adapted to how the other game works, or not applicable with the reason. Good reasons: there is nothing in the other game it could apply to, it already behaves that way (name where), or the game or platform cannot do it (say what was checked). "Upstream did not touch it" is not one. Write the answer in the issue or the commit message.
+- The counterpart ships in the same release. Then check the feature in both games on the device, replace its `verified` texts (what was seen, on which build) and run `parity.py settle <id>`. Never settle a feature whose texts still describe an older check, unless you looked at the change and it cannot affect what they say; then say that in the text.
+- `only_in` is for features that the other game has no counterpart of, such as crests. "Not written yet" is not a reason. `looked_at` says what was checked in the other game.
+- Upstream changes are nearly always Silksong only: compare each with Hollow Knight as part of the merge.
+- The brief for the audit before a release names the features whose entries changed.
 
 ## Merging upstream
 

@@ -1,6 +1,6 @@
 // GogInstaller — unpacks the game from the Linux installer GOG sells it as.
 //
-// GOG ships Silksong for Linux only as an offline installer: a shell script
+// GOG ships both games for Linux only as an offline installer: a shell script
 // (makeself + MojoSetup) with a ZIP appended to it. The game is the ZIP's
 // data/noarch/game/ directory, and it is byte for byte the Steam Linux depot
 // (1030303) minus Steam's own files (libsteam_api.so, steam_appid.txt), which
@@ -29,7 +29,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
-import dev.silksong.launcher.profiles.GameProfiles
+import dev.silksong.launcher.profiles.GameProfile
 import dev.silksong.launcher.profiles.ProfileBuildPaths
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -49,22 +49,12 @@ import java.util.zip.CRC32
 
 object GogInstaller {
 
-    /** Hollow Knight: Silksong on GOG. */
-    const val PRODUCT_ID = "1558393671"
-
-    /**
-     * The only game profile GOG is offered for. Everything here -- the product
-     * id, the installer checks, GogCloudStore's save paths -- is Silksong's;
-     * Hollow Knight is built from its Steam depot only.
-     */
-    const val PROFILE_ID = "silksong"
-
-    /** Silksong's build paths, which is where everything here reads and writes. */
-    private fun paths(context: Context): ProfileBuildPaths =
+    /** [profile]'s build paths, which is where everything here reads and writes. */
+    private fun paths(context: Context, profile: GameProfile): ProfileBuildPaths =
         ProfileBuildPaths(
             context.filesDir,
             requireNotNull(context.getExternalFilesDir(null)) { "No external files directory" },
-            GameProfiles.require(PROFILE_ID),
+            profile,
         )
 
     /** Where the game is inside the installer's ZIP. */
@@ -82,7 +72,15 @@ object GogInstaller {
      * as DepotLocation's pointer: a reset clears the preferences, and the
      * choice should outlive that.
      */
-    private const val CHOICE = "gog-installer.txt"
+    private fun choiceName(profile: GameProfile) = "gog-installer${stateSuffix(profile)}.txt"
+
+    /**
+     * Each game keeps its own choice and its own download. Silksong's have no
+     * suffix: they are from when GOG was offered for it alone, and one that was
+     * under way then is still found.
+     */
+    internal fun stateSuffix(profile: GameProfile): String =
+        if (profile.id == "silksong") "" else "-${profile.id}"
 
     private const val STEP = "Unpacking the GOG installer"
 
@@ -113,25 +111,25 @@ object GogInstaller {
 
     // ── what was chosen ────────────────────────────────────────────────────
 
-    private fun choiceFile(context: Context): File? =
-        context.getExternalFilesDir(null)?.let { File(it, CHOICE) }
+    private fun choiceFile(context: Context, profile: GameProfile): File? =
+        context.getExternalFilesDir(null)?.let { File(it, choiceName(profile)) }
 
     /** The installer the user picked, if it has not been unpacked yet. */
-    fun chosen(context: Context): Uri? {
-        val f = choiceFile(context)?.takeIf { it.isFile } ?: return null
+    fun chosen(context: Context, profile: GameProfile): Uri? {
+        val f = choiceFile(context, profile)?.takeIf { it.isFile } ?: return null
         val text = runCatching { f.readText().trim() }.getOrNull().orEmpty()
         return text.takeIf { it.isNotEmpty() }?.let(Uri::parse)
     }
 
-    fun choose(context: Context, uri: Uri) {
-        val out = choiceFile(context) ?: throw IOException("no external storage to remember the installer in")
+    fun choose(context: Context, profile: GameProfile, uri: Uri) {
+        val out = choiceFile(context, profile) ?: throw IOException("no external storage to remember the installer in")
         BuildInstallation.writeAtomic(out, uri.toString())
         LauncherLog.log("gog: installer chosen: $uri")
     }
 
     /** Forgets the picked installer. The installer itself is the user's and is never touched. */
-    fun forgetChoice(context: Context) {
-        choiceFile(context)?.delete()
+    fun forgetChoice(context: Context, profile: GameProfile) {
+        choiceFile(context, profile)?.delete()
     }
 
     /** A depot directory that an unpack into has not finished. */
@@ -142,8 +140,8 @@ object GogInstaller {
         runCatching { File(depot, MARKER).readLines().map { it.trim() } }.getOrNull().orEmpty()
 
     /** The unfinished unpack, if there is one: the app depot it goes into, and the installer. */
-    fun pending(context: Context): Pair<File, Uri>? =
-        DepotLocation.appDirs(context, paths(context).profile).firstNotNullOfOrNull { depot ->
+    fun pending(context: Context, profile: GameProfile): Pair<File, Uri>? =
+        DepotLocation.appDirs(context, profile).firstNotNullOfOrNull { depot ->
             val from = markerLines(depot).firstOrNull()
             if (from.isNullOrEmpty()) null else depot to Uri.parse(from)
         }
@@ -158,8 +156,8 @@ object GogInstaller {
      * changed file the same size as before (a DLL padded to its alignment)
      * would be kept from the old version and the game left half of each.
      */
-    private fun resumable(context: Context, installer: Installer): File? {
-        val (depot, _) = pending(context) ?: return null
+    private fun resumable(context: Context, profile: GameProfile, installer: Installer): File? {
+        val (depot, _) = pending(context, profile) ?: return null
         val build = installer.build ?: return null
         return depot.takeIf { markerLines(it).getOrNull(1) == build }
     }
@@ -169,10 +167,11 @@ object GogInstaller {
      * unfinished unpack came from. Picking again is how an installer that has
      * moved is found again.
      */
-    fun source(context: Context): Uri? = chosen(context) ?: pending(context)?.second
+    fun source(context: Context, profile: GameProfile): Uri? = chosen(context, profile) ?: pending(context, profile)?.second
 
     /** Where the game goes: the unfinished unpack's depot, else where a download would. */
-    fun target(context: Context): File? = pending(context)?.first ?: DepotLocation.downloadTarget(paths(context))
+    fun target(context: Context, profile: GameProfile): File? =
+        pending(context, profile)?.first ?: DepotLocation.downloadTarget(paths(context, profile))
 
     // ── checking it ────────────────────────────────────────────────────────
 
@@ -180,14 +179,14 @@ object GogInstaller {
      * Why [uri] cannot be used, or null when it can. Reads the ZIP's index and
      * nothing else, so it is quick, but it is I/O: not on the main thread.
      */
-    fun check(context: Context, uri: Uri): String? = try {
+    fun check(context: Context, profile: GameProfile, uri: Uri): String? = try {
         withInstaller(context, uri) { installer ->
             LauncherLog.log(
                 "gog: ${installer.info?.name ?: "unnamed"} ${installer.info?.version ?: "?"} " +
                     "(build ${installer.info?.build ?: "?"}), ${installer.files.size} game files, " +
                     "${installer.totalBytes / 1048576} MB",
             )
-            installer.problem()
+            installer.problem(profile)
         }
     } catch (e: Exception) {
         // Anything at all: this runs from a coroutine on the setup screen,
@@ -203,10 +202,10 @@ object GogInstaller {
      * frees before unpacking; the game files already in the app count too,
      * because a fresh unpack deletes them first.
      */
-    fun problem(context: Context, uri: Uri, reclaimable: Long): String? = withInstaller(context, uri) { installer ->
-        installer.problem()?.let { return@withInstaller it }
-        val resumed = resumable(context, installer)
-        val depot = resumed ?: target(context) ?: return@withInstaller "no app storage to unpack the game into"
+    fun problem(context: Context, profile: GameProfile, uri: Uri, reclaimable: Long): String? = withInstaller(context, uri) { installer ->
+        installer.problem(profile)?.let { return@withInstaller it }
+        val resumed = resumable(context, profile, installer)
+        val depot = resumed ?: target(context, profile) ?: return@withInstaller "no app storage to unpack the game into"
         val needed = (if (resumed != null) installer.bytesToUnpack(depot) else installer.totalBytes) + HEADROOM
         val replaced = if (resumed != null) 0L else depot.walkTopDown().filter { it.isFile }.sumOf { it.length() }
         val free = generateSequence(depot) { it.parentFile }.first { it.exists() }.usableSpace +
@@ -222,23 +221,23 @@ object GogInstaller {
      * Unpacks the game from [uri] into the app, or finishes the unpack that
      * was interrupted.
      */
-    fun unpack(context: Context, uri: Uri): Flow<DepotCopy.Progress> = channelFlow {
+    fun unpack(context: Context, profile: GameProfile, uri: Uri): Flow<DepotCopy.Progress> = channelFlow {
         send(DepotCopy.Progress(STEP, -1f, "reading the installer"))
         val depot = withInstaller(context, uri) { installer ->
-            installer.problem()?.let { throw IOException(it) }
-            val resumed = resumable(context, installer)
-            if (resumed == null && pending(context) != null) {
+            installer.problem(profile)?.let { throw IOException(it) }
+            val resumed = resumable(context, profile, installer)
+            if (resumed == null && pending(context, profile) != null) {
                 LauncherLog.log("gog: the unfinished unpack is from another build than ${installer.build}; starting over")
             }
             // The same directory target() names, which is where the build then
             // looks: an unfinished unpack's, wiped below when starting over.
-            val depot = resumed ?: target(context)
+            val depot = resumed ?: target(context, profile)
                 ?: throw IOException("no app storage to unpack the game into")
             if (resumed == null) {
                 trySend(DepotCopy.Progress(STEP, -1f, "making room"))
                 // Replaces whatever the app already holds, on every volume, for
                 // the same reason DepotCopy does: an old copy elsewhere would win.
-                BuildReset.removeGameFiles(context, paths(context).profile)
+                BuildReset.removeGameFiles(context, profile)
                 if (depot.list()?.isNotEmpty() == true) {
                     throw IOException("could not delete the copy of the game already in $depot")
                 }
@@ -262,13 +261,13 @@ object GogInstaller {
 
         // Before the marker, as in DepotCopy: once that is gone the depot
         // counts as finished, and a folder still remembered would win over it.
-        DepotLocation.forget(paths(context))
-        forgetChoice(context)
+        DepotLocation.forget(paths(context, profile))
+        forgetChoice(context, profile)
         if (!File(depot, MARKER).delete()) throw IOException("could not finish unpacking into $depot")
         LauncherLog.log("gog: finished; the game is in $depot")
         // An installer this app downloaded has done its job. One the user
         // picked is theirs, and stays.
-        if (GogFetcher.isOurs(context, uri)) GogFetcher.clear(context)
+        if (GogFetcher.isOurs(context, profile, uri)) GogFetcher.clear(context, profile)
         send(DepotCopy.Progress(STEP, 1f, "done"))
     }.flowOn(Dispatchers.IO)
 
@@ -338,17 +337,19 @@ object GogInstaller {
         private fun isLast(rel: String) = rel.matches(Regex("[^/]+_Data/globalgamemanagers"))
 
         /** Why this is not an installer the port can be built from, or null. */
-        fun problem(): String? {
+        fun problem(profile: GameProfile): String? {
             info?.productId?.let { id ->
-                if (id != PRODUCT_ID) return "that is the GOG installer for ${info.name}, not for Silksong"
+                if (id != profile.gogProductId) {
+                    return "that is the GOG installer for ${info.name}, not for ${profile.displayName}"
+                }
             }
             if (files.isEmpty()) return "that file is not a GOG game installer"
-            if (files.none { isLast(it.second) }) {
-                return "that installer has no \"${DepotFetcher.DATA_DIR}\" with a globalgamemanagers in it"
+            if (files.none { it.second == "${profile.dataDirectoryName}/globalgamemanagers" }) {
+                return "that installer has no \"${profile.dataDirectoryName}\" with a globalgamemanagers in it"
             }
             if (files.none { it.second == "UnityPlayer.so" }) {
                 return "that is not the Linux installer. This port is built from the Linux version " +
-                    "of Silksong, which GOG offers as a .sh file"
+                    "of ${profile.displayName}, which GOG offers as a .sh file"
             }
             return null
         }

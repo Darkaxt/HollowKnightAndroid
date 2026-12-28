@@ -3,7 +3,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using DualSouls.DualScreen;
 using DualSouls.Mods.HollowKnight;
 using UnityEngine;
@@ -23,7 +22,6 @@ namespace HollowKnightPatches
         const int TutorialLayer = 7;
         const int FallbackWidth = 1240;
         const int FallbackHeight = 1080;
-        const string SettingsFile = "game-settings.txt";
         const string EnabledKey = "dualscreen_enabled";
 
         static HkDirectDisplayAdapter _instance;
@@ -77,36 +75,7 @@ namespace HollowKnightPatches
             _instance = go.AddComponent<HkDirectDisplayAdapter>();
         }
 
-        public static bool IsProductionEnabled()
-        {
-            try
-            {
-                string path = Path.Combine(
-                    Application.persistentDataPath,
-                    SettingsFile);
-                if (!File.Exists(path)) return false;
-                foreach (string raw in File.ReadAllLines(path))
-                {
-                    string line = raw.Trim();
-                    if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal))
-                        continue;
-                    int separator = line.IndexOf('=');
-                    if (separator <= 0 || separator == line.Length - 1) continue;
-                    string key = line.Substring(0, separator).Trim();
-                    if (!string.Equals(key, EnabledKey,
-                                       StringComparison.OrdinalIgnoreCase))
-                        continue;
-                    string value = line.Substring(separator + 1).Trim();
-                    return value == "1" ||
-                        string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
-                }
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning("[HK DualSouls] settings read failed: " + e.Message);
-            }
-            return false;
-        }
+        public static bool IsProductionEnabled() => PortSettings.GetBool(EnabledKey);
 
         static int ReadPositiveConfigInt(string key, int fallback)
         {

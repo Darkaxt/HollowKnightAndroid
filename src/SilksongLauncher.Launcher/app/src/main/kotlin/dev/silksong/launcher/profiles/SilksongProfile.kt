@@ -6,6 +6,18 @@ internal val SilksongProfile = GameProfile(
     displayName = "Hollow Knight: Silksong",
     steamAppId = 1030300,
     steamDepotId = 1030303,
+    gogProductId = "1558393671",
+    gogInstallerGb = 3.0,
+    gameFilesGb = 9.0,
+    // A folder of the game's own, whose set of files has grown with its updates (backups, restore
+    // points, shared.dat), so all of it counts except hidden files and half-written ones.
+    saves = SaveLayout(
+        folder = "default",
+        synced = Regex("""[^.].*(?<!\.new)(?<!\.part)"""),
+        steamFolder = "%WinAppDataLocalLow%Team Cherry/Hollow Knight Silksong/",
+        steamAccountFolder = true,
+        steamMaximumFiles = 256,
+    ),
     unityVersion = "6000.0.52f1",
     currentGameVersion = "1.0.29980",
     acceptedPlatforms = setOf("LinuxPlayer"),

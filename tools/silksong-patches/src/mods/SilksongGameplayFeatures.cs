@@ -1170,6 +1170,8 @@ namespace DualSouls.Mods.Silksong
         // #25: mod 19 scales every DamageEnemies hit, not only the Needle.
         public static int AllDamageMultiplier { get; set; } = 1;
         public static bool DamageCapEnabled { get; set; }
+        /// <summary>DAMAGE TAKEN is on "keep masks": every hit costs nothing.</summary>
+        public static bool KeepMasks { get; set; }
         public static bool InnateCompassEnabled { get; set; }
         public static bool JournalOneKillEnabled { get; set; }
         public static bool ToolCostsFreeEnabled { get; set; }
@@ -1193,9 +1195,10 @@ namespace DualSouls.Mods.Silksong
         {
             if (NoclipActive) { damageAmount = 0; return; }
             if (DamageCapEnabled && damageAmount > 1) damageAmount = 1;
-            if (damageAmount > 0 && SilksongExtraCheats.NoHazardDamage && hazardType != HazardType.ENEMY &&
+            if (damageAmount <= 0) return;
+            if (KeepMasks || SilksongExtraCheats.NoHazardDamage && hazardType != HazardType.ENEMY &&
                 hazardType != HazardType.NON_HAZARD && hazardType != HazardType.EXPLOSION)
-                SilksongExtraCheats.SpareHazardHit();
+                SilksongExtraCheats.SpareThisHit();
         }
         public static void BeforeCurrencyChange(ref int amount, CurrencyType type)
         {
@@ -1318,7 +1321,7 @@ namespace DualSouls.Mods.Silksong
         }
         public static void Reset()
         {
-            NoclipActive = false; NeedleMultiplier = 1; AllDamageMultiplier = 1; DamageCapEnabled = false; InnateCompassEnabled = false; JournalOneKillEnabled = false; ToolCostsFreeEnabled = false; KeepRosariesEnabled = false; RosaryMultiplier = 1; deathObserved = false; EasyDeliveriesEnabled = false; deliveryDeathPending = false; FleaTargetPercent = 100;
+            NoclipActive = false; NeedleMultiplier = 1; AllDamageMultiplier = 1; DamageCapEnabled = false; KeepMasks = false; InnateCompassEnabled = false; JournalOneKillEnabled = false; ToolCostsFreeEnabled = false; KeepRosariesEnabled = false; RosaryMultiplier = 1; deathObserved = false; EasyDeliveriesEnabled = false; deliveryDeathPending = false; FleaTargetPercent = 100;
         }
     }
 }

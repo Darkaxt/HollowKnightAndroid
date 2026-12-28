@@ -67,7 +67,7 @@ public sealed class SilksongTweakAdapterTests
             ["bench_teleport"] = One("open", "bench-teleport:open"),
             ["secret_radar"] = OffOn("secret-radar"),
             ["nail_damage"] = Map(("x1", "needle:restore"), ("x2", "needle:2"), ("x3", "needle:3"), ("x5", "needle:5")),
-            ["damage_received"] = Map(("vanilla", "damage:restore"), ("prevent_death", "damage:PreventDeath"), ("invincible", "damage:Invincible")),
+            ["damage_received"] = Map(("vanilla", "damage:restore"), ("no_mask_loss", "damage:NoMaskLoss"), ("prevent_death", "damage:PreventDeath"), ("invincible", "damage:Invincible")),
             ["damage_cap"] = OffOn("damage-cap"),
             ["one_hit_kills"] = Map(("off", "one-hit:restore"), ("on", "one-hit:True")),
             ["unlimited_silk"] = Map(("off", "silk:restore"), ("on", "silk:True")),
@@ -228,6 +228,7 @@ public sealed class SilksongTweakAdapterTests
     }
 
     [Theory]
+    [InlineData("no_mask_loss", SilksongDamageMode.NoMaskLoss)]
     [InlineData("prevent_death", SilksongDamageMode.PreventDeath)]
     [InlineData("invincible", SilksongDamageMode.Invincible)]
     public void DamageModesMapToTheTypedApi(string value, SilksongDamageMode expected)
@@ -677,7 +678,7 @@ public sealed class SilksongTweakAdapterTests
             else if (call.StartsWith("compass:", StringComparison.Ordinal)) _actual["innate_compass"] = BoolValue("compass");
             else if (call.StartsWith("secret-radar:", StringComparison.Ordinal)) _actual["secret_radar"] = BoolValue("secret-radar");
             else if (call.StartsWith("needle:", StringComparison.Ordinal)) _actual["nail_damage"] = call == "needle:2" ? "x2" : call == "needle:3" ? "x3" : call == "needle:5" ? "x5" : "x1";
-            else if (call.StartsWith("damage:", StringComparison.Ordinal)) _actual["damage_received"] = call == "damage:PreventDeath" ? "prevent_death" : call == "damage:Invincible" ? "invincible" : "vanilla";
+            else if (call.StartsWith("damage:", StringComparison.Ordinal)) _actual["damage_received"] = call == "damage:NoMaskLoss" ? "no_mask_loss" : call == "damage:PreventDeath" ? "prevent_death" : call == "damage:Invincible" ? "invincible" : "vanilla";
             else if (call.StartsWith("damage-cap:", StringComparison.Ordinal)) _actual["damage_cap"] = BoolValue("damage-cap");
             else if (call.StartsWith("one-hit:", StringComparison.Ordinal)) _actual["one_hit_kills"] = call == "one-hit:True" ? "on" : "off";
             else if (call.StartsWith("silk:", StringComparison.Ordinal)) _actual["unlimited_silk"] = call == "silk:True" ? "on" : "off";

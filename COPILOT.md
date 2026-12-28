@@ -73,17 +73,17 @@ The checks around a release, upstream merges and device testing are in
 [docs/MAINTAINING.md](docs/MAINTAINING.md).
 
 The version lives in one place, `VERSION` at the repo root. `build.sh` reads it
-for the manifest's `versionName`, and derives `versionCode` from it as
-`major*10000 + minor*100 + patch`.
+for the manifest's `versionName`. `versionCode` is a build count
+(`tools/ci/version_code.sh`: the number of commits), so the parts of the version
+may pass 99.
 
 To ship one: bump `VERSION` in a commit, then run the **Release APK** workflow
 from the Actions tab. It refuses to publish a version that already has a
 release, so the bump is what authorises the release.
 
 A version with a suffix — `0.2.0-rc.1` — is published as a GitHub prerelease
-automatically. Its `versionCode` deliberately matches the final `0.2.0`, so
-installing the release over the candidate is an update rather than a downgrade
-Android would refuse.
+automatically. The final release is a later commit, so it installs over the
+candidate as an update.
 
 The workflow has a **dry run** option that builds and verifies without
 publishing. That path also works without any signing secret, by generating a

@@ -3,8 +3,14 @@
     {
       "nameSpace": "HollowKnightPatches",
       "className": "InjectionProbe",
-      "methodName": "Start",
-      "loadTypes": 2
+      "methodName": "AfterSceneLoad",
+      "loadTypes": 0
+    },
+    {
+      "nameSpace": "HollowKnightPatches",
+      "className": "InventoryTouchInput",
+      "methodName": "Bootstrap",
+      "loadTypes": 0
     },
     {
       "nameSpace": "HollowKnightPatches",
@@ -45,6 +51,51 @@
     {
       "nameSpace": "DualSouls.Controllers",
       "className": "FrameDeadlineHint",
+      "methodName": "Bootstrap",
+      "loadTypes": 0
+    },
+    {
+      "className": "ResolutionConfigurator",
+      "methodName": "Apply",
+      "loadTypes": 1
+    },
+    {
+      "className": "AspectGate",
+      "methodName": "Apply",
+      "loadTypes": 1
+    },
+    {
+      "className": "IntroSkipper",
+      "methodName": "Boot",
+      "loadTypes": 0
+    },
+    {
+      "className": "PerfOverlay",
+      "methodName": "Bootstrap",
+      "loadTypes": 2
+    },
+    {
+      "className": "ShaderWarmup",
+      "methodName": "Bootstrap",
+      "loadTypes": 0
+    },
+    {
+      "className": "ProfilerTopMarkers",
+      "methodName": "Bootstrap",
+      "loadTypes": 2
+    },
+    {
+      "className": "AndroidRumble",
+      "methodName": "Bootstrap",
+      "loadTypes": 0
+    },
+    {
+      "className": "HollowKnightSaveMarks",
+      "methodName": "Bootstrap",
+      "loadTypes": 1
+    },
+    {
+      "className": "InputProbe",
       "methodName": "Bootstrap",
       "loadTypes": 0
     }

@@ -4,19 +4,12 @@
 //   Launch game when the app opens — opening the app from its icon
 //     runs the Launch button's flow straight away (auto-pull included).
 //
-//   Auto-pull before game launch — when enabled AND a Steam token is
-//     on file, tapping Launch runs a pull FIRST and only then starts
-//     the game, so the player always boots on their freshest cloud
-//     save — the same model Steam uses. analyzePull downloads files
-//     where cloud is strictly newer; if a local save is newer than the
-//     cloud, the conflict dialog asks the user to keep local or keep
-//     remote (or cancel, which aborts the launch).
+//   Download cloud saves before launching, upload them after playing —
+//     with a Steam or GOG sign-in, for both games. SaveSync decides what
+//     may be replaced without a question and what is never uploaded by
+//     itself.
 //
-//   Auto-push on game exit — when enabled AND a Steam token is on
-//     file, the launcher runs a `safe push` the next time it gains
-//     focus after the user returned from playing the game. A conflict
-//     (cloud newer than local) raises the same keep-local / keep-remote
-//     dialog as the manual Push button; Cancel aborts, nothing uploads.
+//   Replaced saves — the copies kept of what a transfer replaced.
 //
 //   Perf overlay — dropdown for the in-game OnGUI HUD: off, minimal
 //     (FPS only) or detailed.
@@ -91,10 +84,6 @@ class SettingsActivity : Activity() {
         swWideAspect = findViewById(R.id.sw_wide_aspect)
         swDirectPresent = findViewById(R.id.sw_direct_present)
 
-        val showTopHudSupported = buildPaths.profile.id == "silksong"
-        findViewById<View>(R.id.group_show_top_hud).visibility =
-            if (showTopHudSupported) View.VISIBLE else View.GONE
-
         val btnBack: Button = findViewById(R.id.btn_settings_back)
 
         swAutoLaunch.isChecked = settings.autoLaunch
@@ -162,6 +151,7 @@ class SettingsActivity : Activity() {
         }
 
         btnBack.setOnClickListener { finish() }
+        findViewById<Button>(R.id.btn_kept_saves).setOnClickListener { CloudSaves.showKept(this, buildPaths.profile) }
 
         btnClearBuild = findViewById(R.id.btn_clear_build)
         btnClearBuild.setOnClickListener { confirmClearBuild() }

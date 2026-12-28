@@ -1,6 +1,6 @@
 // SaveDir — the game's save directory, made safe before the game is given it.
 //
-// This exists because of a defect in the game's own save path. Silksong's
+// This exists because of a defect in both games' own save path. Their
 // DesktopPlatform.WriteSaveSlot writes each save to a temp beside the real
 // file and then renames it into place:
 //
@@ -47,17 +47,10 @@ package dev.silksong.launcher
 
 import android.content.Context
 import android.os.StatFs
+import dev.silksong.launcher.profiles.GameProfile
 import java.io.File
 
 object SaveDir {
-
-    /**
-     * Silksong reads <persistentDataPath>/<userId>/userN.dat, and falls back
-     * to "default" when no online subsystem supplies a userId -- which the
-     * Android build never does. Shared with CloudSync so that the launcher has
-     * exactly one idea of where saves live.
-     */
-    const val SUBDIR = "default"
 
     /** The temp each save is written through, and stranded when one fails. */
     private const val TEMP_SUFFIX = ".dat.new"
@@ -68,7 +61,9 @@ object SaveDir {
     private const val PROBE = ".silksong-save-probe"
 
     /**
-     * Where the saves are.
+     * Where the saves are: Silksong's in "default", which it uses when no online
+     * service supplies a user id, Hollow Knight's in the files folder itself.
+     * Shared with the cloud sync, so that the launcher has one idea of it.
      *
      * getExternalFilesDir is what Unity reports as Application.persistentDataPath
      * on this platform, so this resolves to the same directory the game works
@@ -76,9 +71,9 @@ object SaveDir {
      * convention. The fallback matches the game's own behaviour when external
      * storage is not mounted.
      */
-    fun of(context: Context): File {
+    fun of(context: Context, profile: GameProfile): File {
         val external = context.getExternalFilesDir(null) ?: context.filesDir
-        return File(external, SUBDIR)
+        return if (profile.saves.folder.isEmpty()) external else File(external, profile.saves.folder)
     }
 
     /**
@@ -92,9 +87,9 @@ object SaveDir {
      * Never throws. A launcher that refuses to start the game because it could
      * not tidy a directory is worse than the bug it is tidying up after.
      */
-    fun prepare(context: Context) {
+    fun prepare(context: Context, profile: GameProfile) {
         try {
-            val dir = of(context)
+            val dir = of(context, profile)
             if (!dir.isDirectory) {
                 // The game does NOT create this itself -- WriteSaveSlot has no
                 // CreateDirectory, and today it only works because
@@ -112,7 +107,7 @@ object SaveDir {
             sweepTemps(dir)
             probe(dir)
             reportSpace(dir)
-            reportForeign(dir)
+            reportForeign(dir, profile)
         } catch (t: Throwable) {
             LauncherLog.log("save dir: could not be prepared", t)
         }
@@ -211,10 +206,11 @@ object SaveDir {
      * It is logged because it says how the directory came to be the way it is,
      * which is worth knowing when the next report arrives.
      */
-    private fun reportForeign(dir: File) {
+    private fun reportForeign(dir: File, profile: GameProfile) {
         try {
             val uid = android.system.Os.getuid()
             val foreign = dir.listFiles().orEmpty().filter { f ->
+                profile.saves.synced.matches(f.name) &&
                 runCatching { android.system.Os.stat(f.absolutePath).st_uid != uid }
                     .getOrDefault(false)
             }

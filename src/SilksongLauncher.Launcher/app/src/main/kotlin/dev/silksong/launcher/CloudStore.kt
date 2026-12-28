@@ -1,7 +1,7 @@
 // CloudStore — one place saves can sync with, and which one that is.
 //
-// CloudSync decides WHAT to move -- which side is newer, what to prompt
-// about, which orphans to prune -- and that does not depend on where the
+// SaveSync decides WHAT to move -- which side changed, what to ask about,
+// what may be deleted -- and that does not depend on where the
 // saves go. Where they go is this: a list of the cloud's save files, and
 // download, upload and delete for one of them. Steam Cloud and GOG's cloud
 // storage each implement it (SteamCloudStore here, GogCloudStore), and only
@@ -15,6 +15,7 @@
 package dev.silksong.launcher
 
 import android.content.Context
+import dev.silksong.launcher.profiles.GameProfile
 import java.io.Closeable
 
 /** A save file in the cloud. [path] is the store's own name for it; [basename] is the file's name on the device. */
@@ -26,7 +27,7 @@ interface CloudStore : Closeable {
 
     /**
      * The save files directly in the game's save folder, and nothing below
-     * it: the desktop game keeps backups in subfolders that the Android game
+     * it: desktop Silksong keeps backups in subfolders that the Android game
      * neither reads nor writes.
      */
     fun list(): List<CloudFile>
@@ -47,19 +48,27 @@ sealed class CloudAccount {
     abstract val label: String
 
     /** Signs in to the store. Network: not on the main thread. */
-    abstract suspend fun open(context: Context): CloudStore
+    abstract suspend fun open(context: Context, profile: GameProfile): CloudStore
+
+    /** Tells this account from others in the names of files kept for it. Holds no part of the sign-in. */
+    abstract fun key(context: Context): String
 
     data class Steam(val credentials: TokenStore.Credentials) : CloudAccount() {
         override val label get() = "Steam"
-        override suspend fun open(context: Context): CloudStore = SteamCloudStore(credentials)
+        override suspend fun open(context: Context, profile: GameProfile): CloudStore =
+            SteamCloudStore(credentials, profile)
+        override fun key(context: Context) = "steam-" + shortHash(credentials.accountName)
     }
 
     object Gog : CloudAccount() {
         override val label get() = "GOG"
-        override suspend fun open(context: Context): CloudStore = GogCloudStore.open(context)
+        override suspend fun open(context: Context, profile: GameProfile): CloudStore = GogCloudStore.open(context, profile)
+        override fun key(context: Context) = "gog-" + shortHash(GogAuth.userId(context))
     }
 
     companion object {
+        private fun shortHash(name: String) = SaveMarkFile.hash(name.lowercase().toByteArray()).take(16)
+
         /**
          * The signed-in account, if there is one.
          *
@@ -105,14 +114,17 @@ sealed class CloudAccount {
 
 /**
  * Steam Cloud, through a Steam session signed in for the length of one
- * operation -- the same lifetime CloudSync always gave it.
+ * operation.
  *
  * Steam names a save by its desktop path,
  *   %WinAppDataLocalLow%Team Cherry/Hollow Knight Silksong/<accountId>/user1.dat
- * where the device has only `user1.dat`, so the account's folder is worked
- * out here ([prefix]) and the rest of the app sees basenames.
+ *   %WinAppDataLocalLow%Team Cherry/Hollow Knight/user1.dat
+ * where the device has only `user1.dat`, so the folder is worked out here
+ * ([prefix]) and the rest of the app sees basenames. `%WinAppDataLocalLow%` is
+ * Steam's token for a folder that differs per platform; macOS and Linux use the
+ * same names in the cloud. Both paths are in Steam's public settings of the games.
  */
-class SteamCloudStore(credentials: TokenStore.Credentials) : CloudStore {
+class SteamCloudStore(credentials: TokenStore.Credentials, private val profile: GameProfile) : CloudStore {
 
     private val session = SteamSession()
     private val cloud: SteamCloudClient
@@ -133,118 +145,61 @@ class SteamCloudStore(credentials: TokenStore.Credentials) : CloudStore {
     private var prefix: String? = null
 
     override fun list(): List<CloudFile> {
-        val all = cloud.enumerateFiles(CloudSync.APP_ID)
-        val p = derivePrefix(all, canonicalPrefix())
+        val all = cloud.enumerateFiles(profile.steamAppId)
+        val p = cloudPrefix(profile, accountId(), all.map { it.filename })
         prefix = p
-        val root = filterRootLevel(all, p)
+        val root = all.filter { inFolder(it.filename, p) }
         if (root.size != all.size) {
-            LauncherLog.log(
-                "Cloud: ignoring ${all.size - root.size} non-root cloud entr(ies) " +
-                    "(Restore_Points etc. — desktop-only backups)",
-            )
+            LauncherLog.log("Cloud: ignoring ${all.size - root.size} file(s) outside ${profile.displayName}'s save folder")
         }
-        return root.map { CloudFile(it.filename, sanitizeFilename(it.filename), it.size, it.timestampUnix) }
+        return root.map { CloudFile(it.filename, it.filename.substring(p.length), it.size, it.timestampUnix) }
     }
 
-    override fun pathFor(basename: String): String =
-        (prefix ?: derivePrefix(cloud.enumerateFiles(CloudSync.APP_ID), canonicalPrefix()).also { prefix = it }) + basename
+    override fun pathFor(basename: String): String {
+        if (prefix == null) list()
+        return prefix!! + basename
+    }
 
-    override fun download(file: CloudFile): ByteArray = cloud.downloadFile(CloudSync.APP_ID, file.path)
+    override fun download(file: CloudFile): ByteArray = cloud.downloadFile(profile.steamAppId, file.path)
 
     override fun upload(path: String, content: ByteArray, mtimeUnix: Long) {
-        cloud.uploadFile(appId = CloudSync.APP_ID, cloudPath = path, rawContent = content, timestampUnix = mtimeUnix)
+        cloud.uploadFile(appId = profile.steamAppId, cloudPath = path, rawContent = content, timestampUnix = mtimeUnix)
     }
 
     override fun delete(file: CloudFile) {
-        cloud.deleteFile(CloudSync.APP_ID, file.path)
+        cloud.deleteFile(profile.steamAppId, file.path)
     }
 
     override fun close() = session.close()
 
-    /**
-     * Derives the cloud-path directory prefix (everything up to and
-     * including the last '/') of the user's root save folder.
-     *
-     * [canonical] (`<root><accountId>/`, the folder the desktop game
-     * itself writes) wins whenever the cloud is empty or already holds
-     * something under it. An empty cloud used to fall back to the bare
-     * root with no account folder, and Steam silently dropped every
-     * upload there — a first push from Android never reached the cloud.
-     *
-     * Otherwise we sniff the cloud entry with the FEWEST path segments:
-     * Silksong on desktop scatters historical backups across
-     * `Restore_Points1/`, `Restore_Points2/` etc., and we want the
-     * prefix those folders live UNDER, not one of the subfolders.
-     */
-    private fun derivePrefix(cloudFiles: List<SteamCloudClient.CloudFile>, canonical: String): String {
-        if (cloudFiles.isEmpty() || cloudFiles.any { it.filename.startsWith(canonical) }) return canonical
-        val shortest = cloudFiles.minBy { f -> f.filename.count { it == '/' } }
-        val lastSlash = shortest.filename.lastIndexOf('/')
-        return if (lastSlash >= 0) shortest.filename.substring(0, lastSlash + 1) else canonical
-    }
+    private fun accountId(): Long =
+        session.steamClient.steamID?.accountID?.takeIf { it != 0L }
+            ?: throw RuntimeException("Steam did not report an account id for this sign-in")
 
-    /** `<root><accountId>/` for the signed-in user. */
-    private fun canonicalPrefix(): String {
-        val accountId = session.steamClient.steamID?.accountID ?: 0L
-        if (accountId == 0L) throw RuntimeException("Steam did not report an account id for this sign-in")
-        return "$CLOUD_ROOT$accountId/"
-    }
-
-    /**
-     * Keeps only the cloud entries whose path is exactly
-     * `<prefix><basename>` — i.e., directly under the root save
-     * folder, no intermediate subdirectories. Drops things like
-     *
-     *   `%WinAppDataLocalLow%/…/85122579/Restore_Points1/user2.dat.bak4`
-     *
-     * which are Silksong desktop's "Steam Cloud Conflict UI" historical
-     * snapshots; the Android game neither reads nor writes them, and
-     * keeping them in our analysis caused basename collisions with
-     * the root entries that broke push/pull symmetry (the same local
-     * file would sometimes upload to the subfolder path and leave the
-     * actual root entry stale).
-     */
-    private fun filterRootLevel(cloudFiles: List<SteamCloudClient.CloudFile>, prefix: String) =
-        cloudFiles.filter { cf ->
-            // No remaining slash → file sits directly under the prefix.
-            // (If the file doesn't even share the prefix it'll also pass
-            // this check — but then it's an unrelated entry from some
-            // other Silksong client layout, and matching it by basename
-            // is the best we can do anyway. Empirically Silksong only
-            // emits one prefix scheme.)
-            !cf.filename.removePrefix(prefix).contains('/')
+    internal companion object {
+        /**
+         * The folder of the user's saves in the cloud, with its last '/'.
+         *
+         * The game's own path wins whenever the cloud is empty or already holds
+         * something there. An empty cloud used to fall back to the bare root
+         * with no account folder, and Steam silently dropped every upload.
+         *
+         * Silksong's saves have also been seen under another account folder;
+         * then the file with the fewest folders says where they are, because
+         * the desktop game scatters backups over Restore_Points1/ and so on
+         * below it. Hollow Knight has one fixed folder, and anything elsewhere
+         * is not its saves.
+         */
+        fun cloudPrefix(profile: GameProfile, accountId: Long, names: List<String>): String {
+            val saves = profile.saves
+            val own = saves.steamFolder + if (saves.steamAccountFolder) "$accountId/" else ""
+            if (!saves.steamAccountFolder || names.isEmpty() || names.any { it.startsWith(own) }) return own
+            val shortest = names.filter { it.startsWith(saves.steamFolder) }.minByOrNull { name -> name.count { it == '/' } }
+            return shortest?.substringBeforeLast('/')?.plus("/")?.takeIf { it.length > saves.steamFolder.length } ?: own
         }
 
-    // Steam cloud filenames for Silksong come back with Windows-style
-    // "remote save root" path prefixes — e.g.
-    //   %WinAppDataLocalLow%Team Cherry/Hollow Knight Silksong/85122579/user1.dat
-    // The leading %TOKEN% segment is a Steam-defined path variable that
-    // expands per-platform on the desktop client; the directory tail is
-    // the Windows save layout (per-Steam-ID subfolder). None of that
-    // applies on Android — Silksong reads bare userN.dat (and its
-    // .bak / _<version> sidecars) from <persistentDataPath>/default/.
-    //
-    // Strip everything up to and including the last '/' so we end up
-    // with just the basename. Also strip any "user://" prefix (Godot/
-    // Unity convention Steam sometimes prepends) and normalise
-    // backslashes that show up on legacy Windows-format entries.
-    private fun sanitizeFilename(raw: String): String {
-        val normalised = raw.removePrefix("user://").replace('\\', '/')
-        val lastSlash = normalised.lastIndexOf('/')
-        return if (lastSlash >= 0) normalised.substring(lastSlash + 1) else normalised
-    }
-
-    private companion object {
-        /**
-         * Root of Silksong's cloud paths. `%WinAppDataLocalLow%` is Steam's
-         * per-platform path token; on Windows the desktop client expands it
-         * to LocalLow/Team Cherry/…, on Linux to a platform-equivalent path.
-         *
-         * Saves live one folder deeper, in `<root><accountId>/`: the desktop
-         * game's save dir is persistentDataPath + "/" + UserId, and
-         * SteamOnlineSubsystem.UserId is GetSteamID().GetAccountID(). See
-         * [canonicalPrefix].
-         */
-        const val CLOUD_ROOT = "%WinAppDataLocalLow%Team Cherry/Hollow Knight Silksong/"
+        /** Directly in the folder, not in one below it. */
+        fun inFolder(name: String, prefix: String): Boolean =
+            name.startsWith(prefix) && name.length > prefix.length && '/' !in name.substring(prefix.length)
     }
 }

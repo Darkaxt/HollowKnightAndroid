@@ -54,7 +54,7 @@ public partial class DualScreenV2 : MonoBehaviour
 
     public static bool ShouldRun()
     {
-        return SilksongPatches.Settings.GetBool(KEY_DUAL_SCREEN, true);
+        return PortSettings.GetBool(KEY_DUAL_SCREEN, true);
     }
 
     void Start()

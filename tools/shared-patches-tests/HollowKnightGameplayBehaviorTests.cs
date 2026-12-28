@@ -448,6 +448,46 @@ public sealed class HollowKnightGameplayBehaviorTests : System.IDisposable
         Assert.Equal(10, player.MPCharge);
     }
 
+    [Theory]
+    [InlineData(5, 0, false, 2, 2, false)]   // not a killing hit
+    [InlineData(2, 0, false, 2, 1, false)]   // would kill: one mask stays
+    [InlineData(1, 0, false, 1, 1, true)]    // the last mask: the hit costs nothing
+    [InlineData(1, 2, false, 4, 2, false)]   // blue masks go first
+    [InlineData(4, 0, true, 2, 1, false)]    // overcharmed, the game doubles the hit
+    [InlineData(2, 0, true, 1, 1, true)]
+    public void PreventDeathLeavesOneMask(int health, int blue, bool overcharmed, int hit, int dealt, bool spared)
+    {
+        bool called = false;
+        PlayerData.instance = new PlayerData { health = health, healthBlue = blue, overcharmed = overcharmed };
+        HollowKnightGameplayHooks.Reset();
+        HollowKnightGameplayHooks.SpareHit = () => called = true;
+        HollowKnightGameplayHooks.DamageMode = HollowKnightDamageMode.PreventDeath;
+        HollowKnightGameplayHooks.BeforeTakeDamage(ref hit, 1);
+        Assert.Equal(dealt, hit);
+        Assert.Equal(spared, called);
+        HollowKnightGameplayHooks.Reset();
+    }
+
+    [Fact]
+    public void KeptMasksSpareEveryHitAndHazardsOnlyHazards()
+    {
+        int spared = 0, hit = 1;
+        HollowKnightGameplayHooks.Reset();
+        HollowKnightGameplayHooks.SpareHit = () => spared++;
+        HollowKnightGameplayHooks.BeforeTakeDamage(ref hit, 1);
+        Assert.Equal(0, spared);
+        HollowKnightGameplayHooks.NoHazardDamage = true;
+        HollowKnightGameplayHooks.BeforeTakeDamage(ref hit, 1);
+        Assert.Equal(0, spared);
+        HollowKnightGameplayHooks.BeforeTakeDamage(ref hit, 2);
+        Assert.Equal(1, spared);
+        HollowKnightGameplayHooks.DamageMode = HollowKnightDamageMode.NoMaskLoss;
+        HollowKnightGameplayHooks.BeforeTakeDamage(ref hit, 1);
+        Assert.Equal(2, spared);
+        Assert.Equal(1, hit);
+        HollowKnightGameplayHooks.Reset();
+    }
+
     [Fact]
     public void EventHooksApplyDamageCapGeoMultiplierAndJournalOneKillExactly()
     {

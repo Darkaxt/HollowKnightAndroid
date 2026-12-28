@@ -75,9 +75,9 @@ public class PerfOverlay : MonoBehaviour
     {
         // See Settings.cs: exported to a file by the launcher rather than
         // read across processes from its SharedPreferences.
-        bool draw = SilksongPatches.Settings.GetBool(KEY_PERF_OVERLAY, false);
-        bool log = SilksongPatches.Settings.GetBool(KEY_PERF_LOG, false);
-        bool minimal = SilksongPatches.Settings.GetString(KEY_PERF_OVERLAY_MODE, "detailed") == "minimal";
+        bool draw = PortSettings.GetBool(KEY_PERF_OVERLAY, false);
+        bool log = PortSettings.GetBool(KEY_PERF_LOG, false);
+        bool minimal = PortSettings.GetString(KEY_PERF_OVERLAY_MODE, "detailed") == "minimal";
         // Instantiate if EITHER drawing or logging is requested.
         if (!draw && !log) return;
 
@@ -895,7 +895,7 @@ public class PerfOverlay : MonoBehaviour
 
         var sb = new StringBuilder(176);
         sb.Append(t.ToString("F1")).Append(',')
-          .Append(Csv(SceneManager.GetActiveScene().name)).Append(',')
+          .Append(Csv(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name)).Append(',')
           .Append(fps.ToString("F1")).Append(',')
           .Append(msAvg.ToString("F2")).Append(',').Append(msP50.ToString("F2")).Append(',')
           .Append(msP99.ToString("F2")).Append(',').Append(msMax.ToString("F2")).Append(',')
@@ -971,7 +971,7 @@ public class PerfOverlay : MonoBehaviour
     static string ReadPref(string key)
     {
         // See Settings.cs.
-        return SilksongPatches.Settings.GetString(key, null);
+        return PortSettings.GetString(key, null);
     }
 
     // Reads an integer from a sysfs file (Hz for the GPU clock nodes).

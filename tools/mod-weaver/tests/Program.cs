@@ -37,6 +37,9 @@ internal static class Program
             ("builtin HK voices follow every page and survive a second run", HollowKnightVoiceBuiltin),
             ("builtin HK voices never stop a port: another method", () => HollowKnightVoiceMisfit("method")),
             ("builtin HK voices never stop a port: a renamed member", () => HollowKnightVoiceMisfit("member")),
+            ("builtin save marks are told of every save, in Hollow Knight", () => SaveMarksBuiltin(false)),
+            ("builtin save marks are told of every save, in Silksong", () => SaveMarksBuiltin(true)),
+            ("builtin save marks never stop a port", SaveMarksMisfit),
             ("builtin HK missing game assembly fails closed", () => HollowKnightUnreadableGame(false)),
             ("builtin HK unreadable game assembly fails closed", () => HollowKnightUnreadableGame(true)),
             ("builtin HK missing required target preserves files", () => HollowKnightRequiredFailure("missing")),
@@ -526,6 +529,76 @@ internal static class Program
         True(game.MainModule.GetType("DualSoulsHollowKnightVoiceGate") == null, "voices report themselves unavailable");
     }
 
+    static void AddSaveFixture(Fixture fixture, bool silksong, bool misfit = false)
+    {
+        var gamePath = Path.Combine(fixture.Staged, "Assembly-CSharp.dll");
+        var patchPath = Path.Combine(fixture.Staged, silksong ? "SilksongPatches.dll" : "HollowKnightPatches.dll");
+        using var game = AssemblyDefinition.ReadAssembly(gamePath, new ReaderParameters { InMemory = true });
+        using var patch = AssemblyDefinition.ReadAssembly(patchPath, new ReaderParameters { InMemory = true });
+        var types = game.MainModule.TypeSystem;
+        var callback = new GenericInstanceType(game.MainModule.ImportReference(typeof(Action<>)));
+        callback.GenericArguments.Add(types.Boolean);
+        var platform = new TypeDefinition("", "DesktopPlatform", TypeAttributes.Public, types.Object);
+        game.MainModule.Types.Add(platform);
+        var write = Fixture.Method(platform, "WriteSaveSlot", types.Void, isStatic: false);
+        Fixture.Parameter(write, "slotIndex", types.Int32);
+        Fixture.Parameter(write, "bytes", misfit ? types.String : new ArrayType(types.Byte));
+        Fixture.Parameter(write, "callback", callback);
+        write.Body.GetILProcessor().Emit(OpCodes.Ret);
+        var clear = Fixture.Method(platform, "ClearSaveSlot", types.Void, isStatic: false);
+        Fixture.Parameter(clear, "slotIndex", types.Int32);
+        Fixture.Parameter(clear, "callback", callback);
+        clear.Body.GetILProcessor().Emit(OpCodes.Ret);
+        game.Write(gamePath);
+
+        types = patch.MainModule.TypeSystem;
+        var marks = new TypeDefinition("DualSouls.Saves", "SaveMarks",
+            TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed, types.Object);
+        patch.MainModule.Types.Add(marks);
+        var beforeWrite = Fixture.Method(marks, "BeforeWrite", types.Void);
+        Fixture.Parameter(beforeWrite, "slot", types.Int32);
+        Fixture.Parameter(beforeWrite, "bytes", new ArrayType(types.Byte));
+        beforeWrite.Body.GetILProcessor().Emit(OpCodes.Ret);
+        var beforeClear = Fixture.Method(marks, "BeforeClear", types.Void);
+        Fixture.Parameter(beforeClear, "slot", types.Int32);
+        beforeClear.Body.GetILProcessor().Emit(OpCodes.Ret);
+        patch.Write(patchPath);
+    }
+
+    static void SaveMarksBuiltin(bool silksong)
+    {
+        using var fixture = new Fixture();
+        if (silksong) PrepareSilksongGameplayFixture(fixture); else PrepareHollowKnightRequiredFixture(fixture);
+        AddSaveFixture(fixture, silksong);
+        Builtin.Apply(fixture.Staged);
+        var path = Path.Combine(fixture.Staged, "Assembly-CSharp.dll");
+        using (var game = AssemblyDefinition.ReadAssembly(path, new ReaderParameters { InMemory = true }))
+        {
+            var platform = game.MainModule.GetType("DesktopPlatform");
+            var write = platform.Methods.Single(m => m.Name == "WriteSaveSlot").Body.Instructions;
+            Equal(4, write.Count, "one call in front of the save");
+            True(write[0].OpCode == OpCodes.Ldarg_1 || write[0].Operand is ParameterDefinition { Name: "slotIndex" }, "the slot is handed over");
+            True(write[1].OpCode == OpCodes.Ldarg_2 || write[1].Operand is ParameterDefinition { Name: "bytes" }, "the content is handed over");
+            True(write[2].Operand is MethodReference { Name: "BeforeWrite" }, "the marks see the save first");
+            var clear = platform.Methods.Single(m => m.Name == "ClearSaveSlot").Body.Instructions;
+            True(clear[1].Operand is MethodReference { Name: "BeforeClear" }, "the marks see a cleared slot");
+        }
+        var before = File.ReadAllBytes(path);
+        Builtin.Apply(fixture.Staged);
+        True(before.SequenceEqual(File.ReadAllBytes(path)), "second run changes nothing");
+    }
+
+    static void SaveMarksMisfit()
+    {
+        using var fixture = new Fixture();
+        PrepareHollowKnightRequiredFixture(fixture);
+        AddSaveFixture(fixture, silksong: false, misfit: true);
+        True(Builtin.Apply(fixture.Staged).Any(n => n.Contains("will ask about each save", StringComparison.Ordinal)), "the misfit is reported");
+        using var game = AssemblyDefinition.ReadAssembly(Path.Combine(fixture.Staged, "Assembly-CSharp.dll"));
+        True(game.MainModule.GetType("DualSoulsHollowKnightHookGate") != null, "the gameplay hooks are woven all the same");
+        True(game.MainModule.GetType("DualSoulsSaveMarksGate") == null, "nothing claims the marks are there");
+    }
+
     static void HollowKnightUnreadableGame(bool corrupt)
     {
         using var fixture = new Fixture(); PrepareHollowKnightRequiredFixture(fixture);
@@ -715,8 +788,8 @@ internal static class Program
             "Hollow Knight one-hit builtin reports its result");
         using var rewritten = AssemblyDefinition.ReadAssembly(
             Path.Combine(fixture.Staged, "Assembly-CSharp.dll"));
-        True(rewritten.MainModule.GetType(Builtin.GateType) is null,
-            "Hollow Knight builtin does not inject the Silksong aspect gate");
+        True(rewritten.MainModule.GetType(Builtin.GateType) is not null,
+            "Hollow Knight asks the aspect gate too");
         var rewrittenHit = rewritten.MainModule.GetType("HealthManager").Methods
             .Single(m => m.Name == "Hit");
         var instructions = rewrittenHit.Body.Instructions;

@@ -102,7 +102,7 @@ public static class AspectGate
     {
         try
         {
-            if (!SilksongPatches.Settings.GetBool(SETTING, false))
+            if (!PortSettings.GetBool(SETTING, false))
             {
                 Debug.Log("[AspectGate] off; the game keeps its own 1.60 - 2.39 range");
                 return;

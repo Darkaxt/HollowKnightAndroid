@@ -370,20 +370,6 @@ public partial class HKDualScreen : MonoBehaviour
         if (clearCam != null) clearCam.clearFlags = CameraClearFlags.SolidColor;
     }
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void Boot()
-    {
-        // On Android the hub screen (HKBoot) owns the display until the user presses "Start game",
-        // and there is nothing to companion until then — no bottom cameras, no native blit, no
-        // per-frame work. HKBoot calls EnsureStarted() at that moment.
-        //
-        // Deliberately NOT gated on HKBoot.SetupActive: both Boot() methods are
-        // RuntimeInitializeOnLoad, so reading a static the other one sets is a bet on their
-        // relative order. Checking the platform instead makes the decision order-independent.
-        if (Application.platform == RuntimePlatform.Android) return;
-        EnsureStarted();
-    }
-
     static bool started;
 
     // Idempotent: the companion is created either at process start (data already good) or the
@@ -541,13 +527,13 @@ public partial class HKDualScreen : MonoBehaviour
         // routed overlay. Stop here so none of the bottom-screen hooks can
         // route those objects again while transport is inactive.
         if (!dsOn) { RestoreHudCameraState(); HideShell(); return; }
-        StripPrivateLayers();     // B1: keep the 3 private layers off every on-screen camera
         bool companionOn = (compOn >= 0 ? compOn : cfg.companion) == 1;
 
         bgShow = gc != null && gc.hudCanvas != null && gc.hudCanvas.transform.gameObject.activeInHierarchy && !paused && !invOpen;
         bool hudFadedInGameplay = HudFadedInGameplay(gc);   // B1: HK faded its HUD (lore tablet / cutscene) -> hide companion
 
         bool atMenu = false; try { atMenu = gm.gameState == GlobalEnums.GameState.MAIN_MENU; } catch { }
+        StripPrivateLayers(gc, atMenu);     // B1: keep the 3 private layers off every on-screen camera
         if (atMenu) RestoreHudCameraState();
         // QUIT-TO-MENU is the session boundary: the next save starts fresh on the Map page
         // with its own data and any language chosen in the menu.

@@ -97,8 +97,11 @@ public partial class HKDualScreen
 
     // [B1] Keep the three private layers OFF every on-screen camera, ALWAYS (incl. the intro/menu,
     // so the bottom-screen logo can't leak onto the main display via an "Everything"-mask cam).
-    void StripPrivateLayers()
+    // The one exception is the player's choice "Show health HUD on top screen": the game's own HUD
+    // camera then draws the HUD layer too, where it always drew it, while a save is being played.
+    void StripPrivateLayers(GameCameras gc, bool atMenu)
     {
+        Camera topHud = ShowTopHud && !atMenu && gc != null ? gc.hudCamera : null;
         int privMask = (1 << hudLayer) | (1 << tutLayer) | (1 << ATTR_LAYER);
         int camN = Camera.allCamerasCount;                                  // PERF: Camera.allCameras allocs a
         if (_allCams == null || _allCams.Length < camN) _allCams = new Camera[camN];   // fresh array every frame;
@@ -109,7 +112,21 @@ public partial class HKDualScreen
             if (cam == null || cam == hudCam2 || cam == promptCam || cam == attrCam) continue;
             if (DualSouls.DualScreen.DirectDisplayPresentation.IsPrivateCamera(cam)) continue;   // the lower map's off-screen camera
             int m = cam.cullingMask;
-            if ((m & privMask) != 0) cam.cullingMask = m & ~privMask;   // write only when a private bit is actually set (native setter isn't free)
+            int want = m & ~privMask;
+            if (cam == topHud) want |= 1 << hudLayer;
+            if (m != want) cam.cullingMask = want;   // write only on a change (native setter isn't free)
+        }
+    }
+
+    // Read once, as Silksong does (DsHudView): the launcher writes it before the game starts.
+    static bool? _showTopHud;
+    static bool ShowTopHud
+    {
+        get
+        {
+            if (_showTopHud == null)
+                _showTopHud = DsConfig.Bool("hud_show_top", PortSettings.GetBool("dualscreen_show_top_hud", false));
+            return _showTopHud.Value;
         }
     }
 

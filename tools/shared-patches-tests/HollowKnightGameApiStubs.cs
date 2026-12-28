@@ -19,6 +19,8 @@ public sealed class PlayerData
 
     public bool isInvincible;
     public int health;
+    public int healthBlue;
+    public bool overcharmed;
     public int nailDamage;
     public int nailSmithUpgrades;
     public int charmSlots;

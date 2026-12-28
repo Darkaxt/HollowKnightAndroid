@@ -140,14 +140,17 @@ class LauncherProfileSelectionTest {
     }
 
     @Test
-    fun `top HUD duplication setting is only offered for Silksong`() {
-        SelectedGameStore(context).set(GameProfiles.require("hollow-knight"))
-        val hollowKnight = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
-        assertEquals(View.GONE, hollowKnight.findViewById<View>(R.id.group_show_top_hud).visibility)
-
-        SelectedGameStore(context).set(GameProfiles.require("silksong"))
-        val silksong = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
-        assertEquals(View.VISIBLE, silksong.findViewById<View>(R.id.group_show_top_hud).visibility)
+    fun `every game setting is offered for both games`() {
+        for (game in listOf("hollow-knight", "silksong")) {
+            SelectedGameStore(context).set(GameProfiles.require(game))
+            val settings = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+            for (id in listOf(
+                R.id.group_show_top_hud, R.id.sw_show_top_hud, R.id.sw_dual_screen, R.id.sw_wide_aspect,
+                R.id.sw_skip_intro, R.id.sw_direct_present, R.id.sp_perf_overlay,
+            )) {
+                assertEquals(game, View.VISIBLE, settings.findViewById<View>(id).visibility)
+            }
+        }
     }
 
     @Test

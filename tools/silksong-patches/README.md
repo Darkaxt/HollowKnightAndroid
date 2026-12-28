@@ -68,22 +68,22 @@ Android SDK and a JDK, but not a game depot or a running Unity player.
 
 | | |
 | --- | --- |
-| `ResolutionConfigurator` | the resolution the player chose, remembered across launches; shape matched to the window; landscape only |
-| `AspectGate` | fill screens the game letterboxes — foldables, 4:3 — when switched on |
-| `IntroSkipper` | optionally skip the studio logos and opening quote |
+| `ResolutionConfigurator` | the resolution the player chose, remembered across launches; shape matched to the window; landscape only (shared: `tools/shared-patches/src/Port`) |
+| `AspectGate` | fill screens the game letterboxes — foldables, 4:3 — when switched on (shared: `tools/shared-patches/src/Port`) |
+| `IntroSkipper` | optionally skip the studio logos and opening quote (shared: `tools/shared-patches/src/Port`) |
 | `TrapProbe` | live on-device diagnosis for stuck props; off unless asked for |
-| `AndroidRumble` | vibration: the game mixes it, Android never played it |
+| `AndroidRumble` | vibration: the game mixes it, Android never played it (shared: `tools/shared-patches/src/Port`) |
 | `GamepadCommandAlias` | pause and inventory on PlayStation/Xbox pads, whose middle buttons the game never bound (shared with Hollow Knight: `tools/shared-patches/src/Input`) |
 | `TapLatch` | a gamepad tap or quick re-press shorter than a frame is held for one frame instead of lost (shared: `tools/shared-patches/src/Input`) |
 | `TriggerClick` | a trigger's digital click (ZL/ZR on Switch pads, Thor "Digital" triggers, a light tap) counts as a full pull (shared: `tools/shared-patches/src/Input`) |
 | `PadEventOrder` | an Android pad's events are applied in arrival order, so two buttons changing at once are never dropped as "stale" (shared: `tools/shared-patches/src/Input`) |
 | `FrameDeadlineHint` | with Direct present on, reports each frame's work to Android's performance hints so frames make the compositor's deadline (shared: `tools/shared-patches/src/Input`) |
-| `InputProbe` | live on-device diagnosis for dropped inputs; off unless asked for |
-| `ShaderWarmup` | prewarm shader variants to cut first-encounter hitches |
+| `InputProbe` | live on-device diagnosis for dropped inputs; off unless asked for (shared: `tools/shared-patches/src/Port`) |
+| `ShaderWarmup` | prewarm shader variants to cut first-encounter hitches (shared: `tools/shared-patches/src/Port`) |
 | `InventoryTouchInput` | touch control for the game's own inventory |
-| `PerfOverlay`, `ProfilerTopMarkers` | on-device performance readouts |
+| `PerfOverlay`, `ProfilerTopMarkers` | on-device performance readouts (shared: `tools/shared-patches/src/Port`) |
 | `InjectionProbe` | proves the assembly is live, and logs the settings it sees |
-| `Settings` | reads the launcher's settings file |
+| `PortSettings` | reads the launcher's settings file (shared: `tools/shared-patches/src/Port`) |
 | `dualscreen/` | the second screen — product requirements are in [`docs/DUALSCREEN-V3.md`](../../docs/DUALSCREEN-V3.md) |
 
 ## Editing them

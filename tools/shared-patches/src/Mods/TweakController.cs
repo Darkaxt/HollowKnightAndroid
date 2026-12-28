@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DualSouls.Saves;
 
 namespace DualSouls.Mods
 {
@@ -198,6 +199,8 @@ namespace DualSouls.Mods
                 return failed;
             }
 
+            NoteUse(descriptor, value, result.Pending);
+
             if (result.Pending)
             {
                 _pendingOperations.Add(
@@ -273,6 +276,8 @@ namespace DualSouls.Mods
                 return completion;
             }
 
+            NoteUse(descriptor, pending.RequestedValue, false);
+
             if (descriptor.ControlKind != TweakControlKind.Choice)
             {
                 RecordEvidence(descriptor, evidenceOperation, completion);
@@ -312,6 +317,24 @@ namespace DualSouls.Mods
             _values[id] = pending.RequestedValue;
             RecordEvidence(descriptor, evidenceOperation, completion);
             return completion;
+        }
+
+        /// <summary>
+        /// Tells the save marks what was used. A choice counts from the moment it is set. A command
+        /// that is still under way does not: opening the bench list and leaving it changes nothing.
+        /// </summary>
+        static void NoteUse(TweakDescriptor descriptor, string value, bool pending)
+        {
+            if (descriptor.ControlKind == TweakControlKind.Choice)
+                SaveMarks.ToolSet(descriptor.Id, !string.Equals(value, descriptor.DefaultValue, StringComparison.Ordinal));
+            else if (!pending)
+                SaveMarks.ToolUsed(descriptor.Id);
+        }
+
+        void RestoreAdapterBaseline()
+        {
+            _adapter.RestoreBaseline();
+            SaveMarks.ToolsOff();   // only once it worked: a tool that could not be undone still counts
         }
 
         TweakActionResult FailPendingChoice(
@@ -363,7 +386,7 @@ namespace DualSouls.Mods
                 "The deferred Mods operation was canceled because RESET ALL MODS restored the runtime baseline.");
             try
             {
-                _adapter.RestoreBaseline();
+                RestoreAdapterBaseline();
                 MutationAvailability = TweakMutationAvailability.Available;
             }
             catch (Exception e)
@@ -429,7 +452,7 @@ namespace DualSouls.Mods
             TweakActionResult result;
             try
             {
-                _adapter.RestoreBaseline();
+                RestoreAdapterBaseline();
                 MutationAvailability = TweakMutationAvailability.Unavailable;
                 result = TweakActionResult.Ok();
             }
@@ -526,6 +549,7 @@ namespace DualSouls.Mods
                         failed);
                     return failed;
                 }
+                NoteUse(descriptor, value, result.Pending);
                 if (result.Pending)
                 {
                     _pendingOperations.Add(
@@ -564,7 +588,7 @@ namespace DualSouls.Mods
             {
                 try
                 {
-                    _adapter.RestoreBaseline();
+                    RestoreAdapterBaseline();
                     MutationAvailability = TweakMutationAvailability.Available;
                 }
                 catch (Exception restoreError)

@@ -27,7 +27,7 @@ page; the current release is **v2.0.89**.
   separate profiles, saves, settings, Mods, skins and generated game files.
 - The port runs on the device from the game's Linux files. Choose the folder you
   copied them into, or sign in to Steam and let the launcher download the
-  supported Linux depot. Silksong can also be downloaded from GOG.
+  supported Linux depot, or to GOG for its Linux installer.
 - The game's files are copied into the app's own storage, so the folder you
   chose can be deleted afterwards. A build that needs updating offers
   **Change game files**, to pick new files before rebuilding.
@@ -35,7 +35,7 @@ page; the current release is **v2.0.89**.
 - Settings can reset a game, optionally deleting its game files too, or clear
   the build cache (downloaded tools and engines) without touching the game.
 - Optionally launch the game as soon as the app opens.
-- Optional cloud save sync for Silksong (Steam Cloud or GOG), manual or automatic.
+- Optional cloud save sync for both games (Steam Cloud or GOG), manual or automatic.
 
 ### The lower screen
 
@@ -316,10 +316,19 @@ by the built-in Mods menu, which needs no plugin at all.
 
 ## Cloud saves
 
-Signing in to Steam or GOG can pull and push Silksong's cloud saves, either
-manually or automatically (see Settings). Save conflicts are reported rather
-than silently choosing a side; keeping an independent backup is still
-recommended.
+Signing in to Steam or GOG can download and upload the cloud saves of both
+games, either manually or automatically (see Settings).
+
+- The launcher remembers the last sync. It replaces a save by itself only when
+  the other side has not changed since; when both have, it asks which one to keep.
+- Nothing in the cloud is deleted without a question.
+- What a download or upload replaces is kept: the last five copies per slot are
+  under **Settings → Replaced saves** and can be restored.
+- A save in which Mods that make the game easier were used is not uploaded by
+  itself, because the PC game awards achievements from what a save contains. You
+  can still upload it yourself.
+
+Keeping an independent backup is still recommended.
 
 QR-code and password sign-in use
 [JavaSteam](https://github.com/Longi94/JavaSteam), an open-source Steam client.

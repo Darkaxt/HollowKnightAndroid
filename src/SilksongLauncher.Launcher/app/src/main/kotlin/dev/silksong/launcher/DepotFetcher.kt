@@ -34,7 +34,6 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import dev.silksong.launcher.profiles.GameProfile
-import dev.silksong.launcher.profiles.GameProfiles
 
 object DepotFetcher {
 
@@ -50,9 +49,6 @@ object DepotFetcher {
      * different path for both.
      */
     const val DEPOT_ID = 1030303
-
-    /** The depot's own layout, and what the build pipeline looks for. */
-    const val DATA_DIR = "Hollow Knight Silksong_Data"
 
     private const val BRANCH = "public"
 
@@ -99,9 +95,6 @@ object DepotFetcher {
      * rule the toolchain and dotnet fetchers already use, and for the same
      * reason -- "some of it is on disk" is not the question anyone is asking.
      */
-    fun isPresent(installDir: File): Boolean =
-        isPresent(GameProfiles.require("silksong"), installDir)
-
     fun isPresent(profile: GameProfile, installDir: File): Boolean {
         val marker = completeMarker(installDir)
         if (runCatching { marker.readText().trim() }.getOrNull() != profile.steamDepotId.toString()) {

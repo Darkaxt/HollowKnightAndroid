@@ -172,10 +172,10 @@ namespace DualSouls.Mods.Silksong
             _dashHero = null;
         }
 
-        // #52: called from the woven TakeDamage head for hazard hits. The game's own
+        // #52: called from the woven TakeDamage head for hazard hits and kept masks. The game's own
         // takeNoDamage flag skips the mask loss while the rest of the hit, including
         // the hazard respawn, runs normally. Released on the next tick.
-        internal static void SpareHazardHit()
+        internal static void SpareThisHit()
         {
             HeroController hero = HeroController.UnsafeInstance;
             if (hero == null) return;
