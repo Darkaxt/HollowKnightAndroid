@@ -52,7 +52,7 @@ namespace HollowKnightPatches
         internal RectTransform ContentRoot =>
             _presentation != null && _presentation.Ready ? _presentation.Root : null;
 
-        float _nextCapture;
+        TouchRecovery _touchRecovery;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         public static void Bootstrap()
@@ -103,6 +103,7 @@ namespace HollowKnightPatches
                 },
                 setTouchFenceActive: SetTouchFenceActive,
                 releasePresentation: ReleasePresentation);
+            _touchRecovery = new TouchRecovery(_host, () => DsTouch.Ready, DsTouch.Capture);
             _host.AttachContent(this);
             _host.SetEnabled(true);
 
@@ -152,15 +153,9 @@ namespace HollowKnightPatches
 
         void Update()
         {
-            if (_host == null || !_host.IsActive || _presentation == null ||
-                !_presentation.Ready)
-                return;
-
-            // Asking takes this frame's touches from the activity, also while the pages do not
-            // read them, so none waits and arrives late. A capture that failed starts again.
-            if (DsTouch.Ready || Time.unscaledTime < _nextCapture) return;
-            _nextCapture = Time.unscaledTime + 1f;
-            DsTouch.Begin();
+            if (_shutdown || _touchRecovery == null) return;
+            try { _touchRecovery.Tick(Time.unscaledTime); }
+            catch (Exception e) { Debug.LogError("[HK DualSouls] lower screen could not be started again: " + e); }
         }
 
         void OnDisplaysUpdated()

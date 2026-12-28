@@ -46,6 +46,8 @@ namespace DualSouls.DualScreen
         public bool IsActive => _active;
         public bool IsFallback => !_active;
         public bool IsDisposed => _disposed;
+        /// <summary>What the last observations ask for; a failed step can leave <see cref="IsActive"/> behind it.</summary>
+        public bool ShouldBeActive => !_disposed && _enabled && _displayPresent && _presentationReady && !_paused;
 
         /// <summary>
         /// Records physical display presence. A transition from absent to
@@ -151,6 +153,12 @@ namespace DualSouls.DualScreen
             RequestActivationIfNeeded();
         }
 
+        /// <summary>Tries once more what a failed step left undone.</summary>
+        public void Reapply()
+        {
+            if (!_disposed) ApplyActiveState();
+        }
+
         void RequestActivationIfNeeded()
         {
             if (_disposed || !_enabled || !_displayPresent ||
@@ -224,8 +232,7 @@ namespace DualSouls.DualScreen
 
         void ApplyActiveState()
         {
-            bool shouldBeActive = _enabled && _displayPresent &&
-                _presentationReady && !_paused;
+            bool shouldBeActive = ShouldBeActive;
             if (!_reconciliationPending && shouldBeActive == _active) return;
             if (shouldBeActive) Activate();
             else Deactivate();

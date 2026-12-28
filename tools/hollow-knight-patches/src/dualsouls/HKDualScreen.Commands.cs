@@ -208,7 +208,8 @@ public partial class HKDualScreen
                 int slot;
                 if (a.Length < 2 || !int.TryParse(a[1], out slot) || slot < 1 || slot > 4) return "error load <1-4>";
                 if (gm == null || gm.gameState != GlobalEnums.GameState.MAIN_MENU) return "error not on the main menu";
-                if (DualSouls.Saves.SaveMarks.WhyNotFree(slot) == null) return "error slot " + slot + " is empty";
+                string refused = DualSouls.Saves.SaveMarks.WhyNotLoadable(slot);
+                if (refused != null) return "error " + refused;
                 gm.LoadGameFromUI(slot);
                 return "ok loading slot " + slot;
             }

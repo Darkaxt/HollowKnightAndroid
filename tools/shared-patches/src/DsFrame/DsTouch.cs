@@ -58,6 +58,21 @@ public static partial class DsTouch
         }
     }
 
+    /// <summary>
+    /// Asks again for a capture that is not ready. The activity's monitor ends itself after an error, and
+    /// only a new request starts it (#170); while it runs, a request changes nothing.
+    /// </summary>
+    public static void Capture()
+    {
+        if (_activity == null) { Begin(); return; }
+        try { _activity.Call("setSecondaryDisplayEnabled", true); }
+        catch (Exception e)
+        {
+            Debug.LogError("[DsTouch] cannot capture secondary input again: " + e);
+            Stop();
+        }
+    }
+
     public static void Stop()
     {
         if (_activity != null)

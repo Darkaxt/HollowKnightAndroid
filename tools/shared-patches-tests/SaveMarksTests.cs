@@ -306,6 +306,9 @@ public sealed class SaveMarksTests : IDisposable
     [InlineData("delivery list", "ok", "clean")]
     [InlineData("delivery state", "ok", "clean")]
     [InlineData("companion 0", "ok", "clean")]
+    [InlineData("dash", "ok", "marked")]
+    [InlineData("dash hit", "ok", "marked")]
+    [InlineData("dash state", "ok", "clean")]
     [InlineData("save", "ok", "clean")]
     [InlineData("report", "ok", "clean")]
     public void A_test_command_that_changes_the_game_marks(string line, string reply, string expected)
@@ -344,6 +347,21 @@ public sealed class SaveMarksTests : IDisposable
         Assert.Contains("cannot be checked", SaveMarks.WhyNotFree(1));
         SaveMarks.Configure(Marks, () => _slot, null);
         Assert.NotNull(SaveMarks.WhyNotFree(1));
+    }
+
+    [Fact]
+    public void A_test_loads_only_a_slot_that_holds_a_save()
+    {
+        Assert.Equal("slot 1 is empty", SaveMarks.WhyNotLoadable(1));
+        File.WriteAllText(Save(1), "a game");
+        Assert.Null(SaveMarks.WhyNotLoadable(1));
+        Directory.CreateDirectory(Save(2));   // a folder is no save, and no free slot either
+        Assert.Contains("cannot be checked", SaveMarks.WhyNotLoadable(2));
+        Assert.Contains("cannot be checked", SaveMarks.WhyNotFree(2));
+        SaveMarks.Configure(Marks, () => _slot, _ => throw new IOException("unreadable"));
+        Assert.Contains("cannot be checked", SaveMarks.WhyNotLoadable(1));
+        SaveMarks.Configure(Marks, () => _slot, null);
+        Assert.NotNull(SaveMarks.WhyNotLoadable(1));
     }
 
     [Fact]

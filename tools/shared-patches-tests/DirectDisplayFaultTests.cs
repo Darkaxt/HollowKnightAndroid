@@ -232,6 +232,78 @@ public sealed class DirectDisplayFaultTests
         Assert.Equal(eventCount, rig.Events.Count);
     }
 
+    [Fact]
+    public void ACaptureThatFailsAtTheStartIsTriedAgainWithoutAToggle()
+    {
+        var rig = new FaultRig();
+        rig.Host.AttachContent(rig.Content);
+        rig.Host.SetDisplayPresent(true);
+        rig.FailStep = "touch:true";
+        int captures = 0;
+        var recovery = new TouchRecovery(rig.Host, () => rig.Host.IsActive, () => captures++);
+        Assert.Throws<InvalidOperationException>(() => rig.Host.SetPresentationReady(true, 1240f, 1080f));
+
+        Assert.Throws<InvalidOperationException>(() => recovery.Tick(10f));
+        rig.FailStep = null;
+        rig.Events.Clear();
+        recovery.Tick(10.9f);
+        Assert.Empty(rig.Events);
+        recovery.Tick(11f);
+
+        Assert.True(rig.Host.IsActive);
+        Assert.Equal(new[] { "presentation:true", "content:true", "touch:true" }, rig.Events);
+        Assert.Equal(0, captures);
+    }
+
+    [Fact]
+    public void ACaptureLostDuringPlayIsAskedForAtMostOnceASecond()
+    {
+        var rig = FaultRig.CreateActiveWithContent();
+        rig.Events.Clear();
+        bool ready = true;
+        int captures = 0, polls = 0;
+        var recovery = new TouchRecovery(rig.Host, () => { polls++; return ready; }, () => captures++);
+
+        recovery.Tick(1f);
+        Assert.Equal(1, polls);
+        Assert.Equal(0, captures);
+        ready = false;
+        recovery.Tick(2f);
+        recovery.Tick(2.5f);
+        Assert.Equal(1, captures);
+        recovery.Tick(3f);
+        Assert.Equal(2, captures);
+        ready = true;
+        recovery.Tick(4f);
+        Assert.Equal(2, captures);
+        Assert.Empty(rig.Events);
+    }
+
+    [Theory]
+    [InlineData("disabled")]
+    [InlineData("pause")]
+    [InlineData("presence")]
+    [InlineData("readiness")]
+    public void ALowerScreenThatIsNotWantedNeverCapturesAgain(string reason)
+    {
+        // The content fails to restore, so the host still counts as active.
+        var rig = FaultRig.CreateActiveWithContent();
+        int captures = 0;
+        var recovery = new TouchRecovery(rig.Host, () => false, () => captures++);
+        rig.FailStep = "content:false";
+        Action off = reason == "disabled" ? () => rig.Host.SetEnabled(false) : DeactivationTransition(rig.Host, reason);
+        Assert.Throws<InvalidOperationException>(off);
+        Assert.True(rig.Host.IsActive);
+        Assert.False(rig.Host.ShouldBeActive);
+        rig.Events.Clear();
+
+        recovery.Tick(10f);
+        recovery.Tick(20f);
+
+        Assert.Equal(0, captures);
+        Assert.Empty(rig.Events);
+    }
+
     static IReadOnlyList<string> ExpectedActivationFailure(string failedStep)
     {
         var expected = new List<string> { "content:geometry" };

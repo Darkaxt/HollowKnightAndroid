@@ -44,6 +44,9 @@ namespace DualSouls.Saves
             "delivery give", "delivery hit", "delivery break", "geo", "shards", "charm give", "crest unlock", "fsm send", "fsm set", "fsm goto",
         };
 
+        /// <summary>Forms of those that only report.</summary>
+        static readonly HashSet<string> Reports = new HashSet<string>(StringComparer.Ordinal) { "dash state" };
+
         /// <summary>The same, for those that check a lot first and often change nothing.</summary>
         static readonly HashSet<string> ChangingWhenOk = new HashSet<string>(StringComparer.Ordinal) { "crest equip", "charm equip" };
 
@@ -112,7 +115,7 @@ namespace DualSouls.Saves
             string[] words = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
             string name = words.Length > 0 ? words[0].ToLowerInvariant() : "";
             string both = words.Length > 1 ? name + " " + words[1].ToLowerInvariant() : name;
-            if (ChangingCommands.Contains(name) || ChangingCommands.Contains(both)) ToolUsed("test command");
+            if (!Reports.Contains(both) && (ChangingCommands.Contains(name) || ChangingCommands.Contains(both))) ToolUsed("test command");
             string reply = run(line);
             if (ChangingWhenOk.Contains(both) && reply != null && reply.StartsWith("ok", StringComparison.Ordinal))
                 ToolUsed("test command");
@@ -125,6 +128,22 @@ namespace DualSouls.Saves
         /// </summary>
         public static string WhyNotFree(int slot)
         {
+            bool holdsSave;
+            return Inspect(slot, out holdsSave) ??
+                (holdsSave ? "slot " + slot + " holds a save; clear it in the game first" : null);
+        }
+
+        /// <summary>Why a test cannot load the slot, or null when it holds a save (#171).</summary>
+        public static string WhyNotLoadable(int slot)
+        {
+            bool holdsSave;
+            return Inspect(slot, out holdsSave) ?? (holdsSave ? null : "slot " + slot + " is empty");
+        }
+
+        /// <summary>Whether the slot holds a save; the answer is why that cannot be said, or null.</summary>
+        static string Inspect(int slot, out bool holdsSave)
+        {
+            holdsSave = false;
             try
             {
                 Func<int, string> path;
@@ -135,8 +154,12 @@ namespace DualSouls.Saves
                 // the game does anyway, and reading its names fail then.
                 Directory.CreateDirectory(file.DirectoryName);
                 foreach (string name in Directory.GetFileSystemEntries(file.DirectoryName))
-                    if (string.Equals(Path.GetFileName(name), file.Name, StringComparison.OrdinalIgnoreCase))
-                        return "slot " + slot + " holds a save; clear it in the game first";
+                {
+                    if (!string.Equals(Path.GetFileName(name), file.Name, StringComparison.OrdinalIgnoreCase)) continue;
+                    if ((File.GetAttributes(name) & FileAttributes.Directory) != 0)
+                        return "slot " + slot + " cannot be checked: " + file.Name + " is a folder";
+                    holdsSave = true;
+                }
                 return null;
             }
             catch (Exception e) { return "slot " + slot + " cannot be checked: " + e.Message; }

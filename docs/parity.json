@@ -3143,20 +3143,15 @@
      "commands": [
       "newgame"
      ],
-     "verified": {
-      "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
-       "game": "1.1.33502",
-       "seen": "slot 1 was free, a new game began there",
-       "scope": "2f288c89ea09d2b7"
-      },
-      "hollow-knight": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
-       "game": "1.5.12620",
-       "seen": "newgame refused slot 1 with its save, which loaded afterwards as it was, and had started it in a free slot before",
-       "scope": "2f288c89ea09d2b7"
-      }
-     }
+     "verified": {}
+    },
+    {
+     "id": "load",
+     "name": "load opens the save of a slot from the title, and refuses an empty slot",
+     "commands": [
+      "load"
+     ],
+     "verified": {}
     }
    ]
   },
@@ -3862,27 +3857,6 @@
        "game": "1.1.33502",
        "seen": "1 mask and then 2 masks were taken, 5 to 4 to 2",
        "scope": "8ea3b9401ca4e176"
-      }
-     }
-    },
-    {
-     "id": "load",
-     "name": "load",
-     "commands": [
-      "load"
-     ],
-     "verified": {
-      "hollow-knight": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
-       "game": "1.5.12620",
-       "seen": "slot 1 was loaded from the title and play went on",
-       "scope": "9b6872355e423f97"
-      },
-      "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
-       "game": "1.1.33502",
-       "seen": "load 1 on the title screen loaded slot 1 into Bonetown in play (state PLAYING, slot 1).",
-       "scope": "9b6872355e423f97"
       }
      }
     },

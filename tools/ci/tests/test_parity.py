@@ -474,8 +474,11 @@ class ParityOfThisRepositoryTest(unittest.TestCase):
                            ("mods-loadout/choice-kept", "tools/hollow-knight-patches/src/lower/HkCharmPresets.cs"),
                            ("mods-loadout/choice-kept", "tools/hollow-knight-patches/src/lower/HkNativeCharmPresets.cs"),
                            ("save-marks/new-game", "tools/shared-patches/src/Port/SaveMarksHost.cs"),
+                           ("save-marks/load", "tools/shared-patches/src/Port/SaveMarksHost.cs"),
                            ("save-marks/new-game", "tools/hollow-knight-patches/src/saves/HollowKnightSaveMarks.cs"),
+                           ("save-marks/load", "tools/hollow-knight-patches/src/saves/HollowKnightSaveMarks.cs"),
                            ("save-marks/new-game", "tools/silksong-patches/src/saves/SilksongSaveMarks.cs"),
+                           ("save-marks/load", "tools/silksong-patches/src/saves/SilksongSaveMarks.cs"),
                            ("cloud-saves/steam-upload", "tools/shared-patches/src/Port/SaveMarksHost.cs"),
                            ("page-map/view", screens + "SilksongFrameHost.cs"),
                            ("test-commands/tab", screens + "SilksongFrameHost.cs")):
