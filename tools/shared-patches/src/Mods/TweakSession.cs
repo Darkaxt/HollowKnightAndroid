@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DualSouls.Saves;
 
 namespace DualSouls.Mods
 {
@@ -339,7 +340,9 @@ namespace DualSouls.Mods
 
             internal void RestoreForSession()
             {
-                if (_restorationAllowed) _inner.RestoreBaseline();
+                if (!_restorationAllowed) return;
+                // Not through the controller, which would say so itself.
+                SaveMarks.While("restore", () => { _inner.RestoreBaseline(); return true; });
             }
 
             internal void BlockMutations()

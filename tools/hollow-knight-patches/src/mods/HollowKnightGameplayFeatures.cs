@@ -374,6 +374,8 @@ namespace DualSouls.Mods.HollowKnight
                 null, new[] { typeof(SaveGameData), typeof(int) }, null);
             if (load == null) throw new MissingMethodException("GameManager.SetLoadedGameData(SaveGameData,int)");
             stateTransferPreparation?.Invoke();
+            // Before the first change: a load that fails from here on has still used the tool.
+            DualSouls.Saves.SaveMarks.ToolUsed("load_from_slot");
             envelope.save.playerData = DualSouls.Saves.LiveSave.Fill(game.playerData, envelope.save.playerData);
             load.Invoke(game, new object[] { envelope.save, currentProfileId });
             // The hero reads PlayerData.instance only in Start and Respawn, so without

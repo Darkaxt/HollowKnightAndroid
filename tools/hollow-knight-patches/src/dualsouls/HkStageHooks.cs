@@ -206,6 +206,8 @@ static class HkStageHooks
         PlayerData player = game != null ? game.playerData : null;
         if (game == null || player == null)
             throw new InvalidOperationException("Hollow Knight is not ready to travel.");
+        // Before the first change: a journey that fails or is cut off has still used the tool.
+        DualSouls.Saves.SaveMarks.ToolUsed("bench_teleport");
         player.SetBenchRespawn(record.marker, record.scene, record.type, record.facingRight);
         game.ReadyForRespawn(false);
     }

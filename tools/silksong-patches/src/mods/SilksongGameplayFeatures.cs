@@ -496,6 +496,8 @@ namespace DualSouls.Mods.Silksong
                 null, new[] { typeof(SaveGameData), typeof(int) }, null);
             if (load == null) throw new MissingMethodException("GameManager.SetLoadedGameData(SaveGameData,int)");
             stateTransferPreparation?.Invoke();
+            // Before the first change: a load that fails from here on has still used the tool.
+            DualSouls.Saves.SaveMarks.ToolUsed("load_from_slot");
             save.playerData = DualSouls.Saves.LiveSave.Fill(game.playerData, save.playerData);
             load.Invoke(game, new object[] { save, profile });
             // The hero reads PlayerData.instance only in Start and Respawn, so without
@@ -1161,6 +1163,8 @@ namespace DualSouls.Mods.Silksong
         {
             GameManager game = RequireGame(); EnsureBenches(game.profileID); BenchRecord record;
             if (string.IsNullOrEmpty(scene) || !benches.TryGetValue(scene, out record)) throw new InvalidOperationException("That bench has not been recorded for this profile.");
+            // Before the first change: a journey that fails or is cut off has still used the tool.
+            DualSouls.Saves.SaveMarks.ToolUsed("bench_teleport");
             game.playerData.SetBenchRespawn(record.marker, record.scene, record.type, true); game.ReadyForRespawn(false);
         }
     }

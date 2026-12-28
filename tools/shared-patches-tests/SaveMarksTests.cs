@@ -606,6 +606,45 @@ public sealed class SaveMarksTests : IDisposable
         Assert.Equal("clean", State(Earn("in a new menu")));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("the scene did not open")]
+    [InlineData("the time limit ran out")]
+    public void A_load_marks_the_save_from_its_start_however_it_ends(string failure)
+    {
+        var controller = Menu(_ => TweakActionResult.PendingResult(7));
+        _slot = 1;
+        Assert.Equal("clean", State(Write(1, "before")));
+        Assert.True(controller.Set("load_from_slot", "run").Pending);
+        if (failure != null) controller.CompletePending("load_from_slot", 7, TweakActionResult.Fail(failure));
+        Assert.Equal("marked", State(Write(1, "what was loaded")));
+    }
+
+    [Fact]
+    public void A_refused_load_marks_nothing()
+    {
+        var controller = Menu(_ => TweakActionResult.Fail("The selected save-state slot is empty."));
+        _slot = 1;
+        Assert.False(controller.Set("load_from_slot", "run").Success);
+        Assert.Equal("clean", State(Write(1, "as before")));
+    }
+
+    [Fact]
+    public void Tools_taken_back_at_the_end_of_a_session_count_while_that_works()
+    {
+        bool ending = false;
+        byte[] written = null;
+        var adapter = new SharedAdapter(_ => TweakActionResult.Ok(), () => { if (ending) written = Earn("at the end"); });
+        var session = new TweakSession(() => true, () => adapter, new Store(), 5);
+        session.Tick();
+        Assert.True(session.IsReady);
+        Assert.Equal("clean", State(Earn("before")));
+        ending = true;
+        session.Dispose();
+        Assert.NotNull(written);
+        Assert.Equal("marked", State(written));
+    }
+
     [Fact]
     public void Switches_set_at_the_start_and_taken_back_count_while_they_work()
     {
@@ -676,7 +715,9 @@ public sealed class SaveMarksTests : IDisposable
         _slot = 1;
         Assert.Equal("clean", State(Write(1, "untouched")));
         Assert.True(controller.Set("open", "run").Pending);
-        Assert.Equal("clean", State(Write(1, "a list opened and left")));
+        Assert.Equal("clean", State(Write(1, "a list opened")));
+        controller.CompletePending("open", 1, TweakActionResult.Fail("left"));
+        Assert.Equal("clean", State(Write(1, "and left")));
         Assert.True(controller.Set("give", "run").Success);
         Assert.Equal("marked", State(Write(1, "given")));
 
@@ -696,7 +737,7 @@ public sealed class SaveMarksTests : IDisposable
         {
             new TweakDescriptor("easy", "TEST", "EASY", "A switch.", "off", new[] { "off", "on" }),
             new TweakDescriptor("give", "give", TweakControlKind.Command, "TEST", "GIVE", "A command.", "run", new[] { "run" }),
-            new TweakDescriptor("open", "open", TweakControlKind.Command, "TEST", "OPEN", "A list.", "run", new[] { "run" }),
+            new TweakDescriptor("open", "open", TweakControlKind.Route, "TEST", "OPEN", "A list.", "run", new[] { "run" }),
         };
         public void CaptureBaseline() { }
         public TweakActionResult Apply(string id, string value) =>

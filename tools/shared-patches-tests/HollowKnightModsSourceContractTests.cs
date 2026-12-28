@@ -152,6 +152,15 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
+    public void BothGamesMarkTheSaveBeforeABenchJourneyOrALoadChangesTheGame()
+    {
+        foreach (string name in new[] { "HkStageHooks.cs", "SilksongGameplayFeatures.cs" })
+            Assert.Matches(@"SaveMarks\.ToolUsed\(""bench_teleport""\);\s+(game\.playerData|player)\.SetBenchRespawn\(", Source(name));
+        foreach (string name in new[] { "HollowKnightGameplayFeatures.cs", "SilksongGameplayFeatures.cs" })
+            Assert.Matches(@"SaveMarks\.ToolUsed\(""load_from_slot""\);\s+\S+ = DualSouls\.Saves\.LiveSave\.Fill\(", Source(name));
+    }
+
+    [Fact]
     public void ThePageButtonsFollowTheBenchRuleInBothGames()
     {
         // #167: no button away from a bench, and EQUIP ANYWHERE counts as one.

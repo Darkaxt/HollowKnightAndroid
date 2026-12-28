@@ -324,14 +324,15 @@ namespace DualSouls.Mods
         }
 
         /// <summary>
-        /// Tells the save marks what was used. A choice counts from the moment it is set. A command
-        /// that is still under way does not: opening the bench list and leaving it changes nothing.
+        /// Tells the save marks what was used. A choice counts from the moment it is set, and a command from
+        /// its start: a save state is in the game before its scene is there. Only a route still open does not:
+        /// a bench list that is left changes nothing, and the journey itself tells the marks.
         /// </summary>
         static void NoteUse(TweakDescriptor descriptor, string value, bool pending)
         {
             if (descriptor.ControlKind == TweakControlKind.Choice)
                 SaveMarks.ToolSet(descriptor.Id, !string.Equals(value, descriptor.DefaultValue, StringComparison.Ordinal));
-            else if (!pending)
+            else if (!pending || descriptor.ControlKind == TweakControlKind.Command)
                 SaveMarks.ToolUsed(descriptor.Id);
         }
 
