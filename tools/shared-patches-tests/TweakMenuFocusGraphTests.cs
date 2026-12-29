@@ -53,4 +53,43 @@ public sealed class TweakMenuFocusGraphTests
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => TweakMenuFocusTarget.Row(-1));
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(5)]
+    public void WithVoicesTraversalInsertsVoicesBetweenResetAndBack(int rowCount)
+    {
+        var visited = new List<TweakMenuFocusTarget>();
+        TweakMenuFocusTarget current = TweakMenuFocusTarget.Group;
+        do
+        {
+            Assert.DoesNotContain(current, visited);
+            visited.Add(current);
+            current = TweakMenuFocusGraph.Move(current, 1, rowCount, includeVoices: true);
+        }
+        while (current != TweakMenuFocusTarget.Group);
+
+        Assert.Equal(rowCount + 4, visited.Count);
+        Assert.Equal(TweakMenuFocusTarget.Reset, visited[^3]);
+        Assert.Equal(TweakMenuFocusTarget.Voices, visited[^2]);
+        Assert.Equal(TweakMenuFocusTarget.Back, visited[^1]);
+
+        // Reverse traversal is the exact inverse.
+        for (int i = 0; i < visited.Count; i++)
+        {
+            TweakMenuFocusTarget down = TweakMenuFocusGraph.Move(current, 1, rowCount, includeVoices: true);
+            Assert.Equal(current, TweakMenuFocusGraph.Move(down, -1, rowCount, includeVoices: true));
+            current = down;
+        }
+    }
+
+    [Fact]
+    public void LayoutWithVoicesDoesNotOverlap()
+    {
+        Assert.True(TweakMenuPresenterLayout.ControlsDoNotOverlap(
+            TweakMenuPresenterLayout.FixedRowStep,
+            TweakMenuPresenterLayout.FixedRowButtonHeight,
+            includeVoices: true));
+    }
 }

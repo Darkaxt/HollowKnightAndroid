@@ -35,7 +35,7 @@ namespace DualSouls.Mods.HollowKnight
         const float MinimumRowStep = TweakMenuPresenterLayout.MinimumAdaptiveRowStep;
 
         internal enum NativeMenuRoute { Mods, Skins }
-        enum ButtonRole { Group, Row, Reset, Back }
+        enum ButtonRole { Group, Row, Reset, Voices, Back }
 
         sealed class NativeMenuBinding
         {
@@ -259,6 +259,8 @@ namespace DualSouls.Mods.HollowKnight
         GameObject _skinsEntryRoot;
         MenuButton _entrySelectable;
         MenuButton _skinsEntrySelectable;
+        HollowKnightNativeModsButton _voicesButton;
+        GameObject _voicesButtonRoot;
         HollowKnightNativeModsEntryButton _entryButton;
         HollowKnightNativeModsEntryButton _skinsEntryButton;
         NativeText _title;
@@ -445,7 +447,7 @@ namespace DualSouls.Mods.HollowKnight
                 _binding = new NativeMenuBinding(
                     manager, manager.optionsMenuScreen, _modsScreen, _skinsScreen,
                     _session, _menu, _entryRoot, _skinsEntryRoot);
-                VoicePage.AttachModsScreen(_modsScreen);
+                VoicePage.RegisterModsMenu(_modsScreen, _voicesButton != null ? _voicesButton.Selectable : null);
                 _topologyWarningLogged = false;
                 Debug.Log("[HK Mods] bound native paused Options -> Mods/Skins routes.");
             }
@@ -669,8 +671,17 @@ namespace DualSouls.Mods.HollowKnight
             CreateDescription(content, rowTemplate, DescriptionVisualIndex, firstY, rowStep);
             CreateButton(content, rowTemplate, ButtonRole.Reset, ResetVisualIndex,
                          firstY, rowStep, "RESET ALL MODS");
-            CreateButton(content, rowTemplate, ButtonRole.Back, BackVisualIndex,
-                         firstY, rowStep, "BACK");
+            bool withVoices = HollowKnightVoices.Active;
+            CreateButton(content, rowTemplate, ButtonRole.Back,
+                withVoices ? TweakMenuPresenterLayout.BackWithVoicesVisualIndex : BackVisualIndex,
+                firstY, rowStep, "BACK");
+            if (withVoices) {
+                int i = _buttons.Count;
+                CreateButton(content, rowTemplate, ButtonRole.Voices,
+                    TweakMenuPresenterLayout.VoicesVisualIndex, firstY, rowStep, "VOICES");
+                _voicesButton = _buttons[i]; _voicesButtonRoot = _buttonRoots[i];
+                _buttons.RemoveAt(i); _buttonRoots.RemoveAt(i); _labels.RemoveAt(i); _valueLabels.RemoveAt(i);
+            }
 
             DisableForeignDrivers(root);
             _modsScreen.defaultHighlight =
@@ -926,7 +937,8 @@ namespace DualSouls.Mods.HollowKnight
             if (entry != null) return !_nativeOpen &&
                 (ReferenceEquals(entry, _entryButton) || ReferenceEquals(entry, _skinsEntryButton));
             HollowKnightNativeModsButton mod = driver as HollowKnightNativeModsButton;
-            if (mod != null) return _nativeOpen && _openRoute == NativeMenuRoute.Mods && _buttons.Contains(mod);
+            if (mod != null) return _nativeOpen && _openRoute == NativeMenuRoute.Mods && !VoicePage.IsOpen &&
+                (_buttons.Contains(mod) || ReferenceEquals(mod, _voicesButton));
             HollowKnightNativeSkinButton skin = driver as HollowKnightNativeSkinButton;
             return skin != null && _nativeOpen && _openRoute == NativeMenuRoute.Skins && _skinButtons.Contains(skin);
         }
@@ -1115,6 +1127,9 @@ namespace DualSouls.Mods.HollowKnight
                 case ButtonRole.Group: _menu.MoveGroup(1); break;
                 case ButtonRole.Row: _menu.ActivateSelected(); break;
                 case ButtonRole.Reset: _menu.Reset(); break;
+                case ButtonRole.Voices:
+                    VoicePage.OpenFromMods(_modsScreen, button.Selectable);
+                    return;
                 case ButtonRole.Back: Close(); return;
             }
             Paint();
@@ -1140,7 +1155,8 @@ namespace DualSouls.Mods.HollowKnight
             TweakMenuFocusTarget next = TweakMenuFocusGraph.Move(
                 current,
                 direction == MoveDirection.Down ? 1 : -1,
-                _menu.CurrentRows.Count);
+                _menu.CurrentRows.Count,
+                _voicesButton != null && _voicesButtonRoot != null && _voicesButtonRoot.activeSelf);
             Focus(next);
         }
 
@@ -1252,6 +1268,7 @@ namespace DualSouls.Mods.HollowKnight
                 _title == null || _description == null) return;
             _buttonRoots[TweakMenuPresenterLayout.GroupButtonIndex].SetActive(false);
             _buttonRoots[TweakMenuPresenterLayout.ResetButtonIndex].SetActive(false);
+            if (_voicesButtonRoot != null) _voicesButtonRoot.SetActive(false);
             _buttonRoots[TweakMenuPresenterLayout.BackButtonIndex].SetActive(true);
             for (int slot = 0; slot < VisibleRows; slot++) {
                 int index = TweakMenuPresenterLayout.FirstRowButtonIndex + slot;
@@ -1294,6 +1311,7 @@ namespace DualSouls.Mods.HollowKnight
             if (role == ButtonRole.Row)
                 return TweakMenuFocusTarget.Row(_menu.SelectedRowIndex);
             if (role == ButtonRole.Reset) return TweakMenuFocusTarget.Reset;
+            if (role == ButtonRole.Voices) return TweakMenuFocusTarget.Voices;
             if (role == ButtonRole.Back) return TweakMenuFocusTarget.Back;
             return TweakMenuFocusTarget.Group;
         }
@@ -1322,6 +1340,12 @@ namespace DualSouls.Mods.HollowKnight
                 return;
             }
 
+            if (target.Kind == TweakMenuFocusKind.Voices && _voicesButton != null) {
+                _focusedRole = ButtonRole.Voices; Paint();
+                if (_voicesButton.Selectable != null && _voicesButton.gameObject.activeInHierarchy)
+                    _voicesButton.Selectable.Select();
+                return;
+            }
             ButtonRole role = target.Kind == TweakMenuFocusKind.Reset
                 ? ButtonRole.Reset
                 : target.Kind == TweakMenuFocusKind.Back
@@ -1345,6 +1369,8 @@ namespace DualSouls.Mods.HollowKnight
                 _buttonRoots[TweakMenuPresenterLayout.GroupButtonIndex].SetActive(true);
             if (!_buttonRoots[TweakMenuPresenterLayout.ResetButtonIndex].activeSelf)
                 _buttonRoots[TweakMenuPresenterLayout.ResetButtonIndex].SetActive(true);
+            if (_voicesButtonRoot != null && !_voicesButtonRoot.activeSelf)
+                _voicesButtonRoot.SetActive(true);
             if (!_buttonRoots[TweakMenuPresenterLayout.BackButtonIndex].activeSelf)
                 _buttonRoots[TweakMenuPresenterLayout.BackButtonIndex].SetActive(true);
             _labels[TweakMenuPresenterLayout.GroupButtonIndex].Text =
@@ -1849,7 +1875,9 @@ namespace DualSouls.Mods.HollowKnight
             _gameOptionsTemplate = null;
             _selectionBeforeOpen = null;
             if (_entryRoot != null) UnityObject.Destroy(_entryRoot);
-            VoicePage.DetachModsScreen(_modsScreen);
+            VoicePage.UnregisterModsMenu(_modsScreen);
+            _voicesButton = null;
+            _voicesButtonRoot = null;
             if (_skinsEntryRoot != null) UnityObject.Destroy(_skinsEntryRoot);
             if (_modsScreen != null) UnityObject.Destroy(_modsScreen.gameObject);
             if (_skinsScreen != null) UnityObject.Destroy(_skinsScreen.gameObject);

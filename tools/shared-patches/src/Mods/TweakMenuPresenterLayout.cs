@@ -25,6 +25,8 @@ namespace DualSouls.Mods
         public const float DescriptionVisualIndex = 6.75f;
         public const float ResetVisualIndex = 8.35f;
         public const float BackVisualIndex = 9.45f;
+        public const float VoicesVisualIndex = 9.45f;
+        public const float BackWithVoicesVisualIndex = 10.55f;
         public const float DescriptionHeight = 96f;
         public const int DescriptionFontSize = 24;
         public const int DescriptionMinimumFontSize = 16;
@@ -142,7 +144,10 @@ namespace DualSouls.Mods
             return lines;
         }
 
-        public static bool ControlsDoNotOverlap(float rowStep, float rowButtonHeight)
+        public static bool ControlsDoNotOverlap(float rowStep, float rowButtonHeight) =>
+            ControlsDoNotOverlap(rowStep, rowButtonHeight, includeVoices: false);
+
+        public static bool ControlsDoNotOverlap(float rowStep, float rowButtonHeight, bool includeVoices)
         {
             if (rowStep <= 0f || rowButtonHeight <= 0f) return false;
             float buttonHalf = rowButtonHeight / 2f;
@@ -151,10 +156,12 @@ namespace DualSouls.Mods
                 (DescriptionVisualIndex - VisibleRows) * rowStep;
             float descriptionToReset =
                 (ResetVisualIndex - DescriptionVisualIndex) * rowStep;
-            float resetToBack = (BackVisualIndex - ResetVisualIndex) * rowStep;
-            return lastRowToDescription >= buttonHalf + descriptionHalf &&
-                   descriptionToReset >= descriptionHalf + buttonHalf &&
-                   resetToBack >= rowButtonHeight;
+            float resetToNext = ((includeVoices ? VoicesVisualIndex : BackVisualIndex) - ResetVisualIndex) * rowStep;
+            bool fits = lastRowToDescription >= buttonHalf + descriptionHalf &&
+                        descriptionToReset >= descriptionHalf + buttonHalf &&
+                        resetToNext >= rowButtonHeight;
+            if (!includeVoices) return fits;
+            return fits && (BackWithVoicesVisualIndex - VoicesVisualIndex) * rowStep >= rowButtonHeight;
         }
     }
 }
