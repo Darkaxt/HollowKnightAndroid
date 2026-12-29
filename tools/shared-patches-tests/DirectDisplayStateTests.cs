@@ -66,6 +66,8 @@ public sealed class DirectDisplayStateTests
             recording.Events);
 
         recording.Host.SetPaused(false);
+        Assert.False(recording.Host.IsActive);
+        recording.Host.SetPresentationReady(true, 1240f, 1080f);
 
         Assert.True(recording.Host.IsActive);
         Assert.Equal(

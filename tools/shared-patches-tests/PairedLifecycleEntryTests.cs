@@ -33,7 +33,8 @@ namespace SsShellContracts
             var root=screen.Root;var shell=live.Shell;
             FixtureAccess.Call(live.Owner,"OnApplicationPause",true);
             Assert.False(host.IsActive);Assert.False(screen.Camera.enabled);Assert.False(screen.Canvas.enabled);
-            FixtureAccess.Call(live.Owner,"OnApplicationPause",false);live.Update();
+            FixtureAccess.Call(live.Owner,"OnApplicationPause",false);
+            EngineBoundary.DrainBringup();live.Update();
             Assert.True(host.IsActive);Assert.True(screen.Camera.enabled);Assert.True(screen.Canvas.enabled);
             Assert.Same(root,screen.Root);Assert.Same(shell,live.Shell);
             Assert.Equal(1,Engine.Display.displays[1].Activations);

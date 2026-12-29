@@ -164,7 +164,12 @@ namespace DualSouls.DualScreen
                     // required before drawing and must not be turned into a timeout.
                     float settle = PositiveConfigInt("settle_ms", 1500) / 1000f;
                     float until = Time.realtimeSinceStartup + settle;
-                    while (Time.realtimeSinceStartup < until) yield return null;
+                    while (Time.realtimeSinceStartup < until)
+                    {
+                        yield return null;
+                        if (_disposed || availabilityRevision != _availabilityRevision)
+                            yield break;
+                    }
 
                     // Teardown can run while activation is settling. Never touch a
                     // refreshed display or rebuild this presentation after release.

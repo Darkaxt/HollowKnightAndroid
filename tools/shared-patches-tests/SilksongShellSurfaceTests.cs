@@ -250,20 +250,64 @@ public partial class SilksongShellProductionTests
     public void Hk_adapter_only_renders_black_safety_frame_on_deliberate_disable()
     {
         string hkAdapter=System.IO.File.ReadAllText(System.IO.Path.Combine(
-            AppContext.BaseDirectory,"..","..","..","..","hollow-knight-patches","src","dualsouls","HkDirectDisplayAdapter.cs"));
+            AppContext.BaseDirectory,"source-contracts","HkDirectDisplayAdapter.cs"));
         Assert.Contains("_blankOnDisable = !enabled && !_shutdown && _reference != null &&",hkAdapter);
         Assert.Contains("_presentation.IsCurrentSurfaceSettled();",hkAdapter);
         Assert.Contains("bool blank = !active && _blankOnDisable;",hkAdapter);
         Assert.Contains("if (blank && _reference != null)",hkAdapter);
     }
 
-    [Fact]
-    public void Secondary_display_wire_header_stays_four_and_carries_surface_identity_in_slot_three()
+    [Theory]
+    [InlineData("before-settle")]
+    [InlineData("during-settle")]
+    [InlineData("at-wake")]
+    [InlineData("during-ten-frames")]
+    [InlineData("before-publish")]
+    public void Disabling_during_pending_bringup_cancels_at_once_and_reenabling_starts_without_gap(string phase)
     {
-        string java=System.IO.File.ReadAllText(System.IO.Path.Combine(
-            AppContext.BaseDirectory,"..","..","..","..","depot-to-apk","shell","SecondaryDisplay.java"));
-        Assert.Contains("static final int HEADER = 4, STRIDE = 5, CAPACITY = 256;",java);
-        Assert.Contains("private long generation, surfaceGeneration = 1;",java);
-        Assert.Contains("batch[3] = ready ? surfaceGeneration : 0;",java);
+        ResetSurface();
+        Display.displays=new[]{new Display(),new Display()};
+        using var screen=new DsPresentation(new GameObject("cancel-test").transform);
+        int activations=0;
+        IEnumerator current=null;
+        var host=new DirectDisplayHost(
+            requestActivation:()=>{activations++;current=screen.Bringup();},
+            setPresentationVisible:v=>screen.SetVisible(v),
+            setTouchFenceActive:v=>{if(v)DsTouch.Begin();else DsTouch.Stop();},
+            releasePresentation:()=>screen.Dispose(),
+            clock:()=>Time.unscaledTime,
+            isSurfaceSettled:()=>screen.IsCurrentSurfaceSettled(),
+            invalidatePresentation:()=>screen.InvalidateSurface());
+        host.SetDisplayPresent(true);
+        Assert.Equal(1,activations);
+
+        void Step(){Time.realtimeSinceStartup+=Time.unscaledDeltaTime;Time.frameCount++;current.MoveNext();}
+        if(phase=="during-settle"){for(int i=0;i<5;i++)Step();}
+        else if(phase=="at-wake"){while(screen.Camera==null)Step();Assert.True(screen.Camera.enabled);}
+        else if(phase=="during-ten-frames"){while(screen.Camera==null)Step();Step();Step();}
+        else if(phase=="before-publish"){while(screen.Camera==null)Step();for(int i=0;i<9;i++)Step();}
+
+        host.SetEnabled(false);
+        Assert.False(host.IsActive);Assert.False(host.PresentationReady);Assert.False(screen.Ready);
+        Assert.False(DsTouch.Ready);
+        if(screen.Camera!=null)Assert.False(screen.Camera.enabled);
+        // Old coroutine must exit without publishing or drawing a wake frame.
+        while(current.MoveNext()){Time.realtimeSinceStartup+=Time.unscaledDeltaTime;Time.frameCount++;}
+        Assert.False(screen.Ready);
+        if(screen.Camera!=null)Assert.False(screen.Camera.enabled);
+
+        // Switching back on starts a fresh attempt immediately without the 1 s gap.
+        host.SetEnabled(true);
+        Assert.Equal(2,activations);
+        // Rapid off/on ends in the last wanted state.
+        host.SetEnabled(false);
+        host.SetEnabled(true);
+        Assert.Equal(3,activations);
+        DsTouch.Ready=true;DsTouch.SurfaceGeneration++;
+        while(current.MoveNext()){Time.realtimeSinceStartup+=Time.unscaledDeltaTime;Time.frameCount++;}
+        Assert.True(screen.Ready);
+        host.SetPresentationReady(true,screen.Width,screen.Height);
+        Assert.True(host.IsActive);
+        ResetSurface();
     }
 }

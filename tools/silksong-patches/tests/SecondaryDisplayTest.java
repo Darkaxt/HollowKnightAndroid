@@ -13,41 +13,56 @@ public final class SecondaryDisplayTest
     public static void main(String[] args)
     {
         SecondaryDisplay.TouchBuffer buffer = new SecondaryDisplay.TouchBuffer();
-        buffer.setSurface(1240, 1080, true);
+        Object token1 = new Object();
+        buffer.setSurface(1240, 1080, true, token1);
         buffer.offer(7, 0, 0.25, 0.1, 4000000001L);
         buffer.offer(7, 3, 0.25, 0.1, 4000000010L);
         double[] frame = buffer.drain();
         check(frame.length == 14, "Complete down/up must survive between frames");
-        check(frame[1] == 1240 && frame[2] == 1080 && frame[3] == 1, "Missing surface bounds");
+        check(frame[1] == 1240 && frame[2] == 1080 && frame[3] >= 1, "Missing surface bounds or identity");
         check(frame[4] == 7 && frame[5] == 0 && frame[9] == 7 && frame[10] == 3, "Lost pointer order");
         check(frame[6] == 0.25 && frame[7] == 0.1, "Changed surface-local coordinates");
         check(frame[8] == 4000000001L, "Long device uptime lost timestamp precision");
         check(buffer.drain().length == 4, "Events were replayed");
 
         double generation = frame[0];
+        double surfaceId = frame[3];
         buffer.offer(1, 0, 0.5, 0.5, 10);
-        buffer.setSurface(1240, 1080, false);
+        buffer.setSurface(1240, 1080, false, null);
         buffer.offer(1, 3, 0.5, 0.5, 20);
         frame = buffer.drain();
         check(frame[0] > generation && frame[3] == 0 && frame.length == 4,
-            "Backgrounding must cancel pending input");
-        buffer.setSurface(1240, 1080, true);
-        check(buffer.drain()[3] == 1, "Surface did not resume");
+            "Backgrounding must cancel pending input and report surface 0");
+        Object token2 = new Object();
+        buffer.setSurface(1240, 1080, true, token2);
+        double[] resumed = buffer.drain();
+        check(resumed[3] > surfaceId, "Resumed surface must carry a new non-zero identity");
+
+        // Same-size surface replacement produces a new identity; gesture-only reset keeps it.
+        double beforeReplace = resumed[3];
+        Object token3 = new Object();
+        buffer.setSurface(1240, 1080, true, token3);
+        double afterReplace = buffer.drain()[3];
+        check(afterReplace > beforeReplace, "Same-size replacement must change surface identity");
+        buffer.reset();
+        check(buffer.drain()[3] == afterReplace, "Gesture-only reset must keep surface identity");
 
         buffer.offer(1, 0, 0.5, 0.5, 30);
         generation = buffer.drain()[0];
-        buffer.setSurface(1240, 969, true);
+        buffer.setSurface(1240, 969, true, token3);
         frame = buffer.drain();
         check(frame[0] > generation && frame[2] == 969 && frame.length == 4,
             "Resize must start a fresh gesture generation");
 
+        double beforeOverflow = frame[3];
         for (int i = 0; i < SecondaryDisplay.TouchBuffer.CAPACITY; i++)
             check(buffer.offer(1, 1, 0.5, 0.5, i), "Queue overflowed early");
         check(!buffer.offer(1, 1, 0.5, 0.5, 999), "Overflow must be reported");
         frame = buffer.drain();
-        check(frame.length == 4, "Overflow must cancel rather than replay a partial gesture");
+        check(frame.length == 4 && frame[3] == beforeOverflow,
+            "Overflow must cancel gesture without changing surface identity");
 
-        buffer.setSurface(0, 0, true);
+        buffer.setSurface(0, 0, true, token3);
         buffer.offer(1, 0, 0, 0, 0);
         frame = buffer.drain();
         check(frame[3] == 0 && frame.length == 4, "An unmeasured surface accepted a touch");

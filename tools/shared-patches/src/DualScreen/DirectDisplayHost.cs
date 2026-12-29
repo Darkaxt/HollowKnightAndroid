@@ -81,8 +81,8 @@ namespace DualSouls.DualScreen
             {
                 _displayPresent = false;
                 _presentationReady = false;
-                _activationRequested = false;
                 _retryAt = float.NegativeInfinity;
+                CancelPendingAcquisition();
                 ApplyActiveState();
                 return;
             }
@@ -150,8 +150,8 @@ namespace DualSouls.DualScreen
             {
                 // Returning from pause must settle the recreated surface again (#190).
                 _presentationReady = false;
-                _activationRequested = false;
-                if (_invalidatePresentation != null) _invalidatePresentation();
+                if (_activationRequested) CancelPendingAcquisition();
+                else if (_invalidatePresentation != null) _invalidatePresentation();
             }
             ApplyActiveState();
             RequestActivationIfNeeded();
@@ -202,11 +202,25 @@ namespace DualSouls.DualScreen
         {
             if (_disposed) return;
             if (_enabled != enabled) _enabled = enabled;
+            if (!enabled) CancelPendingAcquisition();
             // Reconcile even when the desired value is unchanged. A prior
             // activation/deactivation callback may have thrown after the
             // desired flag was committed, leaving actual state retryable.
             ApplyActiveState();
             RequestActivationIfNeeded();
+        }
+
+        void CancelPendingAcquisition()
+        {
+            if (!_activationRequested) return;
+            _activationRequested = false;
+            ActivationAttempt++;
+            _retryAt = float.NegativeInfinity;
+            var failures = new List<Exception>();
+            TryStep(() => { if (_invalidatePresentation != null) _invalidatePresentation(); }, failures);
+            TryStep(() => _setTouchFenceActive(false), failures);
+            TryStep(() => _setPresentationVisible(false), failures);
+            if (failures.Count > 0) ThrowFailures(failures);
         }
 
         /// <summary>

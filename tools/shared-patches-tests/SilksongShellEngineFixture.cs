@@ -227,7 +227,7 @@ public class CanvasScaler:MonoBehaviour
     protected void SetScaleFactor(float value){}
     protected void SetReferencePixelsPerUnit(float value){}
 }
-public enum CameraClearFlags { SolidColor,Depth }
+public enum CameraClearFlags { SolidColor,Depth,Nothing }
 public class Camera:MonoBehaviour
 {
     static readonly List<Camera> Cameras=new();
@@ -237,7 +237,7 @@ public class Camera:MonoBehaviour
     public static int GetAllCameras(Camera[] into){var active=Active.ToArray();Array.Copy(active,into,active.Length);return active.Length;}
     public bool orthographic,allowHDR,allowMSAA,useOcclusionCulling;
     public float nearClipPlane,farClipPlane,depth,orthographicSize,aspect;
-    public CameraClearFlags clearFlags;public Color backgroundColor;
+    public CameraClearFlags clearFlags;public Color backgroundColor;public Rect rect;
     public bool enabled;public RenderTexture targetTexture;public int cullingMask=32,targetDisplay;
     public new bool isActiveAndEnabled=>enabled&&gameObject.activeInHierarchy;
     public static event Action<Camera> onPreCull,onPostRender;
