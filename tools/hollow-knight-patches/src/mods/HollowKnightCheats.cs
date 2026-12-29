@@ -314,7 +314,7 @@ namespace DualSouls.Mods.HollowKnight
             switch (id)
             {
                 case "refill_health":
-                    hero.MaxHealth();
+                    hero.MaxHealthKeepBlue();
                     return Text("health " + data.health + "/" + data.maxHealth);
                 case "max_health_up":
                 case "max_health_down":
@@ -325,7 +325,7 @@ namespace DualSouls.Mods.HollowKnight
                     // PlayerData's own path: no PROTECTED/MASKED achievement is awarded.
                     data.AddToMaxHealth(delta);
                     data.heartPieceMax = data.maxHealthBase >= data.maxHealthCap;
-                    hero.MaxHealth();
+                    hero.MaxHealthKeepBlue();
                     // The game has no event for one mask less; the second one draws the row anew,
                     // as after a charm that changes the masks (#163).
                     global::PlayMakerFSM.BroadcastEvent(delta > 0 ? "MAX HP UP" : "CHARM INDICATOR CHECK");
