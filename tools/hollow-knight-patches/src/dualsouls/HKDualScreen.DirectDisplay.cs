@@ -13,6 +13,10 @@ public partial class HKDualScreen
 
     internal Camera ClearCamera => clearCam;
 
+    /// <summary>A second display shows the lower screen now.</summary>
+    internal static bool IsShown =>
+        activeInstance != null && activeInstance.directDisplayActive && cfg.dualScreen != 0;
+
     internal void BindDirectDisplay(HkDirectDisplayAdapter adapter)
     {
         if (adapter == null) throw new ArgumentNullException(nameof(adapter));

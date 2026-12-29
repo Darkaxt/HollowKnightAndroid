@@ -5,7 +5,7 @@ using System.Reflection;
 using DualSouls.Mods;
 using DualSouls.Mods.HollowKnight;
 
-// What HollowKnightModsRuntime, HollowKnightMainScreen and HkStageHooks ask of Unity and the game. Those three
+// What HollowKnightModsRuntime, HollowKnightMainScreen, HkStageHooks and HkHeroLight ask of Unity and the game. Those
 // are the complete production files (generate_hk_main_screen_fixture.py); the functions they call are counted.
 namespace HkMainScreenModel
 {
@@ -33,8 +33,20 @@ namespace HkMainScreenModel
     }
     public sealed class GameObject : Object
     {
+        // What the scene holds by name, and the object tagged as the hero's light.
+        public static readonly Dictionary<string, GameObject> Scene = new();
+        public static GameObject HeroLight;
+        public static GameObject Find(string name) => Scene.TryGetValue(name, out var found) && found.activeSelf ? found : null;
+        // Asked in every frame the light is applied, for as long as there is none.
+        public static GameObject FindGameObjectWithTag(string tag) { World.Called("light"); return HeroLight; }
+        public bool activeSelf { get; private set; } = true;
+        public readonly Transform transform;
+        public readonly Camera camera = new();
+        public readonly SpriteRenderer renderer = new();
+        public void SetActive(bool value) => activeSelf = value;
+        public T GetComponent<T>() where T : class => camera as T ?? renderer as T;
         readonly List<object> components = new();
-        public GameObject(string name) { }
+        public GameObject(string name) { transform = new Transform(this); }
         public T AddComponent<T>() where T : MonoBehaviour, new()
         {
             var item = new T { gameObject = this };
@@ -49,6 +61,43 @@ namespace HkMainScreenModel
             foreach (object item in components.ToArray()) Invoke(item, "OnDestroy");
             components.Clear();
         }
+    }
+    public sealed class Transform : Object
+    {
+        readonly GameObject _of;
+        public Transform(GameObject of) { _of = of; }
+        public Vector3 localScale = Vector3.one;
+        public T GetComponent<T>() where T : class => _of.GetComponent<T>();
+    }
+    public sealed class Camera : Object { public bool enabled = true; }
+    public sealed class SpriteRenderer : Object { public Sprite sprite = new(); public Color color = new() { a = 1f }; }
+    public sealed class Sprite : Object
+    {
+        public static Sprite Create(Texture2D texture, Rect rect, Vector2 pivot, float pixelsPerUnit) => new();
+    }
+    public struct Color { public float r, g, b, a; }
+    public readonly record struct Color32(byte r, byte g, byte b, byte a);
+    public readonly record struct Rect(float x, float y, float width, float height);
+    public readonly record struct Vector2(float x, float y);
+    public readonly record struct Vector3(float x, float y, float z)
+    {
+        public static Vector3 one => new(1f, 1f, 1f);
+        public static Vector3 operator *(Vector3 v, float by) => new(v.x * by, v.y * by, v.z * by);
+    }
+    public enum TextureFormat { RGBA32 }
+    public enum TextureWrapMode { Clamp }
+    public sealed class Texture2D : Object
+    {
+        public TextureWrapMode wrapMode;
+        public Texture2D(int width, int height, TextureFormat format, bool mipChain) { }
+        public void SetPixels32(Color32[] pixels) { }
+        public void Apply() { }
+    }
+    public static class Mathf
+    {
+        public static float Clamp01(float value) => Math.Clamp(value, 0f, 1f);
+        public static float Max(float a, float b) => Math.Max(a, b);
+        public static float Sqrt(float value) => MathF.Sqrt(value);
     }
     public static class Application { public static string persistentDataPath; }
     public static class Time { public static float unscaledTime; }
@@ -92,7 +141,13 @@ namespace HkMainScreenModel
         public void Call(string method, params object[] args) { }
         public void Dispose() { }
     }
-    public class HKLayout { public int debug, killBlueFlash, invBtn = 6; public float flashAlpha = 0.35f; }
+    public class HKLayout
+    {
+        public int debug, killBlueFlash, killIdleGlow, killDarkness, haloSolid, invBtn = 6, killDonut = 1;
+        public float flashAlpha = 0.35f, haloAlpha = -1f, haloScale = 1f;
+    }
+    // Of the lower screen only whether it is shown.
+    public static class HKDualScreen { public static bool IsShown; }
 
     public static class GlobalEnums
     {
@@ -139,7 +194,6 @@ namespace HkMainScreenModel
         public static void FixWipedTilemap() => World.Called("tilemap");
         public static void ApplyMainFocusLift() => World.Called("spells");
         public static void FixEmptyCounterDetail() => World.Called("counters");
-        public static void ApplyHalo() => World.Called("light");
     }
     public static class HkNativeCharmPresets { public static void Tick(GameCameras cameras) => World.Called("presets"); }
     public static class HkCollectibles { public static void TickLivePins() => World.Called("pins"); }

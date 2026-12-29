@@ -505,7 +505,8 @@
     "tools/shared-patches/src/DsFrame/*.cs",
     "tools/shared-patches/src/Port/ShaderWarmup.cs",
     "tools/hollow-knight-patches/src/dualsouls/HkMainScreenFixes.cs",
-    "tools/hollow-knight-patches/src/mods/HollowKnightMainScreen.cs"
+    "tools/hollow-knight-patches/src/mods/HollowKnightMainScreen.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HkHeroLight.cs"
    ],
    "checks": [
     {

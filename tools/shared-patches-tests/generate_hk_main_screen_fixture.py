@@ -1,4 +1,4 @@
-"""Hollow Knight's Mods runtime, its main screen functions and the bench list, complete and unchanged, plus
+"""Hollow Knight's Mods runtime, its main screen functions, the hero light and the bench list, complete and unchanged, plus
 the bodies of EQUIP ANYWHERE. What they call in the game is modeled in HkMainScreenNativeModel.cs.
 """
 from pathlib import Path
@@ -31,7 +31,7 @@ features = (source / 'mods/HollowKnightGameplayFeatures.cs').read_text(encoding=
 bench = [cut(features, '        internal static bool AtBench(PlayerData player) =>', ';\n'),
          cut(features, '        static void MaintainEquipAnywhere(PlayerData player, bool enabled)', '\n        }\n')]
 parts = [unit('mods/HollowKnightModsRuntime.cs'), unit('mods/HollowKnightMainScreen.cs'),
-         unit('dualsouls/HkStageHooks.cs'),
+         unit('dualsouls/HkStageHooks.cs'), unit('dualsouls/HkHeroLight.cs'),
          'namespace ' + MODEL + ' { static partial class HollowKnightGameplayFeatures {\n' + '\n'.join(bench) + '} }\n']
 usings = ('System', 'System.Collections.Generic', 'System.IO', 'DualSouls.Mods', 'DualSouls.Mods.HollowKnight')
 output.parent.mkdir(parents=True, exist_ok=True)

@@ -11,12 +11,12 @@ namespace SharedPatches.Tests;
 using HkMainScreenModel;   // in here, so that its types win over the global stand-ins of other tests
 
 /// <summary>
-/// The Mods runtime's own Update without a lower screen: nothing here starts one, and HKDualScreen is not
-/// even in the model. That a running one adds no second call is in HollowKnightModsSourceContractTests.
+/// The Mods runtime's own Update without a lower screen; only the tests of the hero light say that one is
+/// shown. That a running one adds no second call is in HollowKnightModsSourceContractTests.
 /// </summary>
 public sealed class HollowKnightMainScreenTests : IDisposable
 {
-    static readonly string[] Always = { "presets", "pins", "rows", "flash", "tilemap", "spells", "light" };
+    static readonly string[] Always = { "presets", "pins", "rows", "flash", "tilemap", "spells" };
     readonly string _root = Directory.CreateTempSubdirectory("dualsouls-main-screen").FullName;
     readonly HollowKnightModsRuntime _runtime;
 
@@ -34,6 +34,12 @@ public sealed class HollowKnightMainScreenTests : IDisposable
         Set(typeof(HollowKnightMainScreen), "layoutTick", 0);
         Set(typeof(HollowKnightMainScreen), "layoutTime", 0L);
         Set(typeof(HollowKnightMainScreen), "<Layout>k__BackingField", new HKLayout());
+        HKDualScreen.IsShown = false;
+        GameObject.Scene.Clear(); GameObject.HeroLight = null;
+        HkHeroLight.GiveBack();
+        Set(typeof(HkHeroLight), "heroLight", null);
+        Set(typeof(HkHeroLight), "darknessCam", null);
+        Set(typeof(HkHeroLight), "scan", 0);
         Set(typeof(HkStageHooks), "benchSlot", -1);
         Set(typeof(HkStageHooks), "nextJoyPoll", 0f);
         Set(typeof(HkStageHooks), "joySlot", 1);
@@ -180,8 +186,61 @@ public sealed class HollowKnightMainScreenTests : IDisposable
     }
 
     [Fact]
+    public void WithoutALowerScreenTheKnightsLightStaysTheGames()
+    {
+        GameObject ring = InScene("white_light_donut");
+        for (int i = 0; i < 25; i++) Frame();
+        Assert.True(ring.activeSelf);
+        Assert.False(World.Calls.ContainsKey("light"));
+    }
+
+    [Fact]
+    public void WithALowerScreenTheLightIsAppliedOncePerFrameAndGivenBackWhenItGoes()
+    {
+        File.WriteAllText(Path.Combine(_root, "hkds_layout.json"), "{\"killIdleGlow\": 1, \"killDarkness\": 1}");
+        GameObject[] off = { InScene("white_light_donut"), InScene("white_light_donut2"), InScene("Idle Glow") };
+        GameObject darkness = InScene("Darkness Camera");
+        HKDualScreen.IsShown = true;
+        Frame(); Frame(); Frame();
+        Assert.Equal(3, World.Calls["light"]);
+        Assert.All(off, item => Assert.False(item.activeSelf));
+        Assert.False(darkness.camera.enabled);
+        HKDualScreen.IsShown = false;
+        GameManager.UnsafeInstance.ui.uiState = GlobalEnums.UIState.PAUSED;   // also while paused
+        Frame();
+        Assert.All(off, item => Assert.True(item.activeSelf));
+        Assert.True(darkness.camera.enabled);
+        off[0].SetActive(false);   // now the game's own doing
+        darkness.camera.enabled = false;
+        Frame();
+        Assert.False(off[0].activeSelf);
+        Assert.False(darkness.camera.enabled);
+        Assert.Equal(3, World.Calls["light"]);
+    }
+
+    [Fact]
+    public void AChangedHeroLightIsGivenBackToo()
+    {
+        File.WriteAllText(Path.Combine(_root, "hkds_layout.json"), "{\"haloSolid\": 1, \"haloAlpha\": 0.5, \"haloScale\": 2}");
+        var light = new GameObject("light");
+        GameObject.HeroLight = light;
+        Sprite sprite = light.renderer.sprite;
+        HKDualScreen.IsShown = true;
+        Frame(); Frame();
+        Assert.NotSame(sprite, light.renderer.sprite);
+        Assert.Equal(0.5f, light.renderer.color.a);
+        Assert.Equal(2f, light.transform.localScale.x);
+        HKDualScreen.IsShown = false;
+        Frame();
+        Assert.Same(sprite, light.renderer.sprite);
+        Assert.Equal(1f, light.renderer.color.a);
+        Assert.Equal(1f, light.transform.localScale.x);
+    }
+
+    [Fact]
     public void TheTitleAndAPauseTouchNothingOfTheMainScreen()
     {
+        HKDualScreen.IsShown = true;
         GameManager.UnsafeInstance.gameState = GlobalEnums.GameState.MAIN_MENU;
         Frame();
         GameManager.UnsafeInstance.gameState = GlobalEnums.GameState.PLAYING;
@@ -218,6 +277,7 @@ public sealed class HollowKnightMainScreenTests : IDisposable
 
     PlayMakerFSM Machine => GameManager.UnsafeInstance.inventoryFSM;
     PlayerData Player => GameManager.UnsafeInstance.playerData;
+    static GameObject InScene(string name) => GameObject.Scene[name] = new GameObject(name);
     static IReadOnlyList<string> Benches() => HkStageHooks.RecordedBenchScenes();
     void Frame() => GameObject.Invoke(_runtime, "Update");
     void Sit(string scene)

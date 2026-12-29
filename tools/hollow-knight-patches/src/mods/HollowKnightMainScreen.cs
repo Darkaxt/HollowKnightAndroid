@@ -27,7 +27,7 @@ namespace DualSouls.Mods.HollowKnight
             .Add("tilemap", () => { if (playing) HkMainScreenFixes.FixWipedTilemap(); })
             .Add("inventory spells", () => { if (playing) HkMainScreenFixes.ApplyMainFocusLift(); })
             .Add("inventory counters", () => { if (playing && InventoryUp) HkMainScreenFixes.FixEmptyCounterDetail(); })
-            .Add("hero light", () => { if (playing) HkMainScreenFixes.ApplyHalo(); });
+            .Add("hero light", LightTheHero);
 
         static GameCameras cameras;
         static bool playing;
@@ -85,6 +85,13 @@ namespace DualSouls.Mods.HollowKnight
             if (game == null || Paused(game) || game.gameState == GlobalEnums.GameState.MAIN_MENU) return;
             GameCameras all = Cameras();
             playing = all != null && all.hudCamera != null;
+        }
+
+        // A look of the dual-screen layout, not a repair: without a lower screen the game's own light stays.
+        static void LightTheHero()
+        {
+            if (!HKDualScreen.IsShown) HkHeroLight.GiveBack();
+            else if (playing) HkHeroLight.Apply();
         }
 
         // The fallback for as long as the Mods rows are not ready; HollowKnightModsRuntime decides.

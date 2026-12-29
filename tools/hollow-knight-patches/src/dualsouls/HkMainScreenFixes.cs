@@ -2,8 +2,8 @@ using System;
 using DualSouls.Mods.HollowKnight;
 using UnityEngine;
 
-// Repairs and looks of the game's own main screen: the ground after a dream gate, the empty counters and
-// the spells of its inventory, the Knight's light. HollowKnightMainScreen runs them while a save is played,
+// Repairs of the game's own main screen: the ground after a dream gate, the empty counters and the
+// spells of its inventory. HollowKnightMainScreen runs them while a save is played,
 // with or without a lower screen, and reports what goes wrong. Values come from hkds_layout.json (HKLayout).
 static class HkMainScreenFixes
 {
@@ -50,91 +50,6 @@ static class HkMainScreenFixes
         var mfs2 = tm.renderData != null ? tm.renderData.GetComponentsInChildren<MeshFilter>(false) : null;
         if (mfs2 != null) for (int i = 0; i < mfs2.Length; i++) { var m = mfs2[i] != null ? mfs2[i].sharedMesh : null; if (m != null) verts += m.vertexCount; }
         Debug.Log("HKDS tilemap chunks were wiped (dreamgate reload) -> ForceBuild, verts now " + verts);
-    }
-
-    // ---- hero light / halo (all config-gated; the default only removes the ring) ---
-    static Transform heroLight;
-
-    static Vector3 haloBaseScale = Vector3.one;
-
-    static bool haloCaptured, darknessHidden;
-
-    static Sprite haloGlowSprite;
-
-    static int idleScan, darkTries;
-    static Camera darknessCam;
-    static bool darkSearched;
-
-    internal static void ApplyHalo()
-    {
-        bool tick = (idleScan++ % 20) == 0;
-        if (Layout.killIdleGlow == 1 && tick)
-        {
-            var ig = GameObject.Find("Idle Glow");
-            if (ig != null && ig.activeSelf) ig.SetActive(false);
-        }
-        // THE ring: the Knight's own "white_light_donut" ring-shaped light sprites.
-        if (Layout.killDonut == 1 && tick)
-        {
-            var d1 = GameObject.Find("white_light_donut");
-            if (d1 != null && d1.activeSelf) d1.SetActive(false);
-            var d2 = GameObject.Find("white_light_donut2");
-            if (d2 != null && d2.activeSelf) d2.SetActive(false);
-        }
-        // Dark-room "lit bubble" = HK's Darkness Camera (black overlay masked by the hero light).
-        if (darknessCam == null && !darkSearched && tick)
-        {
-            var dc = GameObject.Find("Darkness Camera");
-            if (dc != null) darknessCam = dc.GetComponent<Camera>();
-            else if (++darkTries >= 30) darkSearched = true;   // ~10 min of 20-frame ticks without it -> stop the global Find (was: forever; darkSearched was never set)
-        }
-        if (darknessCam != null)
-        {
-            // Only what we switched off is switched on again.
-            bool kill = Layout.killDarkness == 1;
-            if (kill ? darknessCam.enabled : darknessHidden) darknessCam.enabled = !kill;
-            darknessHidden = kill;
-        }
-
-        if (heroLight == null)
-        {
-            var go = GameObject.FindGameObjectWithTag("HeroLightMain");
-            if (go != null) { heroLight = go.transform; haloBaseScale = heroLight.localScale; haloCaptured = true; }
-        }
-        // haloAlpha < 0 => leave HK's DEFAULT hero light untouched.
-        if (heroLight != null && haloCaptured)
-        {
-            var sr = heroLight.GetComponent<SpriteRenderer>();
-            if (Layout.haloSolid == 1 && sr != null)
-            {
-                if (haloGlowSprite == null) haloGlowSprite = MakeGlowSprite(256);
-                if (sr.sprite != haloGlowSprite) sr.sprite = haloGlowSprite;
-                var c = sr.color; c.a = Mathf.Clamp01(Layout.haloAlpha >= 0f ? Layout.haloAlpha : 0.5f); sr.color = c;
-                heroLight.localScale = Vector3.one * Mathf.Max(0.01f, Layout.haloScale);
-            }
-            else if (Layout.haloAlpha >= 0f && sr != null)
-            {
-                var c = sr.color; c.a = Mathf.Clamp01(Layout.haloAlpha); sr.color = c;
-                heroLight.localScale = haloBaseScale * Mathf.Max(0.01f, Layout.haloScale);
-            }
-        }
-    }
-
-    static Sprite MakeGlowSprite(int size)
-    {
-        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-        float c = (size - 1) / 2f;
-        var px = new Color32[size * size];
-        for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                float dx = (x - c) / c, dy = (y - c) / c;
-                float d = Mathf.Sqrt(dx * dx + dy * dy);
-                float a = Mathf.Clamp01(1f - d); a = a * a * a;   // gentle cubic falloff -> soft glow, no hard ring
-                px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f));
-            }
-        tex.SetPixels32(px); tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
     }
 
     // ==== Main-screen Focus-cluster lift ==================================================================
@@ -192,7 +107,8 @@ static class HkMainScreenFixes
     // the UI Inventory FSM's convo vars hold a *_NONE key, rewrite them to *_0 - and if that counter is the
     // CURRENTLY displayed item (the pane even OPENS on Heart Pieces), re-push through the Update Text FSM
     // ("Convo Name"/"Convo Desc" + the UPDATE TEXT event: Idle -> State 1 -> Change Text redraws the TMPs).
-    static PlayMakerFSM uiInvMain, updTextMain; UnityEngine.Object uiInvMainSrc;
+    static PlayMakerFSM uiInvMain, updTextMain;
+    static UnityEngine.Object uiInvMainSrc;
     internal static void FixEmptyCounterDetail()
     {
         var gm = GameManager.instance; var root = gm != null ? gm.inventoryFSM : null;
