@@ -222,11 +222,11 @@ public sealed class HollowKnightModsSourceContractTests
     [InlineData("SilksongCheats.cs")]
     public void UnlockingTheMapsAlsoSetsThoseAutoMapOnlyHolds(string name)
     {
-        string source = Source(name);
-        int start = source.IndexOf("static int UnlockMaps(", StringComparison.Ordinal);
+        string source = Source(name).Replace("\r\n", "\n");
+        int start = source.IndexOf("static void UnlockMaps(", StringComparison.Ordinal);
         Assert.True(start >= 0);
-        string body = source.Substring(start, source.IndexOf("return count;", start, StringComparison.Ordinal) - start);
-        Assert.DoesNotContain("if ((bool)field.GetValue(data)) continue;", body, StringComparison.Ordinal);
+        string body = source.Substring(start, source.IndexOf("\n        }\n", start, StringComparison.Ordinal) - start);
+        Assert.DoesNotContain("GetValue(", body, StringComparison.Ordinal);
         Assert.Contains("SetBool(field.Name, true)", body, StringComparison.Ordinal);
     }
 

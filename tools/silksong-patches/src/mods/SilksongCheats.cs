@@ -522,7 +522,8 @@ namespace DualSouls.Mods.Silksong
                     for (int index = 0; index < Stations.Length; index++) data.SetBool(Stations[index], true);
                     return Text(Stations.Length + " stations unlocked");
                 case "unlock_maps":
-                    return Text(UnlockMaps(data) + " maps unlocked");
+                    UnlockMaps(data);
+                    return Text("All maps unlocked");
                 case "max_collectables":
                     return Text(MaxCollectables() + " collectables filled");
                 default:
@@ -573,19 +574,16 @@ namespace DualSouls.Mods.Silksong
             return count;
         }
 
-        static int UnlockMaps(PlayerData data)
+        static void UnlockMaps(PlayerData data)
         {
-            int count = 0;
             foreach (FieldInfo field in typeof(PlayerData).GetFields(BindingFlags.Instance | BindingFlags.Public))
             {
                 if (field.FieldType != typeof(bool) || !field.Name.StartsWith("Has", StringComparison.Ordinal) ||
                     !field.Name.EndsWith("Map", StringComparison.Ordinal) || field.Name == "HasAnyMap" ||
                     field.Name == "HasAllMaps") continue;
-                if (!(bool)field.GetValue(data)) count++;
                 // Set also what shows as owned: AUTO MAP may only be holding it, and would take it back.
                 data.SetBool(field.Name, true);
             }
-            return count;
         }
 
         static int MaxCollectables()
