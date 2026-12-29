@@ -19,8 +19,11 @@ public partial class SilksongShellProductionTests
             Display.displays=new[]{new Display(),new Display()};
             Screen=new DsPresentation(new GameObject("surface-test").transform);
             Frames=Screen.Bringup();
-            // Up to the first frame that looks at the surface.
-            while(!SurfaceArrival.Pending)Assert.True(Next());
+            // Up to the single wake-up frame that triggers Presentation creation, then the first settling frame.
+            while(Screen.Camera==null)Assert.True(Next());
+            Assert.True(Screen.Camera.enabled);Assert.False(Screen.OverlayCamera.enabled);
+            Assert.True(Next());
+            Assert.False(Screen.Camera.enabled);Assert.False(Screen.OverlayCamera.enabled);
         }
         internal bool Next()
         {
@@ -32,16 +35,16 @@ public partial class SilksongShellProductionTests
     static void ResetSurface()
     {
         DsTouch.CaptureFails=DsTouch.SurfaceMissing=false;DsTouch.Ready=true;
-        DsTouch.SurfaceSize=new(1240,1080);Debug.Errors.Clear();SurfaceArrival.End();
+        DsTouch.SurfaceSize=new(1240,1080);Debug.Errors.Clear();
     }
 
     [Fact]
     public void A_stable_surface_is_ready_on_its_tenth_frame()
     {
         using var rising=new Rising();
-        for(int frame=2;frame<10;frame++){Assert.True(rising.Next());Assert.False(rising.Screen.Ready);Assert.True(SurfaceArrival.Pending);}
+        for(int frame=2;frame<10;frame++){Assert.True(rising.Next());Assert.False(rising.Screen.Ready);Assert.False(rising.Screen.Camera.enabled);}
         Assert.False(rising.Next());
-        Assert.True(rising.Screen.Ready);Assert.False(SurfaceArrival.Pending);Assert.Empty(Debug.Errors);
+        Assert.True(rising.Screen.Ready);Assert.False(rising.Screen.Camera.enabled);Assert.Empty(Debug.Errors);
     }
 
     [Fact]
@@ -50,8 +53,8 @@ public partial class SilksongShellProductionTests
         using var rising=new Rising();
         for(int frame=2;frame<9;frame++)Assert.True(rising.Next());
         DsTouch.Generation++;
-        for(int frame=1;frame<10;frame++){Assert.True(rising.Next());Assert.True(SurfaceArrival.Pending);}
-        Assert.False(rising.Next());Assert.True(rising.Screen.Ready);Assert.False(SurfaceArrival.Pending);
+        for(int frame=1;frame<10;frame++){Assert.True(rising.Next());Assert.False(rising.Screen.Camera.enabled);}
+        Assert.False(rising.Next());Assert.True(rising.Screen.Ready);Assert.False(rising.Screen.Camera.enabled);
     }
 
     [Fact]
@@ -71,21 +74,21 @@ public partial class SilksongShellProductionTests
         using var rising=new Rising();
         float from=Time.realtimeSinceStartup;int frames=0;
         do{DsTouch.Generation++;Assert.True(++frames<1000);}while(rising.Next());
-        Assert.False(rising.Screen.Ready);Assert.False(SurfaceArrival.Pending);
+        Assert.False(rising.Screen.Ready);Assert.False(rising.Screen.Camera.enabled);
         Assert.InRange(Time.realtimeSinceStartup-from,4.9f,5.2f);
         Assert.False(DsTouch.Ready);Assert.Single(Debug.Errors);
     }
 
     [Theory]
     [InlineData("dispose")] [InlineData("display gone")]
-    public void Leaving_early_ends_the_pending_state(string reason)
+    public void Leaving_early_keeps_the_camera_off(string reason)
     {
         using var rising=new Rising();
         Assert.True(rising.Next());
         if(reason=="dispose")rising.Screen.Dispose();else rising.Screen.MarkUnavailable();
-        Assert.False(SurfaceArrival.Pending);
         Assert.False(rising.Next());
-        Assert.False(SurfaceArrival.Pending);Assert.False(rising.Screen.Ready);
+        Assert.False(rising.Screen.Ready);
+        if(rising.Screen.Camera!=null)Assert.False(rising.Screen.Camera.enabled);
     }
 
     [Theory]
@@ -103,7 +106,7 @@ public partial class SilksongShellProductionTests
             Display.displays=new[]{new Display(),new Display()};Call(live.Owner,"OnDisplaysUpdated");
             int attempt=host.ActivationAttempt;
             EngineBoundary.DrainBringup();
-            Assert.False(host.PresentationReady);Assert.False(SurfaceArrival.Pending);
+            Assert.False(host.PresentationReady);
 
             DsTouch.CaptureFails=DsTouch.SurfaceMissing=false;
             live.Update();Time.unscaledTime+=.9f;live.Update();

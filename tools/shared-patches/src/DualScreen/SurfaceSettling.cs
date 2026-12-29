@@ -10,7 +10,7 @@ namespace DualSouls.DualScreen
     public sealed class SurfaceSettling
     {
         public const int Frames = 10;
-        /// <summary>Seconds; less than ShaderWarmup waits, so that a failed start still gets its warm-up.</summary>
+        /// <summary>Seconds before a bring-up that never gets a stable surface gives up.</summary>
         public const float Limit = 5f;
         // One long frame, such as a load, must not use up the time Android had no chance to answer in.
         const float LongestFrame = 0.1f;

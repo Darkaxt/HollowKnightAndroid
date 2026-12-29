@@ -187,13 +187,18 @@ namespace DualSouls.DualScreen
                 }
 
                 // Unity creates its Android Presentation lazily on first draw.
-                // A surface-backed consumer therefore warms a blank owned rig,
-                // waits for the real SurfaceView geometry, then publishes that
-                // geometry before any game content or touch routing is admitted.
+                // Wake it with a single frame of the blank base camera, then
+                // disable all display-1 cameras while Android creates and
+                // attaches the SurfaceView; continuing to render to display 1
+                // during swapchain bring-up crashes UnityGfxDeviceW (#176).
                 if (_surfaceReady != null)
                 {
-                    SurfaceArrival.Begin();
-                    SetVisible(true);
+                    Camera.enabled = true;
+                    yield return null;
+                    if (_disposed || availabilityRevision != _availabilityRevision)
+                        yield break;
+                    Camera.enabled = false;
+
                     var settling = new SurfaceSettling();
                     while (!settling.Observe(_surfaceReady(),
                                _surfaceGeneration != null ? _surfaceGeneration() : 0,
@@ -236,7 +241,7 @@ namespace DualSouls.DualScreen
             }
             finally
             {
-                SurfaceArrival.End();
+                if (!Ready) SetVisible(false);
                 _bringupInProgress = false;
             }
         }
@@ -439,7 +444,6 @@ namespace DualSouls.DualScreen
             if (_disposed) return;
             _availabilityRevision++;
             Ready = false;
-            SurfaceArrival.End();
             SetVisible(false);
             if (_stopSurfaceCapture != null) _stopSurfaceCapture();
         }
@@ -454,7 +458,6 @@ namespace DualSouls.DualScreen
             if (_disposed) return;
             _disposed = true;
             _availabilityRevision++;
-            SurfaceArrival.End();
             SetVisible(false);
             if (_stopSurfaceCapture != null) _stopSurfaceCapture();
             if (ReferenceEquals(_compatibilityOwner, this))

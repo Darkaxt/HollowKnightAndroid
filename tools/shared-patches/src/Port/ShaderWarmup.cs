@@ -56,20 +56,6 @@ public class ShaderWarmup : MonoBehaviour
         // initialised and any "Activate on load = true"
         // addressable bundles have hit the engine.
         yield return null;
-        // Not while the lower screen's surface is being created: standing still then crashes the
-        // graphics thread (#176). A bring-up ends before this limit; if one ever does not, the next room
-        // load prepares the shaders (#177).
-        float waited = 0f;
-        while (DualSouls.DualScreen.SurfaceArrival.Pending && waited < 6f)
-        {
-            waited += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
-            yield return null;
-        }
-        if (DualSouls.DualScreen.SurfaceArrival.Pending)
-        {
-            Debug.Log($"[ShaderWarmup] {sceneName}: skipped, the lower screen is still starting");
-            yield break;
-        }
         var sw = System.Diagnostics.Stopwatch.StartNew();
         Shader.WarmupAllShaders();
         var ms = sw.ElapsedMilliseconds;
