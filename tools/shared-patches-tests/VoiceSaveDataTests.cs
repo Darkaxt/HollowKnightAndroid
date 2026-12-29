@@ -278,5 +278,36 @@ namespace SharedPatches.Tests
             SaveMarks.BeforeClear(1);
             Assert.True(secondRan);
         }
+
+        [Fact]
+        public void MissingSave_WithExistingStore_CountsAsNoMatchWhileSidecarStillLoads()
+        {
+            var store = new VoiceSaveData(_root);
+            string oldHash = HashOf("old-save");
+            string newHash = HashOf("new-save");
+
+            store.LoadForSlot(1, oldHash);
+            store.Set("heard:A", "1");
+            Assert.True(store.Flush(oldHash, true));
+            store.SaveState(1, 2, true);
+            string beforeHeader = File.ReadAllText(store.SlotPath(1), Encoding.UTF8);
+
+            // Voices on + missing/unreadable save (null hash): counts as no match, loads nothing.
+            var voicesOn = new VoiceSaveData(_root);
+            Assert.False(voicesOn.LoadForSlot(1, null));
+            Assert.Null(voicesOn.Get("heard:A"));
+
+            // Voices off + missing previous save (null prevHash): does not rewrite header to adopt store.
+            Assert.False(voicesOn.OnBeforeSaveWritten(1, newHash, null, false));
+            Assert.Equal(beforeHeader, File.ReadAllText(store.SlotPath(1), Encoding.UTF8));
+
+            // Save-state sidecar explicitly bypasses hash match and still loads.
+            Assert.True(voicesOn.LoadState(1, 2, null));
+            Assert.Equal("1", voicesOn.Get("heard:A"));
+
+            // HashFile returns null without throwing for missing or unreadable paths.
+            Assert.Null(VoiceSaveData.HashFile(Path.Combine(_root, "missing.dat")));
+            Assert.Null(VoiceSaveData.HashFile(_root));
+        }
     }
 }

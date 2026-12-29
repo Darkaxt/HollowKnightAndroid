@@ -119,8 +119,8 @@ namespace DualSouls.Voices
                 _previousSaveHash = null;
                 _values.Clear();
                 _dirty = false;
-                if (slot < 1 || string.IsNullOrEmpty(_folder)) return false;
-                return ReadFileIntoValues(SlotPath(slot), _boundSaveHash, -1);
+                if (slot < 1 || string.IsNullOrEmpty(_folder) || string.IsNullOrEmpty(_boundSaveHash)) return false;
+                return ReadFileIntoValues(SlotPath(slot), _boundSaveHash, true, -1);
             }
         }
 
@@ -268,6 +268,8 @@ namespace DualSouls.Voices
 
         bool RefreshHashesWhenVoicesOff(int slot, string normNew, string normPrev)
         {
+            // Never adopt an existing store file without a previous hash to match against.
+            if (string.IsNullOrEmpty(normPrev)) return false;
             string path = SlotPath(slot);
             if (!File.Exists(path)) return false;
             string[] lines;
@@ -279,9 +281,7 @@ namespace DualSouls.Voices
             if (!ParseHeader(lines, out fileSave, out filePrev, out fileProfile, out dataStart))
                 return false;
 
-            // Only update hashes if the file already belonged to the save that was on disk.
-            if (!string.IsNullOrEmpty(normPrev) &&
-                !string.Equals(fileSave, normPrev, StringComparison.Ordinal) &&
+            if (!string.Equals(fileSave, normPrev, StringComparison.Ordinal) &&
                 !string.Equals(filePrev, normPrev, StringComparison.Ordinal))
                 return false;
 
@@ -380,7 +380,7 @@ namespace DualSouls.Voices
                 if (profileSlot < 1 || string.IsNullOrEmpty(_folder)) return false;
                 string path = StatePath(profileSlot, stateSlot);
                 if (!File.Exists(path)) return false;
-                bool ok = ReadFileIntoValues(path, null, profileSlot);
+                bool ok = ReadFileIntoValues(path, null, false, profileSlot);
                 if (ok) { _dirty = true; _editVersion++; }
                 return ok;
             }
@@ -389,7 +389,8 @@ namespace DualSouls.Voices
         public static string HashFile(string path)
         {
             if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
-            return HashBytes(File.ReadAllBytes(path));
+            try { return HashBytes(File.ReadAllBytes(path)); }
+            catch { return null; }
         }
 
         public static string HashBytes(byte[] bytes)
@@ -402,7 +403,7 @@ namespace DualSouls.Voices
             return sb.ToString();
         }
 
-        bool ReadFileIntoValues(string path, string expectedHash, int expectedProfileSlot)
+        bool ReadFileIntoValues(string path, string expectedHash, bool requireHashMatch, int expectedProfileSlot)
         {
             if (!File.Exists(path)) return false;
             string[] lines;
@@ -421,10 +422,13 @@ namespace DualSouls.Voices
             }
             if (expectedProfileSlot >= 1 && fileProfile != expectedProfileSlot)
                 return false;
-            if (!string.IsNullOrEmpty(expectedHash) &&
-                !string.Equals(fileSave, expectedHash, StringComparison.Ordinal) &&
-                !string.Equals(filePrev, expectedHash, StringComparison.Ordinal))
-                return false;
+            if (requireHashMatch)
+            {
+                if (string.IsNullOrEmpty(expectedHash) ||
+                    (!string.Equals(fileSave, expectedHash, StringComparison.Ordinal) &&
+                     !string.Equals(filePrev, expectedHash, StringComparison.Ordinal)))
+                    return false;
+            }
 
             var parsed = new Dictionary<string, string>(StringComparer.Ordinal);
             for (int i = dataStart; i < lines.Length; i++)
