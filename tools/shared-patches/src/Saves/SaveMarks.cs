@@ -91,6 +91,7 @@ namespace DualSouls.Saves
                 _savePath = savePath;
                 _readLength = -1;
                 Active.Clear();
+                Pending.Clear();
                 Used.Clear();
                 Restoring.Clear();
                 Written.Clear();

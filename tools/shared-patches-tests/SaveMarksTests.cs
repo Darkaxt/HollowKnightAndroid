@@ -606,6 +606,15 @@ public sealed class SaveMarksTests : IDisposable
         Assert.Equal("clean", State(Earn("in a new menu")));
     }
 
+    [Fact]
+    public void A_new_start_forgets_a_command_still_under_way()
+    {
+        var controller = Menu(_ => TweakActionResult.PendingResult(7));
+        Assert.True(controller.Set("load_from_slot", "run").Pending);
+        Restart();
+        Assert.Equal("clean", State(Earn("after the start")));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("the scene did not open")]
