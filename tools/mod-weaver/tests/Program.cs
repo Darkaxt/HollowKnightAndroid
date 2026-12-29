@@ -38,6 +38,7 @@ internal static class Program
             ("builtin HK voices follow every page and survive a second run", HollowKnightVoiceBuiltin),
             ("builtin HK voices never stop a port: another method", () => HollowKnightVoiceMisfit("method")),
             ("builtin HK voices never stop a port: a renamed member", () => HollowKnightVoiceMisfit("member")),
+            ("builtin HK voices language and audio hooks fit, misfit, and survive a second run", HollowKnightVoiceExtraHooksBuiltin),
             ("builtin save marks are told of every save, in Hollow Knight", () => SaveMarksBuiltin(false)),
             ("builtin save marks are told of every save, in Silksong", () => SaveMarksBuiltin(true)),
             ("builtin save marks never stop a port", SaveMarksMisfit),
@@ -529,6 +530,63 @@ internal static class Program
         using var game = AssemblyDefinition.ReadAssembly(Path.Combine(fixture.Staged, "Assembly-CSharp.dll"));
         True(game.MainModule.GetType("DualSoulsHollowKnightHookGate") != null, "the gameplay hooks are woven all the same");
         True(game.MainModule.GetType("DualSoulsHollowKnightVoiceGate") == null, "voices report themselves unavailable");
+    }
+
+    static void HollowKnightVoiceExtraHooksBuiltin()
+    {
+        using var fixture = new Fixture();
+        PrepareHollowKnightRequiredFixture(fixture);
+        AddVoiceFixture(fixture);
+        var gamePath = Path.Combine(fixture.Staged, "Assembly-CSharp.dll");
+        var patchPath = Path.Combine(fixture.Staged, "HollowKnightPatches.dll");
+        using (var game = AssemblyDefinition.ReadAssembly(gamePath, new ReaderParameters { InMemory = true }))
+        {
+            foreach (var name in new[] { "AudioPlayerOneShot", "AudioPlayerOneShotSingle", "AudioPlaySimple" })
+            {
+                var t = new TypeDefinition("HutongGames.PlayMaker.Actions", name, TypeAttributes.Public, game.MainModule.TypeSystem.Object);
+                game.MainModule.Types.Add(t);
+                Fixture.Method(t, "OnEnter", game.MainModule.TypeSystem.Void, isStatic: false).Body.GetILProcessor().Emit(OpCodes.Ret);
+            }
+            var lang = new TypeDefinition("Language", "Language", TypeAttributes.Public, game.MainModule.TypeSystem.Object);
+            game.MainModule.Types.Add(lang);
+            var get = Fixture.Method(lang, "Get", game.MainModule.TypeSystem.String);
+            Fixture.Parameter(get, "key", game.MainModule.TypeSystem.String);
+            Fixture.Parameter(get, "sheet", game.MainModule.TypeSystem.String);
+            var il = get.Body.GetILProcessor();
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ret);
+            game.Write(gamePath);
+        }
+        using (var patch = AssemblyDefinition.ReadAssembly(patchPath, new ReaderParameters { InMemory = true }))
+        {
+            var hooks = patch.MainModule.GetType("DualSouls.Voices.HollowKnightVoiceHooks");
+            var before = Fixture.Method(hooks, "BeforeAudioAction", patch.MainModule.TypeSystem.Boolean);
+            Fixture.Parameter(before, "action", patch.MainModule.TypeSystem.Object);
+            var bil = before.Body.GetILProcessor();
+            bil.Emit(OpCodes.Ldc_I4_0);
+            bil.Emit(OpCodes.Ret);
+            var after = Fixture.Method(hooks, "AfterLanguageGet", patch.MainModule.TypeSystem.String);
+            Fixture.Parameter(after, "value", patch.MainModule.TypeSystem.String);
+            Fixture.Parameter(after, "key", patch.MainModule.TypeSystem.String);
+            Fixture.Parameter(after, "sheet", patch.MainModule.TypeSystem.String);
+            var ail = after.Body.GetILProcessor();
+            ail.Emit(OpCodes.Ldarg_0);
+            ail.Emit(OpCodes.Ret);
+            patch.Write(patchPath);
+        }
+        Builtin.Apply(fixture.Staged);
+        using (var game = AssemblyDefinition.ReadAssembly(gamePath, new ReaderParameters { InMemory = true }))
+        {
+            True(game.MainModule.GetType("DualSoulsHollowKnightVoiceAudioGate") != null, "audio gate woven");
+            True(game.MainModule.GetType("DualSoulsHollowKnightVoiceLangGate") != null, "language gate woven");
+            var get = game.MainModule.GetType("Language.Language").Methods.Single(m => m.Name == "Get").Body.Instructions;
+            True(get.Last().Previous.Operand is MethodReference { Name: "AfterLanguageGet" }, "Language.Get calls hook");
+            var onEnter = game.MainModule.GetType("HutongGames.PlayMaker.Actions.AudioPlaySimple").Methods.Single(m => m.Name == "OnEnter").Body.Instructions;
+            True(onEnter[1].Operand is MethodReference { Name: "BeforeAudioAction" }, "audio action calls hook");
+        }
+        var beforeBytes = File.ReadAllBytes(gamePath);
+        Builtin.Apply(fixture.Staged);
+        True(beforeBytes.SequenceEqual(File.ReadAllBytes(gamePath)), "second run changes nothing for extra voice hooks");
     }
 
     static void AddSaveFixture(Fixture fixture, bool silksong, bool misfit = false)

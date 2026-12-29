@@ -8,18 +8,47 @@ internal static partial class Builtin
 {
     const string HollowKnightVoiceHooks = "DualSouls.Voices.HollowKnightVoiceHooks";
     const string HollowKnightVoiceGate = "DualSoulsHollowKnightVoiceGate";
+    const string HollowKnightVoiceLangGate = "DualSoulsHollowKnightVoiceLangGate";
+    const string HollowKnightVoiceAudioGate = "DualSoulsHollowKnightVoiceAudioGate";
+    const string LocalizationAssembly = "TeamCherry.Localization.dll";
     const string BehaviourType = "UnityEngine.MonoBehaviour";
 
+    static readonly string[] VoiceAudioActionTypes =
+    {
+        "HutongGames.PlayMaker.Actions.AudioPlayerOneShot",
+        "HutongGames.PlayMaker.Actions.AudioPlayerOneShotSingle",
+        "HutongGames.PlayMaker.Actions.AudioPlaySimple",
+    };
+
     /// <summary>
-    /// Lets the voices know when a page of dialogue appears and goes.
-    ///
-    /// Unlike the gameplay hooks these are optional. When the game does not look
-    /// as expected nothing is changed, the port goes on, and the missing gate
-    /// type tells the patches that voices are unavailable. What the hook needs from
-    /// the dialogue box is read here, so the patches compile whatever it looks like.
+    /// Weaves the optional voice hooks: dialogue pages, Language.Get, and the three
+    /// PlayMaker audio actions. Each hook is independent and optional: when a target
+    /// does not fit, it is skipped, noted, and the port continues.
     /// </summary>
     static bool WeaveHollowKnightVoiceHooks(
-        AssemblyDefinition game, AssemblyDefinition patches, List<string> notes)
+        AssemblyDefinition game, AssemblyDefinition patches,
+        string assemblies, IAssemblyResolver resolver, List<string> notes)
+    {
+        var hooks = patches.MainModule.GetType(HollowKnightVoiceHooks);
+        var changed = false;
+        changed |= WeaveVoiceDialogue(game, hooks, notes);
+        changed |= WeaveVoiceAudioActions(game, hooks, notes);
+        changed |= WeaveVoiceLanguage(game, hooks, assemblies, resolver, notes);
+        return changed;
+    }
+
+    static MethodDefinition? FindVoiceMethod(
+        TypeDefinition? type, string name, bool isStatic, MetadataType returnType, params string[] parameters)
+    {
+        var matches = (type?.Methods ?? Enumerable.Empty<MethodDefinition>()).Where(method =>
+            method.Name == name && method.HasBody && method.IsStatic == isStatic && !method.HasGenericParameters &&
+            method.ReturnType.MetadataType == returnType &&
+            method.Body.Instructions.Any(instruction => instruction.OpCode == OpCodes.Ret) &&
+            method.Parameters.Select(parameter => parameter.ParameterType.FullName).SequenceEqual(parameters)).ToList();
+        return matches.Count == 1 ? matches[0] : null;
+    }
+
+    static bool WeaveVoiceDialogue(AssemblyDefinition game, TypeDefinition? hooks, List<string> notes)
     {
         var module = game.MainModule;
         if (module.GetType(HollowKnightVoiceGate) is not null)
@@ -27,17 +56,7 @@ internal static partial class Builtin
             notes.Add("Hollow Knight voices: already woven; nothing to do");
             return false;
         }
-        MethodDefinition? Find(TypeDefinition? type, string name, bool isStatic, params string[] parameters)
-        {
-            var matches = (type?.Methods ?? Enumerable.Empty<MethodDefinition>()).Where(method =>
-                method.Name == name && method.HasBody && method.IsStatic == isStatic && !method.HasGenericParameters &&
-                method.ReturnType.MetadataType == MetadataType.Void &&
-                method.Body.Instructions.Any(instruction => instruction.OpCode == OpCodes.Ret) &&
-                method.Parameters.Select(parameter => parameter.ParameterType.FullName).SequenceEqual(parameters)).ToList();
-            return matches.Count == 1 ? matches[0] : null;
-        }
         var box = module.GetType("DialogueBox");
-        var hooks = patches.MainModule.GetType(HollowKnightVoiceHooks);
         FieldDefinition? Field(string name, string type)
         {
             var field = box?.Fields.FirstOrDefault(field => field.Name == name);
@@ -45,11 +64,15 @@ internal static partial class Builtin
         }
         var conversation = Field("currentConversation", "System.String");
         var current = Field("currentPage", "System.Int32");
-        var show = Find(box, "ShowPage", false, "System.Int32");
-        var hide = Find(box, "HideText", false);
-        var shown = Find(hooks, "AfterShowPage", true,
+        var show = FindVoiceMethod(box, "ShowPage", false, MetadataType.Void, "System.Int32");
+        var hide = FindVoiceMethod(box, "HideText", false, MetadataType.Void);
+        var shown = FindVoiceMethod(hooks, "AfterShowPage", true, MetadataType.Void,
             BehaviourType, "System.String", "System.Int32", "System.Int32");
-        var hidden = Find(hooks, "BeforeHideText", true);
+        var hiddenWithBox = FindVoiceMethod(hooks, "BeforeHideText", true, MetadataType.Void, BehaviourType);
+        var hiddenPlain = hiddenWithBox is null
+            ? FindVoiceMethod(hooks, "BeforeHideText", true, MetadataType.Void)
+            : null;
+        var hidden = hiddenWithBox ?? hiddenPlain;
         if (show is null || hide is null || shown is null || hidden is null ||
             conversation is null || current is null || box!.BaseType?.FullName != BehaviourType)
         {
@@ -78,11 +101,141 @@ internal static partial class Builtin
                 last = next;
             }
         }
-        hide.Body.GetILProcessor().InsertBefore(hide.Body.Instructions[0],
-            Instruction.Create(OpCodes.Call, hiddenReference));
-        module.Types.Add(new TypeDefinition("", HollowKnightVoiceGate,
-            TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed, module.TypeSystem.Object));
+        var hideIl = hide.Body.GetILProcessor();
+        var hideFirst = hide.Body.Instructions[0];
+        if (hiddenWithBox is not null)
+            hideIl.InsertBefore(hideFirst, hideIl.Create(OpCodes.Ldarg_0));
+        hideIl.InsertBefore(hideFirst, hideIl.Create(OpCodes.Call, hiddenReference));
+        AddVoiceGate(module, HollowKnightVoiceGate);
         notes.Add("Hollow Knight voices: dialogue pages woven");
         return true;
+    }
+
+    static bool WeaveVoiceAudioActions(AssemblyDefinition game, TypeDefinition? hooks, List<string> notes)
+    {
+        var module = game.MainModule;
+        if (module.GetType(HollowKnightVoiceAudioGate) is not null)
+        {
+            notes.Add("Hollow Knight voices (audio): already woven; nothing to do");
+            return false;
+        }
+        var before = FindVoiceMethod(hooks, "BeforeAudioAction", true, MetadataType.Boolean, "System.Object");
+        if (before is null)
+        {
+            notes.Add("Hollow Knight voices (audio): hook missing; skipped");
+            return false;
+        }
+
+        var targets = new List<MethodDefinition>();
+        foreach (var typeName in VoiceAudioActionTypes)
+        {
+            var actionType = module.GetType(typeName);
+            var onEnter = FindVoiceMethod(actionType, "OnEnter", false, MetadataType.Void);
+            if (onEnter is null)
+            {
+                notes.Add($"Hollow Knight voices (audio): {typeName}.OnEnter is not as expected; skipped");
+                return false;
+            }
+            targets.Add(onEnter);
+        }
+
+        var beforeRef = module.ImportReference(before);
+        foreach (var onEnter in targets)
+        {
+            LengthenBranches(onEnter);
+            var il = onEnter.Body.GetILProcessor();
+            var first = onEnter.Body.Instructions[0];
+            il.InsertBefore(first, il.Create(OpCodes.Ldarg_0));
+            il.InsertBefore(first, il.Create(OpCodes.Call, beforeRef));
+            il.InsertBefore(first, il.Create(OpCodes.Brfalse, first));
+            il.InsertBefore(first, il.Create(OpCodes.Ret));
+        }
+
+        AddVoiceGate(module, HollowKnightVoiceAudioGate);
+        notes.Add("Hollow Knight voices (audio): PlayMaker audio actions woven");
+        return true;
+    }
+
+    static bool WeaveVoiceLanguage(
+        AssemblyDefinition game, TypeDefinition? hooks,
+        string assemblies, IAssemblyResolver resolver, List<string> notes)
+    {
+        var after = FindVoiceMethod(hooks, "AfterLanguageGet", true, MetadataType.String,
+            "System.String", "System.String", "System.String");
+        if (after is null)
+        {
+            notes.Add("Hollow Knight voices (language): hook missing; skipped");
+            return false;
+        }
+
+        var locPath = Path.Combine(assemblies, LocalizationAssembly);
+        if (File.Exists(locPath))
+        {
+            using var loc = AssemblyDefinition.ReadAssembly(locPath, new ReaderParameters
+            {
+                InMemory = true,
+                AssemblyResolver = resolver,
+            });
+            if (!WeaveLanguageModule(loc.MainModule, "TeamCherry.Localization.Language", after, notes))
+                return false;
+            try
+            {
+                loc.Write(locPath);
+                notes.Add("Hollow Knight voices (language): TeamCherry.Localization.dll rewritten");
+            }
+            catch (Exception e)
+            {
+                notes.Add($"Hollow Knight voices (language): could not write {LocalizationAssembly} ({e.GetType().Name}: {e.Message})");
+            }
+            return false;
+        }
+
+        return WeaveLanguageModule(game.MainModule, "Language.Language", after, notes);
+    }
+
+    static bool WeaveLanguageModule(
+        ModuleDefinition module, string typeName, MethodDefinition after, List<string> notes)
+    {
+        if (module.GetType(HollowKnightVoiceLangGate) is not null)
+        {
+            notes.Add("Hollow Knight voices (language): already woven; nothing to do");
+            return false;
+        }
+        var langType = module.GetType(typeName);
+        var get = FindVoiceMethod(langType, "Get", true, MetadataType.String, "System.String", "System.String");
+        if (get is null)
+        {
+            notes.Add("Hollow Knight voices (language): Language.Get is not as expected; skipped");
+            return false;
+        }
+
+        var afterRef = module.ImportReference(after);
+        LengthenBranches(get);
+        var il = get.Body.GetILProcessor();
+        foreach (var exit in get.Body.Instructions.Where(instruction => instruction.OpCode == OpCodes.Ret).ToList())
+        {
+            // Evaluation stack already holds the return string; pass (value, key, sheetTitle).
+            exit.OpCode = OpCodes.Ldarg_0;
+            var last = exit;
+            foreach (var next in new[]
+            {
+                il.Create(OpCodes.Ldarg_1),
+                il.Create(OpCodes.Call, afterRef),
+                il.Create(OpCodes.Ret),
+            })
+            {
+                il.InsertAfter(last, next);
+                last = next;
+            }
+        }
+        AddVoiceGate(module, HollowKnightVoiceLangGate);
+        notes.Add("Hollow Knight voices (language): Language.Get woven");
+        return true;
+    }
+
+    static void AddVoiceGate(ModuleDefinition module, string gateType)
+    {
+        module.Types.Add(new TypeDefinition("", gateType,
+            TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed, module.TypeSystem.Object));
     }
 }

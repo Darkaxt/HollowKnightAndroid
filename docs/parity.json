@@ -3456,6 +3456,7 @@
       "voice=off",
       "voice=state",
       "voice=stop",
+      "voice=volume",
       "voice=list",
       "voice=play",
       "voice=extras"
