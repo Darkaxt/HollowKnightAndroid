@@ -276,4 +276,45 @@
     <string name="login_status_qr_renewing">The QR code expired. Getting a new one…</string>
     <string name="login_status_qr_expired">The QR code expired. Press New QR code to get another.</string>
     <string name="login_error_connection">the connection to Steam was lost. Try again.</string>
+
+    <!-- Hollow Knight's voices. The recordings are the player's own file. -->
+    <string name="settings_voices">Hallownest Vocalized voices</string>
+    <string name="settings_voices_subtitle">Characters speak their lines. Needs the recordings of the mod Hallownest Vocalized, which are not part of Dual Souls. Applies the next time the game starts.</string>
+    <string name="settings_voices_volume">Voice volume</string>
+    <string name="settings_voices_volume_subtitle">Only the voices, from 0 (silent) to 10. The game\u2019s master volume applies on top.</string>
+    <string name="settings_voices_choose">Choose the voice file</string>
+    <string name="settings_voices_choose_subtitle">Hallownest-Vocalized-AudioLoader.zip has the voices, HKVocal.zip the menu video and credits. Extra recordings can be added the same way; where they have the same line, the newest one is used.</string>
+    <string name="settings_voices_cancel">Cancel import</string>
+    <string name="settings_voices_remove">Remove\u2026</string>
+    <string name="settings_voices_none">No recordings installed.</string>
+    <string name="settings_voices_installed">Installed:\n%1$s</string>
+    <string name="settings_voices_item">%1$s, %2$s</string>
+    <string name="settings_voices_kind_recordings">Voice recordings</string>
+    <string name="settings_voices_kind_added">Extra recordings \u201c%1$s\u201d</string>
+    <string name="settings_voices_kind_menu">Menu video and credits</string>
+    <string name="settings_voices_copying">Copying the file\u2026</string>
+    <string name="settings_voices_copying_percent">Copying the file\u2026 %1$d%%</string>
+    <string name="settings_voices_unpacking">Unpacking\u2026 %1$d%%</string>
+    <string name="settings_voices_converting">Converting for Android\u2026 %1$d%%. You can leave this page.</string>
+    <string name="settings_voices_cancelling">Cancelling\u2026</string>
+    <string name="settings_voices_cancelled">Import cancelled. Nothing that was installed has changed.</string>
+    <string name="settings_voices_done">Import finished.</string>
+    <string name="settings_voices_done_menu_only">The menu video and credits are installed. The voices themselves are in Hallownest-Vocalized-AudioLoader.zip.</string>
+    <string name="settings_voices_no_space">There is not enough free space for this file: about three times its size is needed while it is imported. Nothing that was installed has changed.</string>
+    <string name="settings_voices_not_recordings">This file has no voice recordings for Hollow Knight. Choose Hallownest-Vocalized-AudioLoader.zip or HKVocal.zip.</string>
+    <string name="settings_voices_damaged">This file is damaged or incomplete. Download it again, then choose the new file.</string>
+    <string name="settings_voices_source_lost">The file could not be read to its end. If it is in a cloud folder or on another device, copy it to this one first. Nothing that was installed has changed.</string>
+    <string name="settings_voices_interrupted">The last import was interrupted while the file was being copied. Choose the file again.</string>
+    <string name="settings_voices_failed">The import failed. Nothing that was installed has changed. The log has the details.</string>
+    <string name="settings_voices_no_picker">This device has no file picker.</string>
+    <string name="settings_voices_volume_failed">The volume could not be saved.</string>
+    <string name="settings_voices_remove_title">What should be removed?</string>
+    <string name="settings_voices_remove_all">Everything</string>
+    <string name="settings_voices_remove_confirm_title">Remove from this device?</string>
+    <string name="settings_voices_remove_confirm_message">%1$s\n\nTo use it again, choose the file again.</string>
+    <string name="settings_voices_remove_confirm">Remove</string>
+    <string name="settings_voices_remove_failed">Not everything could be removed.</string>
+    <string name="settings_voices_credit">Hallownest Vocalized is the work of its voice actors and developers, who made these recordings. Dual Souls only plays them.</string>
+    <string name="settings_voices_discord">Hallownest Vocalized Discord</string>
+    <string name="settings_voices_no_browser">No app can open this link: %1$s</string>
 </resources>

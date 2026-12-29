@@ -39,13 +39,22 @@ internal static class VoiceBundle
         "ELDERBUG_INTRO_MAIN_0", "CORNIFER_MEET_0", "ISELDA_MEET_2", "QUIRREL_MEET_TEMPLE_B_0",
         "HORNET_FOUNTAIN_1_0", "ZOTE_TOWN_2_1", "SLY_GRIMM_1", "MANTIS_1_0_2",
     ];
+    // The credits scene of the main mod. Its video is only told from others by coming with this scene.
+    internal const string CreditsScene = "BuildPlayer-HKV_Credits";
     private const int LongestName = 256;
     private const int AudioClip = 83;
+    private const int VideoClip = 329;
     private const int MonoBehaviour = 114;
 
     private static readonly byte[] Signature = Encoding.ASCII.GetBytes("UnityFS\0");
 
     internal sealed record Found(long Offset, long Size);
+    private sealed class Contents
+    {
+        internal readonly List<string> Names = [];
+        internal readonly List<string> Sounds = [];
+        internal bool Video;
+    }
     private sealed record Block(uint Unpacked, uint Packed, int Compression);
     private sealed record Node(long Offset, long Size, uint Flags, string Name);
     private sealed record Layout(int Format, string PlayerVersion, string Engine,
@@ -55,8 +64,9 @@ internal static class VoiceBundle
     }
 
     /// <summary>
-    /// convert-voices &lt;file&gt; &lt;output folder&gt; [most bytes to write]: a bundle of voice
-    /// recordings becomes recordings-N, any other bundle-N.
+    /// convert-voices &lt;file&gt; &lt;output folder&gt; [most bytes to write]: the mod's recordings
+    /// become recordings-N, a smaller set of voice lines lines-N, the main mod's credits
+    /// credits-N, a bundle with a video video-N, any other bundle-N.
     /// </summary>
     internal static int Run(string input, string outputFolder, long room = long.MaxValue)
     {
@@ -80,10 +90,10 @@ internal static class VoiceBundle
                 var part = Path.Combine(outputFolder, i + ".part");
                 try
                 {
-                    var (names, sounds) = Convert(source, found[i], part);
-                    var output = Path.Combine(outputFolder, (AreRecordings(sounds) ? "recordings-" : "bundle-") + i);
+                    var contents = Convert(source, found[i], part);
+                    var output = Path.Combine(outputFolder, Kind(contents) + "-" + i);
                     File.Move(part, output, overwrite: true);
-                    Console.Error.WriteLine($"  ✓ {Path.GetFileName(output)}: {new FileInfo(output).Length} bytes, {sounds.Count} sounds, {string.Join(", ", names)}");
+                    Console.Error.WriteLine($"  ✓ {Path.GetFileName(output)}: {new FileInfo(output).Length} bytes, {contents.Sounds.Count} sounds, {string.Join(", ", contents.Names)}");
                 }
                 finally
                 {
@@ -97,6 +107,24 @@ internal static class VoiceBundle
             Console.Error.WriteLine("  ✗ damaged bundle: " + e.Message);
             return Damaged;
         }
+    }
+
+    private static string Kind(Contents contents) =>
+        AreRecordings(contents.Sounds) ? "recordings"
+        : contents.Names.Contains(CreditsScene) ? "credits"
+        : contents.Video ? "video"
+        : AreLines(contents.Sounds) ? "lines"
+        : "bundle";
+
+    // Extra recordings can be a handful of lines, or lines the mod itself does not have, so there
+    // is no list to compare with. What they share is the form of a name: KEY_PART_page number.
+    private static bool AreLines(List<string> sounds) =>
+        sounds.Count > 0 && sounds.Count(IsLine) * 2 >= sounds.Count;
+
+    private static bool IsLine(string name)
+    {
+        int key = name.IndexOf('_'), page = name.LastIndexOf('_');
+        return key > 0 && key < page && page + 1 < name.Length && name.Skip(page + 1).All(char.IsAsciiDigit);
     }
 
     private static bool AreRecordings(List<string> sounds)
@@ -155,7 +183,7 @@ internal static class VoiceBundle
         catch (EndOfStreamException) { return 0; }
     }
 
-    private static (List<string> Names, List<string> Sounds) Convert(Stream source, Found bundle, string output)
+    private static Contents Convert(Stream source, Found bundle, string output)
     {
         var layout = ReadLayout(source, bundle);
         long total = layout.Unpacked;
@@ -177,11 +205,12 @@ internal static class VoiceBundle
             if (target.Position - before != block.Unpacked) throw new InvalidDataException("a block unpacked to the wrong size");
             source.Position = packedStart + block.Packed;
         }
-        var sounds = new List<string>();
+        var contents = new Contents();
+        contents.Names.AddRange(layout.Nodes.Select(node => node.Name));
         foreach (var node in layout.Nodes.Where(node => (node.Flags & SerializedNode) != 0))
-            sounds.AddRange(StampAndroid(target, dataStart + node.Offset, node.Size));
+            StampAndroid(target, dataStart + node.Offset, node.Size, contents);
         target.Flush();
-        return (layout.Nodes.Select(node => node.Name).ToList(), sounds);
+        return contents;
     }
 
     private static Layout ReadLayout(Stream source, Found bundle)
@@ -328,9 +357,9 @@ internal static class VoiceBundle
     /// Changes the one field that says which platform the file was built for.
     /// It follows the engine version text in the metadata, which starts right
     /// after the header, so nothing has to be written again around it.
-    /// Returns the names of the sounds in the file that have a length.
+    /// Adds the sounds in the file that have a length, and whether it holds a video.
     /// </summary>
-    private static List<string> StampAndroid(Stream target, long start, long size)
+    private static void StampAndroid(Stream target, long start, long size, Contents contents)
     {
         const int largeFiles = 22;
         if (size < 48) throw new InvalidDataException("serialized file too small");
@@ -349,14 +378,14 @@ internal static class VoiceBundle
         else BinaryPrimitives.WriteInt32LittleEndian(platform, SerializedFileTransformer.AndroidBuildTarget);
         target.Position = field;
         target.Write(platform);
-        return Sounds(target, start, size, (int)format, bigEndian);
+        ReadObjects(target, start, size, (int)format, bigEndian, contents);
     }
 
     // The metadata after the platform: the types with their layouts, then the list of objects.
-    private static List<string> Sounds(Stream file, long start, long size, int format, bool bigEndian)
+    private static void ReadObjects(Stream file, long start, long size, int format, bool bigEndian, Contents contents)
     {
         const int unity2017 = 17;
-        if (format < unity2017) return [];
+        if (format < unity2017) return;
         using var reader = new BinaryReader(file, Encoding.UTF8, leaveOpen: true);
         int Number(int each)
         {
@@ -393,18 +422,18 @@ internal static class VoiceBundle
             int type = Raw();
             if (type < 0 || type >= types.Length) throw new InvalidDataException("object of an unknown type");
             if (types[type] == AudioClip) places.Add((offset, length));
+            if (types[type] == VideoClip) contents.Video = true;
         }
 
         file.Position = start + (format >= 22 ? 32 : 12);
         long data = format >= 22 ? BigInt64(reader) : BigUInt32(reader);
         if (data < 0 || data > size) throw new InvalidDataException("serialized file metadata");
-        var sounds = new List<string>();
         foreach (var (offset, length) in places.Order())
         {
             if (offset < 0 || offset > size - data - length) throw new InvalidDataException("sound outside its file");
-            if (Sound(start + data + offset, length) is { } name) sounds.Add(name);
+            if (Sound(start + data + offset, length) is { } name) contents.Sounds.Add(name);
         }
-        return sounds;
+        return;
 
         // Name, how it is loaded, channels, frequency, bits, then the length in seconds.
         string? Sound(long at, long length)

@@ -70,13 +70,39 @@ public sealed class VoiceBundleTests : IDisposable
 
     [Theory]
     [InlineData(4, 96, 1f, "recordings-0")]
-    [InlineData(1, 0, 1f, "bundle-0")] // the mod's menu: a video and its music
+    [InlineData(1, 0, 1f, "lines-0")] // one line, recorded again
+    [InlineData(4, 4, 1f, "lines-0")] // half of them are lines of dialogue
+    [InlineData(4, 5, 1f, "bundle-0")]
     [InlineData(3, 500, 1f, "bundle-0")] // some other collection of sounds
     [InlineData(8, 500, 0f, "bundle-0")] // the right names without any sound
     public void Only_the_games_dialogue_counts_as_recordings(int known, int others, float seconds, string expected)
     {
         string[] names = [.. VoiceBundle.KnownPages.Take(known).Select(name => name.ToLowerInvariant()), .. Enumerable.Range(0, others).Select(i => "footstep_" + i)];
         Assert.Equal(0, VoiceBundle.Run(Write(Bundle(1, WithSounds(seconds, names))), _folder));
+        Assert.True(File.Exists(Path.Combine(_folder, expected)));
+    }
+
+    [Fact]
+    public void The_main_mods_credits_and_video_are_told_from_other_bundles()
+    {
+        Assert.Equal(0, VoiceBundle.Run(Write([
+            .. Bundle(1, scene: VoiceBundle.CreditsScene), .. Bundle(0, scene: "BuildPlayer-Other"),
+            .. Bundle(1, WithSounds(329, 1, "SEQUENCE_03_1")), .. Bundle(1),
+        ]), _folder));
+        var written = Directory.GetFiles(_folder, "*-*").Select(file => Path.GetFileName(file)).Order(StringComparer.Ordinal);
+        Assert.Equal("bundle-1 bundle-3 credits-0 video-2", string.Join(' ', written));
+    }
+
+    [Theory]
+    [InlineData("HU_TALK_0", "lines-0")]
+    [InlineData("$oro$_oro_2_0_1", "lines-0")]
+    [InlineData("footstep_1", "bundle-0")]
+    [InlineData("__1", "bundle-0")]
+    [InlineData("DOOR_OPEN_", "bundle-0")]
+    [InlineData("HV_title_card_music", "bundle-0")]
+    public void A_voice_line_is_named_after_a_page_of_text(string name, string expected)
+    {
+        Assert.Equal(0, VoiceBundle.Run(Write(Bundle(1, WithSounds(1, name))), _folder));
         Assert.True(File.Exists(Path.Combine(_folder, expected)));
     }
 
@@ -150,7 +176,9 @@ public sealed class VoiceBundleTests : IDisposable
     }
 
     // The same, with a list of objects: a MonoBehaviour type with fields, then sounds.
-    private static byte[] WithSounds(float seconds, params string[] names)
+    private static byte[] WithSounds(float seconds, params string[] names) => WithSounds(83, seconds, names);
+
+    private static byte[] WithSounds(int type, float seconds, params string[] names)
     {
         using var file = new MemoryStream();
         file.Write(SerializedFile().AsSpan(0, 63));
@@ -160,7 +188,7 @@ public sealed class VoiceBundleTests : IDisposable
         writer.Write(114); writer.Write(new byte[1 + 2 + 16 + 16]);
         writer.Write(1); writer.Write(5); writer.Write(new byte[32 + 5]);
         writer.Write(1); writer.Write(0);
-        writer.Write(83); writer.Write(new byte[1 + 2 + 16]);
+        writer.Write(type); writer.Write(new byte[1 + 2 + 16]);
         writer.Write(0); writer.Write(0); writer.Write(0);
         writer.Write(names.Length);
         while (file.Position % 4 != 0) writer.Write((byte)0);
@@ -187,7 +215,7 @@ public sealed class VoiceBundleTests : IDisposable
         return clip.ToArray();
     }
 
-    private static byte[] Bundle(int packing, byte[]? serialized = null)
+    private static byte[] Bundle(int packing, byte[]? serialized = null, string scene = "CAB-voices")
     {
         serialized ??= SerializedFile();
         byte[] data = [.. serialized, .. Sound];
@@ -197,7 +225,7 @@ public sealed class VoiceBundleTests : IDisposable
         Big(info, 1u); Big(info, (uint)data.Length); Big(info, (uint)packed.Length);
         info.Write([0, (byte)packing]);
         Big(info, 2u);
-        Big(info, 0L); Big(info, (long)serialized.Length); Big(info, 4u); info.Write("CAB-voices\0"u8);
+        Big(info, 0L); Big(info, (long)serialized.Length); Big(info, 4u); info.Write(Encoding.UTF8.GetBytes(scene + "\0"));
         Big(info, (long)serialized.Length); Big(info, (long)Sound.Length); Big(info, 0u); info.Write("CAB-voices.resource\0"u8);
         using var bundle = new MemoryStream();
         bundle.Write("UnityFS\0"u8);
