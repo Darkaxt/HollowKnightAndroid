@@ -8,6 +8,7 @@ public static class HollowKnightSaveMarks
     static void Bootstrap()
     {
         SaveMarksHost.Configure("hollow-knight", "");
+        EarnedAchievementsHost.Configure("hollow-knight");
         DualSouls.Saves.SaveMarks.SlotCleared = HkStageHooks.ForgetBenches;
         DualSouls.Saves.SaveMarks.SlotCleared += DualSouls.Voices.VoiceSaveDataHost.OnSlotCleared;
         DualSouls.Saves.SaveMarks.SaveWritten += DualSouls.Voices.VoiceSaveDataHost.OnBeforeSaveWritten;

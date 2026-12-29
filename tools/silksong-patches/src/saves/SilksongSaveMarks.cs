@@ -8,6 +8,7 @@ public static class SilksongSaveMarks
     static void Bootstrap()
     {
         SaveMarksHost.Configure("silksong", "default");
+        EarnedAchievementsHost.Configure("silksong");
         DualSouls.Saves.SaveMarks.SlotCleared = DualSouls.Mods.Silksong.SilksongGameplayFeatures.ForgetBenches;
     }
 }

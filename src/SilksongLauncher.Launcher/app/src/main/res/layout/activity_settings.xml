@@ -106,6 +106,57 @@
         android:layout_marginBottom="16dp"
         android:layout_marginStart="4dp" />
 
+    <!-- Only with a Steam sign-in. -->
+    <LinearLayout
+        android:id="@+id/group_achievements"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <Switch
+            android:id="@+id/sw_send_achievements"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/achievements_send"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="2dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/achievements_send_subtitle"
+            android:textColor="@color/text_dim"
+            android:textSize="12sp"
+            android:layout_marginBottom="10dp"
+            android:layout_marginStart="4dp" />
+
+        <Button
+            android:id="@+id/btn_check_achievements"
+            style="@style/DualSouls.Button.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/achievements_check"
+            android:textSize="15sp"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:minHeight="0dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/achievements_check_subtitle"
+            android:textColor="@color/text_dim"
+            android:textSize="12sp"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="16dp"
+            android:layout_marginStart="4dp" />
+    </LinearLayout>
+
     <Switch
         android:id="@+id/sw_skip_intro"
         android:layout_width="match_parent"

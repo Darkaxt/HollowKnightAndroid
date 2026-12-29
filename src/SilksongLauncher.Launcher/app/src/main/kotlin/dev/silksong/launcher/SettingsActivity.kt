@@ -13,6 +13,9 @@
 //
 //   Hallownest Vocalized voices — Hollow Knight only; see VoiceSection.
 //
+//   Send achievements to Steam — for both games, with a Steam sign-in;
+//     see Achievements.kt. The button below it only reads.
+//
 //   Perf overlay — dropdown for the in-game OnGUI HUD: off, minimal
 //     (FPS only) or detailed.
 //
@@ -34,6 +37,8 @@ import android.widget.Spinner
 import android.widget.Switch
 import dev.silksong.launcher.profiles.ProfileBuildPaths
 import dev.silksong.launcher.profiles.SelectedGameStore
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 
 class SettingsActivity : Activity() {
 
@@ -171,6 +176,8 @@ class SettingsActivity : Activity() {
         btnBack.setOnClickListener { finish() }
         findViewById<Button>(R.id.btn_kept_saves).setOnClickListener { CloudSaves.showKept(this, buildPaths.profile) }
 
+        bindAchievements()
+
         btnClearBuild = findViewById(R.id.btn_clear_build)
         btnClearBuild.setOnClickListener { confirmClearBuild() }
         // Offered only when there is a build to clear. A destructive-looking
@@ -181,6 +188,31 @@ class SettingsActivity : Activity() {
         btnClearCache = findViewById(R.id.btn_clear_cache)
         btnClearCache.setOnClickListener { confirmClearCache() }
         refreshClearCache()
+    }
+
+    private val achievementScope = MainScope()
+
+    override fun onDestroy() {
+        achievementScope.cancel()
+        super.onDestroy()
+    }
+
+    private fun bindAchievements() {
+        val account = CloudAccount.current(this) as? CloudAccount.Steam ?: return
+        val profile = buildPaths.profile
+        findViewById<View>(R.id.group_achievements).visibility = View.VISIBLE
+        val send = findViewById<Switch>(R.id.sw_send_achievements)
+        send.isChecked = settings.sendAchievements
+        send.setOnCheckedChangeListener { _, checked ->
+            settings.sendAchievements = checked
+            if (checked) AchievementRuns.turnedOn(this)
+            LauncherLog.log("Settings: send achievements to Steam → $checked")
+        }
+        val runs = AchievementRuns(this, profile, settings, achievementScope)
+        findViewById<Button>(R.id.btn_check_achievements).setOnClickListener {
+            // A lost bit switches the sending off.
+            runs.check(account) { send.isChecked = settings.sendAchievements }
+        }
     }
 
     private fun refreshClearCache() {
