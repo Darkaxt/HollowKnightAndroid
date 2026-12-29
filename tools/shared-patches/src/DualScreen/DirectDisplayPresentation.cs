@@ -252,35 +252,34 @@ namespace DualSouls.DualScreen
                             yield break;
                     }
 
-                    var settling = new SurfaceSettling();
-                    while (!settling.Observe(_surfaceReady(),
-                               _surfaceGeneration != null ? _surfaceGeneration() : 0,
-                               Time.unscaledDeltaTime))
+                    SurfaceSettling settling;
+                    while (true)
                     {
-                        if (settling.Expired)
+                        settling = new SurfaceSettling();
+                        while (!settling.Observe(_surfaceReady(),
+                                   _surfaceGeneration != null ? _surfaceGeneration() : 0,
+                                   Time.unscaledDeltaTime))
                         {
-                            InvalidateSurface();
-                            if (_stopSurfaceCapture != null) _stopSurfaceCapture();
-                            Debug.LogError("[DualScreen] secondary surface/input did not become ready and stay so");
-                            yield break;
+                            if (settling.Expired)
+                            {
+                                MarkUnavailable();
+                                Debug.LogError("[DualScreen] secondary surface/input did not become ready and stay so");
+                                yield break;
+                            }
+                            yield return null;
+                            if (_disposed || availabilityRevision != _availabilityRevision)
+                                yield break;
                         }
-                        yield return null;
-                        if (_disposed || availabilityRevision != _availabilityRevision)
-                            yield break;
-                    }
 
-                    if (!_surfaceReady() ||
-                        (_surfaceGeneration != null && _surfaceGeneration() != settling.Generation))
-                    {
-                        InvalidateSurface();
-                        yield break;
+                        if (_surfaceReady() &&
+                            (_surfaceGeneration == null || _surfaceGeneration() == settling.Generation))
+                            break;
                     }
 
                     Vector2 surface = _surfaceSize != null ? _surfaceSize() : Vector2.zero;
                     if (surface.x <= 0f || surface.y <= 0f)
                     {
-                        InvalidateSurface();
-                        if (_stopSurfaceCapture != null) _stopSurfaceCapture();
+                        MarkUnavailable();
                         Debug.LogError("[DualScreen] secondary surface reported invalid geometry");
                         yield break;
                     }

@@ -415,10 +415,12 @@ final class SecondaryDisplay implements SurfaceHolder.Callback
 
     static final class TouchBuffer
     {
-        static final int HEADER = 5, STRIDE = 5, CAPACITY = 256;
+        // Keep HEADER = 4 for older ports that validate (Length - 4) % 5:
+        // batch[3] is 0 when not ready and surfaceGeneration (>= 1) when ready.
+        static final int HEADER = 4, STRIDE = 5, CAPACITY = 256;
         private final double[] pending = new double[STRIDE * CAPACITY];
         private int count, width, height;
-        private long generation, surfaceGeneration;
+        private long generation, surfaceGeneration = 1;
         private Object surfaceToken;
         private boolean ready;
 
@@ -470,8 +472,7 @@ final class SecondaryDisplay implements SurfaceHolder.Callback
             batch[0] = generation;
             batch[1] = width;
             batch[2] = height;
-            batch[3] = ready ? 1 : 0;
-            batch[4] = surfaceGeneration;
+            batch[3] = ready ? surfaceGeneration : 0;
             System.arraycopy(pending, 0, batch, HEADER, count * STRIDE);
             count = 0;
             return batch;

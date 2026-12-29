@@ -228,4 +228,42 @@ public partial class SilksongShellProductionTests
         Assert.Equal(new Rect(0.1f,0.2f,0.5f,0.5f),cam.rect);
         Assert.Equal(1<<3,cam.cullingMask);
     }
+
+    [Fact]
+    public void A_failed_first_wake_retries_with_full_display_activation()
+    {
+        using var rising=new Rising();
+        float from=Time.realtimeSinceStartup;int frames=0;
+        do{DsTouch.SurfaceGeneration++;Assert.True(++frames<1000);}while(rising.Next());
+        Assert.False(rising.Screen.Ready);
+
+        // Next attempt must run the full 1.5 s Display.Activate settle again.
+        DsTouch.Ready=true;DsTouch.SurfaceGeneration++;
+        float retryStart=Time.realtimeSinceStartup;
+        var retry=rising.Screen.Bringup();
+        while(retry.MoveNext()){Time.realtimeSinceStartup+=Time.unscaledDeltaTime;Time.frameCount++;}
+        Assert.True(rising.Screen.Ready);
+        Assert.InRange(Time.realtimeSinceStartup-retryStart,1.4f,2.5f);
+    }
+
+    [Fact]
+    public void Hk_adapter_only_renders_black_safety_frame_on_deliberate_disable()
+    {
+        string hkAdapter=System.IO.File.ReadAllText(System.IO.Path.Combine(
+            AppContext.BaseDirectory,"..","..","..","..","hollow-knight-patches","src","dualsouls","HkDirectDisplayAdapter.cs"));
+        Assert.Contains("_blankOnDisable = !enabled && !_shutdown && _reference != null &&",hkAdapter);
+        Assert.Contains("_presentation.IsCurrentSurfaceSettled();",hkAdapter);
+        Assert.Contains("bool blank = !active && _blankOnDisable;",hkAdapter);
+        Assert.Contains("if (blank && _reference != null)",hkAdapter);
+    }
+
+    [Fact]
+    public void Secondary_display_wire_header_stays_four_and_carries_surface_identity_in_slot_three()
+    {
+        string java=System.IO.File.ReadAllText(System.IO.Path.Combine(
+            AppContext.BaseDirectory,"..","..","..","..","depot-to-apk","shell","SecondaryDisplay.java"));
+        Assert.Contains("static final int HEADER = 4, STRIDE = 5, CAPACITY = 256;",java);
+        Assert.Contains("private long generation, surfaceGeneration = 1;",java);
+        Assert.Contains("batch[3] = ready ? surfaceGeneration : 0;",java);
+    }
 }

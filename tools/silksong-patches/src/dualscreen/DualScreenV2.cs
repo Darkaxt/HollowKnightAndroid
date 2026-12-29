@@ -218,8 +218,7 @@ public partial class DualScreenV2 : MonoBehaviour
         if (_host != null)
         {
             _host.SetEnabled(ShouldRun());
-            if (!_host.VerifySurface()) return;
-            if (!_host.ShouldBeActive) _host.RetryActivation();
+            if (!_host.Tick(Time.unscaledTime)) return;
         }
         if (_host == null || !_host.IsActive || _screen == null || !_screen.Ready)
             return;

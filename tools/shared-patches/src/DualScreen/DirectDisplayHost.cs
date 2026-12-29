@@ -34,6 +34,7 @@ namespace DualSouls.DualScreen
         bool _activationRequested;
         bool _reconciliationPending;
         float _retryAt = float.NegativeInfinity;
+        float _reapplyAt = float.NegativeInfinity;
         float _panelWidth;
         float _panelHeight;
 
@@ -154,6 +155,23 @@ namespace DualSouls.DualScreen
             }
             ApplyActiveState();
             RequestActivationIfNeeded();
+        }
+
+        /// <summary>
+        /// Per-frame reconciliation shared by both games: verifies the settled
+        /// surface (polling touches every frame), retries a failed activation,
+        /// and reapplies a failed activation step at most once a second (#170, #190).
+        /// </summary>
+        public bool Tick(float now)
+        {
+            if (_disposed) return false;
+            if (!VerifySurface()) return false;
+            if (!ShouldBeActive) { RetryActivation(); return false; }
+            if (_active) return true;
+            if (now < _reapplyAt) return false;
+            _reapplyAt = now + RetryGap;
+            Reapply();
+            return _active;
         }
 
         /// <summary>
@@ -310,8 +328,8 @@ namespace DualSouls.DualScreen
             {
                 _presentationReady = false;
                 _activationRequested = false;
-                _active = false;
                 if (_invalidatePresentation != null) _invalidatePresentation();
+                if (_active || _reconciliationPending) Deactivate();
                 RequestActivationIfNeeded();
                 return;
             }

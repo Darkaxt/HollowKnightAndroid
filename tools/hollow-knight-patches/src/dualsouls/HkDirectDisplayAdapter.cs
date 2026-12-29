@@ -53,8 +53,6 @@ namespace HollowKnightPatches
         internal RectTransform ContentRoot =>
             _presentation != null && _presentation.Ready ? _presentation.Root : null;
 
-        TouchRecovery _touchRecovery;
-
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         public static void Bootstrap()
         {
@@ -113,7 +111,6 @@ namespace HollowKnightPatches
                 isSurfaceSettled: () => _presentation != null && _presentation.IsCurrentSurfaceSettled(),
                 invalidatePresentation: () => { if (_presentation != null) _presentation.InvalidateSurface(); });
             HKDualScreen.EnsureStarted();   // its report and test commands do not need the display
-            _touchRecovery = new TouchRecovery(_host, () => DsTouch.Ready, DsTouch.Capture);
             _host.AttachContent(this);
             _host.SetEnabled(true);
 
@@ -166,12 +163,8 @@ namespace HollowKnightPatches
 
         void Update()
         {
-            if (_shutdown || _host == null || _touchRecovery == null) return;
-            try
-            {
-                if (!_host.VerifySurface()) return;
-                _touchRecovery.Tick(Time.unscaledTime);
-            }
+            if (_shutdown || _host == null) return;
+            try { _host.Tick(Time.unscaledTime); }
             catch (Exception e) { Debug.LogError("[HK DualSouls] lower screen could not be started again: " + e); }
         }
 

@@ -240,44 +240,48 @@ public sealed class DirectDisplayFaultTests
         rig.Host.AttachContent(rig.Content);
         rig.Host.SetDisplayPresent(true);
         rig.FailStep = "touch:true";
-        int captures = 0;
-        var recovery = new TouchRecovery(rig.Host, () => rig.Host.IsActive, () => captures++);
         Assert.Throws<InvalidOperationException>(() => rig.Host.SetPresentationReady(true, 1240f, 1080f));
 
-        Assert.Throws<InvalidOperationException>(() => recovery.Tick(10f));
+        Assert.Throws<InvalidOperationException>(() => rig.Host.Tick(10f));
         rig.FailStep = null;
         rig.Events.Clear();
-        recovery.Tick(10.9f);
+        rig.Host.Tick(10.9f);
         Assert.Empty(rig.Events);
-        recovery.Tick(11f);
+        rig.Host.Tick(11f);
 
         Assert.True(rig.Host.IsActive);
         Assert.Equal(new[] { "presentation:true", "content:true", "touch:true" }, rig.Events);
-        Assert.Equal(0, captures);
     }
 
     [Fact]
-    public void ACaptureLostDuringPlayIsAskedForAtMostOnceASecond()
+    public void ACaptureLostDuringPlayDropsReadinessAndPollsEveryFrame()
     {
-        var rig = FaultRig.CreateActiveWithContent();
-        rig.Events.Clear();
         bool ready = true;
-        int captures = 0, polls = 0;
-        var recovery = new TouchRecovery(rig.Host, () => { polls++; return ready; }, () => captures++);
+        int polls = 0, invalidations = 0, activations = 0;
+        var events = new List<string>();
+        var host = new DirectDisplayHost(
+            requestActivation: () => activations++,
+            setPresentationVisible: v => events.Add("presentation:" + v),
+            setTouchFenceActive: v => events.Add("touch:" + v),
+            releasePresentation: () => events.Add("release"),
+            isSurfaceSettled: () => { polls++; return ready; },
+            invalidatePresentation: () => invalidations++);
+        host.SetDisplayPresent(true);
+        host.SetPresentationReady(true, 1240f, 1080f);
+        events.Clear();
 
-        recovery.Tick(1f);
-        Assert.Equal(1, polls);
-        Assert.Equal(0, captures);
+        Assert.True(host.Tick(1f));
+        Assert.True(polls >= 1);
+        Assert.Equal(0, invalidations);
+        Assert.Equal(1, activations);
+
+        // Surface/capture lost during play: cameras go off immediately and re-settling starts (#170, #190).
         ready = false;
-        recovery.Tick(2f);
-        recovery.Tick(2.5f);
-        Assert.Equal(1, captures);
-        recovery.Tick(3f);
-        Assert.Equal(2, captures);
-        ready = true;
-        recovery.Tick(4f);
-        Assert.Equal(2, captures);
-        Assert.Empty(rig.Events);
+        Assert.False(host.Tick(2f));
+        Assert.False(host.IsActive);
+        Assert.False(host.PresentationReady);
+        Assert.Equal(1, invalidations);
+        Assert.Equal(2, activations);
     }
 
     [Theory]
@@ -288,8 +292,6 @@ public sealed class DirectDisplayFaultTests
     {
         // The content fails to restore, so the host still counts as active.
         var rig = FaultRig.CreateActiveWithContent();
-        int captures = 0;
-        var recovery = new TouchRecovery(rig.Host, () => false, () => captures++);
         rig.FailStep = "content:false";
         Action off = reason == "disabled" ? () => rig.Host.SetEnabled(false) : DeactivationTransition(rig.Host, reason);
         Assert.Throws<InvalidOperationException>(off);
@@ -297,10 +299,9 @@ public sealed class DirectDisplayFaultTests
         Assert.False(rig.Host.ShouldBeActive);
         rig.Events.Clear();
 
-        recovery.Tick(10f);
-        recovery.Tick(20f);
+        rig.Host.Tick(10f);
+        rig.Host.Tick(20f);
 
-        Assert.Equal(0, captures);
         Assert.Empty(rig.Events);
     }
 
@@ -309,28 +310,27 @@ public sealed class DirectDisplayFaultTests
     {
         var rig = new FaultRig();
         rig.Host.AttachContent(rig.Content);
-        var recovery = new TouchRecovery(rig.Host, () => rig.Host.IsActive, () => throw new InvalidOperationException());
         rig.Host.SetDisplayPresent(true);
         Assert.Equal(1, rig.ActivationRequests);
 
         rig.Now = 5f;
-        recovery.Tick(rig.Now);
+        rig.Host.Tick(rig.Now);
         Assert.Equal(1, rig.ActivationRequests);   // the first attempt still runs
 
         rig.Host.SetPresentationReady(false);
-        recovery.Tick(rig.Now);
+        rig.Host.Tick(rig.Now);
         rig.Now = 5.9f;
-        recovery.Tick(rig.Now);
+        rig.Host.Tick(rig.Now);
         Assert.Equal(1, rig.ActivationRequests);
         rig.Now = 6f;
-        recovery.Tick(rig.Now);
+        rig.Host.Tick(rig.Now);
         Assert.Equal(2, rig.ActivationRequests);
         rig.Now = 20f;
-        recovery.Tick(rig.Now);
+        rig.Host.Tick(rig.Now);
         Assert.Equal(2, rig.ActivationRequests);
 
         rig.Host.SetPresentationReady(true, 1240f, 1080f);
-        recovery.Tick(rig.Now);
+        rig.Host.Tick(rig.Now);
         Assert.True(rig.Host.IsActive);
         Assert.Equal(2, rig.ActivationRequests);
     }
@@ -358,7 +358,6 @@ public sealed class DirectDisplayFaultTests
     public void ALowerScreenThatFailedAndIsNotWantedIsNotStarted(string reason)
     {
         var rig = new FaultRig();
-        var recovery = new TouchRecovery(rig.Host, () => false, () => throw new InvalidOperationException());
         rig.Host.SetDisplayPresent(true);
         rig.Host.SetPresentationReady(false);
         if (reason == "disabled") rig.Host.SetEnabled(false);
@@ -366,7 +365,7 @@ public sealed class DirectDisplayFaultTests
         else if (reason == "absent") rig.Host.SetDisplayPresent(false);
         else rig.Host.Dispose();
 
-        for (rig.Now = 0f; rig.Now < 10f; rig.Now += 0.5f) recovery.Tick(rig.Now);
+        for (rig.Now = 0f; rig.Now < 10f; rig.Now += 0.5f) rig.Host.Tick(rig.Now);
         Assert.Equal(1, rig.ActivationRequests);
 
         if (reason == "disposed") return;
@@ -390,22 +389,21 @@ public sealed class DirectDisplayFaultTests
     {
         var rig = new FaultRig { FailStep = "activation:request" };
         rig.Host.AttachContent(rig.Content);
-        var recovery = new TouchRecovery(rig.Host, () => rig.Host.IsActive, () => throw new InvalidOperationException());
         Assert.Throws<InvalidOperationException>(() => rig.Host.SetDisplayPresent(true));
-        recovery.Tick(rig.Now);
+        rig.Host.Tick(rig.Now);
         Assert.Equal(1, rig.ActivationRequests);
 
         rig.FailStep = "content:geometry";
         rig.Now = 1f;
-        recovery.Tick(rig.Now);
+        rig.Host.Tick(rig.Now);
         Assert.Equal(2, rig.ActivationRequests);
         Assert.Throws<InvalidOperationException>(() => rig.Host.SetPresentationReady(true, 1240f, 1080f));
-        recovery.Tick(rig.Now);
+        rig.Host.Tick(rig.Now);
         Assert.Equal(2, rig.ActivationRequests);
 
         rig.FailStep = null;
         rig.Now = 2f;
-        recovery.Tick(rig.Now);
+        rig.Host.Tick(rig.Now);
         Assert.Equal(3, rig.ActivationRequests);
         rig.Host.SetPresentationReady(true, 1240f, 1080f);
         Assert.True(rig.Host.IsActive);
