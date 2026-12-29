@@ -53,8 +53,11 @@ class VoiceSectionTest {
     }
 
     private fun exported(profile: GameProfile): List<String> {
+        val file = File(external, "game-settings.txt")
+        // Windows, where these tests run, does not rename over a file that is there. Android does.
+        file.delete()
         SettingsStore(context, profile).exportForGame(context)
-        return File(external, "game-settings.txt").readLines().filter { it.startsWith("voices") }
+        return file.readLines().filter { it.startsWith("voices") }
     }
 
     private fun settings(profile: GameProfile, block: (Activity) -> Unit) {

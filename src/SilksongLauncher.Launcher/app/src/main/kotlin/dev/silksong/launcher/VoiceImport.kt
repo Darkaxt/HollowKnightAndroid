@@ -271,6 +271,8 @@ internal class VoiceImporter(
         val sources = sources(files.incoming, files.working)
         val total = sources.sumOf { it.length() }
         val outputs = sources.indices.map { File(files.working, "converted-$it") }
+        // Here and not only in the watcher, which starts when it gets a turn.
+        report(VoiceImport.Stage.CONVERTING, 0)
         coroutineScope {
             // The converter says nothing until it ends. What it writes is about as large as what it reads.
             val watcher = launch {
@@ -301,6 +303,7 @@ internal class VoiceImporter(
                     .toList()
                 val total = wanted.sumOf { it.size.coerceAtLeast(0) }
                 checkSpace(total)
+                report(VoiceImport.Stage.UNPACKING, 0)
                 var done = 0L
                 // Numbered, never named after the entry: a name in a ZIP can point anywhere.
                 return wanted.mapIndexed { index, entry ->
