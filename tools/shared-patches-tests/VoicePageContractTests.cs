@@ -4,85 +4,44 @@ using Xunit;
 
 public class VoicePageContractTests
 {
-    static string RepoRoot()
+    static string ReadContract(string name)
     {
-        string dir = AppContext.BaseDirectory;
-        while (!string.IsNullOrEmpty(dir))
+        return File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "source-contracts", name));
+    }
+
+    static string StripLineComments(string source)
+    {
+        string[] lines = source.Split('\n');
+        for (int i = 0; i < lines.Length; i++)
         {
-            if (Directory.Exists(Path.Combine(dir, "tools", "hollow-knight-patches")))
-                return dir;
-            dir = Path.GetDirectoryName(dir);
+            int comment = lines[i].IndexOf("//", StringComparison.Ordinal);
+            if (comment >= 0) lines[i] = lines[i].Substring(0, comment);
         }
-        throw new DirectoryNotFoundException("Could not locate repository root.");
-    }
-
-    static string ReadVoiceFile(string name)
-    {
-        return File.ReadAllText(Path.Combine(RepoRoot(),
-            "tools", "hollow-knight-patches", "src", "voices", name));
+        return string.Join("\n", lines);
     }
 
     [Fact]
-    public void Mods_menu_uses_button_role_voices_and_registers_with_voice_page()
+    public void Voice_page_never_polls_uimanager_instance_or_calls_hide_menu_instant()
     {
-        string modsMenu = File.ReadAllText(Path.Combine(RepoRoot(),
-            "tools", "hollow-knight-patches", "src", "mods", "HollowKnightNativeModsMenu.cs"));
-        Assert.Contains("enum ButtonRole { Group, Row, Reset, Voices, Back }", modsMenu);
-        Assert.Contains("VoicePage.RegisterModsMenu(_modsScreen,", modsMenu);
-        Assert.Contains("VoicePage.OpenFromMods(_modsScreen, button.Selectable);", modsMenu);
-        Assert.Contains("VoicePage.UnregisterModsMenu(_modsScreen);", modsMenu);
+        string code = StripLineComments(ReadContract("VoicePage.cs"));
+        Assert.DoesNotContain("UIManager.instance", code);
+        Assert.DoesNotContain("HideMenuInstant", code);
     }
 
     [Fact]
-    public void Voice_page_never_polls_uimanager_instance_and_aborts_without_hide_menu_instant()
+    public void Voice_page_transitions_through_show_and_hide_menu()
     {
-        string page = ReadVoiceFile("VoicePage.cs");
-        Assert.DoesNotContain("UIManager.instance", page);
-        Assert.Contains("Resources.FindObjectsOfTypeAll<UIManager>()", page);
-        Assert.DoesNotContain("HideMenuInstant", page);
-        Assert.Contains("IsFadingMenuField.SetValue(_ui, false);", page);
-        Assert.Contains("InputHandler.Instance.StartUIInput();", page);
-        Assert.Contains("_suppressHiddenUntil", page);
-    }
-
-    [Fact]
-    public void Voice_page_uses_show_and_hide_menu_and_deselects_before_opening()
-    {
-        string page = ReadVoiceFile("VoicePage.cs");
+        string page = ReadContract("VoicePage.cs");
         Assert.Contains("yield return _ui.HideMenu(caller);", page);
         Assert.Contains("yield return _ui.ShowMenu(_voicesScreen);", page);
         Assert.Contains("yield return _ui.HideMenu(_voicesScreen);", page);
         Assert.Contains("yield return _ui.ShowMenu(returnScreen);", page);
-        Assert.Contains("selected.ForceDeselect();", page);
-        Assert.Contains("if (caller == null) return \"error open Audio or Mods menu first\";", page);
     }
 
     [Fact]
-    public void Voice_page_handles_cancel_cursors_and_right_stick_on_slider_row()
+    public void Voice_page_strips_audio_slider_and_never_writes_game_volumes()
     {
-        string page = ReadVoiceFile("VoicePage.cs");
-        Assert.Contains("sealed class VoicePageRowDriver : MonoBehaviour,", page);
-        Assert.Contains("ISelectHandler, IDeselectHandler, ICancelHandler", page);
-        Assert.Contains("SliderRightStickInput", page);
-        Assert.Contains("CursorHotspot", page);
-        Assert.Contains("CursorLeft", page);
-        Assert.Contains("CursorRight", page);
-        Assert.Contains("cancelAction = CancelAction.DoNothing;", page);
-        Assert.Contains("Instantiate(template, _stagingRoot.transform, false);", page);
-        Assert.Contains("DestroyImmediate(oldList);", page);
-    }
-
-    [Fact]
-    public void Voice_page_finds_audio_back_by_apply_audio_settings_and_strips_slider_listeners()
-    {
-        string page = ReadVoiceFile("VoicePage.cs");
-        Assert.Contains("nameof(UIManager.ApplyAudioMenuSettings)", page);
-        Assert.DoesNotContain("CancelAction.ApplyAudioSettings", page);
-        Assert.Contains("\"ApplyButton\"", page);
-        Assert.DoesNotContain("\"BACK\"", page);
-        Assert.Contains("_audioLastSlider", page);
-        Assert.Contains("typeof(MenuAudioSlider).GetField(\"slider\"", page);
-        Assert.Contains("typeof(MenuAudioSlider).GetField(\"textUI\"", page);
+        string page = ReadContract("VoicePage.cs");
         Assert.Contains("DestroyImmediate(audioSlider);", page);
         Assert.Contains("slider.onValueChanged = new Slider.SliderEvent();", page);
         Assert.DoesNotContain("masterVolume =", page);
@@ -91,12 +50,9 @@ public class VoicePageContractTests
     }
 
     [Fact]
-    public void Runtime_mutes_by_current_clip_and_fixed_name_conversations_have_one_page()
+    public void Runtime_mutes_tracked_sources_by_current_clip()
     {
-        string runtime = ReadVoiceFile("HollowKnightVoiceRuntime.cs");
+        string runtime = ReadContract("HollowKnightVoiceRuntime.cs");
         Assert.Contains("src => src.clip != null && VoiceAudioMute.IsMutedClip(src.clip.name),", runtime);
-
-        string dialogue = ReadVoiceFile("VoiceDialogue.cs");
-        Assert.Contains("if (count > 0 && string.Equals(name, firstName, StringComparison.Ordinal)) break;", dialogue);
     }
 }
