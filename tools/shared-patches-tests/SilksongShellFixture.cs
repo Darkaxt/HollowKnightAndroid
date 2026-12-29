@@ -194,6 +194,7 @@ public partial class DsLoadoutScreen
     bool AtBench()=>true;bool CrestChangeBlocked()=>CrestLocked;
     int LockedPick()=>-1;ToolItem SelectedTool()=>Selected;
     void Refresh(bool force){NativeRefreshes++;}
+    static void FillMissingMarks(){} // Native socket art is modeled.
     void TickCrestPicker(float dt){}
     void BuildCrestPicker()
     {
