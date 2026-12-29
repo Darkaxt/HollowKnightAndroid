@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 """The last step of a release: Android must see an upgrade, and the tag must be what was built.
 
-  publish_release.py check-order                         run early, and again by publish
+  publish_release.py check-order --version V             run early, and again by publish
   publish_release.py publish --tag T --notes F [--prerelease] ASSET
 
 check-order refuses a commit whose build number is not above that of every published release,
 prereleases included. An old run that failed and is started again after a newer version came out
-would otherwise ship an APK that Android calls a downgrade.
+would otherwise ship an APK that Android calls a downgrade. It also refuses a version that is no
+step forward from the published ones; release_contract.py has that rule.
 """
 import argparse
 import json
 import os
 import subprocess
 import sys
+
+import release_contract
 
 
 def run(*command):
@@ -28,7 +31,7 @@ def published_tags():
     return [release["tag_name"] for page in pages for release in page if not release["draft"]]
 
 
-def check_order(commit):
+def check_order(commit, version):
     """version_code.sh counts commits, so the number of a release follows from its tag."""
     git("fetch", "--quiet", "--force", "--tags", "origin")
     ours = int(git("rev-list", "--count", commit))
@@ -38,7 +41,11 @@ def check_order(commit):
         if theirs >= ours:
             raise SystemExit(f"::error::{tag} is published with build number {theirs}, and this commit has {ours}: "
                              "Android would refuse it as a downgrade. Release a commit made after it.")
-    print(f"build number {ours} is above all {len(tags)} published releases")
+    try:
+        release_contract.require_step_forward(version, [tag.removeprefix("v") for tag in tags])
+    except ValueError as error:
+        raise SystemExit(f"::error::{error}")
+    print(f"version {version} and build number {ours} are above all {len(tags)} published releases")
 
 
 def tag_commit(tag):
@@ -49,7 +56,7 @@ def tag_commit(tag):
 
 
 def publish(commit, tag, asset, notes, prerelease):
-    check_order(commit)
+    check_order(commit, tag.removeprefix("v"))
     if git("rev-parse", "HEAD") != commit:
         raise SystemExit(f"::error::the checkout is not {commit}")
     if tag_commit(tag):
@@ -66,7 +73,8 @@ def publish(commit, tag, asset, notes, prerelease):
 def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("check-order")
+    order = commands.add_parser("check-order")
+    order.add_argument("--version", required=True)
     release = commands.add_parser("publish")
     release.add_argument("--tag", required=True)
     release.add_argument("--notes", required=True)
@@ -75,7 +83,7 @@ def main(arguments=None):
     options = parser.parse_args(arguments)
     commit = os.environ["GITHUB_SHA"]
     if options.command == "check-order":
-        check_order(commit)
+        check_order(commit, options.version)
     else:
         publish(commit, options.tag, options.asset, options.notes, options.prerelease)
 

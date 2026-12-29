@@ -77,19 +77,24 @@ for the manifest's `versionName`. `versionCode` is a build count
 (`tools/ci/version_code.sh`: the number of commits), so the parts of the version
 may pass 99.
 
+A version is the upstream release this fork contains and our own count, such as
+`2.5.0.1`. The count goes up by one with every release, has no upper limit, and
+starts at 1 again when a newer upstream release has been merged. The rule is in
+`tools/ci/release_contract.py`.
+
 To ship one: bump `VERSION` in a commit, then run the **Release APK** workflow
 from the Actions tab. It refuses to publish a version that already has a
-release, so the bump is what authorises the release.
+release or is not above every published one, so the bump is what authorises the
+release.
 
-A version with a suffix — `0.2.0-rc.1` — is published as a GitHub prerelease
+A version with a suffix, such as `2.5.0.2-rc.1`, is published as a GitHub prerelease
 automatically. The final release is a later commit, so it installs over the
 candidate as an update.
 
 The workflow has a **dry run** option that builds and verifies without
-publishing. That path also works without any signing secret, by generating a
-throwaway key; a real publish requires `ANDROID_KEYSTORE_BASE64` and refuses to
-run without it, because a signing key that changes between releases strands
-everyone who installed the last one. See the comments in
+publishing. It needs the signing secrets as well: every run refuses to go on
+without `ANDROID_KEYSTORE_BASE64` and its passwords, because a signing key that
+changes between releases strands everyone who installed the last one. See the comments in
 `.github/workflows/release.yml` for the one-time setup.
 
 ## Rebuilding the game itself
