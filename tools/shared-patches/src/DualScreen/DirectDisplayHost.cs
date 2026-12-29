@@ -124,6 +124,7 @@ namespace DualSouls.DualScreen
                 _panelWidth = width;
                 _panelHeight = height;
                 _presentationReady = true;
+                _activationRequested = false;
             }
             else
             {
@@ -153,8 +154,8 @@ namespace DualSouls.DualScreen
                 if (_activationRequested) CancelPendingAcquisition();
                 else if (_invalidatePresentation != null) _invalidatePresentation();
             }
-            ApplyActiveState();
-            RequestActivationIfNeeded();
+            try { ApplyActiveState(); }
+            finally { RequestActivationIfNeeded(); }
         }
 
         /// <summary>

@@ -111,7 +111,8 @@ public sealed class DirectDisplayFaultTests
         var rig = FaultRig.CreateActiveWithContent();
         rig.FailStep = "content:false";
         Assert.Throws<InvalidOperationException>(() => rig.Host.SetPaused(true));
-        rig.Host.SetPaused(false);
+        Assert.Throws<InvalidOperationException>(() => rig.Host.SetPaused(false));
+        Assert.Equal(2, rig.ActivationRequests);
         rig.Host.SetPresentationReady(true, 1240f, 1080f);
         Assert.True(rig.Host.IsActive);
 

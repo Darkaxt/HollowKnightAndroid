@@ -299,8 +299,11 @@ public partial class SilksongShellProductionTests
         // Switching back on starts a fresh attempt immediately without the 1 s gap.
         host.SetEnabled(true);
         Assert.Equal(2,activations);
-        // Rapid off/on ends in the last wanted state.
+        // Rapid off/on/off with a waiting second attempt must leave the screen off.
+        var waiting=current;
         host.SetEnabled(false);
+        Assert.False(waiting.MoveNext());
+        Assert.False(screen.Ready);
         host.SetEnabled(true);
         Assert.Equal(3,activations);
         DsTouch.Ready=true;DsTouch.SurfaceGeneration++;

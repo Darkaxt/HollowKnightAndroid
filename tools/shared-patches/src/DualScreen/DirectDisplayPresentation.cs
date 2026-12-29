@@ -123,8 +123,21 @@ namespace DualSouls.DualScreen
         /// </summary>
         public IEnumerator Bringup()
         {
-            while (_bringupInProgress) yield return null;
-            if (_disposed || Ready) yield break;
+            return Bringup(_availabilityRevision);
+        }
+
+        IEnumerator Bringup(int availabilityRevision)
+        {
+            if (_disposed || Ready || availabilityRevision != _availabilityRevision)
+                yield break;
+            while (_bringupInProgress)
+            {
+                yield return null;
+                if (_disposed || Ready || availabilityRevision != _availabilityRevision)
+                    yield break;
+            }
+            if (_disposed || Ready || availabilityRevision != _availabilityRevision)
+                yield break;
 
             _bringupInProgress = true;
             try
@@ -138,7 +151,6 @@ namespace DualSouls.DualScreen
                     yield break;
                 }
 
-                int availabilityRevision = _availabilityRevision;
                 if (_beginSurfaceCapture != null && !_beginSurfaceCapture())
                 {
                     MarkUnavailable();
