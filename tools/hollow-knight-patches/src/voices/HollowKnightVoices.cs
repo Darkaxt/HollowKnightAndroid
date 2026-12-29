@@ -585,7 +585,7 @@ namespace DualSouls.Voices
             return peak;
         }
 
-        /// <summary>voice [on | off | list &lt;text&gt; | play &lt;name&gt;[|effect[|trim]] | stop | extras ...]</summary>
+        /// <summary>Everything it answers to is in HKDualScreen.CommandHelp.</summary>
         public static string Command(string line)
         {
             string rest = line.Trim().Substring("voice".Length).Trim();
@@ -643,7 +643,7 @@ namespace DualSouls.Voices
                     return Play(parts[0].Trim(), effect, Mathf.Max(0f, trim)) ? "ok" : "error no recording " + parts[0];
                 }
                 default:
-                    return "error voice [on|off|state|stop|volume [0-10]|page [open|close|state]|scene <10|12|13|14|15|16|status>|list <text>|play <name>[|effect[|trim]]|extras [load|video|scene|close]]";
+                    return "error voice [on|off|state|stop|volume [0-10]|page [open|close|state]|scene [10|12|12 alt|13|14|15|16|abyss|status]|list <text>|play <name>[|effect[|trim]]|extras [load|video|scene|close]]";
             }
         }
 
@@ -700,7 +700,7 @@ namespace DualSouls.Voices
                     effect = VoiceEffect.Cave;
                     break;
                 default:
-                    return "error voice scene <10|12|12 alt|13|14|15|16|abyss|status>";
+                    return "error voice scene [10|12|12 alt|13|14|15|16|abyss|status]";
             }
             return Play(recording, effect, 0f) ? "ok " + recording : "error no recording " + recording;
         }

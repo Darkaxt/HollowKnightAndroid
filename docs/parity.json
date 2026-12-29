@@ -3461,6 +3461,7 @@
       "voice=stop",
       "voice=volume",
       "voice=page",
+      "voice=scene",
       "voice=list",
       "voice=play",
       "voice=extras"

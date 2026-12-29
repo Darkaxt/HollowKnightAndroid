@@ -17,7 +17,9 @@ public partial class HKDualScreen
         "pdset <field> <value> | pdlist <field> <value>... | charm [list|equip <id>|give <id>...] | geo <amount> | delivery <list|give|hit [masks]|break|state> | " +
         "die | hit <damage> [hp] [near] | hurt <n> | hazard | fly <x> <y> | dash [hit|state] | travel <scene> <gate> | " +
         "inv [fsm|next <page>|send <event>|charms] | fsm <find <text>|show <object>|send <object>|set <object>|goto <object>> | " +
-        "save | load <slot> | newgame <slot> | quit-menu | voice [on|off|state|stop|list <text>|play <name>|extras]\n";
+        "save | load <slot> | newgame <slot> | quit-menu | " +
+        "voice [on|off|state|stop|volume [0-10]|page [open|close|state]|scene [10|12|12 alt|13|14|15|16|abyss|status]|" +
+        "list <text>|play <name>[|effect[|trim]]|extras [load|video|scene|close]]\n";
 
     // QA: one hero nail hit on the nearest live enemy through HealthManager.Hit, as a slash
     // would land. The optional hp first sets the target's health, e.g. above the boss threshold.
