@@ -102,11 +102,11 @@ LAUNCHER_DEPS="${LAUNCHER_DEPS:-$LAUNCHER_OUT/runtime-deps}"
 # VERSION at the repo root is the single source of truth, so bumping a release
 # is a one-line commit and CI reads the same file to name the tag.
 #
-# A semantic version may carry a prerelease suffix (0.2.0-rc.1). versionName
-# takes it verbatim. versionCode is what Android compares, so it only has to
-# rise with every build: tools/ci/version_code.sh counts the commits, and the
-# release workflow passes the same number in. No part of the version is packed
-# into it, so 2.0.100 and 2.100.0 are ordinary updates.
+# It is the upstream release and our own count (2.5.0.1), and may carry a
+# prerelease suffix (2.5.0.2-rc.1). versionName takes it verbatim. versionCode
+# is what Android compares, so it only has to rise with every build:
+# tools/ci/version_code.sh counts the commits, and the release workflow passes
+# the same number in. No part of the version is packed into it, so 2.5.0.100 is an ordinary update.
 if [[ -z "${VERSION_NAME:-}" ]]; then
     if [[ -f "$REPO_ROOT/VERSION" ]]; then
         VERSION_NAME="$(tr -d ' \t\r\n' < "$REPO_ROOT/VERSION")"

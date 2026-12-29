@@ -21,6 +21,8 @@ namespace DualSouls.DualScreen
         readonly Action<bool> _setTouchFenceActive;
         readonly Action _releasePresentation;
         readonly Func<float> _clock;
+        readonly Func<bool> _isSurfaceSettled;
+        readonly Action _invalidatePresentation;
 
         IDirectDisplayContent _content;
         bool _displayPresent;
@@ -32,6 +34,7 @@ namespace DualSouls.DualScreen
         bool _activationRequested;
         bool _reconciliationPending;
         float _retryAt = float.NegativeInfinity;
+        float _reapplyAt = float.NegativeInfinity;
         float _panelWidth;
         float _panelHeight;
 
@@ -40,13 +43,17 @@ namespace DualSouls.DualScreen
             Action<bool> setPresentationVisible,
             Action<bool> setTouchFenceActive,
             Action releasePresentation,
-            Func<float> clock = null)
+            Func<float> clock = null,
+            Func<bool> isSurfaceSettled = null,
+            Action invalidatePresentation = null)
         {
             _requestActivation = requestActivation ?? throw new ArgumentNullException(nameof(requestActivation));
             _setPresentationVisible = setPresentationVisible ?? throw new ArgumentNullException(nameof(setPresentationVisible));
             _setTouchFenceActive = setTouchFenceActive ?? throw new ArgumentNullException(nameof(setTouchFenceActive));
             _releasePresentation = releasePresentation ?? throw new ArgumentNullException(nameof(releasePresentation));
             _clock = clock;
+            _isSurfaceSettled = isSurfaceSettled;
+            _invalidatePresentation = invalidatePresentation;
         }
 
         public bool DisplayPresent => _displayPresent;
@@ -74,8 +81,8 @@ namespace DualSouls.DualScreen
             {
                 _displayPresent = false;
                 _presentationReady = false;
-                _activationRequested = false;
                 _retryAt = float.NegativeInfinity;
+                CancelPendingAcquisition();
                 ApplyActiveState();
                 return;
             }
@@ -117,6 +124,7 @@ namespace DualSouls.DualScreen
                 _panelWidth = width;
                 _panelHeight = height;
                 _presentationReady = true;
+                _activationRequested = false;
             }
             else
             {
@@ -139,8 +147,49 @@ namespace DualSouls.DualScreen
         {
             if (_disposed) return;
             _paused = paused;
+            if (paused)
+            {
+                // Returning from pause must settle the recreated surface again (#190).
+                _presentationReady = false;
+                if (_activationRequested) CancelPendingAcquisition();
+                else if (_invalidatePresentation != null) _invalidatePresentation();
+            }
+            try { ApplyActiveState(); }
+            finally { RequestActivationIfNeeded(); }
+        }
+
+        /// <summary>
+        /// Per-frame reconciliation shared by both games: verifies the settled
+        /// surface (polling touches every frame), retries a failed activation,
+        /// and reapplies a failed activation step at most once a second (#170, #190).
+        /// </summary>
+        public bool Tick(float now)
+        {
+            if (_disposed) return false;
+            if (!VerifySurface()) return false;
+            if (!ShouldBeActive) { RetryActivation(); return false; }
+            if (_active) return true;
+            if (now < _reapplyAt) return false;
+            _reapplyAt = now + RetryGap;
+            Reapply();
+            return _active;
+        }
+
+        /// <summary>
+        /// Checks that the currently reported surface is still the one that was
+        /// settled. If not, drops readiness in both host and presentation in this
+        /// same frame, turns cameras off, and starts a fresh settle (#190).
+        /// </summary>
+        public bool VerifySurface()
+        {
+            if (_disposed || !_presentationReady || _isSurfaceSettled == null) return true;
+            if (_isSurfaceSettled()) return true;
+            _presentationReady = false;
+            _activationRequested = false;
+            if (_invalidatePresentation != null) _invalidatePresentation();
             ApplyActiveState();
             RequestActivationIfNeeded();
+            return false;
         }
 
         /// <summary>
@@ -154,11 +203,25 @@ namespace DualSouls.DualScreen
         {
             if (_disposed) return;
             if (_enabled != enabled) _enabled = enabled;
+            if (!enabled) CancelPendingAcquisition();
             // Reconcile even when the desired value is unchanged. A prior
             // activation/deactivation callback may have thrown after the
             // desired flag was committed, leaving actual state retryable.
             ApplyActiveState();
             RequestActivationIfNeeded();
+        }
+
+        void CancelPendingAcquisition()
+        {
+            if (!_activationRequested) return;
+            _activationRequested = false;
+            ActivationAttempt++;
+            _retryAt = float.NegativeInfinity;
+            var failures = new List<Exception>();
+            TryStep(() => { if (_invalidatePresentation != null) _invalidatePresentation(); }, failures);
+            TryStep(() => _setTouchFenceActive(false), failures);
+            TryStep(() => _setPresentationVisible(false), failures);
+            if (failures.Count > 0) ThrowFailures(failures);
         }
 
         /// <summary>
@@ -276,6 +339,16 @@ namespace DualSouls.DualScreen
 
         void Activate()
         {
+            if (_isSurfaceSettled != null && !_isSurfaceSettled())
+            {
+                _presentationReady = false;
+                _activationRequested = false;
+                if (_invalidatePresentation != null) _invalidatePresentation();
+                if (_active || _reconciliationPending) Deactivate();
+                RequestActivationIfNeeded();
+                return;
+            }
+
             Exception activationFailure = null;
             try
             {

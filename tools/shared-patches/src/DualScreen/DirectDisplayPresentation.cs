@@ -55,10 +55,18 @@ namespace DualSouls.DualScreen
         CanvasScaler _scaler;
         CanvasScaler _overlayScaler;
         bool _bringupInProgress;
+        bool _displayActivated;
+        bool _hasSettledSurface;
+        long _settledSurfaceGeneration;
         bool _disposed;
         int _availabilityRevision;
         float _nextSweep;
         Camera[] _camBuf;
+
+        // On return from pause or surface replacement, Android usually recreates
+        // the Presentation SurfaceView on its own; only send a blank wake frame
+        // if it has not arrived within this short window.
+        const float ResumeWaitBeforeWake = 0.5f;
 
         public DirectDisplayPresentation(
             Transform parent,
@@ -115,8 +123,21 @@ namespace DualSouls.DualScreen
         /// </summary>
         public IEnumerator Bringup()
         {
-            while (_bringupInProgress) yield return null;
-            if (_disposed || Ready) yield break;
+            return Bringup(_availabilityRevision);
+        }
+
+        IEnumerator Bringup(int availabilityRevision)
+        {
+            if (_disposed || Ready || availabilityRevision != _availabilityRevision)
+                yield break;
+            while (_bringupInProgress)
+            {
+                yield return null;
+                if (_disposed || Ready || availabilityRevision != _availabilityRevision)
+                    yield break;
+            }
+            if (_disposed || Ready || availabilityRevision != _availabilityRevision)
+                yield break;
 
             _bringupInProgress = true;
             try
@@ -130,48 +151,58 @@ namespace DualSouls.DualScreen
                     yield break;
                 }
 
-                int availabilityRevision = _availabilityRevision;
                 if (_beginSurfaceCapture != null && !_beginSurfaceCapture())
                 {
                     MarkUnavailable();
                     Debug.LogError("[DualScreen] could not begin secondary surface capture");
                     yield break;
                 }
-                try { displays[DisplayIndex].Activate(); }
-                catch (Exception e)
+
+                bool wasActivated = _displayActivated;
+                if (!wasActivated)
                 {
-                    MarkUnavailable();
-                    if (_stopSurfaceCapture != null) _stopSurfaceCapture();
-                    Debug.LogError("[DualScreen] could not activate display " +
-                                   DisplayIndex + ": " + e);
-                    yield break;
-                }
+                    try { displays[DisplayIndex].Activate(); }
+                    catch (Exception e)
+                    {
+                        MarkUnavailable();
+                        if (_stopSurfaceCapture != null) _stopSurfaceCapture();
+                        Debug.LogError("[DualScreen] could not activate display " +
+                                       DisplayIndex + ": " + e);
+                        yield break;
+                    }
 
-                // Activate is asynchronous and exposes no usable readiness
-                // signal on the proven Android target. This settle interval is
-                // required before drawing and must not be turned into a timeout.
-                float settle = PositiveConfigInt("settle_ms", 1500) / 1000f;
-                float until = Time.realtimeSinceStartup + settle;
-                while (Time.realtimeSinceStartup < until) yield return null;
+                    // Activate is asynchronous and exposes no usable readiness
+                    // signal on the proven Android target. This settle interval is
+                    // required before drawing and must not be turned into a timeout.
+                    float settle = PositiveConfigInt("settle_ms", 1500) / 1000f;
+                    float until = Time.realtimeSinceStartup + settle;
+                    while (Time.realtimeSinceStartup < until)
+                    {
+                        yield return null;
+                        if (_disposed || availabilityRevision != _availabilityRevision)
+                            yield break;
+                    }
 
-                // Teardown can run while activation is settling. Never touch a
-                // refreshed display or rebuild this presentation after release.
-                if (_disposed) yield break;
+                    // Teardown can run while activation is settling. Never touch a
+                    // refreshed display or rebuild this presentation after release.
+                    if (_disposed) yield break;
 
-                displays = Display.displays;
-                if (displays.Length <= DisplayIndex)
-                {
-                    MarkUnavailable();
-                    Debug.Log("[DualScreen] target display disappeared during activation");
-                    yield break;
-                }
+                    displays = Display.displays;
+                    if (displays.Length <= DisplayIndex)
+                    {
+                        MarkUnavailable();
+                        Debug.Log("[DualScreen] target display disappeared during activation");
+                        yield break;
+                    }
 
-                // Detach/reattach during the settle belongs to a new presence
-                // generation; a waiter must activate and settle that generation.
-                if (availabilityRevision != _availabilityRevision)
-                {
-                    Debug.Log("[DualScreen] display changed during activation; retrying current generation");
-                    yield break;
+                    // Detach/reattach during the settle belongs to a new presence
+                    // generation; a waiter must activate and settle that generation.
+                    if (availabilityRevision != _availabilityRevision)
+                    {
+                        Debug.Log("[DualScreen] display changed during activation; retrying current generation");
+                        yield break;
+                    }
+                    _displayActivated = true;
                 }
 
                 MeasurePanel(displays[DisplayIndex]);
@@ -187,35 +218,85 @@ namespace DualSouls.DualScreen
                 }
 
                 // Unity creates its Android Presentation lazily on first draw.
-                // A surface-backed consumer therefore warms a blank owned rig,
-                // waits for the real SurfaceView geometry, then publishes that
-                // geometry before any game content or touch routing is admitted.
+                // On a fresh display, wake it with one blank black frame of the
+                // base camera and then keep all display-1 cameras off until the
+                // surface settles (#176, #192). On return from pause/replacement,
+                // wait briefly for Android to recreate the surface on its own
+                // before falling back to the blank wake frame (#190).
                 if (_surfaceReady != null)
                 {
-                    SurfaceArrival.Begin();
-                    SetVisible(true);
-                    var settling = new SurfaceSettling();
-                    while (!settling.Observe(_surfaceReady(),
-                               _surfaceGeneration != null ? _surfaceGeneration() : 0,
-                               Time.unscaledDeltaTime))
+                    bool needWake = !wasActivated;
+                    if (wasActivated && !_surfaceReady())
                     {
-                        if (settling.Expired)
+                        float waited = 0f;
+                        while (!_surfaceReady() && waited < ResumeWaitBeforeWake)
                         {
-                            MarkUnavailable();
-                            if (_stopSurfaceCapture != null) _stopSurfaceCapture();
-                            Debug.LogError("[DualScreen] secondary surface/input did not become ready and stay so");
-                            yield break;
+                            waited += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+                            yield return null;
+                            if (_disposed || availabilityRevision != _availabilityRevision)
+                                yield break;
                         }
-                        yield return null;
+                        needWake = !_surfaceReady();
+                    }
+
+                    if (needWake)
+                    {
+                        CameraClearFlags oldFlags = Camera.clearFlags;
+                        Color oldBg = Camera.backgroundColor;
+                        Rect oldRect = Camera.rect;
+                        int oldMask = Camera.cullingMask;
+                        try
+                        {
+                            Camera.clearFlags = CameraClearFlags.SolidColor;
+                            Camera.backgroundColor = Color.black;
+                            Camera.rect = new Rect(0f, 0f, 1f, 1f);
+                            Camera.cullingMask = 0;
+                            Camera.enabled = true;
+                            yield return null;
+                        }
+                        finally
+                        {
+                            if (Camera != null)
+                            {
+                                Camera.enabled = false;
+                                Camera.clearFlags = oldFlags;
+                                Camera.backgroundColor = oldBg;
+                                Camera.rect = oldRect;
+                                Camera.cullingMask = oldMask;
+                            }
+                        }
                         if (_disposed || availabilityRevision != _availabilityRevision)
                             yield break;
+                    }
+
+                    SurfaceSettling settling;
+                    while (true)
+                    {
+                        settling = new SurfaceSettling();
+                        while (!settling.Observe(_surfaceReady(),
+                                   _surfaceGeneration != null ? _surfaceGeneration() : 0,
+                                   Time.unscaledDeltaTime))
+                        {
+                            if (settling.Expired)
+                            {
+                                MarkUnavailable();
+                                Debug.LogError("[DualScreen] secondary surface/input did not become ready and stay so");
+                                yield break;
+                            }
+                            yield return null;
+                            if (_disposed || availabilityRevision != _availabilityRevision)
+                                yield break;
+                        }
+
+                        if (_surfaceReady() &&
+                            (_surfaceGeneration == null || _surfaceGeneration() == settling.Generation))
+                            break;
                     }
 
                     Vector2 surface = _surfaceSize != null ? _surfaceSize() : Vector2.zero;
                     if (surface.x <= 0f || surface.y <= 0f)
                     {
                         MarkUnavailable();
-                        if (_stopSurfaceCapture != null) _stopSurfaceCapture();
                         Debug.LogError("[DualScreen] secondary surface reported invalid geometry");
                         yield break;
                     }
@@ -224,6 +305,8 @@ namespace DualSouls.DualScreen
                     ApplyPanelGeometry();
                     UnityEngine.Canvas.ForceUpdateCanvases();
                     SetVisible(false);
+                    _settledSurfaceGeneration = settling.Generation;
+                    _hasSettledSurface = true;
                 }
 
                 PublishCompatibilityState();
@@ -236,7 +319,7 @@ namespace DualSouls.DualScreen
             }
             finally
             {
-                SurfaceArrival.End();
+                if (!Ready) SetVisible(false);
                 _bringupInProgress = false;
             }
         }
@@ -434,12 +517,40 @@ namespace DualSouls.DualScreen
                 OverlayCanvas.enabled = visible;
         }
 
-        public void MarkUnavailable()
+        /// <summary>
+        /// True only when this presentation is ready and the surface currently
+        /// reported by Android is the exact one that was settled.
+        /// </summary>
+        public bool IsCurrentSurfaceSettled()
+        {
+            if (_disposed || !Ready) return false;
+            if (_surfaceReady == null) return true;
+            if (!_hasSettledSurface || !_surfaceReady()) return false;
+            if (_surfaceGeneration != null && _surfaceGeneration() != _settledSurfaceGeneration)
+                return false;
+            return true;
+        }
+
+        /// <summary>
+        /// Drops readiness for a pause or surface replacement without forgetting
+        /// that the physical display is already activated.
+        /// </summary>
+        public void InvalidateSurface()
         {
             if (_disposed) return;
             _availabilityRevision++;
             Ready = false;
-            SurfaceArrival.End();
+            _hasSettledSurface = false;
+            SetVisible(false);
+        }
+
+        public void MarkUnavailable()
+        {
+            if (_disposed) return;
+            _availabilityRevision++;
+            _displayActivated = false;
+            Ready = false;
+            _hasSettledSurface = false;
             SetVisible(false);
             if (_stopSurfaceCapture != null) _stopSurfaceCapture();
         }
@@ -454,7 +565,8 @@ namespace DualSouls.DualScreen
             if (_disposed) return;
             _disposed = true;
             _availabilityRevision++;
-            SurfaceArrival.End();
+            _displayActivated = false;
+            _hasSettledSurface = false;
             SetVisible(false);
             if (_stopSurfaceCapture != null) _stopSurfaceCapture();
             if (ReferenceEquals(_compatibilityOwner, this))

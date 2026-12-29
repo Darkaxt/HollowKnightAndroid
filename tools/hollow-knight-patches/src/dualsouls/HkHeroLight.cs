@@ -16,10 +16,15 @@ static class HkHeroLight
     static int scan, darkTries;
     static Camera darknessCam;
     static bool darkSearched;
+    // The values of the layout file the light has now.
+    static int idleGlow, donut, darkness, solid;
+    static float alpha, scale;
 
     internal static void Apply()
     {
         HKLayout layout = HollowKnightMainScreen.Layout;
+        // Other values start from the game's own light, or what the old ones changed would stay (#189).
+        if (Differs(layout)) { GiveBack(); Remember(layout); }
         bool tick = (scan++ % 20) == 0;
         if (layout.killIdleGlow == 1 && tick) Hide("Idle Glow");
         // The ring: the Knight's own ring-shaped light sprites.
@@ -58,9 +63,20 @@ static class HkHeroLight
         renderer.color = color;
     }
 
+    static bool Differs(HKLayout layout) =>
+        layout.killIdleGlow != idleGlow || layout.killDonut != donut || layout.killDarkness != darkness ||
+        layout.haloSolid != solid || !layout.haloAlpha.Equals(alpha) || !layout.haloScale.Equals(scale);
+
+    static void Remember(HKLayout layout)
+    {
+        idleGlow = layout.killIdleGlow; donut = layout.killDonut; darkness = layout.killDarkness;
+        solid = layout.haloSolid; alpha = layout.haloAlpha; scale = layout.haloScale;
+    }
+
     /// <summary>The game's own light again; does nothing when nothing was changed.</summary>
     internal static void GiveBack()
     {
+        scan = 0;   // the next Apply looks at once
         for (int i = hidden.Count - 1; i >= 0; i--)
         {
             GameObject go = hidden[i];

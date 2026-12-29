@@ -11,6 +11,8 @@ using UnityEngine;
 
 public static partial class DsTouch
 {
+    // Header stays 4 for wire compatibility with older apps/ports: batch[3]
+    // carries 0 when not ready and the surface identity (>= 1) when ready.
     const int Header = 4, Stride = 5;
     static AndroidJavaObject _activity;
     static double[] _batch = Array.Empty<double>();
@@ -25,6 +27,11 @@ public static partial class DsTouch
     public static long Generation
     {
         get { Refresh(); return _batch.Length >= Header ? (long)_batch[0] : -1; }
+    }
+
+    public static long SurfaceGeneration
+    {
+        get { Refresh(); return _batch.Length >= Header ? (long)_batch[3] : 0; }
     }
 
     public static Vector2 SurfaceSize
@@ -55,21 +62,6 @@ public static partial class DsTouch
             Debug.LogError("[DsTouch] cannot capture secondary input: " + e);
             Stop();
             return false;
-        }
-    }
-
-    /// <summary>
-    /// Asks again for a capture that is not ready. The activity's monitor ends itself after an error, and
-    /// only a new request starts it (#170); while it runs, a request changes nothing.
-    /// </summary>
-    public static void Capture()
-    {
-        if (_activity == null) { Begin(); return; }
-        try { _activity.Call("setSecondaryDisplayEnabled", true); }
-        catch (Exception e)
-        {
-            Debug.LogError("[DsTouch] cannot capture secondary input again: " + e);
-            Stop();
         }
     }
 

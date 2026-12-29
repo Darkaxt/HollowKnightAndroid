@@ -4,10 +4,12 @@
 # pushing code: the APK is ~40 MB, every publish is visible to users, and the
 # version it carries comes from a file someone has to bump on purpose.
 #
-# The version is VERSION at the repo root. Bump it in a commit, then run this
-# workflow. A version that already has a release or a tag is refused before
-# anything is built: a published version is never replaced, because anything
-# anyone already downloaded would silently stop matching its release page.
+# The version is VERSION at the repo root: the upstream release we contain and
+# our own count, 2.5.0.1. The count starts at 1 with each newer upstream release.
+# Bump it in a commit, then run this workflow. A version that already has a
+# release or a tag is refused before anything is built: a published version is
+# never replaced, because anything anyone already downloaded would silently stop
+# matching its release page.
 # To redo a release, bump VERSION (or delete the old release and tag by hand).
 #
 # Patch compilation against the real game assemblies happens before dispatch,
@@ -15,7 +17,7 @@
 # (the game DLLs are licensed and never leave that machine). This workflow
 # only builds, signs with the persistent identity and pins the signer.
 #
-# A version with a -suffix (0.2.0-rc.1) is published as a prerelease.
+# A version with a -suffix (2.5.0.2-rc.1) is published as a prerelease.
 name: Release APK
 
 on:
@@ -57,11 +59,10 @@ jobs:
         run: |
           set -euo pipefail
           version="$(tr -d ' \t\r\n' < VERSION)"
-          [[ -n "$version" ]] || { echo "::error::VERSION is empty"; exit 1; }
-          # major.minor.patch with an optional -prerelease. The parts may grow
-          # past 99: versionCode is a build count and has nothing to do with them.
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::VERSION '$version' is not major.minor.patch[-prerelease]"
+          # The parts may grow past 99: versionCode is a build count and has
+          # nothing to do with them.
+          if ! suffixed="$(python3 tools/ci/release_contract.py check-version "$version")"; then
+            echo "::error::VERSION '$version' is not <upstream release>.<n>[-prerelease], such as 2.5.0.1"
             exit 1
           fi
 
@@ -70,7 +71,7 @@ jobs:
           case "${{ inputs.prerelease }}" in
             "true")  pre=true ;;
             "false") pre=false ;;
-            *)       if [[ "$version" == *-* ]]; then pre=true; else pre=false; fi ;;
+            *)       pre="$suffixed" ;;
           esac
 
           {
@@ -131,13 +132,14 @@ jobs:
           fi
 
       # Android refuses an APK whose build number is not above the installed one. The
-      # publishing step asks again, because a newer release may appear meanwhile.
-      - name: Require a build number above every published release
+      # version has to be a step forward too. The publishing step asks again, because a
+      # newer release may appear meanwhile.
+      - name: Require a version and build number above every published release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if ! python3 tools/ci/publish_release.py check-order; then
+          if ! python3 tools/ci/publish_release.py check-order --version "${{ steps.version.outputs.version }}"; then
             [[ "${{ inputs.dry_run }}" == "true" ]] || exit 1
             echo "::warning::a real run would refuse to publish this commit."
           fi

@@ -267,7 +267,7 @@ public partial class SilksongShellProductionTests
         Assert.False(presentation.Camera.enabled);Assert.False(presentation.OverlayCamera.enabled);
         Assert.False(presentation.Canvas.enabled);Assert.False(presentation.OverlayCanvas.enabled);
         Assert.False(Field<DualSouls.DualScreen.DirectDisplayHost>(live.Owner,"_host").IsActive);
-        Call(live.Owner,"OnApplicationPause",false);live.Update();LogoOnly(live);
+        Call(live.Owner,"OnApplicationPause",false);EngineBoundary.DrainBringup();live.Update();LogoOnly(live);
         replacement.Pause(false);live.Update();Assert.True(Child(live.Root,"body").gameObject.activeInHierarchy);
     }
 }

@@ -77,7 +77,7 @@ def bodies(path, names):
     text = path.read_text(encoding='utf-8')
     found = []
     for name in names:
-        body = block(r'        (?:(?:public|internal) )?(?:static )?void ' + name + r'\([^)]*\)\s*\{', text)
+        body = block(r'        (?:(?:public|internal) )?(?:static )?(?:void|bool) ' + name + r'\([^)]*\)\s*\{', text)
         if body is None:
             missing_methods.append(path.stem + '.' + name)
             continue
@@ -98,8 +98,24 @@ for game, folder in (('HollowKnight','hollow-knight-patches'), ('Silksong','silk
                  '        public void Select(float speed) => SetSpeed(speed);\n' +
                  '        public void Tick() => MaintainSpeed();\n' +
                  '\n'.join(bodies(path, ('SetSpeed','MaintainSpeed','RestoreSpeed'))) + '\n} }')
+# UNLOCK ALL MAPS of both games, the action with its answer, and Silksong's AUTO MAP (#188).
+def unlock_maps(game, folder):
+    path = root / 'tools' / folder / 'src/mods' / (game + 'Cheats.cs')
+    text = path.read_text(encoding='utf-8')
+    start = text.index('                case "unlock_maps":\n                    ')
+    action = text[start:text.index('                case ', start + 1)]
+    # The global PlayerData is another test's stand-in.
+    return ('internal static class ' + game + 'MapCheat {\n' +
+            '        public static string Run(string id, PlayerData data) { switch (id) {\n' + action +
+            '                default: return null; } }\n        static string Text(string value) => value;\n' +
+            '\n'.join(bodies(path, ('UnlockMaps',))) + '\n}').replace('global::', '')
+parts.append('namespace ModsRuntimeNativeModel { ' + unlock_maps('HollowKnight', 'hollow-knight-patches') + ' }')
+parts.append('namespace ModsRuntimeNativeModel.SilksongMaps {\n' + unlock_maps('Silksong', 'silksong-patches') +
+             '\ninternal static partial class SilksongAutoMap {\n' +
+             '\n'.join(bodies(ss_path, ('MaintainAutoMap', 'RestoreMap', 'ClearMapOwnership', 'SetMapFlag', 'GetMapFlag',
+                                        'SetMapFlagValue', 'BeforeAuthoritativeBoolSet'))) + '\n} }')
 output.parent.mkdir(parents=True, exist_ok=True)
-output.write_text('using System;\nusing System.Collections.Generic;\nusing DualSouls.Mods;\nusing DualSouls.Mods.Silksong;\nusing DualSouls.Skins.Runtime;\n' + '\n'.join(parts), encoding='utf-8')
+output.write_text('using System;\nusing System.Collections.Generic;\nusing System.Reflection;\nusing DualSouls.Mods;\nusing DualSouls.Mods.Silksong;\nusing DualSouls.Skins.Runtime;\n' + '\n'.join(parts), encoding='utf-8')
 model = Path(__file__).with_name('ModsRuntimeNativeModel.cs')
 output.with_suffix('.manifest.json').write_text(json.dumps({'source_root':str(root), 'output':str(output),
     'output_sha256':sha(output.read_bytes()), 'bodies':identities, 'missing_methods':missing_methods,

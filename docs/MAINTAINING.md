@@ -9,7 +9,7 @@ What a maintainer needs beyond the dev loop in [COPILOT.md](../COPILOT.md): rele
 0. `python tools/ci/parity.py check` passes (see below).
 1. Compile both patch assemblies against the real game assemblies locally. CI cannot do this, because the game DLLs are licensed and never leave the maintainer's machine.
 2. Run the launcher unit tests (`:app:testDebugUnitTest`). Host tests for the shared C# code are in `tools/shared-patches-tests`; CI does not compile that project. Any new Unity member used by the shared or Silksong shell code needs a stub in its fixtures (for example `SilksongShellEngineFixture.cs`). Code inside `#if UNITY_ANDROID && !UNITY_EDITOR` cannot be host-tested, so keep testable logic in separate Unity-free files.
-3. Bump `VERSION`, push, and run **Release APK** with `dry_run=true`. Download the APK by artifact name (`gh run download <run> -n DualSouls-X.Y.Z.apk`); without `-n`, gh also tries a Docker build record and fails.
+3. Bump `VERSION`, push, and run **Release APK** with `dry_run=true`. Download the APK by artifact name (`gh run download <run> -n DualSouls-<VERSION>.apk`); without `-n`, gh also tries a Docker build record and fails.
 4. Check the certificate with `apksigner verify --print-certs` against the signer pinned in `release.yml`, and the version with `aapt2 dump badging`.
 5. Validate that APK on the device, then run the workflow with `dry_run=false`, check the published APK the same way, and write the notes with `gh release edit --notes-file`.
 
@@ -31,12 +31,13 @@ A feature that both games can have works the same in both, in the same release. 
 - Upstream changes are nearly always Silksong only: compare each with Hollow Knight as part of the merge.
 - The brief for the audit before a release names the features whose checks changed.
 
-The workflow also refuses a commit whose build number (the number of commits) is not above that of every published release, and `tools/ci/publish_release.py` puts the tag on the commit that was built, even if the branch has moved on meanwhile.
+The workflow also refuses a commit whose build number (the number of commits) is not above that of every published release, and a version that is no step forward: all four numbers count as numbers (`2.5.0.100` comes after `2.5.0.99`), and the first release on a newer upstream release ends in `.1`. `tools/ci/publish_release.py` puts the tag on the commit that was built, even if the branch has moved on meanwhile.
 
 ## Merging upstream
 
 - Read the whole incoming range, then review how it interacts with both games. Shared features must behave the same in Hollow Knight and Silksong.
 - Keep the fork's choices: the pinned, content-addressed `UnityToolchainRegistry` (never an unpinned engine download), Logs only on the home screen (plus the small row on the setup screen: a port that stops early never reaches the home screen), and neutral cloud-save labels.
+- Merging a newer upstream release sets `VERSION` to that release and `.1`: upstream `vA.B.C` gives `A.B.C.1`. Nothing checks that the first three numbers are the newest upstream release in the history, because the upstream tags are not on the server. Look it up in a checkout that has them: `git tag --merged HEAD --sort=-v:refname | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' | head -1`.
 - Upstream commit messages such as "Fixes #33" close the issue with that number in this fork. Check for wrongly closed issues after every merge push.
 - A new Silksong engine version needs a compile-authority file in `tools/ci/evidence/`.
 
@@ -48,7 +49,7 @@ The workflow also refuses a commit whose build number (the number of commits) is
 
 ## The in-game command channel
 
-Both games poll for commands twice a second, so a device check does not need to navigate menus.
+Both games poll for commands twice a second, so a device check does not need to navigate menus. They also do so without a second display and with "Dual screen" switched off. In both cases there are no lower pages, and `tab` answers `error no shell`. Only with the switch off are the other commands for the lower screen refused too: `companion`, and in Hollow Knight `tabart` and `hudfit`. Without a second display `companion` still takes the choice, for when one is connected.
 
 - Write the commands, one per line, to a temporary file in the app's external files directory and rename it to `dualsouls-cmd.txt`. The rename stops a half-written file from being read. Replies are appended to `dualsouls-cmd.out`.
 - `help` lists the commands of that game, and `report` returns everything a normal check needs: state, lower-screen panes, player, mods, skins, frame pacing and recent Unity errors. Panes are built lazily, so open each one with `tab <id>` before `report`.

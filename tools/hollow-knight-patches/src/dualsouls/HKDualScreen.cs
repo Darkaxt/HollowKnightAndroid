@@ -371,7 +371,8 @@ public partial class HKDualScreen : MonoBehaviour
 
     IEnumerator Start()
     {
-        // The report and the test commands work without a second display, as in Silksong.
+        // The report and the test commands work without a second display, and with "Dual screen"
+        // switched off, where no transport ever comes. As in Silksong.
         while (transport == null && !directDisplayShuttingDown)
         {
             try { TickTestTools(); }

@@ -353,7 +353,8 @@ namespace DualSouls.Mods.HollowKnight
                     return Text(opened + " stag stations open");
                 }
                 case "unlock_maps":
-                    return Text(UnlockMaps(data) + " maps unlocked");
+                    UnlockMaps(data);
+                    return Text("All maps unlocked");
                 case "unlock_all_charms":
                 {
                     int granted = 0;
@@ -427,21 +428,17 @@ namespace DualSouls.Mods.HollowKnight
 
         static TweakActionResult Text(string value) => TweakActionResult.Ok(TweakReadback.Text(value));
 
-        static int UnlockMaps(global::PlayerData data)
+        static void UnlockMaps(global::PlayerData data)
         {
-            int count = 0;
             // Set also what shows as owned: AUTO MAP may only be holding it, and would take it back.
-            if (!data.hasMap) count++;
             data.SetBool("hasMap", true);
             foreach (FieldInfo field in typeof(global::PlayerData).GetFields(BindingFlags.Instance | BindingFlags.Public))
             {
                 if (field.FieldType != typeof(bool) || field.Name.Length <= 3 ||
                     !field.Name.StartsWith("map", StringComparison.Ordinal) ||
                     !char.IsUpper(field.Name[3]) || field.Name == "mapAllRooms") continue;
-                if (!(bool)field.GetValue(data)) count++;
                 data.SetBool(field.Name, true);
             }
-            return count;
         }
 
         // As the Nailmasters and the shamans leave it: the flag for each, and the one that opens the page.

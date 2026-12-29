@@ -66,14 +66,19 @@ public sealed class DirectDisplayStateTests
             recording.Events);
 
         recording.Host.SetPaused(false);
+        Assert.False(recording.Host.IsActive);
+        recording.Host.SetPresentationReady(true, 1240f, 1080f);
 
         Assert.True(recording.Host.IsActive);
+        // The surface may be a new one after a pause, so it is acquired and measured again (#190).
         Assert.Equal(
             new[]
             {
                 "touch:false",
                 "content:false",
                 "presentation:false",
+                "activation:request",
+                "content:geometry:1240x1080",
                 "presentation:true",
                 "content:true",
                 "touch:true",

@@ -238,6 +238,63 @@ public sealed class HollowKnightMainScreenTests : IDisposable
     }
 
     [Fact]
+    public void AReloadWithoutTheChangesGivesTheLightBackInThatFrame()
+    {
+        GameObject ring = InScene("white_light_donut"), glow = InScene("Idle Glow"), darkness = InScene("Darkness Camera");
+        var light = new GameObject("light");
+        GameObject.HeroLight = light;
+        Sprite sprite = light.renderer.sprite;
+        HKDualScreen.IsShown = true;
+        WriteLayout("{\"killIdleGlow\": 1, \"killDarkness\": 1, \"haloSolid\": 1, \"haloScale\": 2}");
+        Frame(); Frame(); Frame();
+        Assert.False(ring.activeSelf || glow.activeSelf || darkness.camera.enabled);
+        Assert.NotSame(sprite, light.renderer.sprite);
+        WriteLayout("{\"killDonut\": 0}");
+        Frame();
+        Assert.True(ring.activeSelf && glow.activeSelf && darkness.camera.enabled);
+        Assert.Same(sprite, light.renderer.sprite);
+        Assert.Equal(1f, light.renderer.color.a);
+        Assert.Equal(1f, light.transform.localScale.x);
+    }
+
+    [Fact]
+    public void AReloadWithOtherValuesStartsFromTheGamesOwnLight()
+    {
+        GameObject ring = InScene("white_light_donut"), glow = InScene("Idle Glow");
+        var light = new GameObject("light");
+        GameObject.HeroLight = light;
+        Sprite sprite = light.renderer.sprite;
+        HKDualScreen.IsShown = true;
+        WriteLayout("{\"haloSolid\": 1, \"haloAlpha\": 0.5, \"haloScale\": 2}");
+        Frame(); Frame(); Frame();
+        WriteLayout("{\"killIdleGlow\": 1, \"haloAlpha\": 0.25, \"haloScale\": 3}");
+        Frame();
+        Assert.False(ring.activeSelf);   // given back and hidden again in this frame
+        Assert.False(glow.activeSelf);   // without waiting for the next look
+        Assert.Same(sprite, light.renderer.sprite);
+        Assert.Equal(0.25f, light.renderer.color.a);
+        Assert.Equal(3f, light.transform.localScale.x);
+        HKDualScreen.IsShown = false;
+        Frame();
+        Assert.True(ring.activeSelf && glow.activeSelf);
+        Assert.Equal(1f, light.renderer.color.a);
+        Assert.Equal(1f, light.transform.localScale.x);
+    }
+
+    [Fact]
+    public void TheSameValuesReadAgainChangeNothing()
+    {
+        GameObject ring = InScene("white_light_donut");
+        HKDualScreen.IsShown = true;
+        for (int i = 0; i < 3; i++)
+        {
+            WriteLayout("{\"debug\": " + i + "}");
+            for (int frame = 0; frame < 15; frame++) Frame();
+        }
+        Assert.Equal(1, ring.Switched);
+    }
+
+    [Fact]
     public void TheTitleAndAPauseTouchNothingOfTheMainScreen()
     {
         HKDualScreen.IsShown = true;
@@ -277,6 +334,15 @@ public sealed class HollowKnightMainScreenTests : IDisposable
 
     PlayMakerFSM Machine => GameManager.UnsafeInstance.inventoryFSM;
     PlayerData Player => GameManager.UnsafeInstance.playerData;
+    // Read by the next frame: the file is looked at every 20th one, and only when its time is another.
+    void WriteLayout(string json)
+    {
+        string path = Path.Combine(_root, "hkds_layout.json");
+        File.WriteAllText(path, json);
+        File.SetLastWriteTimeUtc(path, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMinutes(++_layouts));
+        Set(typeof(HollowKnightMainScreen), "layoutTick", 0);
+    }
+    int _layouts;
     static GameObject InScene(string name) => GameObject.Scene[name] = new GameObject(name);
     static IReadOnlyList<string> Benches() => HkStageHooks.RecordedBenchScenes();
     void Frame() => GameObject.Invoke(_runtime, "Update");
