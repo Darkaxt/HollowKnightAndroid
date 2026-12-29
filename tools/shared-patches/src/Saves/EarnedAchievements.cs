@@ -32,7 +32,9 @@ namespace DualSouls.Saves
         static readonly Dictionary<string, string> Waiting = new Dictionary<string, string>(StringComparer.Ordinal);
         static string _file;
         static string _account = None;
-        static int _checking;
+        static int _checking, _awardingAll;
+        /// <summary>What a check at a bench adds to the file, all at once at its end: the lines, and the awards in them.</summary>
+        static readonly List<string> Lines = new List<string>(), Ids = new List<string>();
 
         public static Action<string> Problem;
 
@@ -44,7 +46,9 @@ namespace DualSouls.Saves
             {
                 _file = file;
                 _account = None;
-                _checking = 0;
+                _checking = _awardingAll = 0;
+                Lines.Clear();
+                Ids.Clear();
                 OnAccount.Clear();
                 Recorded.Clear();
                 Waiting.Clear();
@@ -111,9 +115,9 @@ namespace DualSouls.Saves
             {
                 lock (Gate)
                 {
-                    if (_file == null || string.IsNullOrEmpty(name)) return true;
-                    // Awarded from what the loaded save contains. As on the PC, one the account has stays quiet.
-                    if (_checking != 0) return !OnAccount.Contains(name);
+                    if (_file == null || string.IsNullOrEmpty(name) || _awardingAll != 0) return true;
+                    // Asked for again at every rest. As on the PC, one the account has stays quiet.
+                    if (_checking != 0 && OnAccount.Contains(name)) return false;
                 }
                 if (name.IndexOfAny(new[] { ' ', '\t', '\r', '\n' }) >= 0) return true;
                 int slot;
@@ -132,6 +136,7 @@ namespace DualSouls.Saves
             long time = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
             Append("award " + name + " " + slot + " " + state + " " + hash + " " + _account + " " + time.ToString(CultureInfo.InvariantCulture));
             Recorded.Add(id);
+            if (_checking != 0) Ids.Add(id);
             if (state == Unknown && hash != None) Follow(hash, hash);
         }
 
@@ -156,10 +161,36 @@ namespace DualSouls.Saves
             catch (Exception e) { Report("a save with awards", e); }
         }
 
-        /// <summary>Woven around the game's own check of what a loaded save contains.</summary>
-        public static void BeforeLoadCheck() { lock (Gate) _checking++; }
+        /// <summary>
+        /// Woven around the game's check of everything the save has reached, which Hollow Knight makes at every
+        /// rest on a bench. Some achievements are awarded nowhere else, so they count like any other.
+        /// </summary>
+        public static void BeforeCheck() { lock (Gate) _checking++; }
 
-        public static void AfterLoadCheck() { lock (Gate) if (_checking > 0) _checking--; }
+        /// <summary>Never throws. What could not be written is tried again at the next rest.</summary>
+        public static void AfterCheck()
+        {
+            lock (Gate)
+            {
+                if (_checking == 0 || --_checking != 0) return;
+                try
+                {
+                    if (Lines.Count != 0) Write(string.Concat(Lines.ToArray()));
+                }
+                catch (Exception e)
+                {
+                    foreach (string id in Ids) Recorded.Remove(id);
+                    Report("the awards of a rest", e);
+                }
+                Lines.Clear();
+                Ids.Clear();
+            }
+        }
+
+        /// <summary>Woven around the game's own "award all", which it also runs at a rest when the save says so. Nothing is earned by it.</summary>
+        public static void BeforeAwardAll() { lock (Gate) _awardingAll++; }
+
+        public static void AfterAwardAll() { lock (Gate) if (_awardingAll > 0) _awardingAll--; }
 
         /// <summary>Woven in front of the game's question for its own list.</summary>
         public static bool ShowUnlocked(string name)
@@ -175,9 +206,16 @@ namespace DualSouls.Saves
 
         static void Append(string line)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_file));
             // Starts on a line of its own even after one that a crash cut short.
-            byte[] bytes = new UTF8Encoding(false).GetBytes("\n" + line + End + "\n");
+            line = "\n" + line + End + "\n";
+            if (_checking != 0) Lines.Add(line);
+            else Write(line);
+        }
+
+        static void Write(string text)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_file));
+            byte[] bytes = new UTF8Encoding(false).GetBytes(text);
             using (var stream = new FileStream(_file, FileMode.Append, FileAccess.Write, FileShare.Read))
             {
                 stream.Write(bytes, 0, bytes.Length);

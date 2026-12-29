@@ -10,6 +10,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.os.SystemClock
 import dev.silksong.launcher.profiles.GameProfile
+import dev.silksong.launcher.profiles.GameProfiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,9 +21,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.coroutines.resume
 
 /** The files of one game's achievements, on this device. */
 class AchievementFiles(private val profile: GameProfile, private val external: File, internal: File, private val log: (String) -> Unit) {
@@ -60,11 +63,22 @@ class AchievementFiles(private val profile: GameProfile, private val external: F
         }.filter { (_, hash) -> awards.waitsFor(hash) }.toMap()
     }
 
-    /** Whether to ask Steam without the player asking for it. [waiting]: something is ready to be sent. */
-    fun due(label: String, waiting: Boolean, now: Long = System.currentTimeMillis()): Boolean {
+    fun askAgainWhetherOwned() = state.change { accounts.values.forEach { it.notOwned = false } }
+
+    /** Whether to ask Steam without the player asking for it: only with the switch on. [waiting]: something is ready to be sent. */
+    fun due(label: String, send: Boolean, waiting: Boolean, now: Long = System.currentTimeMillis()): Boolean {
+        if (!send) return false
         val account = state.read().account(label)
+        // A "no" to the question about an empty account holds for a day.
+        val held = !account.emptyIsRight && account.seen.isEmpty() && now - account.emptyAskedAt in 0..DAY
         return !account.notOwned &&
-            (now - account.readAt !in 0..DAY || account.pending != null || waiting)
+            (now - account.readAt !in 0..DAY || account.pending != null || waiting && !held)
+    }
+
+    /** Whether the player may be asked now if the account has no achievements, at most once a day; notes that it happened. */
+    fun mayAskAboutEmpty(label: String, now: Long = System.currentTimeMillis()): Boolean = state.change {
+        val known = account(label)
+        (now - known.emptyAskedAt !in 0..DAY).also { if (it) known.emptyAskedAt = now }
     }
 
     private companion object {
@@ -108,19 +122,25 @@ class AchievementRuns(
             try {
                 withContext(Dispatchers.IO) { files.awards().settle() }
                 showNotice()
-                if (account !is CloudAccount.Steam) return@launch
-                if (played && settings.sendAchievements) askAboutSaves()
+                // With the switch off there is no connection that the player did not ask for.
+                if (account !is CloudAccount.Steam || !settings.sendAchievements) return@launch
+                if (played) askAboutSaves()
                 // Opening the launcher often leads straight into the game.
                 if (!played) delay(3_000)
                 val tried = lastTry[profile.id]
                 if (!played && tried != null && SystemClock.elapsedRealtime() - tried < RETRY) return@launch
                 val whose = withContext(Dispatchers.IO) { files.state.change { label(account.key(activity)) } }
-                waiting = settings.sendAchievements && withContext(Dispatchers.IO) { files.awards().ready(whose).isNotEmpty() }
-                if (!withContext(Dispatchers.IO) { files.due(whose, waiting) }) return@launch
+                waiting = withContext(Dispatchers.IO) { files.awards().ready(whose).isNotEmpty() }
+                if (!withContext(Dispatchers.IO) { files.due(whose, settings.sendAchievements, waiting) }) return@launch
                 lastTry[profile.id] = SystemClock.elapsedRealtime()
-                val outcome = look(account, whose, send = true) ?: return@launch
+                var outcome = look(account, whose, send = true) ?: return@launch
+                if (outcome.result == AchievementSync.Result.EMPTY && played && emptyIsRight(whose)) {
+                    outcome = look(account, whose, send = true) ?: return@launch
+                }
                 when {
-                    outcome.sent.isNotEmpty() -> report(activity.getString(R.string.achievements_result_sent, outcome.sent.size))
+                    outcome.sent.isNotEmpty() -> report(
+                        activity.resources.getQuantityString(R.plurals.achievements_result_sent, outcome.sent.size, outcome.sent.size),
+                    )
                     outcome.result == AchievementSync.Result.LATER -> report(activity.getString(R.string.achievements_result_later))
                 }
                 showNotice()
@@ -211,6 +231,23 @@ class AchievementRuns(
         }
     }
 
+    private suspend fun emptyIsRight(label: String): Boolean {
+        if (activity.isFinishing || activity.isDestroyed) return false
+        if (!withContext(Dispatchers.IO) { files.mayAskAboutEmpty(label) }) return false
+        val yes = suspendCancellableCoroutine<Boolean> { waiting ->
+            fun answer(value: Boolean) { if (waiting.isActive) waiting.resume(value) }
+            val dialog = AlertDialog.Builder(activity)
+                .setMessage(activity.getString(R.string.achievements_empty, profile.displayName))
+                .setPositiveButton(R.string.achievements_empty_yes) { _, _ -> answer(true) }
+                .setNegativeButton(R.string.achievements_empty_no) { _, _ -> answer(false) }
+                .setOnCancelListener { answer(false) }
+                .show()
+            waiting.invokeOnCancellation { activity.runOnUiThread { runCatching { dialog.dismiss() } } }
+        }
+        if (yes) withContext(Dispatchers.IO) { files.state.change { account(label).emptyIsRight = true } }
+        return yes
+    }
+
     private suspend fun explain(t: Throwable, account: CloudAccount?) {
         if (t is CancellationException) throw t
         currentCoroutineContext().ensureActive()
@@ -237,13 +274,14 @@ class AchievementRuns(
         private val running = Mutex()
         private val lastTry = mutableMapOf<String, Long>()
 
-        /** The player turned the switch on: a game that was not theirs may be by now. */
-        fun turnedOn(context: Context, profile: GameProfile) {
-            runCatching {
-                AchievementFiles(profile, context.getExternalFilesDir(null) ?: context.filesDir, context.filesDir, LauncherLog::log)
-                    .state.change { accounts.values.forEach { it.notOwned = false } }
-            }.onFailure { LauncherLog.log("Achievements: could not note the switch", it) }
-            lastTry.remove(profile.id)
+        /** The player turned the switch on: a game that was not theirs may be by now, whichever is shown. */
+        fun turnedOn(context: Context) {
+            val external = context.getExternalFilesDir(null) ?: context.filesDir
+            for (profile in GameProfiles.all) {
+                runCatching { AchievementFiles(profile, external, context.filesDir, LauncherLog::log).askAgainWhetherOwned() }
+                    .onFailure { LauncherLog.log("Achievements: could not note the switch", it) }
+            }
+            lastTry.clear()
         }
     }
 }

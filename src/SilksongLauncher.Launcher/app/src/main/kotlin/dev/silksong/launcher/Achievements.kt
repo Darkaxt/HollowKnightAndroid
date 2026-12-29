@@ -152,7 +152,11 @@ class AchievementSync(
     private val log: (String) -> Unit,
     private val pause: () -> Unit = { Thread.sleep(2_000) },
 ) {
-    enum class Result { READ, SENT, LATER, NOT_OWNED, DOUBTFUL, LOST, REFUSED }
+    enum class Result {
+        READ, SENT, LATER, NOT_OWNED, DOUBTFUL, LOST, REFUSED,
+        /** Something waits, but Steam has never shown an achievement, and only the player knows whether that is right. */
+        EMPTY,
+    }
 
     data class Outcome(val result: Result, val sent: List<String> = emptyList(), val unlocked: Int = 0, val total: Int = 0)
 
@@ -190,6 +194,11 @@ class AchievementSync(
         }
         change { dropped += unknown; done += known.filter { now.has(now.place(it)!!) } }
         if (missing.isEmpty()) return@use outcome(Result.READ)
+        // An answer that Steam left empty by mistake looks the same, and the stat would be written with our bits alone.
+        if (now.unlocked.isEmpty() && account.seen.isEmpty() && !account.emptyIsRight) {
+            log("Achievements: Steam shows none for this account; nothing is sent before the player confirms that")
+            return@use outcome(Result.EMPTY)
+        }
 
         // Its checksum and its values belong to the connection they came through.
         if (now.session !== source) throw IOException("the achievements were read in an earlier session")

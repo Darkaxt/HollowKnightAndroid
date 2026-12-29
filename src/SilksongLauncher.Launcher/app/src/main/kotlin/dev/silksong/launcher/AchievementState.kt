@@ -24,6 +24,10 @@ class AchievementState(private val file: File, private val log: (String) -> Unit
         /** When Steam was last read, 0 for never. */
         var readAt = 0L
         var notOwned = false
+        /** The player says that this account has no achievements in the game, as Steam does. */
+        var emptyIsRight = false
+        /** When the player was last asked that, 0 for never. */
+        var emptyAskedAt = 0L
     }
 
     class Content {
@@ -88,6 +92,8 @@ class AchievementState(private val file: File, private val log: (String) -> Unit
                 pending = one.optJSONObject("pending")?.let { stats -> stats.keys().asSequence().associate { it.toInt() to stats.getInt(it) } }
                 readAt = one.getLong("readAt")
                 notOwned = one.getBoolean("notOwned")
+                emptyIsRight = one.getBoolean("emptyIsRight")
+                emptyAskedAt = one.getLong("emptyAskedAt")
             }
         }
     }
@@ -97,6 +103,7 @@ class AchievementState(private val file: File, private val log: (String) -> Unit
         for ((label, one) in accounts) {
             val json = JSONObject().put("seen", JSONArray(one.seen)).put("done", JSONArray(one.done))
                 .put("dropped", JSONArray(one.dropped)).put("readAt", one.readAt).put("notOwned", one.notOwned)
+                .put("emptyIsRight", one.emptyIsRight).put("emptyAskedAt", one.emptyAskedAt)
             one.pending?.let { before -> json.put("pending", JSONObject().also { for ((stat, value) in before) it.put(stat.toString(), value) }) }
             all.put(label, json)
         }

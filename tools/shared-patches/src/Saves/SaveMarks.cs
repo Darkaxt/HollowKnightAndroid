@@ -62,6 +62,9 @@ namespace DualSouls.Saves
         /// <summary>Slots whose next write starts a new game, whatever file still lies there.</summary>
         static readonly HashSet<int> Fresh = new HashSet<int>();
         static readonly Dictionary<int, KeyValuePair<string, long>> Written = new Dictionary<int, KeyValuePair<string, long>>();
+        /// <summary>What was read of a slot's save: its hash, for a file of this length and time.</summary>
+        static readonly Dictionary<int, KeyValuePair<string, KeyValuePair<long, DateTime>>> Hashed =
+            new Dictionary<int, KeyValuePair<string, KeyValuePair<long, DateTime>>>();
         static readonly List<string> Lines = new List<string>();
         static readonly Dictionary<string, string> States = new Dictionary<string, string>(StringComparer.Ordinal);
         // What the shared progress in the game's memory holds until the game ends, whenever it is written.
@@ -101,6 +104,7 @@ namespace DualSouls.Saves
                 Restoring.Clear();
                 Fresh.Clear();
                 Written.Clear();
+                Hashed.Clear();
                 Lines.Clear();
                 States.Clear();
                 _cleanLines = 0;
@@ -381,7 +385,14 @@ namespace DualSouls.Saves
         static string HashOf(int slot, FileInfo file)
         {
             KeyValuePair<string, long> last;
-            return Written.TryGetValue(slot, out last) && last.Value == file.Length ? last.Key : Hash(File.ReadAllBytes(file.FullName));
+            if (Written.TryGetValue(slot, out last) && last.Value == file.Length) return last.Key;
+            // Hollow Knight asks for some 40 achievements at one rest.
+            var now = new KeyValuePair<long, DateTime>(file.Length, file.LastWriteTimeUtc);
+            KeyValuePair<string, KeyValuePair<long, DateTime>> read;
+            if (Hashed.TryGetValue(slot, out read) && read.Value.Key == now.Key && read.Value.Value == now.Value) return read.Key;
+            string hash = Hash(File.ReadAllBytes(file.FullName));
+            Hashed[slot] = new KeyValuePair<string, KeyValuePair<long, DateTime>>(hash, now);
+            return hash;
         }
 
         /// <summary>Of the save now in the slot; null for an empty one.</summary>

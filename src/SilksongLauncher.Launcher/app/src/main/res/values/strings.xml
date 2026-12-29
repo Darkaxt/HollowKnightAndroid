@@ -103,9 +103,9 @@
     <string name="settings_kept_busy">Cloud saves are being transferred right now. Try again in a moment. Nothing was changed.</string>
     <string name="settings_kept_failed">The save could not be restored. The one on this device is unchanged.</string>
     <string name="achievements_send">Send achievements to Steam</string>
-    <string name="achievements_send_subtitle">What you earn here is unlocked on your Steam account when you return from the game. Achievements earned in a save that tools were used in stay here.</string>
+    <string name="achievements_send_subtitle">What you earn here is unlocked on your Steam account when you return from the game. Achievements earned in a save that tools were used in stay here. While this is off, the app does not contact Steam about achievements by itself.</string>
     <string name="achievements_check">Check achievements</string>
-    <string name="achievements_check_subtitle">Reads what your Steam account has unlocked and lists it in the log. Changes nothing on the account.</string>
+    <string name="achievements_check_subtitle">Reads what your Steam account has unlocked, lists it in the log and shows it as unlocked in the game. Changes nothing on the account.</string>
     <string name="achievements_checking">Reading the achievements from Steam…</string>
     <string name="achievements_checked">Your Steam account has %1$d of %2$d achievements. Their names are in the log. Nothing was changed on the account.</string>
     <string name="achievements_check_failed">The achievements could not be read from Steam. The log says why. Nothing was changed on the account.</string>
@@ -114,7 +114,13 @@
     <string name="achievements_not_owned">Your Steam account does not own %1$s, so its achievements cannot be sent there.</string>
     <string name="achievements_lost">An achievement that was on your Steam account is not shown there any more since the last ones were sent. Sending achievements has been switched off. The log has the details.</string>
     <string name="achievements_refused">Steam did not accept the achievements. Sending them has been switched off. You can switch it on again in Settings.</string>
-    <string name="achievements_result_sent">%1$d achievement(s) sent to Steam</string>
+    <string name="achievements_empty">Steam shows no achievements for %1$s on your account. Is that right?\n\nIf you have some there, choose No: nothing is sent then.</string>
+    <string name="achievements_empty_yes">Yes, none yet</string>
+    <string name="achievements_empty_no">No</string>
+    <plurals name="achievements_result_sent">
+        <item quantity="one">%1$d achievement sent to Steam</item>
+        <item quantity="other">%1$d achievements sent to Steam</item>
+    </plurals>
     <string name="achievements_result_later">achievements will be sent to Steam later</string>
     <string name="action_settings">Settings</string>
     <string name="action_logs">View logs</string>

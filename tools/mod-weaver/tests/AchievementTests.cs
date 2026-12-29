@@ -5,7 +5,7 @@ using Mono.Cecil.Cil;
 
 namespace ModWeaver.RegressionTests;
 
-// The award call, the list, the check of a loaded save and the question before an award, as both games have them.
+// The award call, the list, the check of the whole save, "award all" and the question before an award, as both games have them.
 internal static class AchievementTests
 {
     static TypeDefinition Class(ModuleDefinition module, string space, string name)
@@ -30,7 +30,7 @@ internal static class AchievementTests
     }
 
     /// <summary>Everything is called on null, as the test only looks at who is called and in which order.</summary>
-    static AssemblyDefinition Game(bool loadedSaveAwards, bool asksBefore, string can = "CanAwardAchievement")
+    static AssemblyDefinition Game(bool checkAwards, bool asksBefore, string can = "CanAwardAchievement")
     {
         var game = Fixture.NewAssembly("Assembly-CSharp");
         var module = game.MainModule;
@@ -65,6 +65,13 @@ internal static class AchievementTests
         il.Emit(OpCodes.Ldc_I4_0);
         il.Emit(OpCodes.Ret);
 
+        var all = Instance(handler, "AwardAllAchievements", types.Void);
+        il = all.Body.GetILProcessor();
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldstr, "CHARMED");
+        il.Emit(OpCodes.Call, award);
+        il.Emit(OpCodes.Ret);
+
         var manager = Class(module, "", "GameManager");
         var awards = Instance(manager, "AwardAchievement", types.Void, types.String);
         awards.Body.GetILProcessor().Emit(OpCodes.Ret);
@@ -72,9 +79,9 @@ internal static class AchievementTests
         il = isAwarded.Body.GetILProcessor();
         il.Emit(OpCodes.Ldc_I4_1);
         il.Emit(OpCodes.Ret);
-        var loaded = Instance(manager, "CheckAllAchievements", types.Void);
-        il = loaded.Body.GetILProcessor();
-        if (loadedSaveAwards)
+        var check = Instance(manager, "CheckAllAchievements", types.Void);
+        il = check.Body.GetILProcessor();
+        if (checkAwards)
         {
             // Two ways out, as in Hollow Knight.
             var second = il.Create(OpCodes.Nop);
@@ -82,7 +89,7 @@ internal static class AchievementTests
             il.Emit(OpCodes.Brtrue_S, second);
             il.Emit(OpCodes.Ret);
             il.Append(second);
-            Note(il, "load;");
+            Note(il, "check;");
         }
         il.Emit(OpCodes.Ret);
 
@@ -133,15 +140,14 @@ internal static class AchievementTests
         }
         Hook("Awarding", true, types.String);
         Hook("ShowUnlocked", true, types.String);
-        Hook("BeforeLoadCheck", null);
-        Hook("AfterLoadCheck", null);
+        foreach (string name in new[] { "BeforeCheck", "AfterCheck", "BeforeAwardAll", "AfterAwardAll" }) Hook(name, null);
         if (complete) Hook("AskedBeforeAward", false, types.Object, types.String);
         return patches;
     }
 
     static void Expect(bool holds, string what) { if (!holds) throw new InvalidOperationException(what); }
 
-    /// <summary>Hollow Knight awards from a loaded save, Silksong asks before an award.</summary>
+    /// <summary>Hollow Knight checks the whole save at a rest, Silksong asks before an award.</summary>
     internal static void Fits(bool silksong)
     {
         using var patches = Patches();
@@ -180,15 +186,18 @@ internal static class AchievementTests
             Expect((bool)Run("AchievementHandler", "AchievementWasAwarded", "CHARMED")!, "the account's achievement shows");
             Expect(!(bool)Run("AchievementHandler", "AchievementWasAwarded", "QUIET")!, "for others the game answers");
 
+            Run("AchievementHandler", "AwardAllAchievements");
+            Expect(Called() == "BeforeAwardAll;Awarding;AfterAwardAll;|award;", "award all is wrapped: " + Called());
+
             Run("GameManager", "CheckAllAchievements");
-            Expect(Called() == "BeforeLoadCheck;AfterLoadCheck;|" + (silksong ? "" : "load;"), "the check is wrapped: " + Called());
+            Expect(Called() == "BeforeCheck;AfterCheck;|" + (silksong ? "" : "check;"), "the check is wrapped: " + Called());
             if (!silksong)
             {
                 log.SetValue(null, null);
                 calls.SetValue(null, "");
                 loadedGame.GetType("GameManager")!.GetMethod("CheckAllAchievements")!
                     .Invoke(RuntimeHelpers.GetUninitializedObject(loadedGame.GetType("GameManager")!), null);
-                Expect((string)calls.GetValue(null)! == "BeforeLoadCheck;AfterLoadCheck;", "also on its early way out");
+                Expect((string)calls.GetValue(null)! == "BeforeCheck;AfterCheck;", "also on its early way out");
             }
             else Expect(!(bool)Run("Cutscene", "Start")! && Called().StartsWith("AskedBeforeAward;"), "the question before an award is answered with no");
             Expect((bool)Run("Cutscene", "OnlyAsks")! && Called() == "|", "a question without an award stays the game's");

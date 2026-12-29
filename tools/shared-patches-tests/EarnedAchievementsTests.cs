@@ -142,19 +142,115 @@ public sealed class EarnedAchievementsTests : IDisposable
         Assert.Empty(Lines());
     }
 
+    /// <summary>What Hollow Knight does at every rest.</summary>
+    static void Rest(params string[] names)
+    {
+        EarnedAchievements.BeforeCheck();
+        foreach (string name in names) Assert.True(EarnedAchievements.Awarding(name));
+        EarnedAchievements.AfterCheck();
+    }
+
+    [Theory]
+    [InlineData("clean")]
+    [InlineData("unknown")]
+    [InlineData("marked")]
+    public void An_award_at_a_rest_counts_by_its_save_like_any_other(string state)
+    {
+        string hash = "-";
+        if (state == "unknown") hash = Old(1, "from before"); else Write(1, "clean");
+        if (state == "marked") SaveMarks.ToolUsed("unlock_maps");
+        Rest("PROTECTED", "MASKED");
+        Rest("PROTECTED", "MASKED");
+        Restart();
+        if (state != "marked") Rest("PROTECTED", "MASKED");
+        Assert.Equal(new[] { $"PROTECTED 1 {state} {hash} -", $"MASKED 1 {state} {hash} -" }, Awards());
+        Assert.All(Lines(), line => Assert.EndsWith(" .", line));
+        if (state != "unknown") return;
+        string next = Write(1, "played on");
+        Assert.Equal("save " + hash + " " + next + " .", Lines()[^1]);
+    }
+
     [Fact]
-    public void What_a_loaded_save_contains_is_awarded_but_not_written_down()
+    public void One_the_account_has_stays_quiet_at_a_rest_and_is_not_written_down()
     {
         HandOver("account abc", "unlocked ON_ACCOUNT");
         Write(1, "clean");
-        EarnedAchievements.BeforeLoadCheck();
-        Assert.True(EarnedAchievements.Awarding("CHARMED"));
+        EarnedAchievements.BeforeCheck();
         Assert.False(EarnedAchievements.Awarding("ON_ACCOUNT"));   // no pop-up, and not into the player's file
-        EarnedAchievements.AfterLoadCheck();
-        Assert.Empty(Lines());
-
         Assert.True(EarnedAchievements.Awarding("CHARMED"));
+        EarnedAchievements.AfterCheck();
         Assert.Equal(new[] { "CHARMED 1 clean - abc" }, Awards());
+    }
+
+    [Fact]
+    public void A_rest_while_a_tool_runs_writes_nothing()
+    {
+        Write(1, "clean");
+        SaveMarks.While("unlock_maps", () => { Rest("CHARMED"); return true; });
+        SaveMarks.ToolPending("load_from_slot", true);
+        Rest("CHARMED");
+        SaveMarks.ToolPending("load_from_slot", false);
+        Assert.Empty(Lines());
+    }
+
+    [Fact]
+    public void The_games_own_award_all_writes_nothing_also_at_a_rest()
+    {
+        Write(1, "clean");
+        EarnedAchievements.BeforeCheck();
+        EarnedAchievements.BeforeAwardAll();
+        Assert.True(EarnedAchievements.Awarding("CHARMED"));
+        EarnedAchievements.AfterAwardAll();
+        EarnedAchievements.AfterCheck();
+        Assert.Empty(Lines());
+        Rest("CHARMED");
+        Assert.Single(Lines());
+    }
+
+    [Fact]
+    public void Forty_awards_at_one_rest_read_an_unwritten_save_once()
+    {
+        string problem = null;
+        string hash = Old(1, "from before");
+        string[] names = Enumerable.Range(0, 40).Select(i => "NAME_" + i).ToArray();
+        SaveMarks.Problem = EarnedAchievements.Problem = message => problem = message;
+        try
+        {
+            EarnedAchievements.BeforeCheck();
+            Assert.True(EarnedAchievements.Awarding(names[0]));
+            // Whoever reads the save again now fails, and says so.
+            using (new FileStream(Save(1), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                Assert.Throws<IOException>(() => File.ReadAllBytes(Save(1)));
+                foreach (string name in names.Skip(1)) Assert.True(EarnedAchievements.Awarding(name));
+                EarnedAchievements.AfterCheck();
+                Rest(names);
+            }
+        }
+        finally { SaveMarks.Problem = EarnedAchievements.Problem = null; }
+        Assert.Null(problem);
+        Assert.Equal(names.Select(name => $"{name} 1 unknown {hash} -"), Awards());
+    }
+
+    [Fact]
+    public void A_save_that_changed_is_read_again()
+    {
+        Old(1, "one");
+        Rest("CHARMED");
+        string hash = Old(1, "another");
+        Rest("CHARMED");
+        Assert.Contains($"CHARMED 1 unknown {hash} -", Awards());
+    }
+
+    [Fact]
+    public void Awards_of_a_rest_that_could_not_be_written_come_with_the_next()
+    {
+        Write(1, "clean");
+        Directory.CreateDirectory(Record);   // a folder in the place of the file
+        Rest("CHARMED");
+        Directory.Delete(Record);
+        Rest("CHARMED");
+        Assert.Equal(new[] { "CHARMED 1 clean - -" }, Awards());
     }
 
     [Fact]

@@ -187,7 +187,7 @@ class SettingsActivity : Activity() {
         send.isChecked = settings.sendAchievements
         send.setOnCheckedChangeListener { _, checked ->
             settings.sendAchievements = checked
-            if (checked) AchievementRuns.turnedOn(this, profile)
+            if (checked) AchievementRuns.turnedOn(this)
             LauncherLog.log("Settings: send achievements to Steam → $checked")
         }
         val runs = AchievementRuns(this, profile, settings, achievementScope)

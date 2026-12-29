@@ -10,12 +10,12 @@ internal static partial class Builtin
     const string AchievementsGate = "DualSoulsAchievementsGate";
 
     /// <summary>
-    /// Four places, all or none of them. Optional like the save marks: without them a port plays as before,
+    /// Five places, all or none of them. Optional like the save marks: without them a port plays as before,
     /// and no achievement goes to Steam.
     ///
     /// Awarded: behind the game's own checks and in front of its question whether it is unlocked already.
-    /// Shown: the question of the game's list. Loaded: the check of what a loaded save contains, which only
-    /// Hollow Knight still does. Asked before: Silksong's cutscenes award only what is not unlocked yet.
+    /// Shown: the question of the game's list. Checked: everything the save has reached, which
+    /// Hollow Knight asks for at every rest and Silksong no longer does. All: the game's own "award all". Asked before: Silksong's cutscenes award only what is not unlocked yet.
     /// </summary>
     internal static bool WeaveAchievements(AssemblyDefinition game, AssemblyDefinition patches, List<string> notes)
     {
@@ -41,17 +41,20 @@ internal static partial class Builtin
         var handler = module.GetType("AchievementHandler");
         var award = Find(handler, "AwardAchievementToPlayer", false, nothing, text);
         var shown = Find(handler, "AchievementWasAwarded", false, yesNo, text);
-        var loaded = Find(module.GetType("GameManager"), "CheckAllAchievements", false, nothing);
+        var check = Find(module.GetType("GameManager"), "CheckAllAchievements", false, nothing);
+        var all = Find(handler, "AwardAllAchievements", false, nothing);
         var hooks = patches.MainModule.GetType(AchievementsType);
         var awarding = Find(hooks, "Awarding", true, yesNo, text);
         var showUnlocked = Find(hooks, "ShowUnlocked", true, yesNo, text);
-        var before = Find(hooks, "BeforeLoadCheck", true, nothing);
-        var after = Find(hooks, "AfterLoadCheck", true, nothing);
+        var before = Find(hooks, "BeforeCheck", true, nothing);
+        var after = Find(hooks, "AfterCheck", true, nothing);
+        var beforeAll = Find(hooks, "BeforeAwardAll", true, nothing);
+        var afterAll = Find(hooks, "AfterAwardAll", true, nothing);
         var asked = Find(hooks, "AskedBeforeAward", true, yesNo, MetadataType.Object, text);
         var checks = award?.Body.Instructions.Where(i => Calls(i, "AchievementHandler", "CanAwardAchievement") &&
             i.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S).ToList();
-        if (award is null || shown is null || loaded is null || awarding is null || showUnlocked is null ||
-            before is null || after is null || asked is null || checks is not { Count: 1 })
+        if (award is null || shown is null || check is null || all is null || awarding is null || showUnlocked is null ||
+            before is null || after is null || beforeAll is null || afterAll is null || asked is null || checks is not { Count: 1 })
         {
             notes.Add("achievements: the game's award call is not as expected; none will be sent to Steam");
             return false;
@@ -74,7 +77,8 @@ internal static partial class Builtin
             il.Create(OpCodes.Brfalse, first), il.Create(OpCodes.Ldc_I4_1), il.Create(OpCodes.Ret),
         }) il.InsertBefore(first, added);
 
-        WrapInFinally(loaded, module.ImportReference(before), module.ImportReference(after));
+        WrapInFinally(check, module.ImportReference(before), module.ImportReference(after));
+        WrapInFinally(all, module.ImportReference(beforeAll), module.ImportReference(afterAll));
 
         int questions = 0;
         foreach (var method in module.GetTypes().SelectMany(type => type.Methods).Where(method => method.HasBody))
@@ -90,7 +94,7 @@ internal static partial class Builtin
         }
         module.Types.Add(new TypeDefinition("", AchievementsGate,
             TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed, module.TypeSystem.Object));
-        notes.Add($"achievements: woven into the game's award call, its list and its check of a loaded save, and {questions} question(s) before an award");
+        notes.Add($"achievements: woven into the game's award call, its list, its check of the whole save and its \"award all\", and {questions} question(s) before an award");
         return true;
     }
 

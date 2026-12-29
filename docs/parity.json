@@ -3559,7 +3559,7 @@
    "checks": [
     {
      "id": "record",
-     "name": "Awards in play are recorded; loads and tools are not",
+     "name": "Awards in play and at a rest are recorded; tools are not",
      "verified": {}
     },
     {
