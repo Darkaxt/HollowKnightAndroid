@@ -265,6 +265,27 @@ class SaveSyncTest(private val game: String) {
     }
 
     @Test
+    fun aRefusedUploadAfterASettledConflictIsNotUpToDate() {
+        synced()
+        record.also { it.unchecked = true }.save()
+        save("user1.dat", "here")
+        cloud.put("user1.dat", "there")
+        ask.side = Side.DEVICE
+        assertEquals(SaveSync.Outcome(notUploaded = 1), up())
+        assertEquals(listOf("conflict 1", "unchecked [1]"), ask.asked)
+        // Each save once, and the game's copies not at all.
+        save("user2.dat", "only here"); save(copy, "a copy")
+        assertEquals(SaveSync.Outcome(notUploaded = 2), up())
+        // A conflict left open is reported only as that.
+        ask.side = null
+        assertEquals(SaveSync.Outcome(cancelled = true, notUploaded = 1), up())
+        assertEquals("here", here("user1.dat"))
+        assertEquals("there", cloud.text("user1.dat"))
+        assertEquals(setOf("user1.dat"), cloud.files.keys.toSet())
+        assertTrue(record.unchecked)
+    }
+
+    @Test
     fun aConflictLeftOpenIsReportedOnce() {
         synced()
         save("user1.dat", "here")
