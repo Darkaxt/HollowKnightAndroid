@@ -14,6 +14,7 @@ namespace DualSouls.Voices
     {
         public const string FileName = "settings.txt";
         public const string VolumeKey = "volume";
+        public const string PageOpenedKey = "page_opened";
         public const int MinVolume = 0;
         public const int MaxVolume = 10;
         public const int DefaultVolume = 10;
@@ -23,6 +24,7 @@ namespace DualSouls.Voices
         readonly string _path;
         readonly List<string> _lines = new List<string>();
         int _volume = DefaultVolume;
+        bool _pageOpened;
         bool _fileKnown;
         DateTime _lastWriteUtc;
         long _lastLength;
@@ -39,6 +41,32 @@ namespace DualSouls.Voices
         {
             get { return _volume; }
             set { _volume = ClampVolume(value); }
+        }
+
+        public bool PageOpened
+        {
+            get { return _pageOpened; }
+            set { _pageOpened = value; }
+        }
+
+        /// <summary>Steps the volume bar by delta (e.g. -1 or +1 on pad), clamped to 0..10.</summary>
+        public static int StepVolume(int current, int delta)
+        {
+            return ClampVolume(current + delta);
+        }
+
+        /// <summary>Maps a normalized horizontal touch/drag position (0..1) on the bar to 0..10.</summary>
+        public static int VolumeFromNormalized(float normalized)
+        {
+            if (float.IsNaN(normalized) || normalized <= 0f) return MinVolume;
+            if (normalized >= 1f) return MaxVolume;
+            return ClampVolume((int)Math.Round(normalized * MaxVolume, MidpointRounding.AwayFromZero));
+        }
+
+        /// <summary>Maps a volume value (0..10) to a normalized bar position (0..1).</summary>
+        public static float NormalizedFromVolume(int value)
+        {
+            return ClampVolume(value) / (float)MaxVolume;
         }
 
         public static int ClampVolume(int value)
@@ -74,6 +102,7 @@ namespace DualSouls.Voices
         {
             _lines.Clear();
             _volume = DefaultVolume;
+            _pageOpened = false;
             if (string.IsNullOrEmpty(_path) || !File.Exists(_path))
             {
                 _fileKnown = false;
@@ -161,10 +190,17 @@ namespace DualSouls.Voices
                 int eq = line.IndexOf('=');
                 if (eq <= 0) continue;
                 string key = line.Substring(0, eq).Trim();
-                if (!string.Equals(key, VolumeKey, StringComparison.Ordinal)) continue;
-                int parsed;
-                if (TryParseVolume(line.Substring(eq + 1), out parsed))
-                    _volume = parsed;
+                string val = line.Substring(eq + 1).Trim();
+                if (string.Equals(key, VolumeKey, StringComparison.Ordinal))
+                {
+                    int parsed;
+                    if (TryParseVolume(val, out parsed))
+                        _volume = parsed;
+                }
+                else if (string.Equals(key, PageOpenedKey, StringComparison.Ordinal))
+                {
+                    _pageOpened = val == "1" || string.Equals(val, "true", StringComparison.OrdinalIgnoreCase);
+                }
             }
         }
 
@@ -172,23 +208,39 @@ namespace DualSouls.Voices
         {
             var sb = new StringBuilder();
             bool wroteVolume = false;
+            bool wroteOpened = false;
             for (int i = 0; i < _lines.Count; i++)
             {
                 string line = _lines[i];
                 int eq = line.IndexOf('=');
-                if (eq > 0 && string.Equals(line.Substring(0, eq).Trim(), VolumeKey, StringComparison.Ordinal))
+                if (eq > 0)
                 {
-                    if (!wroteVolume)
+                    string key = line.Substring(0, eq).Trim();
+                    if (string.Equals(key, VolumeKey, StringComparison.Ordinal))
                     {
-                        sb.Append(VolumeKey).Append('=').Append(_volume.ToString(CultureInfo.InvariantCulture)).Append('\n');
-                        wroteVolume = true;
+                        if (!wroteVolume)
+                        {
+                            sb.Append(VolumeKey).Append('=').Append(_volume.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                            wroteVolume = true;
+                        }
+                        continue;
                     }
-                    continue;
+                    if (string.Equals(key, PageOpenedKey, StringComparison.Ordinal))
+                    {
+                        if (_pageOpened && !wroteOpened)
+                        {
+                            sb.Append(PageOpenedKey).Append("=1\n");
+                            wroteOpened = true;
+                        }
+                        continue;
+                    }
                 }
                 sb.Append(line).Append('\n');
             }
             if (!wroteVolume)
                 sb.Append(VolumeKey).Append('=').Append(_volume.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            if (_pageOpened && !wroteOpened)
+                sb.Append(PageOpenedKey).Append("=1\n");
             return sb.ToString();
         }
 

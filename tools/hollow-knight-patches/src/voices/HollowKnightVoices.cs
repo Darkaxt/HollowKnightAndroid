@@ -65,6 +65,35 @@ namespace DualSouls.Voices
         /// <summary>The voices are on and running. Every hook asks this first.</summary>
         public static bool Active { get { return _current != null; } }
 
+        public static int CurrentVolume
+        {
+            get { return _current != null && _current._settings != null ? _current._settings.Volume : VoiceSettings.DefaultVolume; }
+        }
+
+        public static bool PageOpened
+        {
+            get { return _current != null && _current._settings != null && _current._settings.PageOpened; }
+        }
+
+        public static void SetVolume(int volume)
+        {
+            if (_current == null) return;
+            int clamped = VoiceSettings.ClampVolume(volume);
+            if (_current._settings != null)
+            {
+                _current._settings.Volume = clamped;
+                _current._settings.Save();
+            }
+            if (_current._source != null) _current._source.volume = _current.Volume();
+        }
+
+        public static void MarkPageOpened()
+        {
+            if (_current == null || _current._settings == null || _current._settings.PageOpened) return;
+            _current._settings.PageOpened = true;
+            _current._settings.Save();
+        }
+
         /// <summary>A line is being read or heard, or waits for the game to go on.</summary>
         public static bool IsPlaying { get { return _current != null && _current._wanted != null; } }
 
@@ -249,6 +278,7 @@ namespace DualSouls.Voices
         void OnDestroy()
         {
             if (!ReferenceEquals(_current, this)) return;
+            VoicePage.Detach();
             SceneManager.activeSceneChanged -= SceneChanged;
             End();
             foreach (AssetBundle bundle in _bundles)
@@ -382,6 +412,11 @@ namespace DualSouls.Voices
             }
             if (_clip != null) Resources.UnloadAsset(_clip);
             _clip = null;
+        }
+
+        void OnGUI()
+        {
+            VoicePage.DrawFirstTimeNote();
         }
 
         void Update()
@@ -529,19 +564,16 @@ namespace DualSouls.Voices
                 case "stop":
                     Stop();
                     return "ok";
+                case "page":
+                    return VoicePage.Command(argument);
                 case "volume":
                 {
                     if (string.IsNullOrEmpty(argument))
-                        return "volume=" + (_current._settings != null ? _current._settings.Volume : VoiceSettings.DefaultVolume);
+                        return "volume=" + CurrentVolume;
                     int parsed;
                     if (!VoiceSettings.TryParseVolume(argument, out parsed))
                         return "error volume [0-10]";
-                    if (_current._settings != null)
-                    {
-                        _current._settings.Volume = parsed;
-                        _current._settings.Save();
-                    }
-                    if (_current._source != null) _current._source.volume = _current.Volume();
+                    SetVolume(parsed);
                     return "ok volume=" + parsed;
                 }
                 case "list":
@@ -565,7 +597,7 @@ namespace DualSouls.Voices
                     return Play(parts[0].Trim(), effect, Mathf.Max(0f, trim)) ? "ok" : "error no recording " + parts[0];
                 }
                 default:
-                    return "error voice [on|off|state|stop|volume [0-10]|list <text>|play <name>[|effect[|trim]]|extras [load|video|scene|close]]";
+                    return "error voice [on|off|state|stop|volume [0-10]|page [open|close|state]|list <text>|play <name>[|effect[|trim]]|extras [load|video|scene|close]]";
             }
         }
 

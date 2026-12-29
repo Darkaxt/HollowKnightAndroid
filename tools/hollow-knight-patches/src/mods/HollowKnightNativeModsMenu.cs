@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using DualSouls.Mods;
 using DualSouls.Skins;
+using DualSouls.Voices;
 using GlobalEnums;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -444,6 +445,7 @@ namespace DualSouls.Mods.HollowKnight
                 _binding = new NativeMenuBinding(
                     manager, manager.optionsMenuScreen, _modsScreen, _skinsScreen,
                     _session, _menu, _entryRoot, _skinsEntryRoot);
+                VoicePage.Attach(_ui, _modsScreen);
                 _topologyWarningLogged = false;
                 Debug.Log("[HK Mods] bound native paused Options -> Mods/Skins routes.");
             }
@@ -1847,6 +1849,7 @@ namespace DualSouls.Mods.HollowKnight
             _gameOptionsTemplate = null;
             _selectionBeforeOpen = null;
             if (_entryRoot != null) UnityObject.Destroy(_entryRoot);
+            VoicePage.Detach();
             if (_skinsEntryRoot != null) UnityObject.Destroy(_skinsEntryRoot);
             if (_modsScreen != null) UnityObject.Destroy(_modsScreen.gameObject);
             if (_skinsScreen != null) UnityObject.Destroy(_skinsScreen.gameObject);

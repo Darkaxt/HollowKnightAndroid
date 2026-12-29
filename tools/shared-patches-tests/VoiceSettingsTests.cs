@@ -62,4 +62,38 @@ public class VoiceSettingsTests : IDisposable
         Assert.Equal(0.25f, VoiceSettings.EffectiveVolume(5, 5f), 3);
         Assert.Equal(1f, VoiceSettings.EffectiveVolume(10, 10f), 3);
     }
+
+    [Fact]
+    public void Volume_bar_steps_and_touch_mapping_clamp_to_range()
+    {
+        Assert.Equal(0, VoiceSettings.StepVolume(0, -1));
+        Assert.Equal(1, VoiceSettings.StepVolume(0, 1));
+        Assert.Equal(10, VoiceSettings.StepVolume(10, 1));
+        Assert.Equal(9, VoiceSettings.StepVolume(10, -1));
+
+        Assert.Equal(0, VoiceSettings.VolumeFromNormalized(-0.2f));
+        Assert.Equal(0, VoiceSettings.VolumeFromNormalized(0f));
+        Assert.Equal(5, VoiceSettings.VolumeFromNormalized(0.5f));
+        Assert.Equal(7, VoiceSettings.VolumeFromNormalized(0.66f));
+        Assert.Equal(10, VoiceSettings.VolumeFromNormalized(1.5f));
+        Assert.Equal(0.5f, VoiceSettings.NormalizedFromVolume(5), 3);
+    }
+
+    [Fact]
+    public void Page_opened_flag_persists_without_losing_volume_or_unknown_lines()
+    {
+        string path = Path.Combine(_dir, "settings.txt");
+        File.WriteAllText(path, "volume=7\nother=keep\n");
+        var settings = new VoiceSettings(path);
+        Assert.False(settings.PageOpened);
+
+        settings.PageOpened = true;
+        Assert.True(settings.Save());
+
+        var reloaded = new VoiceSettings(path);
+        Assert.True(reloaded.PageOpened);
+        Assert.Equal(7, reloaded.Volume);
+        Assert.Contains("page_opened=1\n", File.ReadAllText(path));
+        Assert.Contains("other=keep\n", File.ReadAllText(path));
+    }
 }
