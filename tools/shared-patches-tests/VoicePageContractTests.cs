@@ -77,8 +77,10 @@ public class VoicePageContractTests
     {
         string page = ReadVoiceFile("VoicePage.cs");
         Assert.Contains("nameof(UIManager.ApplyAudioMenuSettings)", page);
-        Assert.Contains("CancelAction.ApplyAudioSettings", page);
+        Assert.DoesNotContain("CancelAction.ApplyAudioSettings", page);
+        Assert.Contains("\"ApplyButton\"", page);
         Assert.DoesNotContain("\"BACK\"", page);
+        Assert.Contains("_audioLastSlider", page);
         Assert.Contains("typeof(MenuAudioSlider).GetField(\"slider\"", page);
         Assert.Contains("typeof(MenuAudioSlider).GetField(\"textUI\"", page);
         Assert.Contains("DestroyImmediate(audioSlider);", page);

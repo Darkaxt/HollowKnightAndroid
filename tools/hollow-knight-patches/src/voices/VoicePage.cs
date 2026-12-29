@@ -57,6 +57,7 @@ namespace DualSouls.Voices
         GameObject _audioEntryRoot;
         MenuButton _audioEntrySelectable;
         MenuButton _audioBackButton;
+        Selectable _audioLastSlider;
 
         Slider _volumeSlider;
         Text _volumeValueText;
@@ -265,6 +266,7 @@ namespace DualSouls.Voices
                 }
                 Transform content = _audioScreen.content != null ? _audioScreen.content.transform : null;
                 if (content == null) return;
+                _audioLastSlider = FindLastAudioSlider(_audioScreen);
                 _audioEntryRoot = BuildAudioEntryButton(content, _audioBackButton, "VOICES", out _audioEntrySelectable);
                 EnsureAudioEntryNavigation(_audioScreen, _audioEntrySelectable, _audioBackButton);
             }
@@ -512,17 +514,20 @@ namespace DualSouls.Voices
         {
             if (screen == null || screen.controls == null) return null;
             MenuButton[] buttons = screen.controls.GetComponentsInChildren<MenuButton>(true);
+            MenuButton byName = null;
             for (int i = 0; i < buttons.Length; i++)
             {
                 MenuButton btn = buttons[i];
                 if (btn == null) continue;
-                if (btn.cancelAction == CancelAction.ApplyAudioSettings) return btn;
+                if (string.Equals(btn.gameObject.name, "ApplyButton", StringComparison.Ordinal))
+                    byName = btn;
                 EventTrigger trigger = btn.GetComponent<EventTrigger>();
                 if (trigger == null || trigger.triggers == null) continue;
                 for (int t = 0; t < trigger.triggers.Count; t++)
                 {
                     EventTrigger.Entry entry = trigger.triggers[t];
-                    if (entry == null || entry.callback == null) continue;
+                    if (entry == null || (entry.eventID != EventTriggerType.Submit &&
+                        entry.eventID != EventTriggerType.PointerClick) || entry.callback == null) continue;
                     for (int p = 0; p < entry.callback.GetPersistentEventCount(); p++)
                     {
                         if (ui != null && ReferenceEquals(entry.callback.GetPersistentTarget(p), ui) &&
@@ -532,17 +537,22 @@ namespace DualSouls.Voices
                     }
                 }
             }
-            return null;
+            return byName;
         }
 
-        static void EnsureAudioEntryNavigation(MenuScreen audioScreen, Selectable entry, Selectable back)
+        static Selectable FindLastAudioSlider(MenuScreen audioScreen)
+        {
+            if (audioScreen == null || audioScreen.content == null) return null;
+            Slider[] sliders = audioScreen.content.GetComponentsInChildren<Slider>(false);
+            return sliders.Length > 0 ? (Selectable)sliders[sliders.Length - 1] : null;
+        }
+
+        void EnsureAudioEntryNavigation(MenuScreen audioScreen, Selectable entry, Selectable back)
         {
             if (audioScreen == null || entry == null || back == null) return;
-            // Insert VOICES right below the last Audio slider (MusicSlider) and above Defaults/Back.
-            Slider[] sliders = audioScreen.content != null
-                ? audioScreen.content.GetComponentsInChildren<Slider>(false)
-                : new Slider[0];
-            Selectable lastSlider = sliders.Length > 0 ? (Selectable)sliders[sliders.Length - 1] : null;
+            if (_audioLastSlider == null || !_audioLastSlider.gameObject.activeInHierarchy)
+                _audioLastSlider = FindLastAudioSlider(audioScreen);
+            Selectable lastSlider = _audioLastSlider;
             if (lastSlider == null) return;
             if (ReferenceEquals(lastSlider.navigation.selectOnDown, entry)) return;
 
@@ -739,6 +749,7 @@ namespace DualSouls.Voices
             _audioEntryRoot = null;
             _audioEntrySelectable = null;
             _audioBackButton = null;
+            _audioLastSlider = null;
             _volumeSlider = null;
             _volumeValueText = null;
             _pageBackButton = null;
