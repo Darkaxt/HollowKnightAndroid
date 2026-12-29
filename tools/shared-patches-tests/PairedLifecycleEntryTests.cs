@@ -56,6 +56,22 @@ namespace SsShellContracts
         }
 
         [Fact]
+        public void Without_the_setting_it_is_on()
+        {
+            using var live=new Live();
+            try
+            {
+                PortSettings.Enabled=null;
+                Assert.True(DualScreenV2.ShouldRun());
+                live.Update();
+                Assert.True(FixtureAccess.Field<DualSouls.DualScreen.DirectDisplayHost>(live.Owner,"_host").IsActive);
+                PortSettings.Enabled=false;
+                Assert.False(DualScreenV2.ShouldRun());
+            }
+            finally{PortSettings.Enabled=true;}
+        }
+
+        [Fact]
         public void Switched_on_it_polls_commands_once_a_frame()
         {
             using var live=new Live();

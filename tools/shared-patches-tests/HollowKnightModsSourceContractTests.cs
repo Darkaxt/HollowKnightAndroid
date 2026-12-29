@@ -218,6 +218,17 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
+    public void DualScreenIsOnInBothGamesWithoutTheSetting()
+    {
+        // #200: the launcher starts the game even when it could not write the settings; its own default is on.
+        string hollowKnight = Source("HkDirectDisplayAdapter.cs"), silksong = Source("DualScreenV2.cs");
+        Assert.Contains("const string EnabledKey = \"dualscreen_enabled\";", hollowKnight, StringComparison.Ordinal);
+        Assert.Contains("IsProductionEnabled() => PortSettings.GetBool(EnabledKey, true);", hollowKnight, StringComparison.Ordinal);
+        Assert.Contains("const string KEY_DUAL_SCREEN = \"dualscreen_enabled\";", silksong, StringComparison.Ordinal);
+        Assert.Contains("return PortSettings.GetBool(KEY_DUAL_SCREEN, true);", silksong, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheTestCommandsAnswerWithDualScreenSwitchedOff()
     {
         // Hollow Knight: the object without its transport polls the commands and does nothing else.

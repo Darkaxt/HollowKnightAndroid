@@ -71,7 +71,8 @@ namespace HollowKnightPatches
             _instance = go.AddComponent<HkDirectDisplayAdapter>();
         }
 
-        public static bool IsProductionEnabled() => PortSettings.GetBool(EnabledKey);
+        /// <summary>On without a setting, as in the launcher and in Silksong: its export can fail.</summary>
+        public static bool IsProductionEnabled() => PortSettings.GetBool(EnabledKey, true);
 
         static int ReadPositiveConfigInt(string key, int fallback)
         {

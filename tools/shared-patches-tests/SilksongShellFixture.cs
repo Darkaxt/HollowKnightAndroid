@@ -61,8 +61,8 @@ public static class DsConfig
 }
 public static class PortSettings
 {
-    public static bool Enabled=true;
-    public static bool GetBool(string key,bool fallback)=>key=="dualscreen_enabled"?Enabled:fallback;
+    public static bool? Enabled=true;   // null: the launcher wrote no such line
+    public static bool GetBool(string key,bool fallback)=>key=="dualscreen_enabled"?Enabled??fallback:fallback;
 }
 public static class SilksongProcessStartup
 {

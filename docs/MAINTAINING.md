@@ -49,7 +49,7 @@ The workflow also refuses a commit whose build number (the number of commits) is
 
 ## The in-game command channel
 
-Both games poll for commands twice a second, so a device check does not need to navigate menus. They also do so without a second display and with "Dual screen" switched off. Commands for the lower screen then answer with an error such as `error no shell`.
+Both games poll for commands twice a second, so a device check does not need to navigate menus. They also do so without a second display and with "Dual screen" switched off. In both cases there are no lower pages, and `tab` answers `error no shell`. Only with the switch off are the other commands for the lower screen refused too: `companion`, and in Hollow Knight `tabart` and `hudfit`. Without a second display `companion` still takes the choice, for when one is connected.
 
 - Write the commands, one per line, to a temporary file in the app's external files directory and rename it to `dualsouls-cmd.txt`. The rename stops a half-written file from being read. Replies are appended to `dualsouls-cmd.out`.
 - `help` lists the commands of that game, and `report` returns everything a normal check needs: state, lower-screen panes, player, mods, skins, frame pacing and recent Unity errors. Panes are built lazily, so open each one with `tab <id>` before `report`.
