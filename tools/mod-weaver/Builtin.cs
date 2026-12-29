@@ -159,6 +159,7 @@ internal static partial class Builtin
                 changed |= mandatorySilksongGameplayChanged;
             }
             changed |= WeaveSaveMarks(assembly, silksongPatches, notes);
+            changed |= WeaveAchievements(assembly, silksongPatches, notes);
         }
 
         var patchPath = Path.Combine(assemblies, HollowKnightPatchAssembly);
@@ -175,6 +176,7 @@ internal static partial class Builtin
             changed |= WeaveHollowKnightFadeWait(assembly, patches, notes);
             changed |= WeaveHollowKnightVoiceHooks(assembly, patches, notes);
             changed |= WeaveSaveMarks(assembly, patches, notes);
+            changed |= WeaveAchievements(assembly, patches, notes);
         }
 
         if (!changed) return notes;

@@ -45,6 +45,11 @@ class SettingsStore(
         get() = prefs.getBoolean(KEY_AUTO_PUSH, false)
         set(value) { prefs.edit().putBoolean(KEY_AUTO_PUSH, value).apply() }
 
+    /** Only with a Steam sign-in, and only for the launcher. */
+    var sendAchievements: Boolean
+        get() = prefs.getBoolean(KEY_SEND_ACHIEVEMENTS, false)
+        set(value) { prefs.edit().putBoolean(KEY_SEND_ACHIEVEMENTS, value).apply() }
+
     enum class PerfOverlayMode { OFF, MINIMAL, DETAILED }
 
     /**
@@ -195,6 +200,7 @@ class SettingsStore(
         const val KEY_AUTO_LAUNCH = "auto_launch"
         const val KEY_AUTO_PULL = "auto_pull"
         const val KEY_AUTO_PUSH = "auto_push"
+        const val KEY_SEND_ACHIEVEMENTS = "send_achievements"
         const val KEY_PERF_OVERLAY = "perf_overlay"
         const val KEY_PERF_OVERLAY_MODE = "perf_overlay_mode"
         const val MODE_MINIMAL = "minimal"

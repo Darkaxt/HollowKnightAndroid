@@ -59,6 +59,8 @@ namespace DualSouls.Saves
         static readonly HashSet<string> Active = new HashSet<string>(StringComparer.Ordinal);
         static readonly HashSet<int> Used = new HashSet<int>();
         static readonly HashSet<int> Restoring = new HashSet<int>();
+        /// <summary>Slots whose next write starts a new game, whatever file still lies there.</summary>
+        static readonly HashSet<int> Fresh = new HashSet<int>();
         static readonly Dictionary<int, KeyValuePair<string, long>> Written = new Dictionary<int, KeyValuePair<string, long>>();
         static readonly List<string> Lines = new List<string>();
         static readonly Dictionary<string, string> States = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -97,6 +99,7 @@ namespace DualSouls.Saves
                 Pending.Clear();
                 Used.Clear();
                 Restoring.Clear();
+                Fresh.Clear();
                 Written.Clear();
                 Lines.Clear();
                 States.Clear();
@@ -277,8 +280,11 @@ namespace DualSouls.Saves
                 lock (Gate)
                 {
                     if (_file == null) return;
+                    bool fresh = Fresh.Remove(slot);
+                    string before = EarnedAchievements.Follows && !fresh ? HashNow(slot) : null;
                     string hash = Mark(slot, bytes, Restoring.Remove(slot));
                     Written[slot] = new KeyValuePair<string, long>(hash, bytes.Length);
+                    if (!States.ContainsKey(hash)) EarnedAchievements.SaveWritten(before, hash);
                 }
             }
             catch (Exception e) { Report("a mark", e); }
@@ -341,6 +347,7 @@ namespace DualSouls.Saves
                 Used.Remove(slot);
                 Restoring.Remove(slot);
                 Written.Remove(slot);
+                Fresh.Add(slot);
             }
             try { if (SlotCleared != null) SlotCleared(slot); }
             catch (Exception e) { Report("what was kept for a cleared slot", e); }
@@ -359,9 +366,7 @@ namespace DualSouls.Saves
             string worst = Clean, state;
             if (file.Exists)
             {
-                KeyValuePair<string, long> last;
-                string hash = !backup && Written.TryGetValue(slot, out last) && last.Value == file.Length
-                    ? last.Key : Hash(File.ReadAllBytes(file.FullName));
+                string hash = backup ? Hash(File.ReadAllBytes(file.FullName)) : HashOf(slot, file);
                 worst = States.TryGetValue(hash, out state) ? state : null;
             }
             if (withCopies)
@@ -371,6 +376,48 @@ namespace DualSouls.Saves
                     worst = !States.TryGetValue(Hash(File.ReadAllBytes(copy)), out state) ? null : state == Marked ? Marked : worst;
                 }
             return worst;
+        }
+
+        static string HashOf(int slot, FileInfo file)
+        {
+            KeyValuePair<string, long> last;
+            return Written.TryGetValue(slot, out last) && last.Value == file.Length ? last.Key : Hash(File.ReadAllBytes(file.FullName));
+        }
+
+        /// <summary>Of the save now in the slot; null for an empty one.</summary>
+        static string HashNow(int slot)
+        {
+            var file = new FileInfo(_savePath(slot));
+            return file.Exists ? HashOf(slot, file) : null;
+        }
+
+        /// <summary>
+        /// The slot being played and what its save is right now, for an achievement earned in it. False when
+        /// nothing earned now counts: no game is played, or a tool or a changing test command is at work. The
+        /// state is null when nobody knows, and also when the save cannot be read.
+        /// </summary>
+        internal static bool TryNow(out int slot, out string state, out string hash)
+        {
+            slot = -1;
+            state = hash = null;
+            lock (Gate)
+            {
+                if (_file == null || _running != 0 || Pending.Count != 0) return false;
+                slot = _currentSlot();
+                if (slot < 1) return false;
+                try
+                {
+                    Read();
+                    state = StateOf(slot, false);
+                    if (state == null) hash = HashNow(slot);
+                }
+                catch (Exception e)
+                {
+                    state = null;
+                    Report("the save an achievement was earned in", e);
+                }
+                return true;
+            }
         }
 
         static List<string> Copies(DirectoryInfo folder, string saves, string points)

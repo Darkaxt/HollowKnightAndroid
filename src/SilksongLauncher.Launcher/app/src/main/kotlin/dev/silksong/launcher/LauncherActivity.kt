@@ -126,6 +126,7 @@ class LauncherActivity : Activity() {
     // schedule pulls/pushes and we don't want overlapping sessions on
     // the same Steam account.
     private var cloudJob: Job? = null
+    private val achievements by lazy { AchievementRuns(this, profile, settings, uiScope, ::recordResult, ::signInLost) }
 
     private fun recordResult(result: String) {
         lastResult = result
@@ -412,10 +413,12 @@ class LauncherActivity : Activity() {
         // game. We use a flag (set in launchGame) instead of just
         // "always on resume" so dismissing dialogs / opening
         // Settings + coming back doesn't trigger a push.
-        if (returningFromGame) {
+        val played = returningFromGame
+        if (played) {
             returningFromGame = false
             maybeAutoPush()
         }
+        achievements.whenDue(account, played, cloudJob)
     }
 
     // ── Login ──────────────────────────────────────────────────────────
@@ -662,6 +665,7 @@ class LauncherActivity : Activity() {
         if (busyLabel != 0) button?.text = getString(busyLabel)
         cloudJob = uiScope.launch {
             try {
+                achievements.stop()
                 block()
             } finally {
                 spinner?.visibility = View.GONE
@@ -853,6 +857,7 @@ class LauncherActivity : Activity() {
             // game promotes a stranded save temp over the real save without
             // saying so, and clearing them is only possible from out here.
             SaveDir.prepare(this, profile)
+            achievements.prepareGame(account)
             val mods = Mods.dir(this)
             Mods.ensure(mods, buildPaths.modStateRoot)
             // Last mutable launch input, resolved and verified from the current
