@@ -43,8 +43,7 @@ public partial class DualScreenV2 : MonoBehaviour
     {
         SilksongProcessStartup.Run(
             SilksongModsRuntime.EnsureStarted,
-            () => ShouldRun() && ReferenceEquals(Instance, null) &&
-                  !DsHudReleasePump.BlocksReplacement,
+            () => ReferenceEquals(Instance, null) && !DsHudReleasePump.BlocksReplacement,
             () =>
             {
                 var go = new GameObject("__DualScreenV2__");
@@ -60,6 +59,8 @@ public partial class DualScreenV2 : MonoBehaviour
 
     void Start()
     {
+        // Switched off, Update only answers the test commands: no display, camera, touch or shell. As in Hollow Knight.
+        if (!ShouldRun()) return;
         if (DsHudReleasePump.BlocksReplacement) { Destroy(gameObject); return; }
         Instance = this;
         DsFrame.Host = SilksongFrameHost.Instance;
@@ -278,11 +279,12 @@ public partial class DualScreenV2 : MonoBehaviour
 
     // Exact SS 1.0.29980 authority: native inventory is not a pause exception.
     // Pause-owned Options/Mods/Skins keep UIState.PAUSED even while menus change.
-    bool NativeGamePaused()
+    // BindGameManager already reconciles the current owner; do not add a
+    // second SilentInstance discovery on manager-less startup frames.
+    bool NativeGamePaused() { return Paused(_gameManager); }
+
+    static bool Paused(GameManager current)
     {
-        // BindGameManager already reconciles the current owner; do not add a
-        // second SilentInstance discovery on manager-less startup frames.
-        var current = _gameManager;
         return current != null && (current.isPaused ||
             (current.ui != null && current.ui.uiState == GlobalEnums.UIState.PAUSED));
     }

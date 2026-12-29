@@ -108,12 +108,16 @@ public partial class HKDualScreen
                     (a.Length < 3 || (a[1] != "row" && a[1] != "left" && a[1] != "right"))))
                     return "error skin <list|row N|left N|right N|close>";
                 return HollowKnightNativeModsMenu.SkinCommand(a[1], a.Length > 2 ? a[2] : "");
-            case "tabart": return HollowKnightPatches.Lower.HkTabGlyph.Command(a);
+            case "tabart":
+                if (!HollowKnightPatches.HkDirectDisplayAdapter.IsProductionEnabled()) return "error no shell";
+                return HollowKnightPatches.Lower.HkTabGlyph.Command(a);
             case "tab":
                 if (a.Length < 2) return "error tab <id>";
                 if (shell == null) return "error no shell";
                 return shell.ShowId(a[1]) ? "ok active=" + shell.ActiveId : "error unknown tab";
-            case "companion": return companion.Command(a);
+            case "companion":
+                if (!HollowKnightPatches.HkDirectDisplayAdapter.IsProductionEnabled()) return "error no shell";
+                return companion.Command(a);
             case "mods-list": return CommandModsList();
             case "preset":
             {
@@ -233,7 +237,9 @@ public partial class HKDualScreen
                 return "ok";
             case "voice": return DualSouls.Voices.HollowKnightVoices.Command(line);
             case "fonts": return DsTheme.Report();
-            case "hudfit": return CommandHudFit();
+            case "hudfit":
+                if (!HollowKnightPatches.HkDirectDisplayAdapter.IsProductionEnabled()) return "error no shell";
+                return CommandHudFit();
             case "sprites": return a.Length < 2 ? "error sprites <text>" : HollowKnightPatches.Lower.HkSprites.List(a[1], 60);
             case "inv": return CommandInventory(a, gm);
             case "fsm": return CommandFsm(line);

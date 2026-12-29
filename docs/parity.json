@@ -4823,6 +4823,11 @@
      "only_in": "hollow-knight",
      "reason": "It lists the copies of Hollow Knight's map objects that our lower map makes. In Silksong the map is rendered by cameras, and nothing is copied.",
      "looked_at": "GameMap in Assembly-CSharp of Silksong 1.1.33502"
+    },
+    {
+     "id": "dual-screen-off",
+     "name": "The test commands answer with Dual screen switched off",
+     "verified": {}
     }
    ]
   }

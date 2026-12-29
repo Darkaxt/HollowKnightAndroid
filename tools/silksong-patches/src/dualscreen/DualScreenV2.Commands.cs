@@ -329,7 +329,7 @@ public partial class DualScreenV2
     string RunCommand(string line)
     {
         string[] a = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
-        GameManager gm = _gameManager;
+        GameManager gm = GameManager.SilentInstance;   // _gameManager is bound only with "Dual screen" on
         switch (a[0].ToLowerInvariant())
         {
             case "help": return CommandHelp;
@@ -342,7 +342,7 @@ public partial class DualScreenV2
             case "state": return CommandState(gm);
             case "pause":
                 if (gm == null) return "error no GameManager";
-                bool was = NativeGamePaused();
+                bool was = Paused(gm);
                 return DsQaReport.Invoke(gm, gm, "PauseGameToggle", null) + " was-paused=" + was;
             case "mods": return SilksongNativeModsMenu.OpenForCommand(0);
             case "skins": return SilksongNativeModsMenu.OpenForCommand(1);
@@ -365,7 +365,9 @@ public partial class DualScreenV2
                 if (a.Length < 2) return "error tab <id>";
                 if (_shell == null) return "error no shell";
                 return _shell.ShowId(a[1]) ? "ok active=" + _shell.ActiveId : "error unknown tab";
-            case "companion": return _companion.Command(a);
+            case "companion":
+                if (!ShouldRun()) return "error no shell";
+                return _companion.Command(a);
             case "mods-list": return CommandModsList();
             case "preset":
             {
@@ -471,7 +473,7 @@ public partial class DualScreenV2
         sb.Append("scene=").Append(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
         if (gm != null)
         {
-            sb.Append(" game=").Append(gm.GameState).Append(" paused=").Append(NativeGamePaused())
+            sb.Append(" game=").Append(gm.GameState).Append(" paused=").Append(Paused(gm))
               .Append(' ').Append(DsQaReport.Fields(gm, "profileID"));
             if (gm.ui != null) sb.Append(" ui=").Append(gm.ui.uiState);
         }

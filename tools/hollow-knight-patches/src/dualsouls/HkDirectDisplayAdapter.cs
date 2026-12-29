@@ -58,7 +58,13 @@ namespace HollowKnightPatches
         {
             HollowKnightModsRuntime.EnsureStarted();
             DualSouls.Voices.HollowKnightVoices.EnsureStarted();
-            if (!IsProductionEnabled() || _instance != null) return;
+            if (!IsProductionEnabled())
+            {
+                // Without a transport it only answers the test commands: no camera, touch or shell.
+                HKDualScreen.EnsureStarted();
+                return;
+            }
+            if (_instance != null) return;
 
             var go = new GameObject("__HollowKnightDualSoulsTransport__");
             DontDestroyOnLoad(go);

@@ -217,6 +217,32 @@ public sealed class HollowKnightModsSourceContractTests
         Assert.True(files >= 10, "only " + files + " files of the lower screen were checked");
     }
 
+    [Fact]
+    public void TheTestCommandsAnswerWithDualScreenSwitchedOff()
+    {
+        // Hollow Knight: the object without its transport polls the commands and does nothing else.
+        string adapter = Source("HkDirectDisplayAdapter.cs");
+        int off = adapter.IndexOf("if (!IsProductionEnabled())", StringComparison.Ordinal);
+        int start = adapter.IndexOf("HKDualScreen.EnsureStarted();", StringComparison.Ordinal);
+        int end = adapter.IndexOf("return;", off, StringComparison.Ordinal);
+        int transport = adapter.IndexOf("new GameObject(\"__HollowKnightDualSoulsTransport__\")", StringComparison.Ordinal);
+        Assert.True(off >= 0 && off < start && start < end && end < transport);
+        string screen = Source("HKDualScreen.cs");
+        int wait = screen.IndexOf("while (transport == null", StringComparison.Ordinal);
+        int poll = screen.IndexOf("TickTestTools();", wait, StringComparison.Ordinal);
+        Assert.True(wait >= 0 && wait < poll && poll < screen.IndexOf("SetupBottomCameras();", StringComparison.Ordinal));
+
+        // Silksong binds its GameManager only with the lower screen, so the commands must not read that one.
+        string silksong = Source("DualScreenV2.Commands.cs");
+        Assert.Contains("GameManager gm = GameManager.SilentInstance;", silksong, StringComparison.Ordinal);
+        Assert.DoesNotContain("= _gameManager", silksong, StringComparison.Ordinal);
+        Assert.DoesNotContain("NativeGamePaused()", silksong, StringComparison.Ordinal);
+
+        // What a command changes is marked in the save, whatever runs the commands.
+        foreach (string source in new[] { Source("HKDualScreen.Commands.cs"), silksong })
+            Assert.Contains("DsCommandFile.Poll(line => DualSouls.Saves.SaveMarks.RunCommand(line, RunCommand))", source, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("HollowKnightCheats.cs")]
     [InlineData("SilksongCheats.cs")]
