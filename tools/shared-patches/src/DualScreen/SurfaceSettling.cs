@@ -20,6 +20,7 @@ namespace DualSouls.DualScreen
         float _waited;
 
         public bool Expired { get { return _waited > Limit; } }
+        public long Generation { get { return _generation; } }
 
         /// <summary>Called once a frame. True on the frame that completes the count.</summary>
         public bool Observe(bool ready, long generation, float frameTime)

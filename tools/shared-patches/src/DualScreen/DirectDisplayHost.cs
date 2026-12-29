@@ -21,6 +21,8 @@ namespace DualSouls.DualScreen
         readonly Action<bool> _setTouchFenceActive;
         readonly Action _releasePresentation;
         readonly Func<float> _clock;
+        readonly Func<bool> _isSurfaceSettled;
+        readonly Action _invalidatePresentation;
 
         IDirectDisplayContent _content;
         bool _displayPresent;
@@ -40,13 +42,17 @@ namespace DualSouls.DualScreen
             Action<bool> setPresentationVisible,
             Action<bool> setTouchFenceActive,
             Action releasePresentation,
-            Func<float> clock = null)
+            Func<float> clock = null,
+            Func<bool> isSurfaceSettled = null,
+            Action invalidatePresentation = null)
         {
             _requestActivation = requestActivation ?? throw new ArgumentNullException(nameof(requestActivation));
             _setPresentationVisible = setPresentationVisible ?? throw new ArgumentNullException(nameof(setPresentationVisible));
             _setTouchFenceActive = setTouchFenceActive ?? throw new ArgumentNullException(nameof(setTouchFenceActive));
             _releasePresentation = releasePresentation ?? throw new ArgumentNullException(nameof(releasePresentation));
             _clock = clock;
+            _isSurfaceSettled = isSurfaceSettled;
+            _invalidatePresentation = invalidatePresentation;
         }
 
         public bool DisplayPresent => _displayPresent;
@@ -139,8 +145,32 @@ namespace DualSouls.DualScreen
         {
             if (_disposed) return;
             _paused = paused;
+            if (paused)
+            {
+                // Returning from pause must settle the recreated surface again (#190).
+                _presentationReady = false;
+                _activationRequested = false;
+                if (_invalidatePresentation != null) _invalidatePresentation();
+            }
             ApplyActiveState();
             RequestActivationIfNeeded();
+        }
+
+        /// <summary>
+        /// Checks that the currently reported surface is still the one that was
+        /// settled. If not, drops readiness in both host and presentation in this
+        /// same frame, turns cameras off, and starts a fresh settle (#190).
+        /// </summary>
+        public bool VerifySurface()
+        {
+            if (_disposed || !_presentationReady || _isSurfaceSettled == null) return true;
+            if (_isSurfaceSettled()) return true;
+            _presentationReady = false;
+            _activationRequested = false;
+            if (_invalidatePresentation != null) _invalidatePresentation();
+            ApplyActiveState();
+            RequestActivationIfNeeded();
+            return false;
         }
 
         /// <summary>
@@ -276,6 +306,16 @@ namespace DualSouls.DualScreen
 
         void Activate()
         {
+            if (_isSurfaceSettled != null && !_isSurfaceSettled())
+            {
+                _presentationReady = false;
+                _activationRequested = false;
+                _active = false;
+                if (_invalidatePresentation != null) _invalidatePresentation();
+                RequestActivationIfNeeded();
+                return;
+            }
+
             Exception activationFailure = null;
             try
             {

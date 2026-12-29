@@ -93,7 +93,9 @@ public partial class DualScreenV2 : MonoBehaviour
             },
             setTouchFenceActive: SetTouchFenceActive,
             releasePresentation: ReleasePresentation,
-            clock: () => Time.unscaledTime);
+            clock: () => Time.unscaledTime,
+            isSurfaceSettled: () => _screen != null && _screen.IsCurrentSurfaceSettled(),
+            invalidatePresentation: () => { if (_screen != null) _screen.InvalidateSurface(); });
 
         // Subscribe before publishing initial presence so single-display startup
         // remains resident and can acquire a panel attached later.
@@ -213,19 +215,14 @@ public partial class DualScreenV2 : MonoBehaviour
         // before any companion input can be admitted. Gameplay stays true paused.
         OnGamePauseChanged(NativeGamePaused());
         PollCompanion();
-        if (_host != null) _host.SetEnabled(ShouldRun());
+        if (_host != null)
+        {
+            _host.SetEnabled(ShouldRun());
+            if (!_host.VerifySurface()) return;
+            if (!_host.ShouldBeActive) _host.RetryActivation();
+        }
         if (_host == null || !_host.IsActive || _screen == null || !_screen.Ready)
             return;
-
-        // The SurfaceView is both geometry authority and input boundary. Losing
-        // it retires this readiness generation even if Unity still reports display 1.
-        if (!DsTouch.Ready)
-        {
-            _host.SetPresentationReady(false);
-            _screen.MarkUnavailable();
-            _host.SetDisplayPresent(Display.displays.Length > DsPresentation.DISPLAY);
-            return;
-        }
 
         _screen.SweepCameras();
 

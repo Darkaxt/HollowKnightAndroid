@@ -11,7 +11,7 @@ using UnityEngine;
 
 public static partial class DsTouch
 {
-    const int Header = 4, Stride = 5;
+    const int Header = 5, Stride = 5;
     static AndroidJavaObject _activity;
     static double[] _batch = Array.Empty<double>();
     static int _frame = -1, _contacts;
@@ -25,6 +25,11 @@ public static partial class DsTouch
     public static long Generation
     {
         get { Refresh(); return _batch.Length >= Header ? (long)_batch[0] : -1; }
+    }
+
+    public static long SurfaceGeneration
+    {
+        get { Refresh(); return _batch.Length >= Header ? (long)_batch[4] : -1; }
     }
 
     public static Vector2 SurfaceSize

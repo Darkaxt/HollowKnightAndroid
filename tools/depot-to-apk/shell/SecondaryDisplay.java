@@ -104,7 +104,7 @@ final class SecondaryDisplay implements SurfaceHolder.Callback
         else
         {
             setSurfaceVisible(false);
-            touches.setSurface(0, 0, false);
+            touches.setSurface(0, 0, false, null);
         }
     }
 
@@ -124,7 +124,7 @@ final class SecondaryDisplay implements SurfaceHolder.Callback
         // Keep Unity's SurfaceView attached. GONE destroys its BufferQueue, but
         // Unity retains that native window across stop/start and cannot safely
         // reconnect it on resume. Android hides the owning window for us.
-        touches.setSurface(0, 0, false);
+        touches.setSurface(0, 0, false, null);
     }
 
     void onDestroy()
@@ -156,7 +156,7 @@ final class SecondaryDisplay implements SurfaceHolder.Callback
         }
         root = null;
         surface = null;
-        touches.setSurface(0, 0, false);
+        touches.setSurface(0, 0, false, null);
 
         View window = secondaryWindow();
         if (window == null) return;
@@ -166,6 +166,7 @@ final class SecondaryDisplay implements SurfaceHolder.Callback
         surface.setOnGenericMotionListener(motionListener);
         surface.addOnLayoutChangeListener(layoutListener);
         surface.getHolder().addCallback(this);
+        touches.noteSurfaceChanged();
         discardGesture = false;
         Log.i(TAG, "Captured secondary surface on display " + window.getDisplay().getDisplayId());
         configureWindow(window);
@@ -328,18 +329,26 @@ final class SecondaryDisplay implements SurfaceHolder.Callback
         if (root == null || surface == null) return;
         boolean visible = enabled && started;
         setSurfaceVisible(visible);
-        touches.setSurface(surface.getWidth(), surface.getHeight(),
-            visible && surface.isAttachedToWindow() && surface.getHolder().getSurface().isValid());
+        android.view.Surface nativeSurface = surface.getHolder().getSurface();
+        boolean valid = visible && surface.isAttachedToWindow() &&
+            nativeSurface != null && nativeSurface.isValid();
+        touches.setSurface(surface.getWidth(), surface.getHeight(), valid,
+            valid ? nativeSurface : null);
     }
 
-    @Override public void surfaceCreated(SurfaceHolder holder) { updateSurface(); }
+    @Override public void surfaceCreated(SurfaceHolder holder)
+    {
+        touches.noteSurfaceChanged();
+        updateSurface();
+    }
     @Override public void surfaceChanged(SurfaceHolder holder, int format, int width, int height)
     {
         updateSurface();
     }
     @Override public void surfaceDestroyed(SurfaceHolder holder)
     {
-        touches.setSurface(0, 0, false);
+        touches.noteSurfaceChanged();
+        touches.setSurface(0, 0, false, null);
     }
 
     private boolean onGenericMotion(View view, MotionEvent event)
@@ -406,19 +415,29 @@ final class SecondaryDisplay implements SurfaceHolder.Callback
 
     static final class TouchBuffer
     {
-        static final int HEADER = 4, STRIDE = 5, CAPACITY = 256;
+        static final int HEADER = 5, STRIDE = 5, CAPACITY = 256;
         private final double[] pending = new double[STRIDE * CAPACITY];
         private int count, width, height;
-        private long generation;
+        private long generation, surfaceGeneration;
+        private Object surfaceToken;
         private boolean ready;
 
-        synchronized void setSurface(int w, int h, boolean available)
+        synchronized void noteSurfaceChanged()
+        {
+            surfaceGeneration++;
+            reset();
+        }
+
+        synchronized void setSurface(int w, int h, boolean available, Object token)
         {
             boolean next = available && w > 0 && h > 0;
-            if (width == w && height == h && ready == next) return;
+            Object nextToken = next ? token : null;
+            if (width == w && height == h && ready == next && surfaceToken == nextToken) return;
             width = w;
             height = h;
             ready = next;
+            surfaceToken = nextToken;
+            surfaceGeneration++;
             reset();
         }
 
@@ -452,6 +471,7 @@ final class SecondaryDisplay implements SurfaceHolder.Callback
             batch[1] = width;
             batch[2] = height;
             batch[3] = ready ? 1 : 0;
+            batch[4] = surfaceGeneration;
             System.arraycopy(pending, 0, batch, HEADER, count * STRIDE);
             count = 0;
             return batch;

@@ -34,6 +34,7 @@ namespace HollowKnightPatches
         int _displayCount;
         bool _shutdown;
         bool _contentDisposed;
+        bool _blankOnDisable;
 
         internal Camera AttributeCamera =>
             _presentation != null ? _presentation.Camera : null;
@@ -98,7 +99,7 @@ namespace HollowKnightPatches
                 DsTouch.Begin,
                 () => DsTouch.Ready,
                 () => DsTouch.SurfaceSize,
-                () => DsTouch.Generation,
+                () => DsTouch.SurfaceGeneration,
                 DsTouch.Stop);
             _host = new DirectDisplayHost(
                 requestActivation: RequestActivation,
@@ -108,7 +109,9 @@ namespace HollowKnightPatches
                 },
                 setTouchFenceActive: SetTouchFenceActive,
                 releasePresentation: ReleasePresentation,
-                clock: () => Time.unscaledTime);
+                clock: () => Time.unscaledTime,
+                isSurfaceSettled: () => _presentation != null && _presentation.IsCurrentSurfaceSettled(),
+                invalidatePresentation: () => { if (_presentation != null) _presentation.InvalidateSurface(); });
             HKDualScreen.EnsureStarted();   // its report and test commands do not need the display
             _touchRecovery = new TouchRecovery(_host, () => DsTouch.Ready, DsTouch.Capture);
             _host.AttachContent(this);
@@ -163,8 +166,12 @@ namespace HollowKnightPatches
 
         void Update()
         {
-            if (_shutdown || _touchRecovery == null) return;
-            try { _touchRecovery.Tick(Time.unscaledTime); }
+            if (_shutdown || _host == null || _touchRecovery == null) return;
+            try
+            {
+                if (!_host.VerifySurface()) return;
+                _touchRecovery.Tick(Time.unscaledTime);
+            }
             catch (Exception e) { Debug.LogError("[HK DualSouls] lower screen could not be started again: " + e); }
         }
 
@@ -220,7 +227,14 @@ namespace HollowKnightPatches
 
         internal void SetProductEnabled(bool enabled)
         {
-            if (_host != null) _host.SetEnabled(enabled);
+            if (_host == null) return;
+            // Only a deliberate switch-off while the display is present and its
+            // settled surface is usable may render a blank safety frame (#191).
+            _blankOnDisable = !enabled && !_shutdown && _reference != null &&
+                _host.IsActive && _presentation != null &&
+                _presentation.IsCurrentSurfaceSettled();
+            try { _host.SetEnabled(enabled); }
+            finally { _blankOnDisable = false; }
         }
 
         internal Camera CreateRoleCamera(
@@ -306,13 +320,15 @@ namespace HollowKnightPatches
 
         public void SetTransportActive(bool active)
         {
+            bool blank = !active && _blankOnDisable;
+            _blankOnDisable = false;
             try
             {
                 if (_reference != null) _reference.SetDirectDisplayActive(active);
             }
             finally
             {
-                if (!active && _reference != null)
+                if (blank && _reference != null)
                     RenderBlackSafetyFrame(_reference.ClearCamera);
             }
         }

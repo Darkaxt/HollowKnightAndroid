@@ -52,7 +52,7 @@ public partial class SilksongShellProductionTests
     {
         using var rising=new Rising();
         for(int frame=2;frame<9;frame++)Assert.True(rising.Next());
-        DsTouch.Generation++;
+        DsTouch.SurfaceGeneration++;
         for(int frame=1;frame<10;frame++){Assert.True(rising.Next());Assert.False(rising.Screen.Camera.enabled);}
         Assert.False(rising.Next());Assert.True(rising.Screen.Ready);Assert.False(rising.Screen.Camera.enabled);
     }
@@ -73,7 +73,7 @@ public partial class SilksongShellProductionTests
     {
         using var rising=new Rising();
         float from=Time.realtimeSinceStartup;int frames=0;
-        do{DsTouch.Generation++;Assert.True(++frames<1000);}while(rising.Next());
+        do{DsTouch.SurfaceGeneration++;Assert.True(++frames<1000);}while(rising.Next());
         Assert.False(rising.Screen.Ready);Assert.False(rising.Screen.Camera.enabled);
         Assert.InRange(Time.realtimeSinceStartup-from,4.9f,5.2f);
         Assert.False(DsTouch.Ready);Assert.Single(Debug.Errors);
@@ -117,5 +117,115 @@ public partial class SilksongShellProductionTests
             Assert.True(host.IsActive);
         }
         finally{ResetSurface();}
+    }
+
+    [Fact]
+    public void Pause_and_not_ready_resume_resettles_before_enabling_cameras()
+    {
+        using var live=new Live();
+        try
+        {
+            var host=Field<DirectDisplayHost>(live.Owner,"_host");
+            var screen=Field<DsPresentation>(live.Owner,"_screen");
+            Assert.True(host.IsActive);
+
+            // HOME (pause) drops readiness in both host and presentation immediately.
+            Call(live.Owner,"OnApplicationPause",true);
+            Assert.False(host.IsActive);Assert.False(host.PresentationReady);Assert.False(screen.Ready);
+            Assert.False(screen.Camera.enabled);
+
+            // Return with a not-ready surface: cameras stay off until the new surface settles.
+            DsTouch.SurfaceMissing=true;
+            Call(live.Owner,"OnApplicationPause",false);
+            Assert.False(host.IsActive);Assert.False(screen.Camera.enabled);
+
+            // Android recreates the surface on its own; Bringup skips the 1.5 s display settle.
+            DsTouch.SurfaceMissing=false;DsTouch.Ready=true;DsTouch.SurfaceGeneration++;
+            float before=Time.realtimeSinceStartup;
+            EngineBoundary.DrainBringup();live.Update();
+            Assert.True(host.IsActive);Assert.True(screen.Ready);
+            Assert.InRange(Time.realtimeSinceStartup-before,0f,1.0f);
+        }
+        finally{ResetSurface();}
+    }
+
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public void Surface_replacement_after_ready_drops_readiness_and_resettles(bool withNotReadySample)
+    {
+        using var live=new Live();
+        try
+        {
+            var host=Field<DirectDisplayHost>(live.Owner,"_host");
+            var screen=Field<DsPresentation>(live.Owner,"_screen");
+            Assert.True(host.IsActive);
+
+            if(withNotReadySample){DsTouch.Ready=false;live.Update();}
+            else{DsTouch.SurfaceGeneration++;live.Update();}
+            Assert.False(host.IsActive);Assert.False(host.PresentationReady);Assert.False(screen.Ready);
+            Assert.False(screen.Camera.enabled);
+
+            DsTouch.Ready=true;DsTouch.SurfaceGeneration++;
+            EngineBoundary.DrainBringup();live.Update();
+            Assert.True(host.IsActive);Assert.True(screen.Ready);
+        }
+        finally{ResetSurface();}
+    }
+
+    [Fact]
+    public void Gesture_only_reset_keeps_the_lower_screen_active()
+    {
+        using var live=new Live();
+        try
+        {
+            var host=Field<DirectDisplayHost>(live.Owner,"_host");
+            var screen=Field<DsPresentation>(live.Owner,"_screen");
+            Assert.True(host.IsActive);
+
+            DsTouch.Generation++;
+            live.Update();
+            Assert.True(host.IsActive);Assert.True(screen.Ready);Assert.True(screen.Camera.enabled);
+        }
+        finally{ResetSurface();}
+    }
+
+    [Fact]
+    public void Second_acquisition_after_role_configuration_clears_black_and_restores_settings()
+    {
+        using var rising=new Rising();
+        while(rising.Next()){}
+        Assert.True(rising.Screen.Ready);
+
+        // Configure the base camera like Hollow Knight's AttributeCamera (#192).
+        var cam=rising.Screen.Camera;
+        cam.clearFlags=CameraClearFlags.Nothing;
+        cam.backgroundColor=new Color(0.2f,0.3f,0.4f,1f);
+        cam.rect=new Rect(0.1f,0.2f,0.5f,0.5f);
+        cam.cullingMask=1<<3;
+
+        // Display lost and back forces a fresh wake frame on the reused camera.
+        rising.Screen.MarkUnavailable();
+        DsTouch.Ready=true;DsTouch.SurfaceGeneration++;
+        var second=rising.Screen.Bringup();
+        bool sawWake=false;
+        while(second.MoveNext())
+        {
+            Time.realtimeSinceStartup+=Time.unscaledDeltaTime;Time.frameCount++;
+            if(cam.enabled)
+            {
+                sawWake=true;
+                Assert.Equal(CameraClearFlags.SolidColor,cam.clearFlags);
+                Assert.Equal(Color.black,cam.backgroundColor);
+                Assert.Equal(new Rect(0f,0f,1f,1f),cam.rect);
+                Assert.Equal(0,cam.cullingMask);
+            }
+        }
+        Assert.True(sawWake);
+        Assert.True(rising.Screen.Ready);
+        Assert.False(cam.enabled);
+        Assert.Equal(CameraClearFlags.Nothing,cam.clearFlags);
+        Assert.Equal(new Color(0.2f,0.3f,0.4f,1f),cam.backgroundColor);
+        Assert.Equal(new Rect(0.1f,0.2f,0.5f,0.5f),cam.rect);
+        Assert.Equal(1<<3,cam.cullingMask);
     }
 }
