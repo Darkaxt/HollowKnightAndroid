@@ -1,4 +1,5 @@
 using DualSouls.Mods;
+using DualSouls.Saves;
 using Xunit;
 using H = NativeMenuFixture.Hk.Engine;
 
@@ -207,6 +208,165 @@ public sealed class HollowKnightNativeBenchTeleportTests
         Assert.True(evidence.Success);
         Assert.Equal("hollow-knight", evidence.GameId); Assert.Equal("Room_A", evidence.Readback.Value);
     }
+    // The files of the slots, in a folder of the test's own.
+    sealed class Slots : IDisposable
+    {
+        readonly string _root = Directory.CreateTempSubdirectory("bench-slots").FullName;
+        readonly string _before = H.Application.persistentDataPath;
+        internal string Folder => Path.Combine(_root, "dualsouls-recorded-benches");
+        internal string OldFile => Path.Combine(_root, "dualsouls-recorded-benches.json");
+        string Marks => Path.Combine(_root, "marks.txt");
+
+        internal Slots()
+        {
+            H.Application.persistentDataPath = _root;
+            SaveMarks.Configure(Marks, () => H.GameManager.UnsafeInstance.profileID, slot => Path.Combine(_root, "user" + slot + ".dat"));
+            Restart();
+        }
+
+        internal static void Restart()
+        {
+            NativeMenuFixture.SetStatic(typeof(H.HkStageHooks), "benchSlot", -1);
+            ((System.Collections.IDictionary)NativeMenuFixture.GetStatic(typeof(H.HkStageHooks), "benches")).Clear();
+        }
+
+        internal string FileOf(int slot) => Path.Combine(Folder, "hollow-knight-profile-" + slot + ".json");
+        internal static void Play(int slot) => H.GameManager.UnsafeInstance.profileID = slot;
+        internal static IReadOnlyList<string> Benches(int slot) { Play(slot); return H.HkStageHooks.RecordedBenchScenes(); }
+
+        internal static void Rest(int slot, string scene)
+        {
+            Play(slot);
+            var player = H.GameManager.UnsafeInstance.playerData;
+            foreach (bool sitting in new[] { false, true, false })
+            {
+                player.atBench = sitting; player.respawnScene = scene; player.respawnMarkerName = "marker of " + scene;
+                typeof(H.HkStageHooks).GetMethod("RecordBench", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
+            }
+        }
+
+        internal string SaveState(int slot, string content)
+        {
+            byte[] bytes = System.Text.Encoding.UTF8.GetBytes(content);
+            SaveMarks.BeforeWrite(slot, bytes);
+            File.WriteAllBytes(Path.Combine(_root, "user" + slot + ".dat"), bytes);
+            return File.ReadAllLines(Marks).Last(line => line.StartsWith(SaveMarks.Hash(bytes) + " ", StringComparison.Ordinal))[65..];
+        }
+
+        public void Dispose()
+        {
+            H.Application.persistentDataPath = _before;
+            SaveMarks.Configure(null, null, null);
+            SaveMarks.SlotCleared = null;
+            Directory.Delete(_root, true);
+        }
+    }
+
+    [Fact]
+    public void EverySlotHasItsOwnBenchesAlsoAfterARestart()
+    {
+        _ = new NativeMenuFixture(false); using var slots = new Slots();
+        Slots.Rest(1, "Room_A");
+        Assert.Empty(Slots.Benches(2));
+        Slots.Rest(2, "Room_B");
+        for (int run = 0; run < 2; run++)
+        {
+            Assert.Equal(new[] { "Room_A" }, Slots.Benches(1));
+            Assert.Equal(new[] { "Room_B" }, Slots.Benches(2));
+            Assert.Equal(new[] { "Room_A" }, Slots.Benches(1));
+            Slots.Restart();
+        }
+    }
+
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public void AListOpenedInOneSlotCannotTravelInAnother(bool sameBenchThere)
+    {
+        var f = new NativeMenuFixture(false); using var slots = new Slots();
+        if (sameBenchThere) Slots.Rest(2, "Room_A");
+        Slots.Rest(1, "Room_A");
+        f.Bind(); f.Open(); Begin(f);
+        Slots.Play(2);
+        var player = H.GameManager.UnsafeInstance.playerData; string respawn = player.respawnMarkerName;
+        f.Call("Submit", f.Row(0)); f.Tick();
+        Assert.Equal(0, player.RespawnCalls); Assert.Equal(respawn, player.respawnMarkerName);
+        Assert.Equal(0, H.GameManager.UnsafeInstance.ReadyCalls);
+        Assert.False(Assert.Single(f.Controller.OperationEvidence, e => e.RowId == "bench_teleport").Success);
+        Assert.Equal("clean", slots.SaveState(2, "refused"));
+    }
+
+    [Fact]
+    public void AJourneyMarksItsOwnSlotBeforeTheFirstChange()
+    {
+        var f = new NativeMenuFixture(false); using var slots = new Slots();
+        Slots.Rest(1, "Room_A");
+        f.Bind(); f.Open(); Begin(f);
+        Assert.Equal("clean", slots.SaveState(1, "the list is open"));
+        string atTheChange = null;
+        H.GameManager.UnsafeInstance.playerData.BeforeRespawn = () => atTheChange = slots.SaveState(1, "on the way");
+        f.Call("Submit", f.Row(0));
+        Assert.Equal("marked", atTheChange);
+        Assert.Equal(1, H.GameManager.UnsafeInstance.ReadyCalls);
+        Slots.Play(2);
+        Assert.Equal("clean", slots.SaveState(2, "another game"));
+    }
+
+    [Fact]
+    public void TheOldListOfAllSlotsStaysAsItIsAndUnread()
+    {
+        _ = new NativeMenuFixture(false); using var slots = new Slots();
+        const string old = "{\"records\":[{\"scene\":\"Room_Old\",\"marker\":\"bench\",\"type\":1,\"facingRight\":true}]}\r\n";
+        File.WriteAllText(slots.OldFile, old);
+        byte[] before = File.ReadAllBytes(slots.OldFile);
+        Assert.Empty(Slots.Benches(1));
+        Slots.Rest(1, "Room_A");
+        Assert.Equal(new[] { "Room_A" }, Slots.Benches(1));
+        Assert.Equal(before, File.ReadAllBytes(slots.OldFile));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("{ broken")]
+    [InlineData("{\"profileId\":2,\"records\":[{\"scene\":\"Room_C\",\"marker\":\"bench\",\"type\":1}]}")]
+    public void ABrokenOrForeignFileGivesAnEmptyListAndTheNextBenchIsRecorded(string content)
+    {
+        _ = new NativeMenuFixture(false); using var slots = new Slots();
+        Directory.CreateDirectory(slots.Folder); File.WriteAllText(slots.FileOf(1), content);
+        Assert.Empty(Slots.Benches(1));
+        Slots.Rest(1, "Room_A");
+        Slots.Restart();
+        Assert.Equal(new[] { "Room_A" }, Slots.Benches(1));
+    }
+
+    [Fact]
+    public void TheTitleHasNoBenchesAndRecordsNone()
+    {
+        _ = new NativeMenuFixture(false); using var slots = new Slots();
+        Slots.Rest(1, "Room_A");
+        int writes = H.World.BenchWrites;
+        H.GameManager.UnsafeInstance.gameState = H.GlobalEnums.GameState.MAIN_MENU;
+        Assert.Empty(Slots.Benches(1));
+        Slots.Rest(1, "Room_B");
+        Assert.Equal(writes, H.World.BenchWrites);
+        H.GameManager.UnsafeInstance.gameState = H.GlobalEnums.GameState.PLAYING;
+        Assert.Equal(new[] { "Room_A" }, Slots.Benches(1));
+    }
+
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public void AClearedSlotLosesItsBenchesAndOnlyThose(bool inUse)
+    {
+        _ = new NativeMenuFixture(false); using var slots = new Slots();
+        SaveMarks.SlotCleared = H.HkStageHooks.ForgetBenches;
+        Slots.Rest(2, "Room_B"); Slots.Rest(1, "Room_A");
+        // A file that cannot be deleted must not stop the game's own clearing.
+        using (inUse ? new FileStream(slots.FileOf(1), FileMode.Open, FileAccess.Read, FileShare.None) : null)
+            SaveMarks.BeforeClear(1);
+        Assert.Empty(Slots.Benches(1));
+        if (!inUse) { Slots.Restart(); Assert.Empty(Slots.Benches(1)); }
+        Assert.Equal(new[] { "Room_B" }, Slots.Benches(2));
+    }
+
     [Fact]
     public void IndependentLowerMapWarpCannotCompleteAnUpperChooserOperation()
     {

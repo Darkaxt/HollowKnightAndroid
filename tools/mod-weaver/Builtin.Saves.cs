@@ -15,7 +15,8 @@ internal static partial class Builtin
     /// Optional, like the voices: without it a port still works, and the launcher
     /// asks about a save it has no mark for instead of uploading it by itself.
     /// Silksong's restore points are saves of their own and are told of as well, and
-    /// so is the file with what the slots share, in both games.
+    /// so is the file with what the slots share, in both games. A new game in a slot
+    /// that was emptied in another way than by clearing it counts as clearing it.
     /// </summary>
     internal static bool WeaveSaveMarks(AssemblyDefinition game, AssemblyDefinition patches, List<string> notes)
     {
@@ -58,9 +59,18 @@ internal static partial class Builtin
         LengthenBranches(clear);
         Before(write, beforeWrite);
         Before(clear, beforeClear);
+        var start = Find(module.GetType("Platform"), "PrepareForNewGame", false, "System.Int32");
+        if (start is not null)
+        {
+            LengthenBranches(start);
+            Before(start, beforeClear);
+        }
         module.Types.Add(new TypeDefinition("", SaveMarksGate,
             TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed, module.TypeSystem.Object));
         notes.Add("save marks: woven into the game's save method");
+        notes.Add(start is not null
+            ? "save marks: woven into the start of a new game"
+            : "save marks: the start of a new game is not as expected; only a cleared slot is noticed");
         notes.Add(WeaveShared()
             ? "save marks: woven into the game's shared progress"
             : "save marks: the game's shared progress is not as expected; the launcher will ask about it");

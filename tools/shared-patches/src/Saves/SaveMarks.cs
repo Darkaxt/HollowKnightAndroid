@@ -77,6 +77,9 @@ namespace DualSouls.Saves
         /// <summary>The last thing that went wrong, for the log of whoever set this up.</summary>
         public static Action<string> Problem;
 
+        /// <summary>A slot was cleared or starts a new game: what else is kept for the old one can go.</summary>
+        public static Action<int> SlotCleared;
+
         public static bool Marks(string tool) => !Harmless.Contains(tool);
 
         /// <param name="file">Where the lines are kept.</param>
@@ -327,7 +330,10 @@ namespace DualSouls.Saves
             return before == Marked || !_sharedUnknown ? before : null;
         }
 
-        /// <summary>Woven in front of the game's own ClearSaveSlot: what comes next in the slot is a new game.</summary>
+        /// <summary>
+        /// Woven in front of the game's own ClearSaveSlot and the start of a new game: what comes next in the
+        /// slot is a new game. Never throws, so the game always gets to its own part.
+        /// </summary>
         public static void BeforeClear(int slot)
         {
             lock (Gate)
@@ -336,6 +342,8 @@ namespace DualSouls.Saves
                 Restoring.Remove(slot);
                 Written.Remove(slot);
             }
+            try { if (SlotCleared != null) SlotCleared(slot); }
+            catch (Exception e) { Report("what was kept for a cleared slot", e); }
         }
 
         /// <summary>

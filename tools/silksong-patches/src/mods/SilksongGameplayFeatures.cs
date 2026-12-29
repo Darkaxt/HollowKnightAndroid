@@ -48,7 +48,8 @@ namespace DualSouls.Mods.Silksong
         static bool droppedEquipsRestored;
         static string droppedRestoreReport = "-";
         static bool lastAtBench;
-        static int benchProfile = -1;
+        // The slot the list belongs to, and the one it was last shown for; 0 is none.
+        static int benchSlot = -1, benchListSlot;
         static readonly Dictionary<string, BenchRecord> benches = new Dictionary<string, BenchRecord>(StringComparer.Ordinal);
         // #38 death counter and the per-room boss probe it shares with #40.
         static DeathTally deathTally;
@@ -299,7 +300,6 @@ namespace DualSouls.Mods.Silksong
                 owner = player;
                 toolSlotsTidy = false;
                 droppedEquipsRestored = false;
-                EnsureBenches(Slot());
             }
 
             MaintainFastTransitions(game, fastTransitions);
@@ -1135,33 +1135,56 @@ namespace DualSouls.Mods.Silksong
         }
 
         static string BenchPath(int profile) { return Path.Combine(Application.persistentDataPath, "dualsouls-recorded-benches", "silksong-profile-" + profile + ".json"); }
-        static void EnsureBenches(int profile)
+        // None at the title.
+        static int BenchSlot()
         {
-            if (benchProfile == profile) return; benches.Clear(); benchProfile = profile; lastAtBench = false;
-            string path = BenchPath(profile); if (!File.Exists(path)) return;
-            var info = new FileInfo(path); if (info.Length <= 0 || info.Length > 512 * 1024) throw new InvalidDataException("The recorded-bench sidecar is invalid.");
-            BenchEnvelope envelope = JsonUtility.FromJson<BenchEnvelope>(File.ReadAllText(path));
-            if (envelope == null || envelope.profileId != profile || envelope.records == null) throw new InvalidDataException("The recorded-bench sidecar belongs to another profile.");
-            int count = Math.Min(envelope.records.Count, MaximumBenches);
-            for (int i = 0; i < count; i++) { BenchRecord record = envelope.records[i]; if (record != null && !string.IsNullOrEmpty(record.scene) && !string.IsNullOrEmpty(record.marker)) benches[record.scene] = record; }
+            GameManager game = GameManager.SilentInstance;
+            return game == null || game.GameState == GameState.MAIN_MENU || game.profileID < 1 ? 0 : game.profileID;
+        }
+        static void EnsureBenches(int slot)
+        {
+            if (benchSlot == slot) return; benches.Clear(); benchSlot = slot; lastAtBench = false; if (slot == 0) return;
+            try
+            {
+                string path = BenchPath(slot); if (!File.Exists(path)) return;
+                var info = new FileInfo(path); if (info.Length <= 0 || info.Length > 512 * 1024) throw new InvalidDataException("The recorded-bench sidecar is invalid.");
+                BenchEnvelope envelope = JsonUtility.FromJson<BenchEnvelope>(File.ReadAllText(path));
+                if (envelope == null || envelope.profileId != slot || envelope.records == null) throw new InvalidDataException("The recorded-bench sidecar belongs to another profile.");
+                int count = Math.Min(envelope.records.Count, MaximumBenches);
+                for (int i = 0; i < count; i++) { BenchRecord record = envelope.records[i]; if (record != null && !string.IsNullOrEmpty(record.scene) && !string.IsNullOrEmpty(record.marker)) benches[record.scene] = record; }
+            }
+            catch (Exception error) { Debug.LogError("Dual Souls could not load recorded benches: " + error.Message); benches.Clear(); }
         }
         static void RecordBench(PlayerData player)
         {
+            int slot = BenchSlot(); EnsureBenches(slot); if (slot == 0) return;
             bool atBench = player.atBench;
             if (!atBench || lastAtBench) { lastAtBench = atBench; return; }
             lastAtBench = true; if (string.IsNullOrEmpty(player.respawnScene) || string.IsNullOrEmpty(player.respawnMarkerName)) return;
             benches[player.respawnScene] = new BenchRecord { scene = player.respawnScene, marker = player.respawnMarkerName, type = player.respawnType };
-            var envelope = new BenchEnvelope { profileId = Slot() };
+            var envelope = new BenchEnvelope { profileId = slot };
             foreach (BenchRecord record in benches.Values) { if (envelope.records.Count == MaximumBenches) break; envelope.records.Add(record); }
-            string path = BenchPath(Slot()); Directory.CreateDirectory(Path.GetDirectoryName(path)); File.WriteAllText(path, JsonUtility.ToJson(envelope));
+            try { string path = BenchPath(slot); Directory.CreateDirectory(Path.GetDirectoryName(path)); File.WriteAllText(path, JsonUtility.ToJson(envelope)); }
+            catch (Exception error) { Debug.LogError("Dual Souls could not save recorded benches: " + error.Message); }
+        }
+        // The slot was cleared or starts a new game, which has not sat on the old one's benches.
+        internal static void ForgetBenches(int slot)
+        {
+            if (benchSlot == slot) { benches.Clear(); lastAtBench = false; }
+            try { string path = BenchPath(slot); if (File.Exists(path)) File.Delete(path); }
+            catch (Exception error) { Debug.LogError("Dual Souls could not delete recorded benches: " + error.Message); }
         }
         public static List<BenchRecord> BenchDestinations()
         {
-            var result = new List<BenchRecord>(benches.Values); result.Sort((a, b) => string.Compare(a.scene, b.scene, StringComparison.Ordinal)); return result;
+            benchListSlot = BenchSlot(); EnsureBenches(benchListSlot);
+            var result = new List<BenchRecord>(benches.Values); result.Sort((a, b) => string.Compare(a.scene, b.scene, StringComparison.Ordinal));
+            if (result.Count > MaximumBenches) result.RemoveRange(MaximumBenches, result.Count - MaximumBenches);
+            return result;
         }
         public static void WarpToBench(string scene)
         {
-            GameManager game = RequireGame(); EnsureBenches(game.profileID); BenchRecord record;
+            GameManager game = RequireGame(); int slot = BenchSlot(); EnsureBenches(slot); BenchRecord record;
+            if (benchListSlot != slot) throw new InvalidOperationException("That list belongs to another profile.");
             if (string.IsNullOrEmpty(scene) || !benches.TryGetValue(scene, out record)) throw new InvalidOperationException("That bench has not been recorded for this profile.");
             // Before the first change: a journey that fails or is cut off has still used the tool.
             DualSouls.Saves.SaveMarks.ToolUsed("bench_teleport");

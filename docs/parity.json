@@ -1264,7 +1264,15 @@
     "tools/shared-patches/src/Mods/TransitionTimer.cs",
     "tools/shared-patches/src/Saves/LiveSave.cs",
     "tools/mod-weaver/Builtin.Transitions.cs",
-    "tools/shared-patches/src/Mods/SpeedRule.cs"
+    "tools/shared-patches/src/Mods/SpeedRule.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.cs",
+    "tools/silksong-patches/src/mods/SilksongNativeModsMenu.cs",
+    "tools/shared-patches/src/Saves/SaveMarks.cs",
+    "tools/hollow-knight-patches/src/saves/*.cs",
+    "tools/silksong-patches/src/saves/*.cs",
+    "tools/mod-weaver/Builtin.Saves.cs",
+    "tools/hollow-knight-patches/entrypoints.json",
+    "tools/silksong-patches/entrypoints.json"
    ],
    "checks": [
     {
@@ -3453,7 +3461,21 @@
     "tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs",
     "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
     "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SaveSyncFiles.kt",
-    "tools/mod-weaver/Program.cs"
+    "tools/mod-weaver/Program.cs",
+    "tools/shared-patches/src/Mods/TweakSession.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
+    "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightTweakAdapter.cs",
+    "tools/silksong-patches/src/mods/SilksongTweakAdapter.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
+    "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
+    "tools/shared-patches/src/DsFrame/DsCommandFile.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+    "tools/mod-weaver/Builtin.cs",
+    "tools/hollow-knight-patches/entrypoints.json",
+    "tools/silksong-patches/entrypoints.json"
    ],
    "checks": [
     {

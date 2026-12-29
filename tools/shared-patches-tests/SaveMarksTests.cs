@@ -20,6 +20,7 @@ public sealed class SaveMarksTests : IDisposable
     {
         SaveMarks.Configure(null, null, null);
         SaveMarks.Problem = null;
+        SaveMarks.SlotCleared = null;
         Directory.Delete(_root, true);
     }
 
@@ -475,6 +476,18 @@ public sealed class SaveMarksTests : IDisposable
         byte[] written = null;
         SaveMarks.RunCommand("travel Town left1", _ => { written = Write(1, "saved on the way"); return "ok"; });
         Assert.Equal("marked", State(written));
+    }
+
+    [Fact]
+    public void A_cleared_slot_is_passed_on_and_no_trouble_reaches_the_game()
+    {
+        int cleared = 0;
+        string problem = null;
+        SaveMarks.Problem = text => problem = text;
+        SaveMarks.SlotCleared = slot => { cleared = slot; throw new IOException("in use"); };
+        SaveMarks.BeforeClear(2);
+        Assert.Equal(2, cleared);
+        Assert.Contains("in use", problem);
     }
 
     [Fact]

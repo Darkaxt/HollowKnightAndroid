@@ -384,6 +384,7 @@ namespace NativeMenuFixture.PROFILE.Engine
     public class GameManager
     {
         public static GameManager UnsafeInstance; public PlayerData playerData; public HeroController hero_ctrl;
+        public int profileID = 1; public GlobalEnums.GameState gameState;
         public int ReadyCalls; public bool ThrowReady; public bool? LastReady;
         public bool NonGameplayScene; public bool IsNonGameplayScene() => NonGameplayScene;
         public void ReadyForRespawn(bool fromDeath) { ReadyCalls++; LastReady = fromDeath; if (ThrowReady) throw new InvalidOperationException("typed ReadyForRespawn failed"); }
@@ -441,6 +442,7 @@ namespace NativeMenuFixture.PROFILE.Engine
 }
 namespace NativeMenuFixture.PROFILE.Engine.GlobalEnums
 {
+    public enum GameState { INACTIVE, MAIN_MENU, LOADING, PLAYING }
     public enum UIState { PAUSED, PLAYING, MAIN_MENU, MAIN_MENU_HOME }
     public enum CancelAction { DoNothing, LeaveOptionsMenu, GoToPauseMenu }
 }

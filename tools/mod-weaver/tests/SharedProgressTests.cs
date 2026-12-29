@@ -15,7 +15,7 @@ internal static class SharedProgressTests
         return type;
     }
 
-    static AssemblyDefinition Game(string write, string change)
+    static AssemblyDefinition Game(string write, string change, string newGame = "PrepareForNewGame")
     {
         var game = Fixture.NewAssembly("Assembly-CSharp");
         var module = game.MainModule;
@@ -32,6 +32,9 @@ internal static class SharedProgressTests
         Fixture.Parameter(clear, "slotIndex", types.Int32);
         Fixture.Parameter(clear, "callback", callback);
         Return(clear);
+        var start = Fixture.Method(Class(module, "", "Platform"), newGame, types.Void, isStatic: false);
+        Fixture.Parameter(start, "slotIndex", types.Int32);
+        Return(start);
         Return(Fixture.Method(Class(module, "", "CustomSharedData"), change, types.Void, isStatic: false));
         var written = Fixture.Method(Class(module, "", "JsonSharedData"), write, types.Void);
         Fixture.Parameter(written, "path", types.String);
@@ -73,6 +76,9 @@ internal static class SharedProgressTests
             Expect(notes.Any(n => n.Contains("woven into the game's shared progress")), "and say so");
             for (int run = 0; run < 2; run++)
             {
+                var start = Body(game, "Platform");
+                Expect(start.Count == 3 && start[1].Operand is MethodReference { Name: "BeforeClear" }, "a new game counts as clearing the slot");
+                Expect(start[0].OpCode == OpCodes.Ldarg_1 || start[0].Operand is ParameterDefinition { Name: "slotIndex" }, "the slot is handed over");
                 var change = Body(game, "CustomSharedData");
                 Expect(change.Count == 2 && change[0].Operand is MethodReference { Name: "SharedChanged" }, "one call in front of a change");
                 var write = Body(game, "JsonSharedData");
@@ -81,6 +87,13 @@ internal static class SharedProgressTests
                 Expect(write[1].OpCode == OpCodes.Ldarg_1 || write[1].Operand is ParameterDefinition { Name: "data" }, "the content is handed over");
                 Expect(!Builtin.WeaveSaveMarks(game, patches, notes) && notes[^1].Contains("already"), "a second time changes nothing");
             }
+        }
+        using (var game = Game("WriteAllBytesSafe", "OnModified", "PrepareAnotherWay"))
+        {
+            var notes = new List<string>();
+            Expect(Builtin.WeaveSaveMarks(game, patches, notes), "the slots are woven all the same");
+            Expect(notes.Any(n => n.Contains("start of a new game is not as expected")), "another start is reported");
+            Expect(Body(game, "Platform").Count == 1, "and left alone");
         }
         foreach (var (write, change) in new[] { ("WriteAnotherWay", "OnModified"), ("WriteAllBytesSafe", "OnAnotherEvent") })
         {

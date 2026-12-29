@@ -5,6 +5,10 @@ public static class HollowKnightSaveMarks
 {
     // Hollow Knight writes user1.dat straight into the app's files folder.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    static void Bootstrap() => SaveMarksHost.Configure("hollow-knight", "");
+    static void Bootstrap()
+    {
+        SaveMarksHost.Configure("hollow-knight", "");
+        DualSouls.Saves.SaveMarks.SlotCleared = HkStageHooks.ForgetBenches;
+    }
 }
 #endif

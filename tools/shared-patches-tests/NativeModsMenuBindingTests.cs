@@ -36,9 +36,9 @@ internal sealed class NativeMenuFixture
         WorldType = Type("World"); Static("World", "Reset");
         if (!ss)
         {
-            foreach (string field in new[] { "pendingBenchCompletion", "pendingBenchToken", "pendingBenchGeneration", "pendingBenchDeadline", "lastAtBench" })
+            foreach (string field in new[] { "pendingBenchCompletion", "pendingBenchToken", "pendingBenchGeneration", "pendingBenchDeadline", "lastAtBench", "benchListSlot" })
                 ResetStatic(typeof(H.HkStageHooks), field);
-            SetStatic(typeof(H.HkStageHooks), "benchLoaded", true);
+            SetStatic(typeof(H.HkStageHooks), "benchSlot", 1);
             ((IDictionary)GetStatic(typeof(H.HkStageHooks), "benches")).Clear();
         }
         dynamic canvas = Go("Canvas");

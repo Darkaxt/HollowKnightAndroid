@@ -161,6 +161,26 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
+    public void BothGamesKeepTheirBenchesPerSlot()
+    {
+        // #183. Silksong's part runs only in the game, so its source is held against Hollow Knight's.
+        foreach (var (file, game) in new[] { ("HkStageHooks.cs", "hollow-knight"), ("SilksongGameplayFeatures.cs", "silksong") })
+        {
+            string source = Source(file);
+            Assert.Contains("\"" + game + "-profile-\" + ", source, StringComparison.Ordinal);
+            Assert.DoesNotContain("dualsouls-recorded-benches.json", source, StringComparison.Ordinal);
+            Assert.Contains("GameState.MAIN_MENU || game.profileID < 1 ? 0 : game.profileID", source, StringComparison.Ordinal);
+            Assert.Contains("envelope.profileId != slot", source, StringComparison.Ordinal);
+            Assert.Matches(@"int slot = BenchSlot\(\);\s+EnsureBenches\(slot\);\s+if \(slot == 0\) return;", source);
+            Assert.Matches(@"benchListSlot = BenchSlot\(\);\s+EnsureBenches\(benchListSlot\);", source);
+            Assert.Matches(@"if \(benchListSlot != (slot|BenchSlot\(\))\)\s+throw", source);
+            Assert.Matches(@"File\.Exists\(path\)\) File\.Delete\(path\)", source);
+        }
+        Assert.Contains("SaveMarks.SlotCleared = HkStageHooks.ForgetBenches;", Source("HollowKnightSaveMarks.cs"), StringComparison.Ordinal);
+        Assert.Contains("SaveMarks.SlotCleared = DualSouls.Mods.Silksong.SilksongGameplayFeatures.ForgetBenches;", Source("SilksongSaveMarks.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ThePageButtonsFollowTheBenchRuleInBothGames()
     {
         // #167: no button away from a bench, and EQUIP ANYWHERE counts as one.

@@ -13,7 +13,10 @@ static class HkStageHooks
     static HollowKnightFlashMode? _flashOverride;
     static HollowKnightFlashMode? _legacyFlashMode;
     static float? _legacyFlashAlpha;
-    static bool benchLoaded;
+    const int MaximumBenches = 256;
+    // The slot the list belongs to, and the one it was last shown for; 0 is none.
+    static int benchSlot = -1;
+    static int benchListSlot;
     static Action<DualSouls.Mods.TweakActionResult> pendingBenchCompletion;
     static long pendingBenchToken;
     static int pendingBenchGeneration;
@@ -34,11 +37,12 @@ static class HkStageHooks
     [Serializable]
     sealed class BenchEnvelope
     {
+        public int profileId;
         public List<BenchRecord> records = new List<BenchRecord>();
     }
 
-    static string BenchPath => Path.Combine(
-        Application.persistentDataPath, "dualsouls-recorded-benches.json");
+    static string BenchPath(int slot) => Path.Combine(Application.persistentDataPath,
+        "dualsouls-recorded-benches", "hollow-knight-profile-" + slot + ".json");
 
     internal static bool TweaksAvailable =>
         HollowKnightModsRuntime.Current != null &&
@@ -172,8 +176,9 @@ static class HkStageHooks
     // Read-only identities, not mutable BenchRecord objects or fabricated destinations.
     internal static IReadOnlyList<string> RecordedBenchScenes()
     {
-        EnsureBenchesLoaded();
-        var scenes = new List<string>(Math.Min(benches.Count, 256));
+        benchListSlot = BenchSlot();
+        EnsureBenches(benchListSlot);
+        var scenes = new List<string>(Math.Min(benches.Count, MaximumBenches));
         foreach (KeyValuePair<string, BenchRecord> item in benches) {
             if (string.IsNullOrEmpty(item.Key) || item.Value == null ||
                 !string.Equals(item.Key, item.Value.scene, StringComparison.Ordinal) ||
@@ -181,8 +186,8 @@ static class HkStageHooks
             int index = scenes.BinarySearch(item.Key, StringComparer.Ordinal);
             if (index >= 0) continue;
             index = ~index;
-            if (index >= 256) continue;
-            if (scenes.Count == 256) scenes.RemoveAt(255);
+            if (index >= MaximumBenches) continue;
+            if (scenes.Count == MaximumBenches) scenes.RemoveAt(MaximumBenches - 1);
             scenes.Insert(index, item.Key);
         }
         return scenes.AsReadOnly();
@@ -190,18 +195,18 @@ static class HkStageHooks
 
     internal static bool IsBenchRecorded(string scene)
     {
-        EnsureBenchesLoaded();
+        EnsureBenches(BenchSlot());
         return !string.IsNullOrEmpty(scene) && benches.ContainsKey(scene);
     }
 
     // Independent lower Map travel has no authority over an upper chooser callback.
     internal static void BenchWarp(string scene)
     {
-        EnsureBenchesLoaded();
+        EnsureBenches(BenchSlot());
         if (string.IsNullOrEmpty(scene) || !benches.TryGetValue(scene, out BenchRecord record) ||
             record == null || string.IsNullOrEmpty(record.marker) ||
             !string.Equals(scene, record.scene, StringComparison.Ordinal))
-            throw new InvalidOperationException("That bench has not been recorded.");
+            throw new InvalidOperationException("That bench has not been recorded for this profile.");
         GameManager game = GameManager.UnsafeInstance;
         PlayerData player = game != null ? game.playerData : null;
         if (game == null || player == null)
@@ -227,6 +232,8 @@ static class HkStageHooks
         RetireBenchOperation(); // claim once before either typed call can re-enter native menu code
         try
         {
+            if (benchListSlot != BenchSlot())
+                throw new InvalidOperationException("That list belongs to another profile.");
             BenchWarp(scene); // recheck the live record and use the existing typed game authority
         }
         catch (Exception error)
@@ -263,7 +270,9 @@ static class HkStageHooks
 
     static void RecordBench()
     {
-        EnsureBenchesLoaded();
+        int slot = BenchSlot();
+        EnsureBenches(slot);
+        if (slot == 0) return;
         GameManager game = GameManager.UnsafeInstance;
         PlayerData player = game != null ? game.playerData : null;
         bool atBench = player != null && player.atBench;
@@ -282,22 +291,34 @@ static class HkStageHooks
             type = player.respawnType,
             facingRight = player.respawnFacingRight,
         };
-        SaveBenches();
+        SaveBenches(slot);
     }
 
-    static void EnsureBenchesLoaded()
+    // The picked slot: PlayerData.profileID is 0 for a new game until its first save. None at the title.
+    static int BenchSlot()
     {
-        if (benchLoaded) return;
-        benchLoaded = true;
+        GameManager game = GameManager.UnsafeInstance;
+        return game == null || game.gameState == GlobalEnums.GameState.MAIN_MENU || game.profileID < 1 ? 0 : game.profileID;
+    }
+
+    static void EnsureBenches(int slot)
+    {
+        if (benchSlot == slot) return;
+        benches.Clear();
+        benchSlot = slot;
+        lastAtBench = false;
+        if (slot == 0) return;
         try
         {
-            if (!File.Exists(BenchPath)) return;
-            var info = new FileInfo(BenchPath);
-            if (info.Length > 512 * 1024)
-                throw new InvalidDataException("The recorded-bench sidecar is too large.");
-            BenchEnvelope envelope = JsonUtility.FromJson<BenchEnvelope>(File.ReadAllText(BenchPath));
-            if (envelope == null || envelope.records == null) return;
-            int count = Math.Min(envelope.records.Count, 256);
+            string path = BenchPath(slot);
+            if (!File.Exists(path)) return;
+            var info = new FileInfo(path);
+            if (info.Length <= 0 || info.Length > 512 * 1024)
+                throw new InvalidDataException("The recorded-bench sidecar is invalid.");
+            BenchEnvelope envelope = JsonUtility.FromJson<BenchEnvelope>(File.ReadAllText(path));
+            if (envelope == null || envelope.profileId != slot || envelope.records == null)
+                throw new InvalidDataException("The recorded-bench sidecar belongs to another profile.");
+            int count = Math.Min(envelope.records.Count, MaximumBenches);
             for (int i = 0; i < count; i++)
             {
                 BenchRecord record = envelope.records[i];
@@ -313,21 +334,38 @@ static class HkStageHooks
         }
     }
 
-    static void SaveBenches()
+    static void SaveBenches(int slot)
     {
-        var envelope = new BenchEnvelope();
+        var envelope = new BenchEnvelope { profileId = slot };
         foreach (BenchRecord record in benches.Values)
         {
-            if (envelope.records.Count == 256) break;
+            if (envelope.records.Count == MaximumBenches) break;
             envelope.records.Add(record);
         }
         try
         {
-            File.WriteAllText(BenchPath, JsonUtility.ToJson(envelope));
+            string path = BenchPath(slot);
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllText(path, JsonUtility.ToJson(envelope));
         }
         catch (Exception error)
         {
             Debug.LogError("Dual Souls could not save recorded benches: " + error.Message);
+        }
+    }
+
+    // The slot was cleared or starts a new game, which has not sat on the old one's benches.
+    internal static void ForgetBenches(int slot)
+    {
+        if (benchSlot == slot) { benches.Clear(); lastAtBench = false; }
+        try
+        {
+            string path = BenchPath(slot);
+            if (File.Exists(path)) File.Delete(path);
+        }
+        catch (Exception error)
+        {
+            Debug.LogError("Dual Souls could not delete recorded benches: " + error.Message);
         }
     }
 
