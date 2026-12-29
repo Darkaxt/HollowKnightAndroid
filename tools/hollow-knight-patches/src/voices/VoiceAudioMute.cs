@@ -172,7 +172,8 @@ namespace DualSouls.Voices
             string[] clipNames,
             Action replayWhenSilent,
             Func<bool> isAlive = null,
-            float nowSeconds = 0f)
+            float nowSeconds = 0f,
+            string stateName = null)
         {
             if (_conversationSilent) return false;
             if (clipNames != null)
@@ -183,7 +184,8 @@ namespace DualSouls.Voices
                 }
             }
 
-            bool isConversation = string.Equals(fsmName, "Conversation Control", StringComparison.Ordinal);
+            bool isConversation = string.Equals(fsmName, "Conversation Control", StringComparison.Ordinal) ||
+                VoiceShops.IsHeldShopAudioState(fsmName, stateName);
             bool matchesMuteList = false;
             if (clipNames != null)
             {

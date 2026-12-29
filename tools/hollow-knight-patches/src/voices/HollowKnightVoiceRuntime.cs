@@ -142,13 +142,14 @@ namespace DualSouls.Voices
             string[] clips = ExtractClipNames(action.audioClips);
             GameObject owner = action.Fsm.GameObject;
             float delay = action.delay != null && !action.delay.IsNone ? action.delay.Value : 0f;
+            string stateName = action.State != null ? action.State.Name : null;
             bool held = _mute.ShouldHoldBack(action.Fsm.Name, clips, () =>
             {
                 if (delay > 0f && startCoroutine != null)
                     startCoroutine(ReplayDelayed(owner, delay, () => ReplayWithZeroDelay(action.delay, action.OnEnter)));
                 else
                     ReplayNow(action.OnEnter);
-            }, () => owner != null && owner.activeInHierarchy, Time.unscaledTime);
+            }, () => owner != null && owner.activeInHierarchy, Time.unscaledTime, stateName);
             if (held) action.Finish();
             return held;
         }
@@ -160,13 +161,14 @@ namespace DualSouls.Voices
             string[] clips = clip != null ? new[] { clip.name } : new string[0];
             GameObject owner = action.Fsm.GameObject;
             float delay = action.delay != null && !action.delay.IsNone ? action.delay.Value : 0f;
+            string stateName = action.State != null ? action.State.Name : null;
             bool held = _mute.ShouldHoldBack(action.Fsm.Name, clips, () =>
             {
                 if (delay > 0f && startCoroutine != null)
                     startCoroutine(ReplayDelayed(owner, delay, () => ReplayWithZeroDelay(action.delay, action.OnEnter)));
                 else
                     ReplayNow(action.OnEnter);
-            }, () => owner != null && owner.activeInHierarchy, Time.unscaledTime);
+            }, () => owner != null && owner.activeInHierarchy, Time.unscaledTime, stateName);
             if (held) action.Finish();
             return held;
         }
@@ -180,8 +182,9 @@ namespace DualSouls.Voices
             if (clip == null && source != null) clip = source.clip;
             string[] clips = clip != null ? new[] { clip.name } : new string[0];
             GameObject fsmOwner = action.Fsm.GameObject;
+            string stateName = action.State != null ? action.State.Name : null;
             bool held = _mute.ShouldHoldBack(action.Fsm.Name, clips, () => ReplayNow(action.OnEnter),
-                () => fsmOwner != null && fsmOwner.activeInHierarchy, Time.unscaledTime);
+                () => fsmOwner != null && fsmOwner.activeInHierarchy, Time.unscaledTime, stateName);
             if (source != null && clip != null && VoiceAudioMute.IsMutedClip(clip.name))
                 TrackSource(source, held);
             if (held) action.Finish();

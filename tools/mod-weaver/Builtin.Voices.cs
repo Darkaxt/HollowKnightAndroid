@@ -10,6 +10,7 @@ internal static partial class Builtin
     const string HollowKnightVoiceGate = "DualSoulsHollowKnightVoiceGate";
     const string HollowKnightVoiceLangGate = "DualSoulsHollowKnightVoiceLangGate";
     const string HollowKnightVoiceAudioGate = "DualSoulsHollowKnightVoiceAudioGate";
+    const string HollowKnightVoiceSceneGate = "DualSoulsHollowKnightVoiceSceneGate";
     const string LocalizationAssembly = "TeamCherry.Localization.dll";
     const string BehaviourType = "UnityEngine.MonoBehaviour";
 
@@ -33,6 +34,7 @@ internal static partial class Builtin
         var changed = false;
         changed |= WeaveVoiceDialogue(game, hooks, notes);
         changed |= WeaveVoiceAudioActions(game, hooks, notes);
+        changed |= WeaveVoiceScenes(game, hooks, notes);
         changed |= WeaveVoiceLanguage(game, hooks, assemblies, resolver, notes);
         return changed;
     }
@@ -153,6 +155,55 @@ internal static partial class Builtin
 
         AddVoiceGate(module, HollowKnightVoiceAudioGate);
         notes.Add("Hollow Knight voices (audio): PlayMaker audio actions woven");
+        return true;
+    }
+
+    static bool WeaveVoiceScenes(AssemblyDefinition game, TypeDefinition? hooks, List<string> notes)
+    {
+        var module = game.MainModule;
+        if (module.GetType(HollowKnightVoiceSceneGate) is not null)
+        {
+            notes.Add("Hollow Knight voices (scenes): already woven; nothing to do");
+            return false;
+        }
+        var animType = module.GetType("AnimatorSequence");
+        var chainType = module.GetType("ChainSequence");
+        var animBegin = FindVoiceMethod(animType, "Begin", false, MetadataType.Void);
+        var animSkip = FindVoiceMethod(animType, "Skip", false, MetadataType.Void);
+        var chainUpdate = FindVoiceMethod(chainType, "Update", false, MetadataType.Void);
+        var afterBegin = FindVoiceMethod(hooks, "AfterAnimatorSequenceBegin", true, MetadataType.Void);
+        var beforeSkip = FindVoiceMethod(hooks, "BeforeAnimatorSequenceSkip", true, MetadataType.Boolean);
+        var beforeUpdate = FindVoiceMethod(hooks, "BeforeChainSequenceUpdate", true, MetadataType.Boolean);
+        if (animBegin is null || animSkip is null || chainUpdate is null ||
+            afterBegin is null || beforeSkip is null || beforeUpdate is null)
+        {
+            notes.Add("Hollow Knight voices (scenes): opening sequence types are not as expected; skipped");
+            return false;
+        }
+
+        var afterBeginRef = module.ImportReference(afterBegin);
+        LengthenBranches(animBegin);
+        var beginIl = animBegin.Body.GetILProcessor();
+        foreach (var exit in animBegin.Body.Instructions.Where(instruction => instruction.OpCode == OpCodes.Ret).ToList())
+        {
+            exit.OpCode = OpCodes.Call;
+            exit.Operand = afterBeginRef;
+            beginIl.InsertAfter(exit, beginIl.Create(OpCodes.Ret));
+        }
+
+        foreach (var (target, hook) in new[] { (animSkip, beforeSkip), (chainUpdate, beforeUpdate) })
+        {
+            var hookRef = module.ImportReference(hook);
+            LengthenBranches(target);
+            var il = target.Body.GetILProcessor();
+            var first = target.Body.Instructions[0];
+            il.InsertBefore(first, il.Create(OpCodes.Call, hookRef));
+            il.InsertBefore(first, il.Create(OpCodes.Brfalse, first));
+            il.InsertBefore(first, il.Create(OpCodes.Ret));
+        }
+
+        AddVoiceGate(module, HollowKnightVoiceSceneGate);
+        notes.Add("Hollow Knight voices (scenes): opening sequence hooks woven");
         return true;
     }
 

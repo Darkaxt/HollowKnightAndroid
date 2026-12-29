@@ -39,7 +39,9 @@ namespace DualSouls.Voices
             new Dictionary<string, Recording>(StringComparer.OrdinalIgnoreCase);
         readonly List<AssetBundle> _bundles = new List<AssetBundle>();
         readonly HollowKnightVoiceRuntime _runtime = new HollowKnightVoiceRuntime();
+        readonly VoiceScenes _scenes = new VoiceScenes();
 
+        VoiceScenePatcher _scenePatcher;
         VoiceSettings _settings;
         AudioSource _source;
         AudioReverbFilter _reverb;
@@ -170,8 +172,9 @@ namespace DualSouls.Voices
                 v._lastLogicalPage = page;
 
                 if (usePaleCourtSheo) v._paleCourtSheoPending = false;
+                string effectiveConversation = v._scenes.ResolveConversationKey(conversation);
                 string recording = VoiceDialogue.BuildRecordingName(
-                    conversation, page, scene, hasDreamNail,
+                    effectiveConversation, page, scene, hasDreamNail,
                     usePaleCourtSheo, count => UnityEngine.Random.Range(0, count));
                 if (recording == null) return;
 
@@ -209,6 +212,13 @@ namespace DualSouls.Voices
             if (_current == null) return value;
             try
             {
+                string mappedKey;
+                if (VoiceScenes.TryMapClashingTextKey(key, sheetTitle, out mappedKey))
+                    return TeamCherry.Localization.Language.Get(mappedKey, sheetTitle);
+                string autoRecording;
+                VoiceEffect autoEffect;
+                if (VoiceScenes.TryResolveAutomaticLine(key, out autoRecording, out autoEffect))
+                    Play(autoRecording, autoEffect, 0f);
                 if (key == VoiceDialogue.JinnOfferKey && sheetTitle != "Prompts")
                 {
                     string scene = SceneManager.GetActiveScene().name;
@@ -263,6 +273,7 @@ namespace DualSouls.Voices
             if (_current != null) { Destroy(gameObject); return; }
             _current = this;
             _settings = new VoiceSettings(Path.Combine(Path.Combine(Application.persistentDataPath, Folder), VoiceSettings.FileName));
+            _scenePatcher = new VoiceScenePatcher(_scenes, _runtime, c => StartCoroutine(c));
             VoicePage.EnsureAttached(gameObject);
             _source = gameObject.AddComponent<AudioSource>();
             _source.playOnAwake = false;
@@ -292,8 +303,50 @@ namespace DualSouls.Voices
         {
             _lastLogicalPage = -1;
             _lastConversation = null;
+            _scenes.ResetScene();
             _runtime.ResetScene();
+            if (_scenePatcher != null) _scenePatcher.OnSceneLoaded(to.name);
             End();
+        }
+
+        internal static void OpeningSequenceBegan()
+        {
+            if (_current == null) return;
+            try
+            {
+                string scene = SceneManager.GetActiveScene().name;
+                bool skipIntro = PortSettings.GetBool("skip_intro", false);
+                int gen = _current._scenes.OnOpeningBegin(scene, skipIntro);
+                if (gen > 0) _current.StartCoroutine(_current.PlayOpeningPoemDelayed(gen));
+            }
+            catch (Exception e) { HookFailed(e); }
+        }
+
+        IEnumerator PlayOpeningPoemDelayed(int generation)
+        {
+            yield return new WaitForSeconds(VoiceScenes.OpeningPoemDelaySeconds);
+            string scene = SceneManager.GetActiveScene().name;
+            bool skipIntro = PortSettings.GetBool("skip_intro", false);
+            if (_scenes.OnOpeningDelayElapsed(generation, scene, skipIntro))
+                Play(VoiceScenes.OpeningPoemRecording, VoiceRooms.ForScene(scene), 0f);
+        }
+
+        internal static bool OpeningSequenceSkipping()
+        {
+            if (_current == null) return false;
+            try { return _current._scenes.OnOpeningSkip(Stop); }
+            catch (Exception e) { HookFailed(e); return false; }
+        }
+
+        internal static bool HoldChainSequence()
+        {
+            if (_current == null) return false;
+            try
+            {
+                bool skipIntro = PortSettings.GetBool("skip_intro", false);
+                return _current._scenes.ShouldHoldChainSequence(IsPlaying, skipIntro);
+            }
+            catch (Exception e) { HookFailed(e); return false; }
         }
 
         void OnApplicationPause(bool paused)
@@ -562,6 +615,8 @@ namespace DualSouls.Voices
                     return "ok";
                 case "page":
                     return VoicePage.Command(argument);
+                case "scene":
+                    return SceneCommand(argument);
                 case "volume":
                 {
                     if (string.IsNullOrEmpty(argument))
@@ -593,8 +648,66 @@ namespace DualSouls.Voices
                     return Play(parts[0].Trim(), effect, Mathf.Max(0f, trim)) ? "ok" : "error no recording " + parts[0];
                 }
                 default:
-                    return "error voice [on|off|state|stop|volume [0-10]|page [open|close|state]|list <text>|play <name>[|effect[|trim]]|extras [load|video|scene|close]]";
+                    return "error voice [on|off|state|stop|volume [0-10]|page [open|close|state]|scene <10|12|13|14|15|16|status>|list <text>|play <name>[|effect[|trim]]|extras [load|video|scene|close]]";
             }
+        }
+
+        static string SceneCommand(string argument)
+        {
+            string arg = (argument ?? "").Trim().ToLowerInvariant();
+            if (arg == "" || arg == "status")
+            {
+                string active = _current._scenePatcher != null ? _current._scenePatcher.ActiveSummary : "none";
+                string skipped = _current._scenePatcher != null ? _current._scenePatcher.SkippedSummary : "none";
+                return "scene active=" + active + " skipped=" + skipped + " woven=" + HollowKnightVoiceHooks.ScenesWoven;
+            }
+            string recording;
+            VoiceEffect effect = VoiceEffect.None;
+            switch (arg)
+            {
+                case "10":
+                case "poem":
+                    recording = VoiceScenes.OpeningPoemRecording;
+                    effect = VoiceRooms.ForScene(VoiceScenes.OpeningSceneName);
+                    break;
+                case "12":
+                case "elderbug":
+                    recording = VoiceScenes.ElderbugIntroKey + "_0";
+                    effect = VoiceEffect.Cliffs;
+                    break;
+                case "12 alt":
+                case "elderbug alt":
+                    recording = VoiceScenes.ElderbugIntroAltKey + "_0";
+                    effect = VoiceEffect.Cliffs;
+                    break;
+                case "13":
+                case "kingsoul":
+                    recording = VoiceScenes.KingsoulUniqueKey + "_0";
+                    break;
+                case "14":
+                case "dreamers":
+                    recording = VoiceScenes.DreamerPlaqueFirst;
+                    effect = VoiceEffect.Arena;
+                    break;
+                case "15":
+                case "fountain":
+                    recording = VoiceScenes.FountainPlaqueRecording;
+                    effect = VoiceEffect.Cliffs;
+                    break;
+                case "16":
+                case "grimm":
+                    recording = "GRIMM_REMINDER_1_0";
+                    effect = VoiceEffect.Dream;
+                    break;
+                case "16 abyss":
+                case "abyss":
+                    recording = "KING_ABYSS_01_0";
+                    effect = VoiceEffect.Cave;
+                    break;
+                default:
+                    return "error voice scene <10|12|12 alt|13|14|15|16|abyss|status>";
+            }
+            return Play(recording, effect, 0f) ? "ok " + recording : "error no recording " + recording;
         }
 
         public static string Describe()
@@ -610,6 +723,7 @@ namespace DualSouls.Voices
                 .Append('(').Append(v._source.volume.ToString("0.00")).Append(')')
                 .Append(" heldBack=").Append(v._runtime.Mute.HeldBackCount)
                 .Append(" skippedFsm=").Append(v._runtime.SkippedFsmSummary)
+                .Append(" sceneSkipped=").Append(v._scenePatcher != null ? v._scenePatcher.SkippedSummary : "none")
                 .Append(" start=").Append((v._startSeconds * 1000f).ToString("0")).Append("ms")
                 .Append(" peak=").Append(v._voicePeak.ToString("0.000")).Append(" output=").Append(v._outputPeak.ToString("0.000"));
             if (v._clip != null)
@@ -629,12 +743,14 @@ namespace DualSouls.Voices
         const string GateType = "DualSoulsHollowKnightVoiceGate";
         const string LangGateType = "DualSoulsHollowKnightVoiceLangGate";
         const string AudioGateType = "DualSoulsHollowKnightVoiceAudioGate";
+        const string SceneGateType = "DualSoulsHollowKnightVoiceSceneGate";
 
         internal static int Pages;
 
         static bool? _woven;
         static bool? _langWoven;
         static bool? _audioWoven;
+        static bool? _scenesWoven;
 
         public static bool Woven
         {
@@ -665,14 +781,24 @@ namespace DualSouls.Voices
             }
         }
 
+        public static bool ScenesWoven
+        {
+            get
+            {
+                if (_scenesWoven == null) _scenesWoven = typeof(HeroController).Assembly.GetType(SceneGateType, false) != null;
+                return _scenesWoven.Value;
+            }
+        }
+
         internal static string Describe()
         {
-            if (Woven && LanguageWoven && AudioWoven) return "yes";
-            if (!Woven && !LanguageWoven && !AudioWoven) return "no";
+            if (Woven && LanguageWoven && AudioWoven && ScenesWoven) return "yes";
+            if (!Woven && !LanguageWoven && !AudioWoven && !ScenesWoven) return "no";
             var missing = new List<string>();
             if (!Woven) missing.Add("dialogue");
             if (!LanguageWoven) missing.Add("language");
             if (!AudioWoven) missing.Add("audio");
+            if (!ScenesWoven) missing.Add("scenes");
             return "partial(missing:" + string.Join(",", missing.ToArray()) + ")";
         }
 
@@ -704,6 +830,21 @@ namespace DualSouls.Voices
         public static bool BeforeAudioAction(object action)
         {
             return HollowKnightVoices.Active && HollowKnightVoices.HoldAudioAction(action);
+        }
+
+        public static void AfterAnimatorSequenceBegin()
+        {
+            if (HollowKnightVoices.Active) HollowKnightVoices.OpeningSequenceBegan();
+        }
+
+        public static bool BeforeAnimatorSequenceSkip()
+        {
+            return HollowKnightVoices.Active && HollowKnightVoices.OpeningSequenceSkipping();
+        }
+
+        public static bool BeforeChainSequenceUpdate()
+        {
+            return HollowKnightVoices.Active && HollowKnightVoices.HoldChainSequence();
         }
     }
 }
