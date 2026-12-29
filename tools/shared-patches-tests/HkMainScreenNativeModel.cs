@@ -43,7 +43,8 @@ namespace HkMainScreenModel
         public readonly Transform transform;
         public readonly Camera camera = new();
         public readonly SpriteRenderer renderer = new();
-        public void SetActive(bool value) => activeSelf = value;
+        public int Switched;
+        public void SetActive(bool value) { activeSelf = value; Switched++; }
         public T GetComponent<T>() where T : class => camera as T ?? renderer as T;
         readonly List<object> components = new();
         public GameObject(string name) { transform = new Transform(this); }
