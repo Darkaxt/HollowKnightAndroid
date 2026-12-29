@@ -13,6 +13,11 @@
 //   incoming.part              the player's file, still being copied
 //   incoming, incoming.txt     the whole copy, and what is known about it
 //   working/                   unpacked and converted parts
+//
+// While something is still to be downloaded (see VoiceSetup):
+//
+//   download-<what>.part       what has arrived so far
+//   download.txt               what goes on by itself after the app was closed
 
 package dev.silksong.launcher
 
@@ -35,6 +40,7 @@ class VoiceFiles(val dir: File) {
     val incoming = File(dir, "incoming")
     val working = File(dir, "working")
     private val note = File(dir, "incoming.txt")
+    private val wishes = File(dir, "download.txt")
     private val recordings = File(dir, "recordings.bundle")
     private val menu = File(dir, "extras")
 
@@ -48,28 +54,81 @@ class VoiceFiles(val dir: File) {
     /** Whether there is anything the voices could play. The menu's extras are not. */
     val hasRecordings: Boolean get() = bundles(dir).isNotEmpty()
 
+    /** The mod's own recordings, or a full set the player gave instead. */
+    val hasMain: Boolean get() = recordings.isFile
+
+    val hasMenu: Boolean get() = bundles(menu).isNotEmpty()
+
     fun remove(items: List<Item>) {
         for (file in items.flatMap { it.files }) {
             if (!file.delete() && file.exists()) throw IOException("cannot delete ${file.name}")
         }
-        if (bundles(menu).isEmpty()) menu.deleteRecursively()
+        if (!hasMenu) menu.deleteRecursively()
+        // Removed on purpose: it comes back with the switch and not by itself.
+        items.forEach { forget(it.kind) }
+        if (!hasRecordings) forget(Kind.MENU)
+    }
+
+    // ── a download ─────────────────────────────────────────────────────────
+
+    fun partial(kind: Kind) = File(dir, "download-${key(kind)}.part")
+
+    fun wants(kind: Kind): Boolean = key(kind) in wishes()
+
+    fun want(kind: Kind) = saveWishes(wishes() + key(kind))
+
+    /** What has arrived stays for the next time it is wanted. */
+    fun forgetWish(kind: Kind) {
+        if (wants(kind)) saveWishes(wishes() - key(kind))
+    }
+
+    fun forget(kind: Kind) {
+        forgetWish(kind)
+        partial(kind).delete()
+    }
+
+    /** The download is whole and checked: from here on it is an import like any other. */
+    fun acceptDownload(kind: Kind) = accept(partial(kind), Incoming("", kind))
+
+    /** Takes back [acceptDownload], when the import failed for a reason that is not the file. */
+    fun returnDownload() {
+        val kind = accepted().what
+        if (kind != null && incoming.isFile) move(incoming, partial(kind))
+    }
+
+    private fun key(kind: Kind) = kind.name.lowercase()
+
+    private fun wishes(): Set<String> = if (wishes.isFile) wishes.readLines().filter { it.isNotBlank() }.toSet() else emptySet()
+
+    private fun saveWishes(now: Set<String>) {
+        if (now.isEmpty()) {
+            wishes.delete()
+            return
+        }
+        dir.mkdirs()
+        wishes.writeText(now.joinToString("\n", postfix = "\n"))
     }
 
     // ── an import ──────────────────────────────────────────────────────────
 
-    /** What has to survive the app being closed between the copy and the end of the import. */
-    class Incoming(val name: String, val turnOn: Boolean)
+    /**
+     * What has to survive the app being closed between the copy and the end of
+     * the import. [what] was downloaded; null for the player's own file.
+     */
+    class Incoming(val name: String, val what: Kind? = null)
 
     /** The copy is whole: from here on the import can start again by itself. */
-    fun accept(what: Incoming) {
-        note.writeText("name=${what.name.filter { it >= ' ' }}\nturn-on=${what.turnOn}\n")
-        move(part, incoming)
+    fun accept(what: Incoming) = accept(part, what)
+
+    private fun accept(whole: File, what: Incoming) {
+        note.writeText("name=${what.name.filter { it >= ' ' }}\nwhat=${what.what?.let(::key).orEmpty()}\n")
+        move(whole, incoming)
     }
 
     fun accepted(): Incoming {
         val lines = if (note.isFile) note.readLines() else emptyList()
         fun value(key: String) = lines.firstOrNull { it.startsWith("$key=") }?.substringAfter('=')
-        return Incoming(value("name").orEmpty(), value("turn-on") == "true")
+        return Incoming(value("name").orEmpty(), Kind.entries.firstOrNull { key(it) == value("what") })
     }
 
     fun discardIncoming() {
@@ -101,6 +160,8 @@ class VoiceFiles(val dir: File) {
             move(it, recordings)
             done += Kind.RECORDINGS
         }
+        // The player's own file can bring what was still to be downloaded.
+        for (kind in done) forget(kind)
         return done
     }
 

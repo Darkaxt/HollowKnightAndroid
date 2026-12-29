@@ -30,6 +30,10 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
@@ -43,13 +47,50 @@ class VoiceSectionTest {
     @Before fun setUp() {
         voices.deleteRecursively()
         SettingsStore(context, HollowKnightProfile).voices = false
+        asked.clear()
+        serve { VoiceNetwork.Answer(404, null, ByteArray(0).inputStream()) }
     }
 
-    @After fun tearDown() = setUp()
+    @After fun tearDown() {
+        VoiceImport.cancel()
+        until { !VoiceImport.state.value.busy }
+        setUp()
+        VoiceImport.network = VoiceHttps
+    }
+
+    private val asked = CopyOnWriteArrayList<String>()
+
+    private fun serve(answer: () -> VoiceNetwork.Answer) {
+        VoiceImport.network = object : VoiceNetwork {
+            override val pauses = emptyList<Long>()
+            override fun open(url: String, from: Long): VoiceNetwork.Answer {
+                asked += url
+                return answer()
+            }
+        }
+    }
+
+    /** The import runs in other threads, and what it says reaches the screen through the main one. */
+    private fun until(reached: () -> Boolean) {
+        val deadline = System.nanoTime() + 10_000_000_000
+        while (true) {
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            if (reached()) return
+            assertTrue("still ${VoiceImport.state.value}", System.nanoTime() < deadline)
+            Thread.sleep(10)
+        }
+    }
+
+    private fun status(activity: Activity) = activity.findViewById<TextView>(R.id.tv_voices_status).text.toString()
 
     private fun install() {
         voices.mkdirs()
         File(voices, "recordings.bundle").writeText("sound")
+    }
+
+    private fun installMenu() {
+        File(voices, "extras").mkdirs()
+        File(voices, "extras/credits.bundle").writeText("scene")
     }
 
     private fun exported(profile: GameProfile): List<String> {
@@ -82,11 +123,56 @@ class VoiceSectionTest {
         settings(HollowKnightProfile) { assertEquals(View.VISIBLE, it.findViewById<View>(R.id.group_voices).visibility) }
     }
 
-    @Test fun `without recordings the switch opens the picker and stays off`() = settings(HollowKnightProfile) { activity ->
+    @Test fun `without recordings the switch downloads them and is off again when that fails`() = settings(HollowKnightProfile) { activity ->
         val switch = activity.findViewById<Switch>(R.id.sw_voices)
         switch.performClick()
+        assertNull(shadowOf(activity).nextStartedActivityForResult)
+        until { status(activity) == activity.getString(R.string.settings_voices_not_found) }
+        assertEquals(listOf(VoiceRemote.RECORDINGS.url), asked.toList())
         assertFalse(switch.isChecked)
         assertFalse(SettingsStore(context, HollowKnightProfile).voices)
+    }
+
+    @Test fun `the switch and Cancel both end a download that hangs`() {
+        for (button in listOf(R.id.sw_voices, R.id.btn_voices_cancel)) settings(HollowKnightProfile) { activity ->
+            serve {
+                val closed = CountDownLatch(1)
+                val hanging = object : InputStream() {
+                    override fun read(): Int {
+                        closed.await()
+                        throw IOException("closed")
+                    }
+                }
+                VoiceNetwork.Answer(200, null, hanging) { closed.countDown() }
+            }
+            asked.clear()
+            val switch = activity.findViewById<Switch>(R.id.sw_voices)
+            switch.performClick()
+            until { asked.isNotEmpty() && status(activity) == activity.getString(R.string.settings_voices_downloading, 0) }
+            assertTrue(switch.isChecked)
+            assertFalse(SettingsStore(context, HollowKnightProfile).voices)
+            activity.findViewById<View>(button).performClick()
+            until { status(activity) == activity.getString(R.string.settings_voices_cancelled) }
+            assertFalse(switch.isChecked)
+            assertFalse(SettingsStore(context, HollowKnightProfile).voices)
+            assertEquals(emptyList<String>(), voices.list()!!.toList())
+        }
+    }
+
+    @Test fun `opening Settings tries missing menu extras once and leaves the voices on`() {
+        install()
+        VoiceFiles(voices).want(VoiceFiles.Kind.MENU)
+        SettingsStore(context, HollowKnightProfile).voices = true
+        settings(HollowKnightProfile) { activity ->
+            until { status(activity) == activity.getString(R.string.settings_voices_menu_missing) }
+            assertEquals(listOf(VoiceRemote.MENU.url), asked.toList())
+            assertTrue(activity.findViewById<Switch>(R.id.sw_voices).isChecked)
+            assertTrue(SettingsStore(context, HollowKnightProfile).voices)
+        }
+    }
+
+    @Test fun `a file of the player's own is chosen with the button`() = settings(HollowKnightProfile) { activity ->
+        activity.findViewById<Button>(R.id.btn_voices_choose).performClick()
         val picker = shadowOf(activity).nextStartedActivityForResult.intent
         assertEquals(Intent.ACTION_OPEN_DOCUMENT, picker.action)
         assertEquals("*/*", picker.type)
@@ -95,11 +181,15 @@ class VoiceSectionTest {
 
     @Test fun `with recordings the switch goes on and removing them turns it off`() {
         install()
+        installMenu()
         settings(HollowKnightProfile) { activity ->
             val switch = activity.findViewById<Switch>(R.id.sw_voices)
             switch.performClick()
             assertTrue(SettingsStore(context, HollowKnightProfile).voices)
+            assertEquals(emptyList<String>(), asked.toList())
             activity.findViewById<Button>(R.id.btn_voices_remove).performClick()
+            // The recordings, the menu's extras, everything.
+            shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(2)
             assertTrue(File(voices, "recordings.bundle").exists())
             ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             shadowOf(android.os.Looper.getMainLooper()).idle()
@@ -154,8 +244,7 @@ class VoiceSectionTest {
         install()
         File(voices, "incoming.part").writeText("half")
         VoiceImport.resume(context)
-        val deadline = System.nanoTime() + 10_000_000_000
-        while (VoiceImport.state.value.busy && System.nanoTime() < deadline) Thread.sleep(10)
+        until { !VoiceImport.state.value.busy }
         assertEquals(VoiceImport.State.Failed(VoiceImport.Problem.INTERRUPTED), VoiceImport.state.value)
         assertFalse(File(voices, "incoming.part").exists())
         assertEquals("sound", File(voices, "recordings.bundle").readText())

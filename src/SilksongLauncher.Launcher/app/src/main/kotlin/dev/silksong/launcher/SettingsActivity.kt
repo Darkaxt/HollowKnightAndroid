@@ -77,11 +77,6 @@ class SettingsActivity : Activity() {
         voices?.resume()
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        voices?.save(outState)
-    }
-
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -171,7 +166,7 @@ class SettingsActivity : Activity() {
             LauncherLog.log("Settings: direct present → $checked (takes effect on next game launch)")
         }
 
-        if (settings.offersVoices) voices = VoiceSection(this, settings, savedInstanceState)
+        if (settings.offersVoices) voices = VoiceSection(this, settings)
 
         btnBack.setOnClickListener { finish() }
         findViewById<Button>(R.id.btn_kept_saves).setOnClickListener { CloudSaves.showKept(this, buildPaths.profile) }

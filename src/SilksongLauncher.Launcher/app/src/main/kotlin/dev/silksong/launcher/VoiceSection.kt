@@ -10,7 +10,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
-import android.os.Bundle
 import android.text.format.Formatter
 import android.view.View
 import android.widget.Button
@@ -29,7 +28,6 @@ import java.io.IOException
 internal class VoiceSection(
     private val activity: Activity,
     private val settings: SettingsStore,
-    saved: Bundle?,
 ) {
     private val files = VoiceFiles(requireNotNull(VoiceImport.folder(activity)) { "No external files directory" })
     private val volume = VoiceSettings(File(files.dir, "settings.txt"))
@@ -46,9 +44,6 @@ internal class VoiceSection(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var following: Job? = null
 
-    /** The picker was opened by the switch, which goes on once the import succeeds. */
-    private var turnOn = saved?.getBoolean(TURN_ON) ?: false
-
     init {
         activity.findViewById<View>(R.id.group_voices).visibility = View.VISIBLE
         volumeBar.max = VoiceSettings.LOUDEST
@@ -63,11 +58,11 @@ internal class VoiceSection(
             override fun onStopTrackingTouch(bar: SeekBar) {}
         })
         switch.setOnCheckedChangeListener { _, checked -> switched(checked) }
-        choose.setOnClickListener { pick(false) }
+        choose.setOnClickListener { pick() }
         cancel.setOnClickListener { VoiceImport.cancel() }
         remove.setOnClickListener { askWhatToRemove() }
         activity.findViewById<Button>(R.id.btn_voices_discord).setOnClickListener { openDiscord() }
-        // Android can bring this screen back alone after it closed the app during an import.
+        // Also for menu extras that could not be fetched the last time.
         VoiceImport.resume(activity)
     }
 
@@ -81,20 +76,21 @@ internal class VoiceSection(
         following?.cancel()
     }
 
-    fun save(state: Bundle) = state.putBoolean(TURN_ON, turnOn)
-
     // ── the switch and the volume ──────────────────────────────────────────
 
     private fun switched(checked: Boolean) {
-        if (checked == settings.voices) return
-        if (checked && !files.hasRecordings) {
-            switch.isChecked = false
-            pick(true)
-            return
-        }
-        settings.voices = checked
+        val state = VoiceImport.state.value
+        if (checked == isShownOn(state)) return
+        if (!checked && state.turningOn) VoiceImport.cancel()
+        // Without recordings it goes on when they are there.
+        settings.voices = checked && files.hasRecordings
         LauncherLog.log("Settings: voices → $checked (takes effect on next game launch)")
+        if (checked && !(files.hasMain && files.hasMenu)) VoiceImport.download(activity)
+        show(VoiceImport.state.value)
     }
+
+    /** On while the recordings are on their way, too: that is what turning it on started. */
+    private fun isShownOn(state: VoiceImport.State) = settings.voices || state.turningOn
 
     private fun showVolume() {
         volumeBar.progress = volume.volume
@@ -114,9 +110,8 @@ internal class VoiceSection(
 
     // ── the import ─────────────────────────────────────────────────────────
 
-    private fun pick(forSwitch: Boolean) {
+    private fun pick() {
         if (VoiceImport.state.value.busy) return
-        turnOn = forSwitch
         // Every type: a DLL and a bare bundle have none that a picker would know.
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
@@ -131,8 +126,7 @@ internal class VoiceSection(
 
     /** What the picker returned; null when nothing was chosen. */
     fun picked(uri: Uri?) {
-        if (uri != null) VoiceImport.start(activity, uri, turnOn)
-        turnOn = false
+        if (uri != null) VoiceImport.start(activity, uri)
     }
 
     private fun show(state: VoiceImport.State) {
@@ -140,8 +134,10 @@ internal class VoiceSection(
         val items = files.installed()
         // Also covers recordings that were deleted from outside.
         if (!busy && settings.voices && !files.hasRecordings) settings.voices = false
-        switch.isChecked = settings.voices
-        switch.isEnabled = !busy || settings.voices
+        switch.isChecked = isShownOn(state)
+        // While a file of the player's own is imported, turning it on could not start what is missing.
+        val onlyMenu = state is VoiceImport.State.Working && state.what == VoiceFiles.Kind.MENU
+        switch.isEnabled = !busy || switch.isChecked || (onlyMenu && files.hasRecordings)
 
         installed.text = if (items.isEmpty()) activity.getString(R.string.settings_voices_none)
         else activity.getString(R.string.settings_voices_installed, items.joinToString("\n", transform = ::describe))
@@ -167,6 +163,10 @@ internal class VoiceSection(
     private fun message(state: VoiceImport.State): String? = when (state) {
         VoiceImport.State.Idle -> null
         is VoiceImport.State.Working -> when (state.stage) {
+            VoiceImport.Stage.DOWNLOADING -> activity.getString(
+                if (state.what == VoiceFiles.Kind.MENU) R.string.settings_voices_downloading_menu else R.string.settings_voices_downloading,
+                state.percent ?: 0,
+            )
             VoiceImport.Stage.COPYING ->
                 if (state.percent == null) activity.getString(R.string.settings_voices_copying)
                 else activity.getString(R.string.settings_voices_copying_percent, state.percent)
@@ -176,19 +176,30 @@ internal class VoiceSection(
         VoiceImport.State.Cancelling -> activity.getString(R.string.settings_voices_cancelling)
         VoiceImport.State.Cancelled -> activity.getString(R.string.settings_voices_cancelled)
         is VoiceImport.State.Done -> activity.getString(
-            if (state.installed == setOf(VoiceFiles.Kind.MENU) && !files.hasRecordings) R.string.settings_voices_done_menu_only
-            else R.string.settings_voices_done,
+            when {
+                state.menuMissing -> R.string.settings_voices_menu_missing
+                state.installed == setOf(VoiceFiles.Kind.MENU) && !files.hasRecordings -> R.string.settings_voices_done_menu_only
+                else -> R.string.settings_voices_done
+            },
         )
-        is VoiceImport.State.Failed -> activity.getString(message(state.problem))
+        is VoiceImport.State.Failed -> activity.getString(if (state.what == null) ownFile(state.problem) else downloaded(state.problem))
     }
 
-    private fun message(problem: VoiceImport.Problem): Int = when (problem) {
+    private fun downloaded(problem: VoiceImport.Problem): Int = when (problem) {
+        VoiceImport.Problem.NO_CONNECTION -> R.string.settings_voices_no_connection
+        VoiceImport.Problem.NOT_FOUND -> R.string.settings_voices_not_found
+        VoiceImport.Problem.WRONG_CONTENT -> R.string.settings_voices_wrong_content
+        VoiceImport.Problem.NO_SPACE -> R.string.settings_voices_download_no_space
+        else -> R.string.settings_voices_download_failed
+    }
+
+    private fun ownFile(problem: VoiceImport.Problem): Int = when (problem) {
         VoiceImport.Problem.NO_SPACE -> R.string.settings_voices_no_space
         VoiceImport.Problem.NOT_RECORDINGS -> R.string.settings_voices_not_recordings
         VoiceImport.Problem.DAMAGED -> R.string.settings_voices_damaged
         VoiceImport.Problem.SOURCE_LOST -> R.string.settings_voices_source_lost
         VoiceImport.Problem.INTERRUPTED -> R.string.settings_voices_interrupted
-        VoiceImport.Problem.OTHER -> R.string.settings_voices_failed
+        else -> R.string.settings_voices_failed
     }
 
     private fun describe(item: VoiceFiles.Item): String {
@@ -248,7 +259,6 @@ internal class VoiceSection(
 
     companion object {
         const val PICK_FILE = 51
-        private const val TURN_ON = "voices_turn_on"
         // The invitation in the settings of the mod itself.
         private const val DISCORD = "https://discord.gg/p72F2St3RF"
     }

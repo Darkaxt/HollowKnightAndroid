@@ -54,7 +54,7 @@ class VoiceImportTest {
     private fun sources(file: File, working: File = folder.newFolder()) = runBlocking { importer().sources(file, working) }
 
     private fun import(source: VoiceImporter.Source) = runBlocking {
-        importer().copy(source, false)
+        importer().copy(source)
         importer().convert()
     }
 
@@ -115,7 +115,7 @@ class VoiceImportTest {
         assertEquals(Problem.NO_SPACE, refused { import(source(zipped)) })
         assertFalse(files.part.exists())
         room = VoiceImporter.SPACE_TO_SPARE + 3 * zipped.size
-        runBlocking { importer().copy(source(zipped), false) }
+        runBlocking { importer().copy(source(zipped)) }
         assertTrue(files.incoming.isFile)
     }
 
@@ -162,9 +162,9 @@ class VoiceImportTest {
     // ── cancel, interruption, progress ─────────────────────────────────────
 
     @Test fun `cancelled while converting nothing installed changes and nothing is left`() = runBlocking {
-        importer().copy(source("recordings-0 mine".toByteArray()), false)
+        importer().copy(source("recordings-0 mine".toByteArray()))
         importer().convert()
-        importer().copy(source("recordings-0 new".toByteArray()), false)
+        importer().copy(source("recordings-0 new".toByteArray()))
         val converting = CompletableDeferred<Unit>()
         converter = { _, output, _ ->
             output.mkdirs()
@@ -186,19 +186,19 @@ class VoiceImportTest {
             override fun read(): Int = 1
             override fun read(b: ByteArray, off: Int, len: Int): Int = len.also { reading.complete(Unit); Thread.sleep(1) }
         }
-        val job = launch(Dispatchers.IO) { importer().copy(VoiceImporter.Source("a", null) { endless }, true) }
+        val job = launch(Dispatchers.IO) { importer().copy(VoiceImporter.Source("a", null) { endless }) }
         reading.await()
         job.cancelAndJoin()
         assertFalse(files.incoming.exists())
     }
 
     @Test fun `an import cut off while converting starts again from the copy`() = runBlocking {
-        importer().copy(source("lines-0 zote".toByteArray(), name = "Zote.dll"), true)
+        importer().copy(source("lines-0 zote".toByteArray(), name = "Zote.dll"))
         // What a killed process leaves behind.
         File(files.working, "converted-0").mkdirs()
         File(files.working, "converted-0/recordings-9").writeText("half")
         val next = VoiceFiles(files.dir)
-        assertTrue(next.accepted().turnOn)
+        assertEquals(null, next.accepted().what)
         assertEquals(setOf(Kind.ADDED), importer().convert())
         assertEquals(listOf("Zote"), next.installed().map { it.name })
         next.discardIncoming()

@@ -13,7 +13,7 @@ namespace DualSouls.Voices
     using SceneManager = UnityEngine.SceneManagement.SceneManager;
 
     /// <summary>
-    /// Plays the voice recordings the player supplied.
+    /// Plays the voice recordings the launcher downloaded, or the player's own.
     ///
     /// Does the work of Hallownest Vocalized's AudioPlayer, AudioAPI and MixerLoader
     /// (https://github.com/Hallownest-Vocalized/Hallownest-Vocalized, MIT) without a

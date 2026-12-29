@@ -1,14 +1,16 @@
-// VoiceImport — the voice recordings the player supplied, made ready for the game.
+// VoiceImport — the voice recordings, made ready for the game.
 //
 // The recordings of Hallownest Vocalized are one Unity bundle inside a .NET
 // assembly, usually inside the ZIP it is downloaded as. The game reads bundles
 // from <files>/voices (see VoiceFiles for what lies there). Everything here
 // treats the file as data: nothing in it is ever loaded or run.
 //
-// The file is copied first, because the place it was chosen from may be gone
-// the next moment. From then on an import that is cut off starts again by
-// itself the next time the launcher opens. The last step is a rename, so the
-// earlier recordings stay in use until the new ones are complete.
+// They are downloaded when the voices are turned on (VoiceSetup, VoiceDownload),
+// or come from a file of the player's own. That one is copied first, because
+// the place it was chosen from may be gone the next moment. From then on an
+// import that is cut off starts again by itself the next time the launcher
+// opens. The last step is a rename, so the earlier recordings stay in use until
+// the new ones are complete.
 //
 // It belongs to the process and not to a screen, so leaving Settings does not
 // end it; whoever shows it follows [VoiceImport.state].
@@ -32,6 +34,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import java.io.Closeable
 import java.io.EOFException
 import java.io.File
 import java.io.IOException
@@ -49,62 +52,82 @@ object VoiceImport {
     private const val DAMAGED = 4
     private const val TOO_LARGE = 5
 
-    enum class Problem { NO_SPACE, NOT_RECORDINGS, DAMAGED, SOURCE_LOST, INTERRUPTED, OTHER }
+    enum class Problem { NO_SPACE, NOT_RECORDINGS, DAMAGED, SOURCE_LOST, INTERRUPTED, NO_CONNECTION, NOT_FOUND, WRONG_CONTENT, OTHER }
 
     class Refused(val problem: Problem, message: String) : IOException(message)
 
-    enum class Stage { COPYING, UNPACKING, CONVERTING }
+    enum class Stage { DOWNLOADING, COPYING, UNPACKING, CONVERTING }
 
     sealed interface State {
         data object Idle : State
-        /** [percent] is null when the size of the file is not known. */
-        data class Working(val stage: Stage, val percent: Int?) : State
+        /** [percent] is null when the size of the file is not known; [what] for the player's own file. */
+        data class Working(val stage: Stage, val percent: Int?, val what: VoiceFiles.Kind? = null) : State
         data object Cancelling : State
-        data class Done(val installed: Set<VoiceFiles.Kind>) : State
-        data class Failed(val problem: Problem) : State
+        /** [menuMissing]: the voices are fine, only the menu video and credits could not be fetched. */
+        data class Done(val installed: Set<VoiceFiles.Kind>, val menuMissing: Boolean = false) : State
+        data class Failed(val problem: Problem, val what: VoiceFiles.Kind? = null) : State
         data object Cancelled : State
 
         val busy: Boolean get() = this is Working || this is Cancelling
+
+        /** The voices go on when this ends well. */
+        val turningOn: Boolean get() = this is Working && what == VoiceFiles.Kind.RECORDINGS
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val running = AtomicBoolean(false)
     private val current = MutableStateFlow<State>(State.Idle)
     @Volatile private var job: Job? = null
-    @Volatile private var source: InputStream? = null
+    @Volatile private var source: Closeable? = null
+
+    /** Replaced by tests. */
+    @Volatile internal var network: VoiceNetwork = VoiceHttps
 
     val state: StateFlow<State> get() = current
 
     fun folder(context: Context): File? = context.getExternalFilesDir(null)?.let { File(it, FOLDER) }
 
-    /** Copies and converts [uri]. With [turnOn] the voices are switched on once there are recordings. */
-    fun start(context: Context, uri: Uri, turnOn: Boolean) {
+    /** Fetches what the voices need and is not there, and switches them on once there are recordings. */
+    fun download(context: Context) {
+        val app = context.applicationContext
+        val setup = setup(app, VoiceFiles(folder(app) ?: return))
+        if (!run(setup, Stage.DOWNLOADING, { setup.prepare(asked = true) }) { setup.start() }) LauncherLog.log("voices: an import is already running")
+    }
+
+    /** Copies and converts [uri], a file of the player's own. */
+    fun start(context: Context, uri: Uri) {
         val app = context.applicationContext
         val files = VoiceFiles(folder(app) ?: return)
         // The permission to read ends with the screen that asked for the file, and the copy does not.
         runCatching { app.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-        val started = run(files, State.Working(Stage.COPYING, null)) {
+        val setup = setup(app, files)
+        val started = run(setup, Stage.COPYING, { null }) {
             try {
-                importer(app, files).copy(chosen(app, uri), turnOn)
+                setup.own(chosen(app, uri))
             } finally {
                 source = null
                 runCatching { app.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             }
-            convert(app, files)
         }
         if (!started) LauncherLog.log("voices: an import is already running")
     }
 
-    /** Finishes an import that was cut off. Returns at once; does nothing when there is none. */
+    /**
+     * Goes on with what was cut off, and with menu extras that are still
+     * missing. Called once when a screen opens. Returns at once; does nothing
+     * when there is nothing to do.
+     */
     fun resume(context: Context) {
         val app = context.applicationContext
         val files = VoiceFiles(folder(app) ?: return)
-        if (files.incoming.isFile) {
-            run(files, State.Working(Stage.CONVERTING, 0)) { convert(app, files) }
-        } else if (files.part.exists()) {
+        if (running.get()) return
+        val setup = setup(app, files)
+        if (files.part.exists() && !files.incoming.isFile) {
             // Where it came from cannot be read any more, so the player has to choose it again.
-            run(files, State.Working(Stage.COPYING, null)) { throw Refused(Problem.INTERRUPTED, "cut off while the file was copied") }
-        } else if (!running.get()) {
+            run(setup, Stage.COPYING, { null }) { throw Refused(Problem.INTERRUPTED, "cut off while the file was copied") }
+        } else if (setup.hasWork()) {
+            run(setup, if (files.incoming.isFile) Stage.CONVERTING else Stage.DOWNLOADING, { setup.prepare(asked = false) }) { setup.goOn() }
+        } else {
             files.working.deleteRecursively()
         }
     }
@@ -122,29 +145,34 @@ object VoiceImport {
         scope.launch { runCatching { open.close() } }
     }
 
-    private fun run(files: VoiceFiles, first: State, block: suspend () -> Set<VoiceFiles.Kind>): Boolean {
+    private fun run(setup: VoiceSetup, stage: Stage, prepare: () -> VoiceFiles.Kind?, block: suspend () -> State.Done): Boolean {
         if (!running.compareAndSet(false, true)) return false
-        current.value = first
+        current.value = State.Working(stage, if (stage == Stage.COPYING) null else 0, prepare())
         var end: State = State.Cancelled
         val work = scope.launch {
+            val started = System.currentTimeMillis()
             end = try {
-                State.Done(block())
+                block().also { LauncherLog.log("voices: ready, ${it.installed} in ${System.currentTimeMillis() - started} ms") }
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
                 // A stream closed by Cancel fails like any other.
                 currentCoroutineContext().ensureActive()
                 LauncherLog.log("voices: the import failed", t)
-                State.Failed(VoiceImporter.problem(t))
+                State.Failed(VoiceImporter.problem(t), setup.what)
             }
         }
         job = work
         // Here and not in the job, which never starts when it is cancelled early enough.
         work.invokeOnCompletion {
-            // Only an import that was cut off starts again by itself. This one came to an
-            // end: trying the same file at every start would fail the same way.
-            runCatching { files.discardIncoming() }
-            current.value = end
+            val last = end
+            runCatching {
+                // Only what was cut off starts again by itself. This one came to an end:
+                // trying the same file at every start would fail the same way.
+                if (last is State.Failed) setup.failed(last.problem)
+                if (last is State.Cancelled) setup.cancelled()
+            }.onFailure { LauncherLog.log("voices: could not clean up", it) }
+            current.value = last
             running.set(false)
         }
         return true
@@ -152,8 +180,22 @@ object VoiceImport {
 
     private fun report(stage: Stage, percent: Int?) {
         val now = current.value
-        if (now is State.Working) current.compareAndSet(now, State.Working(stage, percent))
+        if (now is State.Working) current.compareAndSet(now, now.copy(stage = stage, percent = percent))
     }
+
+    private fun follow(what: VoiceFiles.Kind?) {
+        val now = current.value
+        if (now is State.Working) current.compareAndSet(now, now.copy(what = what))
+    }
+
+    private fun setup(context: Context, files: VoiceFiles) = VoiceSetup(
+        files,
+        importer(context, files),
+        VoiceDownload(files, network, ::report, { source = it }),
+        isOn = { SettingsStore(context, HollowKnightProfile).voices },
+        switch = { SettingsStore(context, HollowKnightProfile).voices = it },
+        follow = ::follow,
+    )
 
     private fun importer(context: Context, files: VoiceFiles) = VoiceImporter(files, ::report) { input, output, room ->
         MonoRuntime.stage(context).collect { }
@@ -169,16 +211,6 @@ object VoiceImport {
                 else -> throw e
             }
         }
-    }
-
-    private suspend fun convert(context: Context, files: VoiceFiles): Set<VoiceFiles.Kind> {
-        val started = System.currentTimeMillis()
-        val turnOn = files.accepted().turnOn
-        LauncherLog.log("voices: converting ${files.incoming.length()} bytes")
-        val installed = importer(context, files).convert()
-        if (turnOn && files.hasRecordings) SettingsStore(context, HollowKnightProfile).voices = true
-        LauncherLog.log("voices: ready, $installed in ${System.currentTimeMillis() - started} ms")
-        return installed
     }
 
     private fun chosen(context: Context, uri: Uri): VoiceImporter.Source {
@@ -211,13 +243,17 @@ internal class VoiceImporter(
 ) {
     class Source(val name: String, val size: Long?, val open: () -> InputStream)
 
-    suspend fun copy(source: Source, turnOn: Boolean) {
+    suspend fun copy(source: Source) {
         files.discardIncoming()
         // Before the space is asked for: a folder that is not there has none.
         if (!files.dir.isDirectory && !files.dir.mkdirs()) throw IOException("cannot create ${files.dir}")
         val input = reading { source.open() }
-        input.use { copy(it, source.size) }
-        files.accept(VoiceFiles.Incoming(source.name, turnOn))
+        input.use {
+            // A cancel before this line found nothing to close.
+            currentCoroutineContext().ensureActive()
+            copy(it, source.size)
+        }
+        files.accept(VoiceFiles.Incoming(source.name))
     }
 
     private suspend fun copy(input: InputStream, size: Long?) {
@@ -349,14 +385,14 @@ internal class VoiceImporter(
 
     private fun size(folder: File): Long = folder.listFiles().orEmpty().sumOf { it.length() }
 
-    // 100 is for the end, not for a file that turned out a little larger.
-    private fun percent(done: Long, total: Long): Int = if (total <= 0) 0 else (done * 100 / total).coerceIn(0, 99).toInt()
-
     companion object {
         internal const val SPACE_TO_SPARE = 64L * 1024 * 1024
         private const val CHECK_EVERY = 16L * 1024 * 1024
         private const val PROGRESS_EVERY_MS = 500L
         private val ZIP = byteArrayOf('P'.code.toByte(), 'K'.code.toByte(), 3, 4)
+
+        // 100 is for the end, not for a file that turned out a little larger.
+        internal fun percent(done: Long, total: Long): Int = if (total <= 0) 0 else (done * 100 / total).coerceIn(0, 99).toInt()
 
         /** What to tell the player about [failure]. */
         internal fun problem(failure: Throwable): VoiceImport.Problem {

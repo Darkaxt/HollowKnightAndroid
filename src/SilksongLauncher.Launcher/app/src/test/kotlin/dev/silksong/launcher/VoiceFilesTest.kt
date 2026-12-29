@@ -82,4 +82,24 @@ class VoiceFilesTest {
         assertFalse(File(files.dir, "extras").exists())
         assertEquals("volume=4\n", settings.readText())
     }
+
+    @Test fun `a download outlives an import and ends when it is there or removed`() {
+        for (kind in listOf(Kind.RECORDINGS, Kind.MENU)) {
+            files.want(kind)
+            files.partial(kind).writeText("half")
+        }
+        files.discardIncoming()
+        val next = VoiceFiles(files.dir)
+        assertTrue(next.wants(Kind.RECORDINGS) && next.wants(Kind.MENU))
+        assertEquals("half", next.partial(Kind.MENU).readText())
+
+        install("own.dll", "recordings-0" to "mine")
+        assertFalse(files.wants(Kind.RECORDINGS))
+        assertFalse(files.partial(Kind.RECORDINGS).exists())
+        assertTrue(files.wants(Kind.MENU))
+
+        files.remove(files.installed())
+        assertFalse(files.wants(Kind.MENU))
+        assertFalse(files.partial(Kind.MENU).exists())
+    }
 }

@@ -13,8 +13,8 @@ namespace DualSouls.Voices
     using SceneManager = UnityEngine.SceneManagement.SceneManager;
 
     /// <summary>
-    /// The menu video and the credits of Hallownest Vocalized, from bundles the
-    /// player supplied in "voices/extras". So far only the test command shows them.
+    /// The menu video and the credits of Hallownest Vocalized, from the bundles
+    /// the launcher put in "voices/extras". So far only the test command shows them.
     /// </summary>
     static class HollowKnightVoiceExtras
     {
