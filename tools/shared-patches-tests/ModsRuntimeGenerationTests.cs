@@ -121,6 +121,24 @@ public sealed class ModsRuntimeGenerationTests : IDisposable
         Assert.Equal(Native.CheatManager.InvincibilityStates.FullInvincible,Native.CheatManager.Invincibility);
         current.gameObject.Destroy(); AssertNative(false);
     }
+    [Fact]
+    public void PresetsAndPinsRunOncePerFrameWithoutTheLowerScreen()
+    {
+        Start(); var runtime = Native.SilksongModsRuntime.Current;
+        Native.SsNativeLoadoutPresets.Ticks = Native.SsCollectibles.Ticks = 0;
+        Native.GameObject.Invoke(runtime, "Update"); Native.GameObject.Invoke(runtime, "Update");
+        Assert.Equal(2, Native.SsNativeLoadoutPresets.Ticks);
+        Assert.Equal(2, Native.SsCollectibles.Ticks);
+    }
+    [Fact]
+    public void AFailingPresetSelectorStopsNeitherThePinsNorTheRows()
+    {
+        Native.SsNativeLoadoutPresets.Fail = true; Native.SsCollectibles.Ticks = 0; Native.Debug.Warnings.Clear();
+        try { Start(); ApplyAll(Native.SilksongModsRuntime.Current); }   // both check the rows themselves
+        finally { Native.SsNativeLoadoutPresets.Fail = false; }
+        Assert.Equal(2, Native.SsCollectibles.Ticks);
+        Assert.Single(Native.Debug.Warnings);
+    }
     static void Start() { Native.SilksongModsRuntime.EnsureStarted(); Native.GameObject.Invoke(Native.SilksongModsRuntime.Current,"Update"); Assert.True(Native.SilksongModsRuntime.Current.Session.IsReady); }
     static void ApplyAll(Native.SilksongModsRuntime runtime)
     {

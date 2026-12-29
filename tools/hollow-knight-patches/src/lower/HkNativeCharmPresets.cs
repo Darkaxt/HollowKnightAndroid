@@ -39,7 +39,7 @@ namespace HollowKnightPatches.Lower
             if (_group != null) SyncAlpha();
             if (Time.unscaledTime < _nextCheck) return;
             _nextCheck = Time.unscaledTime + 1f;
-            if (gc == null || !DsFrame.InGame) return;
+            if (gc == null || !DualSouls.Mods.HollowKnight.HollowKnightMainScreen.InGame) return;
             var paneT = gc.transform.Find("HudCamera/Inventory/Charms");
             if (paneT == null) return;
             if (_pane == paneT.gameObject && _group != null) { ShowActive(); return; }

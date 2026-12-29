@@ -430,15 +430,16 @@ namespace DualSouls.Mods.HollowKnight
         static int UnlockMaps(global::PlayerData data)
         {
             int count = 0;
-            if (!data.hasMap) { data.SetBool("hasMap", true); count++; }
+            // Set also what shows as owned: AUTO MAP may only be holding it, and would take it back.
+            if (!data.hasMap) count++;
+            data.SetBool("hasMap", true);
             foreach (FieldInfo field in typeof(global::PlayerData).GetFields(BindingFlags.Instance | BindingFlags.Public))
             {
                 if (field.FieldType != typeof(bool) || field.Name.Length <= 3 ||
                     !field.Name.StartsWith("map", StringComparison.Ordinal) ||
                     !char.IsUpper(field.Name[3]) || field.Name == "mapAllRooms") continue;
-                if ((bool)field.GetValue(data)) continue;
+                if (!(bool)field.GetValue(data)) count++;
                 data.SetBool(field.Name, true);
-                count++;
             }
             return count;
         }

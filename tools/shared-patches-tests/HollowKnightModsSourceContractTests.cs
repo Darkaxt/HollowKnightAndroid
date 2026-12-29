@@ -194,7 +194,40 @@ public sealed class HollowKnightModsSourceContractTests
     public void AnInventoryThatHasNotStartedIsClosed()
     {
         // #165: at the title the machine exists without a state, and every frame failed on it.
-        Assert.Contains("invFsm != null && invFsm.Fsm.Initialized", Source("HKDualScreen.cs"), StringComparison.Ordinal);
+        Assert.Contains("invFsm != null && invFsm.Fsm.Initialized", Source("HollowKnightMainScreen.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheLowerScreenRunsNothingOfTheMainScreen()
+    {
+        // #185, #187: the Mods runtimes run these with or without it; a second call here would double them.
+        string[] moved = { "HkNativeCharmPresets.Tick(", "HkCollectibles.TickLivePins", "HkStageHooks.RecordBench",
+            "HkStageHooks.FindGamepad", "HkStageHooks.SetLegacyFlashMode", "HollowKnightMainScreen.Tick",
+            "HkMainScreenFixes.", "SsNativeLoadoutPresets.Tick", "SsCollectibles.TickLivePins" };
+        int files = 0;
+        foreach (string path in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "source-contracts")))
+        {
+            string name = Path.GetFileName(path);
+            if (!name.StartsWith("HKDualScreen", StringComparison.Ordinal) && !name.StartsWith("DualScreenV2", StringComparison.Ordinal) &&
+                name != "HkDirectDisplayAdapter.cs" && name != "DsMapView.cs" && name != "DsPresentation.cs") continue;
+            files++;
+            string source = File.ReadAllText(path);
+            foreach (string call in moved) Assert.DoesNotContain(call, source, StringComparison.Ordinal);
+        }
+        Assert.True(files >= 10, "only " + files + " files of the lower screen were checked");
+    }
+
+    [Theory]
+    [InlineData("HollowKnightCheats.cs")]
+    [InlineData("SilksongCheats.cs")]
+    public void UnlockingTheMapsAlsoSetsThoseAutoMapOnlyHolds(string name)
+    {
+        string source = Source(name);
+        int start = source.IndexOf("static int UnlockMaps(", StringComparison.Ordinal);
+        Assert.True(start >= 0);
+        string body = source.Substring(start, source.IndexOf("return count;", start, StringComparison.Ordinal) - start);
+        Assert.DoesNotContain("if ((bool)field.GetValue(data)) continue;", body, StringComparison.Ordinal);
+        Assert.Contains("SetBool(field.Name, true)", body, StringComparison.Ordinal);
     }
 
     static string Source(string name) =>

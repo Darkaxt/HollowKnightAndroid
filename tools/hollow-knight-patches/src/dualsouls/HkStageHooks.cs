@@ -77,20 +77,14 @@ static class HkStageHooks
         _legacyFlashAlpha = softAlpha;
     }
 
-    internal static void ClearLegacyFlashMode()
-    {
-        _legacyFlashMode = null;
-        _legacyFlashAlpha = null;
-    }
-
     internal static void ClearPresentationOverrides()
     {
         _flashOverride = null;
     }
 
-    internal static void Tick(HKLayout layout, bool debug)
+    // The pad the game's buttons are read from; looked up again every two seconds.
+    internal static void FindGamepad(bool debug)
     {
-        RecordBench();
         if (Time.unscaledTime < nextJoyPoll) return;
         nextJoyPoll = Time.unscaledTime + 2f;
         try
@@ -256,14 +250,15 @@ static class HkStageHooks
         pendingBenchDeadline = 0f;
     }
 
-    static void RecordBench()
+    // Called every frame by HollowKnightMainScreen, with or without a lower screen.
+    internal static void RecordBench()
     {
         int slot = BenchSlot();
         EnsureBenches(slot);
         if (slot == 0) return;
         GameManager game = GameManager.UnsafeInstance;
         PlayerData player = game != null ? game.playerData : null;
-        bool atBench = player != null && player.atBench;
+        bool atBench = player != null && HollowKnightGameplayFeatures.AtBench(player);
         if (!atBench || lastAtBench)
         {
             lastAtBench = atBench;

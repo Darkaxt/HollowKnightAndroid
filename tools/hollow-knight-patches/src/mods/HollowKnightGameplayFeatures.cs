@@ -123,7 +123,7 @@ namespace DualSouls.Mods.HollowKnight
             MaintainAutoMap(game, player, autoMap);
             HollowKnightInnateCharms.SetCompass(innateCompass);
             HollowKnightInnateCharms.SetMagnet(geoMagnet);
-            bool page = global::HKDualScreen.GameCharmsPageOpen;
+            bool page = HollowKnightMainScreen.CharmsPageOpen;
             if (HollowKnightCharmCosts.Tick(player, charmCostsFree, page) && page)
                 HollowKnightPatches.Lower.HkNativeCharmPresets.RefreshCollected();
             HollowKnightNotches.Tick(player, unlimitedNotches);
@@ -660,10 +660,14 @@ namespace DualSouls.Mods.HollowKnight
             }
         }
 
+        /// <summary>Whether the player really rests, also while EQUIP ANYWHERE holds the flag.</summary>
+        internal static bool AtBench(PlayerData player) =>
+            benchOwned && ReferenceEquals(owner, player) ? benchBaseline : player.atBench;
+
         static void MaintainEquipAnywhere(PlayerData player, bool enabled)
         {
             EquipAnywhereActive = enabled;
-            bool shouldOwn = enabled && global::HKDualScreen.GameInventoryOpen;
+            bool shouldOwn = enabled && HollowKnightMainScreen.InventoryOpen;
             if (shouldOwn && !benchOwned)
             {
                 benchBaseline = player.atBench;

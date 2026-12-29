@@ -107,7 +107,7 @@ public partial class HKDualScreen
     }
 
     // Recursive find-by-name (includes inactive children) for reaching inventory ornaments.
-    static Transform FindDeep(Transform root, string name)
+    internal static Transform FindDeep(Transform root, string name)
     {
         if (root.name == name) return root;
         for (int i = 0; i < root.childCount; i++) { var r = FindDeep(root.GetChild(i), name); if (r != null) return r; }

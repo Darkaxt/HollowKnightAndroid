@@ -65,6 +65,7 @@ namespace DualSouls.Mods.HollowKnight
 
         void Update()
         {
+            HollowKnightMainScreen.Tick();   // first: the rows go by its state of the inventory
             if (skinLibrary != null) skinLibrary.AdmitSaveBoundary();
             if (Skins != null) Skins.Tick();
             if (skinLibrary != null) skinLibrary.Tick();

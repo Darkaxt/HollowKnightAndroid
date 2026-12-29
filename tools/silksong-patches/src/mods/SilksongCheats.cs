@@ -581,9 +581,9 @@ namespace DualSouls.Mods.Silksong
                 if (field.FieldType != typeof(bool) || !field.Name.StartsWith("Has", StringComparison.Ordinal) ||
                     !field.Name.EndsWith("Map", StringComparison.Ordinal) || field.Name == "HasAnyMap" ||
                     field.Name == "HasAllMaps") continue;
-                if ((bool)field.GetValue(data)) continue;
+                if (!(bool)field.GetValue(data)) count++;
+                // Set also what shows as owned: AUTO MAP may only be holding it, and would take it back.
                 data.SetBool(field.Name, true);
-                count++;
             }
             return count;
         }

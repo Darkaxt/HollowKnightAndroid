@@ -503,7 +503,9 @@
     "tools/silksong-patches/src/dualscreen/DsHudLifecycle.cs",
     "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
     "tools/shared-patches/src/DsFrame/*.cs",
-    "tools/shared-patches/src/Port/ShaderWarmup.cs"
+    "tools/shared-patches/src/Port/ShaderWarmup.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HkMainScreenFixes.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightMainScreen.cs"
    ],
    "checks": [
     {
@@ -948,7 +950,12 @@
     "tools/silksong-patches/src/dualscreen/DsLoadoutActions.cs",
     "tools/silksong-patches/src/dualscreen/DsLoadoutScreen.cs",
     "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs",
-    "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs"
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightMainScreen.cs",
+    "tools/shared-patches/src/Mods/FrameSteps.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightModsRuntime.cs",
+    "tools/silksong-patches/src/mods/SilksongModsRuntime.cs"
    ],
    "checks": [
     {
@@ -1160,7 +1167,12 @@
     "tools/hollow-knight-patches/src/lower/HkMapView.cs",
     "tools/silksong-patches/src/dualscreen/DsMap*.cs",
     "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs",
-    "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs"
+    "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightMainScreen.cs",
+    "tools/shared-patches/src/Mods/FrameSteps.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightModsRuntime.cs",
+    "tools/silksong-patches/src/mods/SilksongModsRuntime.cs"
    ],
    "checks": [
     {
@@ -1272,7 +1284,10 @@
     "tools/silksong-patches/src/saves/*.cs",
     "tools/mod-weaver/Builtin.Saves.cs",
     "tools/hollow-knight-patches/entrypoints.json",
-    "tools/silksong-patches/entrypoints.json"
+    "tools/silksong-patches/entrypoints.json",
+    "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightMainScreen.cs",
+    "tools/shared-patches/src/Mods/FrameSteps.cs"
    ],
    "checks": [
     {
@@ -2048,7 +2063,10 @@
     "tools/hollow-knight-patches/src/lower/HkNativeCharmPresets.cs",
     "tools/silksong-patches/src/dualscreen/DsLoadout*.cs",
     "tools/silksong-patches/src/dualscreen/SsNativeLoadoutPresets.cs",
-    "tools/mod-weaver/Program.cs"
+    "tools/mod-weaver/Program.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightMainScreen.cs",
+    "tools/shared-patches/src/Mods/FrameSteps.cs"
    ],
    "checks": [
     {
@@ -2420,7 +2438,10 @@
     "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
     "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
     "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
-    "tools/mod-weaver/Program.cs"
+    "tools/mod-weaver/Program.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+    "tools/hollow-knight-patches/src/mods/HollowKnightMainScreen.cs",
+    "tools/shared-patches/src/Mods/FrameSteps.cs"
    ],
    "checks": [
     {
@@ -3901,7 +3922,8 @@
     "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
     "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
     "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
-    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs"
+    "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+    "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs"
    ],
    "checks": [
     {

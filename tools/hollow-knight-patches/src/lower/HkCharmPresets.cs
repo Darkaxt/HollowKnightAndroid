@@ -81,7 +81,7 @@ namespace HollowKnightPatches.Lower
         public static string SwitchTo(int to)
         {
             var pd = PlayerData.instance;
-            if (!DsFrame.InGame || pd == null || pd.equippedCharms == null) return "Load a save first";
+            if (!HollowKnightMainScreen.InGame || pd == null || pd.equippedCharms == null) return "Load a save first";
             if (to < 1 || to > Count) return "No such preset";
             Save(Active);
             int slot = Slot(pd);
@@ -107,7 +107,7 @@ namespace HollowKnightPatches.Lower
         public static string Save(int preset)
         {
             var pd = PlayerData.instance;
-            if (!DsFrame.InGame || pd == null || pd.equippedCharms == null) return "Load a save first";
+            if (!HollowKnightMainScreen.InGame || pd == null || pd.equippedCharms == null) return "Load a save first";
             if (preset < 1 || preset > Count) return "No such preset";
             string path = PathFor(Slot(pd), preset);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -122,7 +122,7 @@ namespace HollowKnightPatches.Lower
             var pd = PlayerData.instance;
             var gm = GameManager.UnsafeInstance;
             var hero = HeroController.UnsafeInstance;
-            if (!DsFrame.InGame || pd == null || gm == null || hero == null || pd.equippedCharms == null) return "Load a save first";
+            if (!HollowKnightMainScreen.InGame || pd == null || gm == null || hero == null || pd.equippedCharms == null) return "Load a save first";
             if (!ReferenceEquals(gm.playerData, pd)) return "Unavailable";
             string reason = inPane ? null : BlockReason(pd);
             if (reason != null) return reason;
@@ -173,7 +173,8 @@ namespace HollowKnightPatches.Lower
             try { hero.CharmUpdate(); } catch (Exception e) { Debug.LogWarning("[HkCharms] CharmUpdate: " + e.Message); }
             try { PlayMakerFSM.BroadcastEvent("CHARM INDICATOR CHECK"); } catch { }
             try { PlayMakerFSM.BroadcastEvent("UPDATE BLUE HEALTH"); } catch { }
-            if (!pd.atBench) try { PlayMakerFSM.BroadcastEvent("CHARM EQUIP CHECK"); } catch { }
+            // Really resting: in the game's own pane EQUIP ANYWHERE holds atBench.
+            if (!HollowKnightGameplayFeatures.AtBench(pd)) try { PlayMakerFSM.BroadcastEvent("CHARM EQUIP CHECK"); } catch { }
         }
 
         /// <summary>QA: puts one owned charm on, or takes it off again, anywhere, as Silksong's `crest equip` does.</summary>
@@ -182,7 +183,7 @@ namespace HollowKnightPatches.Lower
             var pd = PlayerData.instance;
             var gm = GameManager.UnsafeInstance;
             var hero = HeroController.UnsafeInstance;
-            if (!DsFrame.InGame || pd == null || gm == null || hero == null || pd.equippedCharms == null) return "error load a save first";
+            if (!HollowKnightMainScreen.InGame || pd == null || gm == null || hero == null || pd.equippedCharms == null) return "error load a save first";
             if (n < 1 || n > CharmCount) return "error charm 1.." + CharmCount;
             HollowKnightInnateCharms.ReleaseAll(pd);   // chosen by the true costs
             bool equip = !pd.equippedCharms.Contains(n);

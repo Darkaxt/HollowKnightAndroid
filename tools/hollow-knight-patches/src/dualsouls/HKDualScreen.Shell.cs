@@ -48,7 +48,7 @@ public partial class HKDualScreen
             if (DsTheme.HasFont) { shellFontReady = true; RebuildShell(); }
         }
 
-        bool inGame = ShellInGame(gm);
+        bool inGame = ShellInGame();
         if (inGame) { shellIdleSince = -1f; shellEverInGame = true; }
         else if (shellIdleSince < 0f) shellIdleSince = Time.unscaledTime;
 
@@ -184,19 +184,12 @@ public partial class HKDualScreen
         if (attrCam != null) attrCam.cullingMask = 0;
     }
 
-    bool ShellInGame(GameManager gm)
+    bool ShellInGame()
     {
         if (Time.unscaledTime < shellNextInGameCheck) return shellInGame;
         shellNextInGameCheck = Time.unscaledTime + ShellInGameRecheck;
-        bool inGame = false;
-        try
-        {
-            inGame = gm != null && HeroController.SilentInstance != null &&
-                gm.gameState != GlobalEnums.GameState.MAIN_MENU && !gm.IsNonGameplayScene();
-        }
-        catch { }
-        shellInGame = inGame;
-        return inGame;
+        shellInGame = DualSouls.Mods.HollowKnight.HollowKnightMainScreen.InGame;
+        return shellInGame;
     }
 
     void FeedShellTouch()

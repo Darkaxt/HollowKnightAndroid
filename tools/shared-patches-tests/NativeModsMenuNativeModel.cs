@@ -401,6 +401,7 @@ namespace NativeMenuFixture.PROFILE.Engine
     public static class PlayMakerFSM { public static void BroadcastEvent(string name) { } }
     public static class HollowKnightGameplayFeatures
     {
+        public static bool AtBench(PlayerData player) => player.atBench;
         public static void RestoreAll() { }
         public static float FadeDelta() => Time.unscaledDeltaTime;
         public static void NoteEnemyHit(HealthManager target, HitInstance hit) { }

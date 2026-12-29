@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
+using DualSouls.Mods.HollowKnight;
 using UnityEngine;
 
 // [Q] QA inspection commands, matching Silksong's: the inventory FSM, any loaded PlayMaker FSM,
@@ -32,20 +33,10 @@ public partial class HKDualScreen
         return sb.ToString();
     }
 
-    // The game's switch over its pages: event INV, CHARMS, JOURNAL or MAP for each number.
-    static HutongGames.PlayMaker.Actions.IntSwitch PageSwitch(PlayMakerFSM fsm)
-    {
-        foreach (var state in fsm.FsmStates)
-            if (state.Name == "Check Current Pane")
-                foreach (var action in state.Actions)
-                    if (action is HutongGames.PlayMaker.Actions.IntSwitch pages) return pages;
-        return null;
-    }
-
     // The page the inventory opens on, by the name the machine itself has for it.
     static string SetNextPage(PlayMakerFSM fsm, string page)
     {
-        var pages = PageSwitch(fsm);
+        var pages = HollowKnightMainScreen.PageSwitch(fsm);
         var names = new StringBuilder();
         for (int i = 0; pages != null && i < pages.sendEvent.Length; i++)
         {
@@ -60,21 +51,6 @@ public partial class HKDualScreen
         return "error no page " + page + "; there are:" + names;
     }
 
-    static PlayMakerFSM pagesOf;
-    static HutongGames.PlayMaker.Actions.IntSwitch pagesSwitch;
-
-    // Asked every frame while the inventory is open, so the switch is looked up once per inventory.
-    static bool OnCharmsPage(PlayMakerFSM fsm)
-    {
-        // Before the machine has started its states have no actions to read (#165).
-        if (fsm == null || !fsm.Fsm.Initialized) return false;
-        if (!ReferenceEquals(pagesOf, fsm) || pagesSwitch == null) { pagesSwitch = PageSwitch(fsm); pagesOf = fsm; }
-        for (int i = 0; pagesSwitch != null && i < pagesSwitch.sendEvent.Length; i++)
-            if (pagesSwitch.sendEvent[i] != null && pagesSwitch.sendEvent[i].Name == "CHARMS")
-                return pagesSwitch.intVariable.Value == pagesSwitch.compareTo[i].Value;
-        return false;
-    }
-
     // The Charms page as it was drawn, not as the save has it: the worn row with its free notch, and
     // of the collected charms the picture each place shows.
     static string CharmsPageReport(PlayMakerFSM fsm)
@@ -82,7 +58,7 @@ public partial class HKDualScreen
         Transform page = fsm.transform.Find("Charms");
         var worn = page != null ? page.GetComponentInChildren<BuildEquippedCharms>(true) : null;
         if (worn == null) return "error no Charms page";
-        var sb = new StringBuilder("ok front=").Append(GameCharmsPageOpen).Append(" active=").Append(page.gameObject.activeInHierarchy)
+        var sb = new StringBuilder("ok front=").Append(HollowKnightMainScreen.CharmsPageOpen).Append(" active=").Append(page.gameObject.activeInHierarchy)
             .Append(" notches=").Append(worn.charmSlotsFilled).Append('/').Append(worn.charmSlots).Append(" worn=");
         foreach (GameObject item in worn.instanceList ?? new List<GameObject>())
             if (item != null) sb.Append(item == worn.nextDot ? "(free)" : item.name).Append(item.activeInHierarchy ? " " : "(hidden) ");

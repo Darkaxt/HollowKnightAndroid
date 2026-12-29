@@ -29,6 +29,13 @@
     <Content Include="../hollow-knight-patches/src/saves/HollowKnightSaveMarks.cs" Link="source-contracts/HollowKnightSaveMarks.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/saves/SilksongSaveMarks.cs" Link="source-contracts/SilksongSaveMarks.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/dualsouls/HKDualScreen.cs" Link="source-contracts/HKDualScreen.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../hollow-knight-patches/src/dualsouls/HKDualScreen.*.cs" Link="source-contracts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs" Link="source-contracts/HkDirectDisplayAdapter.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../hollow-knight-patches/src/mods/HollowKnightMainScreen.cs" Link="source-contracts/HollowKnightMainScreen.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../silksong-patches/src/dualscreen/DualScreenV2.cs" Link="source-contracts/DualScreenV2.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../silksong-patches/src/dualscreen/DualScreenV2.*.cs" Link="source-contracts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../silksong-patches/src/dualscreen/DsMapView.cs" Link="source-contracts/DsMapView.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../silksong-patches/src/dualscreen/DsPresentation.cs" Link="source-contracts/DsPresentation.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/lower/HkMapScreen.cs" Link="source-contracts/HkMapScreen.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/lower/HkCharmsScreen.cs" Link="source-contracts/HkCharmsScreen.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/mods/HollowKnightCheats.cs" Link="source-contracts/HollowKnightCheats.cs" CopyToOutputDirectory="PreserveNewest" />
@@ -83,6 +90,12 @@
     <Exec Command="python &quot;$(MSBuildProjectDirectory)/generate_mods_runtime_fixture.py&quot; &quot;$(IntermediateOutputPath)ModsRuntimeFixture.g.cs&quot; --source-root &quot;$(ModsRuntimeSourceRoot)&quot;" />
     <ItemGroup>
       <Compile Include="$(IntermediateOutputPath)ModsRuntimeFixture.g.cs" />
+    </ItemGroup>
+  </Target>
+  <Target Name="GenerateHkMainScreenFixture" BeforeTargets="CoreCompile">
+    <Exec Command="python &quot;$(MSBuildProjectDirectory)/generate_hk_main_screen_fixture.py&quot; &quot;$(IntermediateOutputPath)HkMainScreenFixture.g.cs&quot; --source-root &quot;$(ModsRuntimeSourceRoot)&quot;" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)HkMainScreenFixture.g.cs" />
     </ItemGroup>
   </Target>
   <PropertyGroup>

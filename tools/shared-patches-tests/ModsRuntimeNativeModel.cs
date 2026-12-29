@@ -61,7 +61,20 @@ public sealed class LineFileTweakStore : ITweakStore
     public void Flush() { if (FailFlush) throw new InvalidOperationException("modeled persistence failure"); }
 }
 public static class Application { public static string persistentDataPath => "modeled-no-io"; }
-public static class Debug { public static void LogError(object value) { } }
+public static class Debug
+{
+    public static readonly List<string> Warnings = new();
+    public static void LogError(object value) { }
+    public static void LogWarning(object value) => Warnings.Add(value.ToString());
+}
+// The main screen functions the runtime runs besides the rows (#187).
+public static class SsNativeLoadoutPresets
+{
+    public static int Ticks;
+    public static bool Fail;
+    public static void Tick() { Ticks++; if (Fail) throw new InvalidOperationException("modeled preset failure"); }
+}
+public static class SsCollectibles { public static int Ticks; public static void TickLivePins() => Ticks++; }
 // As Unity: the unscaled times do not follow timeScale, which starts at 1.
 public static class Time { public static float unscaledTime, unscaledDeltaTime, timeScale = 1f; }
 public static class Mathf { public static float Abs(float value) => Math.Abs(value); }

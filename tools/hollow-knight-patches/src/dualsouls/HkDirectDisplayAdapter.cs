@@ -109,6 +109,7 @@ namespace HollowKnightPatches
                 setTouchFenceActive: SetTouchFenceActive,
                 releasePresentation: ReleasePresentation,
                 clock: () => Time.unscaledTime);
+            HKDualScreen.EnsureStarted();   // its report and test commands do not need the display
             _touchRecovery = new TouchRecovery(_host, () => DsTouch.Ready, DsTouch.Capture);
             _host.AttachContent(this);
             _host.SetEnabled(true);

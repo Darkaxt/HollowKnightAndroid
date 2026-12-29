@@ -23,6 +23,10 @@ namespace DualSouls.Mods.Silksong
         SilksongSkinLibrary skinLibrary;
         internal SilksongSkinLibrary SkinLibrary => skinLibrary;
         SilksongGameTweakApi tweakApi;
+        // What the player gets on the main screen, also with the lower screen off (#185, #187).
+        readonly FrameSteps mainScreen = new FrameSteps(Debug.LogWarning)
+            .Add("presets", SsNativeLoadoutPresets.Tick)
+            .Add("pins", SsCollectibles.TickLivePins);
 
         public static void EnsureStarted()
         {
@@ -73,6 +77,7 @@ namespace DualSouls.Mods.Silksong
 
         void Update()
         {
+            mainScreen.Run();
             if (skinLibrary != null) skinLibrary.AdmitSaveBoundary();
             if (Skins != null) Skins.Tick();
             if (skinLibrary != null) skinLibrary.Tick();

@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using DualSouls.Mods.HollowKnight;
 using UnityEngine;
 
@@ -18,10 +17,9 @@ using UnityEngine;
 // The class is a `partial` split by concern (all parts share one instance's private fields; ownership is by
 // placement — a field lives in the file that owns its lifecycle):
 //   HKDualScreen.cs                  [M]  MAIN GAME: MonoBehaviour lifecycle, Boot, the per-frame Tick() ORCHESTRATOR,
-//                                         config load/hot-reload, aux/input bridge pushes, inventory-button toggle,
 //                                         L3+R3 combo, HK HUD re-layer, tutorial/heal/lore routing to the
-//                                         bottom, legacy flash-config publication, backdrop capture, hero halo,
-//                                         bottom title logo, attribution.
+//                                         bottom, backdrop capture, bottom title logo, attribution.
+//                                         The main screen's own functions are in HollowKnightMainScreen.
 //   HKDualScreen.Bottom.Layering.cs  [B1] BOTTOM SCREEN: the bottom cameras, private layers, dual-screen toggle,
 //                                         pause gate, popup/fade observation.
 //   HKDualScreen.Shell.cs            [B2] the shared DsShell lower screen (pages in src/lower): build, touch,
@@ -33,7 +31,7 @@ public partial class HKDualScreen : MonoBehaviour
 {
 
 
-    HKLayout cfg = new HKLayout();
+    static HKLayout cfg { get { return HollowKnightMainScreen.Layout; } }   // read there, also while this screen does not run
 
     bool wired;
 
@@ -48,8 +46,6 @@ public partial class HKDualScreen : MonoBehaviour
 
     Transform dlgBoxT; PlayMakerFSM dlgBoxFsm; bool loreDialogueOpen;   // B4/B5: DialogueManager/DialogueBox ("Box Open" FSM) -> route to bottom + hide companion while reading a lore tablet
     Transform dlgNameT; int dlgNameOrigLayer = -1; Vector3 dlgNameOrigLocal; bool dlgNameRouted; float dlgNameHoldT = -1f; float dlgBoxDownT = -1f;   // fix#4(157-fb): the SPEAKER NAME plate follows the box to the bottom
-    public static bool GameInventoryOpen;               // B8: true while HK's own (top-screen) inventory is open
-    public static bool GameCharmsPageOpen;              // its Charms page is in front: the charms of the Mods rows step back
     bool creditNow;                                     // fix#3(157-fb): attribution overlays the live companion
 
     readonly List<Transform> tutRoots = new List<Transform>();          // tutorial/focus-prompt subtrees moved to the bottom (tutLayer) -> hide companion while any is actually drawing
@@ -57,8 +53,6 @@ public partial class HKDualScreen : MonoBehaviour
     readonly Dictionary<Transform, Vector3> healBase = new Dictionary<Transform, Vector3>();  // heal-fx clone -> base pos
 
     readonly List<Transform> healDead = new List<Transform>(); // scratch for pruning destroyed clones
-
-    int cfgTick; long cfgMtime, cfgBadMtime;                    // config hot-reload throttle; cfgBadMtime = last mtime that failed to parse (log once per bad version)
 
     readonly DsCompanion companion = new DsCompanion();   // L3+R3, over the config and across its hot-reloads
 
@@ -192,17 +186,6 @@ public partial class HKDualScreen : MonoBehaviour
             return;   // whole subtree moved; don't recurse further
         }
         for (int i = 0; i < t.childCount; i++) ScanNode(t.GetChild(i), layer);
-    }
-
-    // Publish the live H2 config while this reference/view exists. The process runtime owns all
-    // renderer discovery, mutation, and restoration so display loss cannot disable an active Mod.
-    void PublishLegacyLifebloodFlashMode()
-    {
-        HkStageHooks.SetLegacyFlashMode(
-            cfg.killBlueFlash == 1
-                ? HollowKnightFlashMode.Soft
-                : HollowKnightFlashMode.Vanilla,
-            cfg.flashAlpha);
     }
 
     // ---- focus-heal splash: route "HP Up Particles(Clone)" to the bottom -----------------------
@@ -386,69 +369,16 @@ public partial class HKDualScreen : MonoBehaviour
     static HKDualScreen activeInstance;
 
 
-    // Config hot-reload: check the file's mtime a few times a second and only re-parse on change
-    // (avoids per-frame disk I/O + GC while keeping the adb-push live-tuning workflow).
-    void LoadConfig(bool force)
-    {
-        if (!force && (cfgTick++ % 20) != 0) return;
-        try
-        {
-            string p = Path.Combine(Application.persistentDataPath, "hkds_layout.json");
-            if (!File.Exists(p)) return;
-            long mt = File.GetLastWriteTimeUtc(p).ToFileTimeUtc();
-            if (mt == cfgMtime && !force) return;
-            // Parse into a TEMP and only then commit cfg + cfgMtime. Previously cfgMtime was advanced BEFORE the parse,
-            // so a half-written / truncated / empty file (adb push mid-write, bad edit) threw, was swallowed, and the
-            // mtime gate then rejected that same file forever -> hot-reload silently WEDGED until the file was touched
-            // again. (JsonUtility.FromJson("") THROWS rather than returning null, so the old `?? new HKLayout()` guard
-            // never helped.) Now a bad file keeps the previous config and is retried on the next tick.
-            string txt = File.ReadAllText(p);
-            if (string.IsNullOrWhiteSpace(txt)) return;   // mid-write / empty -> retry next tick, keep cfgMtime
-            // Overlay the file onto a fully initialized layout. FromJson<T>
-            // zeroes fields omitted by a partial tuning file on this IL2CPP
-            // runtime, despite HKLayout's field initializers; that can turn a
-            // harmless {"debug":1} edit into a collapsed/disabled companion.
-            HKLayout parsed = new HKLayout();
-            try { JsonUtility.FromJsonOverwrite(txt, parsed); }
-            catch (Exception pe)
-            {
-                if (mt != cfgBadMtime) { cfgBadMtime = mt; Debug.Log($"HKDS cfg parse error (keeping previous config, will retry): {pe.Message}"); }   // once per bad file version, not 3x/s
-                return;
-            }
-            cfg = parsed; cfgMtime = mt;
-            LogUnknownConfigKeys(txt);
-        }
-        catch (Exception e) { Debug.Log($"HKDS cfg error {e.Message}"); }
-    }
-
-    // Unknown-key audit: JsonUtility silently IGNORES keys that don't match an HKLayout field, so a stale/renamed key
-    // in hkds_layout.json is an invisible no-op (the deployed file already carried 7 such keys). Log them once per
-    // reload so a live-tuning edit that "does nothing" is diagnosable, and so pruned keys can be cleaned out.
-    static HashSet<string> _cfgFieldNames;
-
-    static void LogUnknownConfigKeys(string json)
-    {
-        try
-        {
-            if (_cfgFieldNames == null)
-            {
-                _cfgFieldNames = new HashSet<string>();
-                foreach (var f in typeof(HKLayout).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)) _cfgFieldNames.Add(f.Name);
-            }
-            var unknown = new List<string>();
-            // top-level keys only: `"name"` followed by optional whitespace and ':' (values are flat scalars/strings)
-            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(json, "\"([A-Za-z_][A-Za-z0-9_]*)\"\\s*:"))
-            { var k = m.Groups[1].Value; if (!_cfgFieldNames.Contains(k) && !unknown.Contains(k)) unknown.Add(k); }
-            if (unknown.Count > 0) Debug.Log($"HKDS cfg unknown keys ({unknown.Count}, ignored): {string.Join(", ", unknown)}");
-        }
-        catch { }
-    }
-
     IEnumerator Start()
     {
-        while (transport == null && !directDisplayShuttingDown) yield return null;
+        // The report and the test commands work without a second display, as in Silksong.
+        while (transport == null && !directDisplayShuttingDown)
+        {
+            try { TickTestTools(); }
+            catch (Exception e) { TickError(e); }
+            yield return null;
+        }
         if (directDisplayShuttingDown) yield break;
-        LoadConfig(true);
         SetupBottomCameras();
         // One-shot GPU capability report (asset-pipeline planning: can this device use the PC's DXT/BC textures
         // directly, or must the OBB stay ASTC?). One log line at boot, debug-independent.
@@ -499,28 +429,18 @@ public partial class HKDualScreen : MonoBehaviour
     // The per-frame body (runs at end-of-frame from the Start() coroutine). This is the ORCHESTRATOR. ORDER MATTERS:
     //   dsOn before the camera enables; RouteLoreDialogue (sets loreDialogueOpen) before the popup gate;
     //   the HUD framing before ShellTick, which decides the lower screen's visibility from this frame's popups.
+    // What the player gets on the MAIN screen does not belong here: this runs only with a second display.
+    // HollowKnightMainScreen has it.
     void Tick()
     {
-        LoadConfig(false);
-        DsQaReport.Tick();        // Q : frame pacing + error census for the QA report
-        PollCommands();           // Q : QA command file (adb-reachable)
+        TickTestTools();
         GameCameras gc;
         GameManager gm;
         if (!TryResolveSceneManagers(out gc, out gm)) { RestoreHudCameraState(); HideShell(); return; }
         ValidateHudCameraState(gc);
-        HkStageHooks.Tick(cfg, cfg.debug == 1);
         PushInputSettings();      // M : config -> HKControllerService / HKInputDebug
 
-        bool paused = false;
-        // As Silksong: pause-owned Options/Mods/Skins menus keep UIState.PAUSED even where
-        // the manager's own pause flag does not cover them.
-        try { paused = gm.IsGamePaused() || (gm.ui != null && gm.ui.uiState == GlobalEnums.UIState.PAUSED); } catch { }
-
-        bool invOpen = PollInventoryToggle(gc, paused);   // M : invBtn toggle + is-inventory-open
-        GameCharmsPageOpen = invOpen && !invClosing && OnCharmsPage(gm.inventoryFSM);
-        GameInventoryOpen = invOpen && !invClosing;       // B8: HKTweaks charms-anywhere gates its atBench force on this
-        HollowKnightPatches.Lower.HkNativeCharmPresets.Tick(gc);   // #69: preset selector in the game's own Charms pane
-        HollowKnightPatches.Lower.HkCollectibles.TickLivePins();   // #69: collectible pins on the game's own map
+        bool paused = HollowKnightMainScreen.Paused(gm);
         PollCompanionCombo();                             // M : L3+R3 runtime companion toggle
         bool dsOn = ApplyDualScreenToggle();              // B1: dual-screen master + camera enables (BEFORE companionOn)
         // Display loss, pause teardown, or a product toggle has already run
@@ -530,7 +450,7 @@ public partial class HKDualScreen : MonoBehaviour
         if (!dsOn) { RestoreHudCameraState(); HideShell(); return; }
         bool companionOn = companion.On(cfg.companion == 1);
 
-        bgShow = gc != null && gc.hudCanvas != null && gc.hudCanvas.transform.gameObject.activeInHierarchy && !paused && !invOpen;
+        bgShow = gc != null && gc.hudCanvas != null && gc.hudCanvas.transform.gameObject.activeInHierarchy && !paused && !HollowKnightMainScreen.InventoryUp;
         bool hudFadedInGameplay = HudFadedInGameplay(gc);   // B1: HK faded its HUD (lore tablet / cutscene) -> hide companion
 
         bool atMenu = false; try { atMenu = gm.gameState == GlobalEnums.GameState.MAIN_MENU; } catch { }
@@ -546,14 +466,7 @@ public partial class HKDualScreen : MonoBehaviour
         if (!paused && !atMenu && gc != null && gc.hudCamera != null)
         {
             var src = gc.hudCamera;
-            bool dsOff = cfg.dualScreen == 0;
-            if (dsOff)
-            {
-                if (routedLayers.Count > 0) { RestoreRoutedLayers(); RestoreNameCard(); Dbg("HKDS dual-screen OFF -> routed objects returned to the main screen"); }
-                PublishLegacyLifebloodFlashMode();
-                FixWipedTilemap();
-            }
-            else MainGameHooks(gc);   // M : tutorial/flash/heal/lore routing (RouteLoreDialogue sets loreDialogueOpen)
+            MainGameHooks(gc);        // M : tutorial/heal/lore routing (RouteLoreDialogue sets loreDialogueOpen)
             // Popup gate, computed ONCE per frame after the routing hooks: a dialogue box, a tutorial prompt or
             // the attribution card drawing on the bottom hides the shell AND (compPopupBlack) blanks the HUD,
             // so the popup reads on clean black.
@@ -562,15 +475,12 @@ public partial class HKDualScreen : MonoBehaviour
             popupAny = loreDialogueOpen || creditShowing || BottomOverlayActive();
             popupBlack = cfg.compPopupBlack == 1 && popupAny;
             SyncBgCapture(gc);        // black shell; never construct or render a second scenery camera
-            ApplyMainFocusLift();      // M : lift the REAL inventory's Focus+3-spells cluster
-            if (invOpen) FixEmptyCounterDetail();   // M : mask-shard / vessel counters with 0 found: informative *_0 keys
             // The live HUD draws in the shell's header band; with the companion off it keeps that band alone.
             bool hudBlocked = popupBlack || (companionOn && !shellHudWanted) || !shellHudDestinationValid;
             FrameHudCams(src, hudBlocked, creditShowing);   // B3: hudCam2 (HUD in the header) + promptCam framing
             SyncBottomFade();          // B1: mirror the main screen's CameraFade (room/death/cutscene dims) onto the bottom
             if (creditShowing) CenterAttribution();   // M : keep the credit card on promptCam's view axis
             if (!wired) { Dbg($"HKDS wired (direct display) hud={hudLayer} tut={tutLayer}"); wired = true; }
-            ApplyHalo();
         }
         else
         {
@@ -581,6 +491,12 @@ public partial class HKDualScreen : MonoBehaviour
         ShellTick(gm, paused, companionOn, hudFadedInGameplay, popupAny);
     }
 
+    void TickTestTools()
+    {
+        DsQaReport.Tick();        // Q : frame pacing + error census for the QA report
+        PollCommands();           // Q : QA command file (adb-reachable)
+    }
+
     // [M] Push virtual-controller / glyph settings to the input bridge (it owns the on-screen touch overlay).
     void PushInputSettings()
     {
@@ -589,48 +505,6 @@ public partial class HKDualScreen : MonoBehaviour
         // P3/P6: HKControllerService owns the glyph family via direct activeGamepadType writes (the old
         // reflection forcing — fixControls/controllerStyle/gamepadAlias — is deleted). forceType=AUTO detects
         // the pad's brand from its VID/PID (P6); NINTENDO/XBOX/PS4/PS5/NONE force a family for testing.
-    }
-
-    // [M] Inventory: (a) toggle it from a chosen button — HK's openInventory (InControl Select/View/Back)
-    // never reaches the Thor pad and HK exposes no rebind; (b) track whether it's open so the
-    // bottom screen goes to black+logo (like pause) while it's up. Returns invOpen.
-    bool invClosing;   // the inventory FSM is on its way to Closed
-    bool PollInventoryToggle(GameCameras gc, bool paused)
-    {
-        bool invOpen = false;
-        invClosing = false;
-        try
-        {
-            var g = GameManager.UnsafeInstance;
-            var invFsm = g != null ? g.inventoryFSM : null;
-            // At the title the machine exists but has not started; that is a closed inventory (#165).
-            if (invFsm != null && invFsm.Fsm.Initialized && !string.IsNullOrEmpty(invFsm.ActiveStateName))
-            {
-                string invState = invFsm.ActiveStateName;
-                invOpen = invState != "Closed";
-                // #69: the close path ("Regain Control" skips RegainControl while atBench is true), so
-                // EQUIP ANYWHERE must give atBench back as soon as the inventory starts closing.
-                invClosing = invState == "Can Close?" || invState == "Close" || invState == "Charm Equip Check?" ||
-                             invState == "Regain Control" || invState == "Regain Control 2" ||
-                             invState == "Damage Close" || invState == "R Lock Close";
-                if (gc != null && !paused && cfg.invBtn >= 0 && cfg.invBtn <= 19 &&
-                    Input.GetKeyDown(HkStageHooks.JoyBtn(cfg.invBtn)))
-                {
-                    // Native toggle. Open: "BUTTON PRESSED" (what Closed's own listener raises).
-                    // Close: "CLOSE" — the event both openInventory AND B/menuCancel raise; it routes
-                    // through the FSM's "Regain Control" state, which calls HeroController.RegainControl()
-                    // so hero input is restored. (The old INVENTORY CANCEL path hit "R Lock Close" /
-                    // "Regain Control 2", which restore timeScale but NOT input → dead pad.) CLOSE is only
-                    // handled in "Opened" and BUTTON PRESSED in "Closed"; mid-transition presses are
-                    // ignored, which avoids dropped or duplicated toggles. (InjectCancelFrames B-press is
-                    // kept in HKInputDebug as a labeled fallback but no longer the primary path.)
-                    if (invState == "Closed") invFsm.SendEvent("BUTTON PRESSED");
-                    else if (invState == "Opened") invFsm.SendEvent("CLOSE");
-                }
-            }
-        }
-        catch (Exception e) { Debug.Log($"HKDS inv err {e.Message}"); }
-        return invOpen;
     }
 
     // [M] Gamepad toggle for the companion (Android 13 blocks editing the on-device config without
@@ -672,7 +546,7 @@ public partial class HKDualScreen : MonoBehaviour
 
     bool popupBlack;   // this frame: a popup draws on the bottom AND compPopupBlack wants the HUD/backdrop blanked behind it
 
-    // [M] Per-frame main-game hooks, in this order: tutorial scan, legacy lifeblood-mode publication,
+    // [M] Per-frame routing of the game's own overlays, in this order: tutorial scan,
     // then heal-particle / dream-lore / lore-dialogue routing to the bottom (RouteLoreDialogue sets
     // loreDialogueOpen). The backdrop capture runs from Tick AFTER these, so its popup gate sees this frame's result.
     // The speaker-name card is not just re-layered, it is repositioned too, and our stand-in label lives on
@@ -699,57 +573,9 @@ public partial class HKDualScreen : MonoBehaviour
     void MainGameHooks(GameCameras gc)
     {
         if ((scanTick++ % 30) == 0) ScanTutorials(tutLayer);
-        PublishLegacyLifebloodFlashMode();
         RouteHealParticles();
         RouteDreamLore();
         RouteLoreDialogue();   // B4/B5: stone-tablet / NPC dialogue box -> bottom + set loreDialogueOpen
-        FixWipedTilemap();     // dreamgate same-scene reload wipes the scene tilemap's render meshes -> detect + ForceBuild
-    }
-
-    bool tilemapCheckPending;   // armed by any scene transition; one post-arrival check per transition (edge-based, NOT
-    int tilemapFixDelay;        // scene-name-based: a dreamgate reloads the SAME scene, so names never change)
-
-    // Dreamgate teleports reload the CURRENT scene: for a moment two copies of it are loaded, and when the old copy
-    // unloads, tk2dTileMap.OnDestroy's mesh cleanup (SpriteChunk.DestroyGameData -> DestroyMesh) takes the surviving
-    // scene's chunk RENDER meshes with it — zero-vertex "Scenemap" chunks, so the flat ground fill vanishes and the
-    // backdrop shows through below the floor. Collider meshes are separate objects and survive (floor stays solid).
-    // Proven by renderer-dump diff 2026-08-17: clean Chunk 0 1/0 2 bounds y 0..32 -> bugged y 0..0 / missing.
-    // No game code calls Build() at runtime and the DLL can't be patched, so: detect empty chunks after every
-    // transition settles and rebuild in place via the public tk2dTileMap.Build(ForceBuild) (regenerates render +
-    // collider data from the tilemap's serialized `data` + `spriteCollection`; heals identically to a room change).
-    void FixWipedTilemap()
-    {
-        try
-        {
-            var g = GameManager.instance; if (g == null) return;
-            bool settled = false;
-            try { settled = !g.IsInSceneTransition && g.gameState == GlobalEnums.GameState.PLAYING; } catch { }
-            if (!settled) { tilemapCheckPending = true; tilemapFixDelay = 20; return; }
-            if (!tilemapCheckPending) return;
-            if (tilemapFixDelay-- > 0) return;                     // ~1/3 s after PLAYING so the load fully settles
-            tilemapCheckPending = false;
-            tk2dTileMap tm = null; try { tm = g.tilemap; } catch { }
-            if (tm == null || tm.renderData == null) return;
-            var mfs = tm.renderData.GetComponentsInChildren<MeshFilter>(false);
-            int alive = 0; bool wiped = false;
-            for (int i = 0; i < mfs.Length; i++)
-            {
-                var m = mfs[i] != null ? mfs[i].sharedMesh : null;
-                if (m == null) continue;                           // destroyed mesh reads fake-null
-                alive++;
-                if (m.vertexCount == 0) { wiped = true; break; }   // alive but cleared
-            }
-            if (!wiped && mfs.Length > 0 && alive == 0) wiped = true;   // filters exist, every mesh destroyed
-            if (!wiped) return;
-            try { tm.Build(tk2dTileMap.BuildFlags.ForceBuild); }
-            catch (Exception be) { Debug.Log("HKDS tilemap rebuild err " + be.Message); return; }
-            // verify: did the rebuild actually restore vertices? (Build no-ops if data/spriteCollection are gone)
-            int verts = 0;
-            var mfs2 = tm.renderData != null ? tm.renderData.GetComponentsInChildren<MeshFilter>(false) : null;
-            if (mfs2 != null) for (int i = 0; i < mfs2.Length; i++) { var m = mfs2[i] != null ? mfs2[i].sharedMesh : null; if (m != null) verts += m.vertexCount; }
-            Debug.Log("HKDS tilemap chunks were wiped (dreamgate reload) -> ForceBuild, verts now " + verts);
-        }
-        catch (Exception e) { WarnOnce("tilemap fix", e); }
     }
 
     // Opening attribution: recentre the (freely animating) "Credits" onto promptCam's view axis via its
@@ -777,243 +603,7 @@ public partial class HKDualScreen : MonoBehaviour
         creditT.position += delta;
     }
 
-    // ---- hero light / halo (all config-gated; default config leaves HK's light untouched) -------
-    Transform heroLight;
-
-    Vector3 haloBaseScale = Vector3.one;
-
-    bool haloCaptured;
-
-    Sprite haloGlowSprite;
-
-    int idleScan, darkTries; Camera darknessCam; bool darkSearched;
-
-    void ApplyHalo()
-    {
-        try
-        {
-            bool tick = (idleScan++ % 20) == 0;
-            if (cfg.killIdleGlow == 1 && tick)
-            {
-                var ig = GameObject.Find("Idle Glow");
-                if (ig != null && ig.activeSelf) ig.SetActive(false);
-            }
-            // THE ring: the Knight's own "white_light_donut" ring-shaped light sprites.
-            if (cfg.killDonut == 1 && tick)
-            {
-                var d1 = GameObject.Find("white_light_donut");
-                if (d1 != null && d1.activeSelf) d1.SetActive(false);
-                var d2 = GameObject.Find("white_light_donut2");
-                if (d2 != null && d2.activeSelf) d2.SetActive(false);
-            }
-            // Dark-room "lit bubble" = HK's Darkness Camera (black overlay masked by the hero light).
-            if (darknessCam == null && !darkSearched && tick)
-            {
-                var dc = GameObject.Find("Darkness Camera");
-                if (dc != null) darknessCam = dc.GetComponent<Camera>();
-                else if (++darkTries >= 30) darkSearched = true;   // ~10 min of 20-frame ticks without it -> stop the global Find (was: forever; darkSearched was never set)
-            }
-            if (darknessCam != null)
-            {
-                bool want = cfg.killDarkness != 1;
-                if (darknessCam.enabled != want) darknessCam.enabled = want;
-            }
-
-            if (heroLight == null)
-            {
-                var go = GameObject.FindGameObjectWithTag("HeroLightMain");
-                if (go != null) { heroLight = go.transform; haloBaseScale = heroLight.localScale; haloCaptured = true; }
-            }
-            // haloAlpha < 0 => leave HK's DEFAULT hero light untouched.
-            if (heroLight != null && haloCaptured)
-            {
-                var sr = heroLight.GetComponent<SpriteRenderer>();
-                if (cfg.haloSolid == 1 && sr != null)
-                {
-                    if (haloGlowSprite == null) haloGlowSprite = MakeGlowSprite(256);
-                    if (sr.sprite != haloGlowSprite) sr.sprite = haloGlowSprite;
-                    var c = sr.color; c.a = Mathf.Clamp01(cfg.haloAlpha >= 0f ? cfg.haloAlpha : 0.5f); sr.color = c;
-                    heroLight.localScale = Vector3.one * Mathf.Max(0.01f, cfg.haloScale);
-                }
-                else if (cfg.haloAlpha >= 0f && sr != null)
-                {
-                    var c = sr.color; c.a = Mathf.Clamp01(cfg.haloAlpha); sr.color = c;
-                    heroLight.localScale = haloBaseScale * Mathf.Max(0.01f, cfg.haloScale);
-                }
-            }
-        }
-        catch { }
-    }
-
-    Sprite MakeGlowSprite(int size)
-    {
-        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-        float c = (size - 1) / 2f;
-        var px = new Color32[size * size];
-        for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                float dx = (x - c) / c, dy = (y - c) / c;
-                float d = Mathf.Sqrt(dx * dx + dy * dy);
-                float a = Mathf.Clamp01(1f - d); a = a * a * a;   // gentle cubic falloff -> soft glow, no hard ring
-                px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255f));
-            }
-        tex.SetPixels32(px); tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
-    }
-
-    // ==== Main-screen Focus-cluster lift ==================================================================
-    // HK positions Spell Fireball/Focus/Quake/Scream each pane-open via their own "Check Active" PlayMakerFSM,
-    // which writes Y from the FSM float vars "Up Y"/"Down Y" (hasNailArt branch). A transform nudge would be
-    // overwritten every open — so lift the VARS once (base + cfg.compFocusDY): HK itself then places the whole
-    // cluster lifted on every open, exactly like the bottom screen. The clone inherits the lifted vars via
-    // Instantiate, so FinalizeInvPane skips its own NudgeFocusCluster while this is active (mainFocusBase != null).
-    static readonly string[] FOCUS_SPELL_GOS = { "Spell Fireball", "Spell Focus", "Spell Quake", "Spell Scream" };
     bool wasAtMenu;                    // edge detector for the quit-to-menu session reset (Tick)
-    UnityEngine.Object mainFocusSrc;   // inventoryFSM identity the lift was applied to (re-apply if HK rebuilds it)
-    float[] mainFocusBase;             // captured original Up Y/Down Y per spell (4 x 2) — null until applied
-    float mainFocusApplied;            // the compFocusDY currently baked into the vars (hot-reload re-applies)
-
-    // The Focus-cluster lift, god-aware: with the God Tuner owned, HK's SetPosIfPlayerdataBool shuffle slides the
-    // soul gauge into the column directly ABOVE the spells, so the full compFocusDY lift clipped it — Godhome saves
-    // use the smaller compFocusDYGod instead. Applied to the FSM vars (main) AND the clone nudge fallback.
-    float EffectiveFocusDY()
-    {
-        try { var pd = PlayerData.instance; if (pd != null && pd.hasGodfinder) return cfg.compFocusDYGod; } catch { }
-        return cfg.compFocusDY;
-    }
-
-    void ApplyMainFocusLift()
-    {
-        try
-        {
-            var gm = GameManager.instance; var invFsm = gm != null ? gm.inventoryFSM : null;
-            if (invFsm == null) return;
-            if (!ReferenceEquals(mainFocusSrc, (UnityEngine.Object)invFsm)) { mainFocusSrc = invFsm; mainFocusBase = null; mainFocusApplied = 0f; }
-            float wantDY = EffectiveFocusDY();
-            if (mainFocusBase != null && mainFocusApplied == wantDY) return;   // steady state: cheap compares per frame (re-applies when cfg OR hasGodfinder changes)
-            var inv = FindDeep(invFsm.transform, "Inv"); if (inv == null) return;
-            var items = FindDeep(inv, "Inv_Items"); if (items == null) return;
-            // collect ALL FOUR pairs first (all-or-nothing — no partial lifts if a var name ever differs)
-            var ups = new HutongGames.PlayMaker.FsmFloat[4]; var dns = new HutongGames.PlayMaker.FsmFloat[4];
-            for (int i = 0; i < 4; i++)
-            {
-                var t = FindDeep(items, FOCUS_SPELL_GOS[i]); if (t == null) return;
-                foreach (var fsm in t.GetComponents<PlayMakerFSM>())
-                {
-                    if (fsm == null || fsm.FsmName != "Check Active") continue;
-                    ups[i] = fsm.FsmVariables.FindFsmFloat("Up Y"); dns[i] = fsm.FsmVariables.FindFsmFloat("Down Y");
-                    break;
-                }
-                if (ups[i] == null || dns[i] == null) return;   // vars not found -> leave vanilla (bottom falls back to NudgeFocusCluster)
-            }
-            bool fresh = mainFocusBase == null;
-            if (fresh) { mainFocusBase = new float[8]; for (int i = 0; i < 4; i++) { mainFocusBase[i * 2] = ups[i].Value; mainFocusBase[i * 2 + 1] = dns[i].Value; } }
-            for (int i = 0; i < 4; i++) { ups[i].Value = mainFocusBase[i * 2] + wantDY; dns[i].Value = mainFocusBase[i * 2 + 1] + wantDY; }
-            mainFocusApplied = wantDY;
-            Dbg($"HKDS mainFocusLift applied dy={wantDY:F2} (Check Active Up/Down Y vars, 4 spells)");
-        }
-        catch (Exception e) { WarnOnce("main focus lift", e); }
-    }
-
-    // ==== Main-screen mask-shard / vessel-fragment detail =================================================
-    // Vanilla pushes INV_NAME/DESC_HEARTPIECE_NONE (and SOULORBS_NONE) when 0 shards/fragments are held — and
-    // those strings are EMPTY in every language sheet (verified EN/ES), so the cursor shows no name/desc. The
-    // bottom companion uses the *_0 keys ("Mask Shards / collect four…"), so make the main screen match: when
-    // the UI Inventory FSM's convo vars hold a *_NONE key, rewrite them to *_0 — and if that counter is the
-    // CURRENTLY displayed item (the pane even OPENS on Heart Pieces), re-push through the Update Text FSM
-    // ("Convo Name"/"Convo Desc" + the UPDATE TEXT event: Idle -> State 1 -> Change Text redraws the TMPs).
-    PlayMakerFSM uiInvMain, updTextMain; UnityEngine.Object uiInvMainSrc;
-    void FixEmptyCounterDetail()
-    {
-        try
-        {
-            var gm = GameManager.instance; var root = gm != null ? gm.inventoryFSM : null;
-            if (root == null) return;
-            if (!ReferenceEquals(uiInvMainSrc, (UnityEngine.Object)root) || uiInvMain == null)
-            {
-                uiInvMainSrc = root; uiInvMain = updTextMain = null;
-                var inv = FindDeep(root.transform, "Inv"); if (inv == null) return;
-                foreach (var f in inv.GetComponents<PlayMakerFSM>())
-                {
-                    if (f == null) continue;
-                    if (f.FsmName == "UI Inventory") uiInvMain = f;
-                    else if (f.FsmName == "Update Text") updTextMain = f;
-                }
-            }
-            if (uiInvMain == null) return;
-            bool hpFixed = SwapNoneConvo("H Piece Title Convo", "INV_NAME_HEARTPIECE_NONE", "INV_NAME_HEARTPIECE_0")
-                         | SwapNoneConvo("H Piece Desc Convo",  "INV_DESC_HEARTPIECE_NONE", "INV_DESC_HEARTPIECE_0");
-            bool soFixed = SwapNoneConvo("Vessel Title Convo",  "INV_NAME_SOULORBS_NONE",   "INV_NAME_SOULORBS_0")
-                         | SwapNoneConvo("Vessel Desc Convo",   "INV_DESC_SOULORBS_NONE",   "INV_DESC_SOULORBS_0");
-            if (!hpFixed && !soFixed) return;   // vars already informative (or some shards held) — nothing displayed empty
-            // If the fixed counter is what the cursor is showing RIGHT NOW (initial state IS Heart Pieces), redraw it.
-            string st = uiInvMain.ActiveStateName;
-            if (updTextMain != null && ((hpFixed && st == "Heart Pieces") || (soFixed && st == "Soul Orb")))
-            {
-                var cn = updTextMain.FsmVariables.FindFsmString("Convo Name"); var cd = updTextMain.FsmVariables.FindFsmString("Convo Desc");
-                if (cn != null) cn.Value = hpFixed && st == "Heart Pieces" ? "INV_NAME_HEARTPIECE_0" : "INV_NAME_SOULORBS_0";
-                if (cd != null) cd.Value = hpFixed && st == "Heart Pieces" ? "INV_DESC_HEARTPIECE_0" : "INV_DESC_SOULORBS_0";
-                updTextMain.SendEvent("UPDATE TEXT");
-            }
-            Dbg($"HKDS counterDetail swapped NONE->0 (hp={hpFixed} vessel={soFixed} at '{st}')");
-        }
-        catch (Exception e) { WarnOnce("counter detail", e); }
-    }
-
-    // Replace an exact *_NONE convo key with its *_0 twin on the UI Inventory FSM; true if it rewrote.
-    bool SwapNoneConvo(string varName, string noneKey, string zeroKey)
-    {
-        var v = uiInvMain.FsmVariables.FindFsmString(varName);
-        if (v == null || v.Value != noneKey) return false;
-        v.Value = zeroKey; return true;
-    }
-
-    // ==== Debug: real-inventory state trace (mask-shard detail investigation) =============================
-    // Vanilla HK fills the Heart-Pieces name/desc UNCONDITIONALLY in the pane-activation chain (Inactive
-    // -ACTIVATE-> Completion Rate -> ... -> Set Heart Piece Convo -> ... -> Activate -> Determine Initial ->
-    // Heart Pieces). The main screen shows empty text + no cursor + un-positioned equipment on this save, i.e.
-    // the chain halts. Log the ROOT Inventory FSM + all five Inv-pane FSMs + Build Equipment List + the convo
-    // vars whenever any state changes, so the halt point is visible in logcat. debug==1 only.
-    PlayMakerFSM[] invDiagFsms; PlayMakerFSM invDiagRoot; string lastInvDiag;
-    void InvStateDiag()
-    {
-        try
-        {
-            var gm = GameManager.instance; var root = gm != null ? gm.inventoryFSM : null;
-            if (root == null) return;
-            if (invDiagRoot != root || invDiagFsms == null)
-            {
-                invDiagRoot = root; invDiagFsms = null; lastInvDiag = null;
-                var inv = FindDeep(root.transform, "Inv"); if (inv == null) return;
-                var list = new List<PlayMakerFSM>();
-                foreach (var f in inv.GetComponents<PlayMakerFSM>()) if (f != null) list.Add(f);                       // UI Inventory / ui_list_getinput / Update Cursor / Update Text / Button Control
-                var eq = FindDeep(inv, "Equipment");
-                if (eq != null) foreach (var f in eq.GetComponents<PlayMakerFSM>()) if (f != null && f.FsmName == "Build Equipment List") list.Add(f);
-                invDiagFsms = list.ToArray();
-            }
-            if (invDiagFsms == null || invDiagFsms.Length == 0) return;
-            var sb = new System.Text.StringBuilder();
-            sb.Append("root='").Append(invDiagRoot.ActiveStateName).Append('\'');
-            PlayMakerFSM uiInv = null;
-            foreach (var f in invDiagFsms)
-            {
-                if (f == null) continue;
-                if (f.FsmName == "UI Inventory") uiInv = f;
-                sb.Append("  ").Append(f.FsmName).Append('=').Append(f.enabled ? "" : "OFF:").Append('\'').Append(f.ActiveStateName).Append('\'');
-            }
-            if (uiInv != null)
-            {
-                var t1 = uiInv.FsmVariables.FindFsmString("H Piece Title Convo"); var t2 = uiInv.FsmVariables.FindFsmString("H Piece Desc Convo");
-                sb.Append("  hp='").Append(t1 != null ? t1.Value : "?").Append("'/'").Append(t2 != null ? t2.Value : "?").Append('\'');
-            }
-            string line = sb.ToString();
-            if (line == lastInvDiag) return;
-            lastInvDiag = line;
-            Debug.Log("HKDS invstate " + line);
-        }
-        catch (Exception e) { WarnOnce("invstate diag", e); }
-    }
 
     // ==== Debug: popup glyph repro + diagnostic (debug==1 only) ===========================================
     // The charm-tutorial / journal-update popups carry an animated tk2d BUTTON GLYPH ("Animation" child)

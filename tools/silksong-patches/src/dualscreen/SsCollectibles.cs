@@ -179,11 +179,18 @@ static class SsCollectibles
         return "why " + prefix + " spots=" + n + " pins=" + PinsShown + sb;
     }
 
-    /// <summary>Keep the pins on the live map current; cheap, once a second.</summary>
-    public static void TickPins(GameMap map, int layer)
+    const int GameUiLayer = 5;   // what the game's map cameras draw
+
+    /// <summary>
+    /// Keep the pins on the live map current; cheap, once a second. SilksongModsRuntime calls it, as
+    /// the game's own map shows them with or without a lower screen.
+    /// </summary>
+    public static void TickLivePins()
     {
-        var t = Table;
-        if (t == null || map == null) return;
+        var gm = GameManager.SilentInstance;
+        var map = gm != null ? gm.gameMap : null;
+        var t = map != null ? Table : null;
+        if (t == null) return;
         bool rebound = _pinIndex == null || !ReferenceEquals(_pinIndex.Map, map);
         if (!rebound && Time.unscaledTime < _nextPins) return;
         _nextPins = Time.unscaledTime + 1f;
@@ -202,7 +209,7 @@ static class SsCollectibles
             if (cr != null) { sortLayer = cr.sortingLayerID; sortOrder = cr.sortingOrder; }
             // The compass's own depth: map-local z -1, in the decorator camera's slice.
             float z = map.transform.TransformPoint(new Vector3(0f, 0f, -1f)).z;
-            _pins.Refresh(_pinIndex.RoomOf, Collected, map.transform, PinSize, z, layer, sortLayer, sortOrder);
+            _pins.Refresh(_pinIndex.RoomOf, Collected, map.transform, PinSize, z, GameUiLayer, sortLayer, sortOrder);
         }
         catch (Exception e) { Debug.LogWarning("[SsCollect] pins: " + e.Message); _nextPins = Time.unscaledTime + 10f; }
     }
