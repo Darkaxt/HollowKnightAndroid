@@ -41,7 +41,7 @@ public class VoicePageContractTests
         Assert.Contains("Resources.FindObjectsOfTypeAll<UIManager>()", page);
         Assert.DoesNotContain("HideMenuInstant", page);
         Assert.Contains("IsFadingMenuField.SetValue(_ui, false);", page);
-        Assert.Contains("if (MenuStateAllowsPage(_ui.uiState) && _ui.ih != null) _ui.ih.StartUIInput();", page);
+        Assert.Contains("InputHandler.Instance.StartUIInput();", page);
         Assert.Contains("_suppressHiddenUntil", page);
     }
 

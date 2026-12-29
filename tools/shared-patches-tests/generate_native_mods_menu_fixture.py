@@ -67,6 +67,7 @@ def generate(root, output):
         text = text.replace('UnityEngine', 'NativeMenuFixture.' + profile + '.Engine')
         text = text.replace('namespace ' + namespace, 'namespace NativeMenuFixture.' + profile + '.Engine')
         if profile == 'Hk':
+            text = text.replace('using DualSouls.Voices;\n', '')
             text = text.replace('global::HkStageHooks', 'global::NativeMenuFixture.Hk.Engine.HkStageHooks')
         text = 'using ' + namespace + ';\n' + text
         parts.append(text)

@@ -791,4 +791,46 @@ public sealed class NativeModsMenuBindingTests
         foreign.AddComponent(f.Type("UI.MenuButton")); f.Bind();
         Assert.Null(f.Entry()); Assert.All(f.OriginalRoots, o => Assert.False((bool)((dynamic)o).Dead));
     }
+
+    [Fact]
+    public void HollowKnightModsMenuVoicesButtonFollowsVoicesActiveState()
+    {
+        // Voices off: no VOICES button, Reset -> Back -> Group directly.
+        var off = new NativeMenuFixture(false);
+        H.HollowKnightVoices.Active = false;
+        off.Bind();
+        OpenThroughOwnedEntry(off, false);
+        Assert.Null(off.Field("_voicesButton"));
+        dynamic offButtons = off.Field("_buttons");
+        dynamic offReset = offButtons[TweakMenuPresenterLayout.ResetButtonIndex];
+        dynamic offBack = offButtons[TweakMenuPresenterLayout.BackButtonIndex];
+        off.Call("Move", offReset, H.EventSystems.MoveDirection.Down);
+        Assert.Same((object)offBack.gameObject, H.EventSystems.EventSystem.current.currentSelectedGameObject);
+        off.Call("Move", offBack, H.EventSystems.MoveDirection.Up);
+        Assert.Same((object)offReset.gameObject, H.EventSystems.EventSystem.current.currentSelectedGameObject);
+        off.Call("CancelAndClearBinding"); off.Static("World", "FlushDestroy");
+
+        // Voices on: VOICES sits between RESET ALL MODS and BACK, reachable up/down, and opens VoicePage.
+        var on = new NativeMenuFixture(false);
+        H.HollowKnightVoices.Active = true;
+        on.Bind();
+        OpenThroughOwnedEntry(on, false);
+        dynamic voicesButton = on.Field("_voicesButton");
+        Assert.NotNull((object)voicesButton);
+        Assert.Same((object)on.Field("_modsScreen"), H.VoicePage.RegisteredModsScreen);
+        dynamic onButtons = on.Field("_buttons");
+        dynamic onReset = onButtons[TweakMenuPresenterLayout.ResetButtonIndex];
+        dynamic onBack = onButtons[TweakMenuPresenterLayout.BackButtonIndex];
+        on.Call("Move", onReset, H.EventSystems.MoveDirection.Down);
+        Assert.Same((object)voicesButton.gameObject, H.EventSystems.EventSystem.current.currentSelectedGameObject);
+        on.Call("Move", voicesButton, H.EventSystems.MoveDirection.Down);
+        Assert.Same((object)onBack.gameObject, H.EventSystems.EventSystem.current.currentSelectedGameObject);
+        on.Call("Move", onBack, H.EventSystems.MoveDirection.Up);
+        Assert.Same((object)voicesButton.gameObject, H.EventSystems.EventSystem.current.currentSelectedGameObject);
+        on.Call("Submit", voicesButton);
+        Assert.Equal(1, H.VoicePage.OpenCalls);
+        Assert.Same((object)on.Field("_modsScreen"), H.VoicePage.LastOpenedFrom);
+        Assert.Same((object)voicesButton.Selectable, H.VoicePage.LastOpener);
+        on.Call("CancelAndClearBinding"); on.Static("World", "FlushDestroy");
+    }
 }

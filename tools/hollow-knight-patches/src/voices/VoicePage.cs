@@ -11,6 +11,10 @@ using UnityEngine.UI;
 
 namespace DualSouls.Voices
 {
+    // The game has a SceneManager of its own.
+    using Scene = UnityEngine.SceneManagement.Scene;
+    using SceneManager = UnityEngine.SceneManagement.SceneManager;
+
     /// <summary>
     /// In-game Voices settings page (V2a / V2), reached from Mods > VOICES and
     /// Options > Audio > VOICES (both at title and while paused). Exists only while
@@ -687,7 +691,8 @@ namespace DualSouls.Voices
             if (wasTransitioning && _ui != null)
             {
                 if (IsFadingMenuField != null) IsFadingMenuField.SetValue(_ui, false);
-                if (MenuStateAllowsPage(_ui.uiState) && _ui.ih != null) _ui.ih.StartUIInput();
+                if (MenuStateAllowsPage(_ui.uiState) && InputHandler.Instance != null)
+                    InputHandler.Instance.StartUIInput();
             }
         }
 

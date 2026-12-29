@@ -54,6 +54,7 @@ namespace NativeMenuFixture.PROFILE.Engine
             HeroController.UnsafeInstance = GameManager.UnsafeInstance.hero_ctrl;
             EventSystems.EventSystem.current = new EventSystems.EventSystem();
             HollowKnightModsRuntime.Current = null; SilksongModsRuntime.Current = null;
+            HollowKnightVoices.Active = false; VoicePage.Reset();
             JsonUtility.Value = null; AndroidJavaClass.Snapshot = null;
         }
         public static void Invoke(object receiver, string method)
@@ -96,6 +97,33 @@ namespace NativeMenuFixture.PROFILE.Engine
             foreach (Component c in go.Components.ToArray())
                 if (c is EventSystems.ICancelHandler h && (!(c is Behaviour b) || b.isActiveAndEnabled))
                     h.OnCancel(new EventSystems.BaseEventData());
+        }
+    }
+    public static class HollowKnightVoices
+    {
+        public static bool Active;
+    }
+    public static class VoicePage
+    {
+        public static bool IsOpen;
+        public static MenuScreen RegisteredModsScreen;
+        public static UI.Selectable RegisteredVoicesSelectable;
+        public static int OpenCalls;
+        public static MenuScreen LastOpenedFrom;
+        public static UI.Selectable LastOpener;
+        public static void RegisterModsMenu(MenuScreen modsScreen, UI.Selectable voicesSelectable)
+        { RegisteredModsScreen = modsScreen; RegisteredVoicesSelectable = voicesSelectable; }
+        public static void UnregisterModsMenu(MenuScreen modsScreen)
+        {
+            if (modsScreen == null || ReferenceEquals(RegisteredModsScreen, modsScreen))
+            { RegisteredModsScreen = null; RegisteredVoicesSelectable = null; }
+        }
+        public static void OpenFromMods(MenuScreen modsScreen, UI.Selectable opener)
+        { OpenCalls++; LastOpenedFrom = modsScreen; LastOpener = opener; IsOpen = true; }
+        public static void Reset()
+        {
+            IsOpen = false; RegisteredModsScreen = null; RegisteredVoicesSelectable = null;
+            OpenCalls = 0; LastOpenedFrom = null; LastOpener = null;
         }
     }
     // Managed collection boundaries allow before/after ownership/row/value failures
