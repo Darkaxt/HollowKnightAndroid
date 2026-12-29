@@ -108,6 +108,51 @@ public sealed class Task101SpecRegressionTests
     }
 
     [Fact]
+    public void TargetsReady_admits_no_live_targets_for_current_owners_and_clears_on_invalidation()
+    {
+        var state = new SilksongOwnerRefreshState(1f);
+        var first = new SilksongOwnerIdentityStamp(new object[] { new object(), new object() });
+        var second = new SilksongOwnerIdentityStamp(new object[] { new object(), new object() });
+        var noTargets = new SkinApplyResult(SkinApplyStatus.AwaitingTargets,
+            "No live targets available for CHARACTER; excluded targets restored.");
+
+        Assert.True(state.Update(first));
+        Assert.False(state.TargetsReady);
+
+        state.Publish(noTargets);
+        Assert.True(state.TargetsReady);
+        Assert.False(state.VisualCurrent);
+        Assert.True(state.VisualRefreshRequired(normalRefreshAllowed: true));
+
+        state.InvalidateVisuals();
+        Assert.False(state.TargetsReady);
+
+        state.Publish(noTargets);
+        Assert.True(state.TargetsReady);
+        Assert.True(state.Update(second));
+        Assert.False(state.TargetsReady);
+
+        state.Publish(noTargets);
+        Assert.True(state.TargetsReady);
+        state.RequireVisualRefresh();
+        Assert.False(state.TargetsReady);
+
+        state.Publish(new SkinApplyResult(SkinApplyStatus.AwaitingTargets,
+            "No live targets available for CHARACTER; Resource retirement pending."));
+        Assert.False(state.TargetsReady);
+
+        state.Publish(new SkinApplyResult(SkinApplyStatus.Failed, "decode failed"));
+        Assert.False(state.TargetsReady);
+
+        state.Publish(new SkinApplyResult(SkinApplyStatus.Blocked, "restore required"));
+        Assert.False(state.TargetsReady);
+
+        state.Publish(new SkinApplyResult(SkinApplyStatus.Applied));
+        Assert.True(state.TargetsReady);
+        Assert.True(state.VisualCurrent);
+    }
+
+    [Fact]
     public void Steady_pending_owner_polling_is_throttled_without_hierarchy_refresh_growth()
     {
         var state = new SilksongOwnerRefreshState(1f);

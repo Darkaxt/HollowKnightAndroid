@@ -48,12 +48,15 @@ namespace DualSouls.Skins.Silksong.Runtime
         float nextPoll;
         SilksongOwnerIdentityStamp current;
         SilksongOwnerIdentityStamp visual;
+        SilksongOwnerIdentityStamp noLiveTargets;
 
         public SkinApplyResult LastResult { get; private set; } = new SkinApplyResult(SkinApplyStatus.Unchanged);
         public int IdentityPollCount { get; private set; }
         public int VisualRefreshCount { get; private set; }
         public bool HasCurrentIdentity => current != null;
         public bool VisualCurrent => current != null && current.Equals(visual);
+        // True once a refresh has checked the current owners and either settled or found no live targets (#205).
+        public bool TargetsReady => current != null && (current.Equals(visual) || current.Equals(noLiveTargets));
 
         public SilksongOwnerRefreshState(float pollInterval)
         {
@@ -104,9 +107,21 @@ namespace DualSouls.Skins.Silksong.Runtime
         public SkinApplyResult Publish(SkinApplyResult result)
         {
             LastResult = result;
-            if (HasCurrentIdentity && !result.Detail.Contains("Resource retirement pending") &&
+            bool retiring = result != null && (result.Detail ?? "").Contains("Resource retirement pending");
+            if (HasCurrentIdentity && !retiring &&
                 (result.Status == SkinApplyStatus.Applied || result.Status == SkinApplyStatus.Unchanged ||
-                 result.Status == SkinApplyStatus.Restored)) MarkVisualRefresh();
+                 result.Status == SkinApplyStatus.Restored))
+            {
+                noLiveTargets = null;
+                MarkVisualRefresh();
+            }
+            else if (HasCurrentIdentity && !retiring && SkinRuntimeSession.IsNoLiveTargets(result))
+            {
+                // Keep VisualCurrent false so the runtime keeps polling until targets load (#34),
+                // but record that these owners were checked so death rotation is not blocked (#205).
+                visual = null;
+                noLiveTargets = current;
+            }
             else RequireVisualRefresh();
             return result;
         }
@@ -116,7 +131,7 @@ namespace DualSouls.Skins.Silksong.Runtime
                 LastResult.Status == SkinApplyStatus.Restored)
                 LastResult = new SkinApplyResult(SkinApplyStatus.AwaitingTargets, "Scene targets changed; current visual refresh pending.");
         }
-        public void RequireVisualRefresh() { visual = null; }
+        public void RequireVisualRefresh() { visual = null; noLiveTargets = null; }
         public void InvalidateVisuals()
         {
             RequireVisualRefresh();

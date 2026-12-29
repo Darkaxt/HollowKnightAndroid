@@ -239,6 +239,34 @@ public sealed class SilksongSkinDeathAdapterTests
     }
 
     [Fact]
+    public void TargetsAvailable_false_waits_for_live_targets_before_ready()
+    {
+        var frame = StableFrame();
+        frame.TargetsAvailable = false;
+        var adapter = new SilksongSkinDeathAdapter(() => frame);
+        adapter.Configure("ROTATE", "run");
+        frame.BridgeOccurrence = 1;
+        frame.BridgeOccurrences = new[] { new SilksongDeathOccurrence(1, frame.Hero, frame.Manager) };
+
+        adapter.Tick();
+        adapter.Configure("ROTATE", "run", lastDeath: 1, pendingOccurrence: 1);
+
+        frame.Frame++;
+        adapter.Tick();
+        frame.Frame++;
+        adapter.Tick();
+        Assert.False(adapter.Ready);
+
+        frame.TargetsAvailable = true;
+        frame.Frame++;
+        adapter.Tick();
+        Assert.False(adapter.Ready);
+        frame.Frame++;
+        adapter.Tick();
+        Assert.True(adapter.Ready);
+    }
+
+    [Fact]
     public void Bridge_backlog_overflow_fails_closed_without_skipping_to_latest()
     {
         var frame = StableFrame();
