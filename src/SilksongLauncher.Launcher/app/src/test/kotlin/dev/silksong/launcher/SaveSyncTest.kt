@@ -205,6 +205,81 @@ class SaveSyncTest(private val game: String) {
         assertEquals("one", here("user1.dat"))
     }
 
+    // ── what is called up to date ─────────────────────────────────────────
+
+    @Test
+    fun aDownloadFromAnEmptyCloudSaysSoAndMovesNothing() {
+        for (manual in listOf(false, true)) {
+            assertEquals(SaveSync.Outcome(cloudEmpty = true), down(manual))
+        }
+        save("user1.dat", "one"); save("user2.dat", "rich", "marked")
+        for (manual in listOf(false, true)) {
+            assertEquals(SaveSync.Outcome(cloudEmpty = true, notUploaded = 2), down(manual))
+        }
+        assertTrue(cloud.files.isEmpty())
+        assertEquals("one", here("user1.dat"))
+        assertTrue(ask.asked.isEmpty())
+    }
+
+    @Test
+    fun aCloudWithoutSaveFilesIsEmptyToo() {
+        cloud.put("steam_autocloud.vdf", "not a save")
+        assertEquals(SaveSync.Outcome(cloudEmpty = true), down())
+    }
+
+    @Test
+    fun aDownloadCountsWhatOnlyThisDeviceHas() {
+        synced()
+        for (manual in listOf(false, true)) assertEquals("equal", SaveSync.Outcome(), down(manual))
+        save("user2.dat", "new here"); save(copy, "its game's copy")
+        for (manual in listOf(false, true)) assertEquals(SaveSync.Outcome(notUploaded = 1), down(manual))
+        // Played on without an upload.
+        save("user1.dat", "two")
+        assertEquals(SaveSync.Outcome(notUploaded = 2), down())
+        cloud.put("user3.dat", "from the PC")
+        assertEquals(SaveSync.Outcome(downloaded = 1, notUploaded = 2), down())
+        assertTrue(ask.asked.isEmpty())
+        assertEquals(3, up().uploaded)
+        assertEquals(SaveSync.Outcome(), down())
+    }
+
+    @Test
+    fun aSaveThatWentFromTheCloudIsNotUpToDate() {
+        synced()
+        save("user2.dat", "two")
+        up()
+        cloud.files.remove("user2.dat")
+        assertEquals(SaveSync.Outcome(notUploaded = 1), down())
+        assertEquals("it does not go up by itself", SaveSync.Outcome(notUploaded = 1), up())
+        assertEquals(SaveSync.Outcome(uploaded = 1), up(manual = true))
+    }
+
+    @Test
+    fun aRefusedUploadIsNotUpToDate() {
+        cloud.broken = true
+        save("user1.dat", "one")
+        try { down(); fail() } catch (_: IOException) { }
+        cloud.broken = false
+        assertEquals(SaveSync.Outcome(notUploaded = 1), up())
+        assertEquals(listOf("unchecked [1]"), ask.asked)
+    }
+
+    @Test
+    fun aConflictLeftOpenIsReportedOnce() {
+        synced()
+        save("user1.dat", "here")
+        cloud.put("user1.dat", "there")
+        assertEquals(SaveSync.Outcome(cancelled = true), down())
+    }
+
+    @Test
+    fun aFailedDownloadIsNotCountedTwice() {
+        synced()
+        cloud.put("user1.dat", "")
+        save("user2.dat", "two")
+        assertEquals(SaveSync.Outcome(failed = 1, notUploaded = 1), down())
+    }
+
     // ── both sides differ ─────────────────────────────────────────────────
 
     @Test
@@ -924,7 +999,7 @@ class SaveSyncTest(private val game: String) {
         save("user1.dat", gameSave("1.5.200", 1))
         up()
         save("user1.dat", gameSave("1.5.100", 2))
-        assertEquals(0, up().uploaded)
+        assertEquals(SaveSync.Outcome(notUploaded = 1), up())
         assertEquals(listOf("older 1 CLOUD 1.5.100 1.5.200"), ask.asked)
         ask.older = true
         assertEquals(1, up().uploaded)
@@ -935,7 +1010,7 @@ class SaveSyncTest(private val game: String) {
         save("user1.dat", gameSave("1.5.200", 1))
         up()
         cloud.put("user1.dat", gameSave("1.5.100", 2))
-        assertEquals(0, down().downloaded)
+        assertEquals(SaveSync.Outcome(notUploaded = 1), down())
         assertEquals(listOf("older 1 DEVICE 1.5.100 1.5.200"), ask.asked)
     }
 

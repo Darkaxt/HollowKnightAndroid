@@ -121,6 +121,10 @@ class SaveSync(
         val cancelled: Boolean = false,
         /** The save folder holds nothing this upload may send, so nothing is known about what the player has. */
         val noSaves: Boolean = false,
+        /** A download found no save files in the cloud. */
+        val cloudEmpty: Boolean = false,
+        /** Saves whose state on this device the cloud does not have, where no other field says so. The game's copies do not count. */
+        val notUploaded: Int = 0,
     )
 
     private class Local(val bytes: ByteArray, val hash: String, val time: Long)
@@ -154,6 +158,9 @@ class SaveSync(
         private val downloads = mutableSetOf<Item>()
         private val conflicts = mutableSetOf<Item>()
 
+        /** What was transferred or failed, so that it is counted there and not as left behind. */
+        private val handled = mutableSetOf<Item>()
+
         /** Slots whose conflict the player settled. */
         private val decided = mutableSetOf<Int>()
         private val withheld = sortedMapOf<Int, Withheld>()
@@ -186,20 +193,34 @@ class SaveSync(
                 askAboutVersions()
                 lookAgain()
                 makeRoom()
+                handled += uploads + downloads
 
                 val got = receive()
                 val sent = send()
                 val deleted = if (up) offerDeletions() else 0
                 if (failed == 0 && !cancelled && !refused && !sharedOnly) record.unchecked = false
                 record.save()
-                log("Cloud saves: $got down, $sent up, $deleted deleted, $failed failed, withheld $withheld")
-                return Outcome(got, sent, deleted, failed, withheld, cancelled)
+                val waiting = notUploaded()
+                log("Cloud saves: $got down, $sent up, $deleted deleted, $failed failed, $waiting not uploaded, withheld $withheld")
+                return Outcome(
+                    got, sent, deleted, failed, withheld, cancelled,
+                    cloudEmpty = !up && items.none { it.cloud != null },
+                    notUploaded = waiting,
+                )
             } finally {
                 runCatching { store.close() }
             }
         }
 
+        private fun notUploaded(): Int = items.count {
+            // A download only leaves out a newer save of the cloud when the player kept the one here.
+            val differs = it.step == Step.UPLOAD || it.step == Step.GONE_THERE || (!up && it.step == Step.DOWNLOAD)
+            it.local != null && differs && !SaveName.isCopy(it.name) &&
+                it !in handled && it !in conflicts && it.slot !in withheld
+        }
+
         private fun leave(item: Item, why: String) {
+            handled += item
             log("  ${item.name} $why; left alone")
             uploads -= item
             downloads -= item
@@ -353,6 +374,7 @@ class SaveSync(
         /** Everything that is about to be replaced or written, before anything changes. */
         private suspend fun fetchWhatIsReplaced() {
             for (item in fetch((uploads + downloads).filter { it.cloud != null && it.cloudBytes == null })) {
+                handled += item
                 uploads -= item
                 downloads -= item
                 failed++
