@@ -86,7 +86,7 @@ internal static class Program
             Console.Error.WriteLine("  retarget-classic-tree <source-root> <output-root> <profile-manifest.json> <report.json>");
             Console.Error.WriteLine("  manifest-classic-tree <source-root> <report.json>");
             Console.Error.WriteLine("  create-classic-profile-manifest <source-root> <profile-id> <game-version> <unity-version> <manifest.json>");
-            Console.Error.WriteLine("  convert-voices <file> <output-dir> [max-bytes]   — unpack every Unity bundle in a file for Android; recordings-N holds voice recordings, bundle-N anything else");
+            Console.Error.WriteLine("  convert-voices <file> <output-dir> [max-bytes]   — unpack every Unity bundle in a file for Android; recordings-N holds the mod's recordings, lines-N other voice lines, credits-N and video-N its menu extras, bundle-N anything else");
             Console.Error.WriteLine();
             Console.Error.WriteLine("inspection (diagnostic):");
             return 2;

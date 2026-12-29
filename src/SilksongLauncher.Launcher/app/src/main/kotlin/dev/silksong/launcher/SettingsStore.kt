@@ -16,13 +16,14 @@ package dev.silksong.launcher
 import android.content.Context
 import android.content.SharedPreferences
 import dev.silksong.launcher.profiles.GameProfile
+import dev.silksong.launcher.profiles.HollowKnightProfile
 import dev.silksong.launcher.profiles.ProfileSettingsStore
 import dev.silksong.launcher.profiles.SelectedGameStore
 import java.io.File
 
 class SettingsStore(
     context: Context,
-    profile: GameProfile = SelectedGameStore(context).get(),
+    private val profile: GameProfile = SelectedGameStore(context).get(),
 ) {
 
     private val prefs: SharedPreferences =
@@ -145,6 +146,19 @@ class SettingsStore(
         get() = prefs.getBoolean(KEY_DIRECT_PRESENT, true)
         set(value) { prefs.edit().putBoolean(KEY_DIRECT_PRESENT, value).apply() }
 
+    /** The recordings of Hallownest Vocalized exist for Hollow Knight only. */
+    val offersVoices: Boolean get() = profile.id == HollowKnightProfile.id
+
+    /**
+     * Play the voice recordings the player supplied (see VoiceImport). Default
+     * OFF, and only ever switched on while there are recordings. Their volume is
+     * not here: the game changes it too, so it is in a file of its own
+     * (VoiceSettings).
+     */
+    var voices: Boolean
+        get() = prefs.getBoolean(KEY_VOICES, false)
+        set(value) { prefs.edit().putBoolean(KEY_VOICES, value).apply() }
+
     /**
      * Hands the game the settings it needs, as a file it can read.
      *
@@ -174,6 +188,7 @@ class SettingsStore(
             append(KEY_SHOW_TOP_HUD).append('=').append(showTopHud).append('\n')
             append(KEY_WIDE_ASPECT).append('=').append(wideAspect).append('\n')
             append(KEY_DIRECT_PRESENT).append('=').append(directPresent).append('\n')
+            if (offersVoices) append(KEY_VOICES).append('=').append(voices).append('\n')
         }
         try {
             val out = File(dir, "game-settings.txt")
@@ -204,5 +219,6 @@ class SettingsStore(
         const val KEY_SHOW_TOP_HUD = "dualscreen_show_top_hud"
         const val KEY_WIDE_ASPECT = "wide_aspect"
         const val KEY_DIRECT_PRESENT = "direct_present"
+        const val KEY_VOICES = "voices"
     }
 }

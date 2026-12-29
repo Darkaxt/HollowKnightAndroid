@@ -11,6 +11,8 @@
 //
 //   Replaced saves — the copies kept of what a transfer replaced.
 //
+//   Hallownest Vocalized voices — Hollow Knight only; see VoiceSection.
+//
 //   Perf overlay — dropdown for the in-game OnGUI HUD: off, minimal
 //     (FPS only) or detailed.
 //
@@ -46,6 +48,7 @@ class SettingsActivity : Activity() {
     private lateinit var swWideAspect: Switch
     private lateinit var swDirectPresent: Switch
     private lateinit var btnClearBuild: Button
+    private var voices: VoiceSection? = null
     private val buildPaths by lazy {
         ProfileBuildPaths(
             filesDir,
@@ -59,12 +62,25 @@ class SettingsActivity : Activity() {
 
     override fun onPause() {
         lowerDisplay.hide()
+        voices?.pause()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
         lowerDisplay.show()
+        voices?.resume()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        voices?.save(outState)
+    }
+
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == VoiceSection.PICK_FILE) voices?.picked(if (resultCode == RESULT_OK) data?.data else null)
     }
 
     private lateinit var btnClearCache: Button
@@ -149,6 +165,8 @@ class SettingsActivity : Activity() {
             settings.directPresent = checked
             LauncherLog.log("Settings: direct present → $checked (takes effect on next game launch)")
         }
+
+        if (settings.offersVoices) voices = VoiceSection(this, settings, savedInstanceState)
 
         btnBack.setOnClickListener { finish() }
         findViewById<Button>(R.id.btn_kept_saves).setOnClickListener { CloudSaves.showKept(this, buildPaths.profile) }
