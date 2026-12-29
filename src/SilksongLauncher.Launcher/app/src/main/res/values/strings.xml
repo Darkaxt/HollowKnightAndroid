@@ -88,6 +88,8 @@
     <string name="cloud_busy_message">The game can start when the transfer is done. Try again in a moment.</string>
     <string name="cloud_result_conflict">save conflict left open</string>
     <string name="cloud_result_no_saves">no saves on this device to upload</string>
+    <string name="cloud_result_cloud_empty">no saves in the cloud yet</string>
+    <string name="cloud_result_not_uploaded">%1$d save file(s) on this device not uploaded yet</string>
     <string name="cloud_result_download_failed">cloud download failed</string>
     <string name="cloud_result_upload_failed">cloud upload failed</string>
     <string name="settings_kept">Replaced saves</string>

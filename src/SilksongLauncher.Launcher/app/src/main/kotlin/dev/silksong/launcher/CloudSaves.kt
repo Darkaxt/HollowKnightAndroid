@@ -59,6 +59,9 @@ class CloudSaves(private val activity: Activity, private val profile: GameProfil
             parts += activity.getString(text, slotName(slot))
         }
         if (result.cancelled) parts += activity.getString(R.string.cloud_result_conflict)
+        // An empty cloud says already that nothing of this device is there.
+        if (result.cloudEmpty) parts += activity.getString(R.string.cloud_result_cloud_empty)
+        else count(result.notUploaded, R.string.cloud_result_not_uploaded)
         if (result.noSaves) parts += activity.getString(R.string.cloud_result_no_saves)
         return if (parts.isEmpty()) activity.getString(R.string.cloud_result_same) else parts.joinToString(", ")
     }
