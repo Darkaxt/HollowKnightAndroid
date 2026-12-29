@@ -270,6 +270,7 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
             try { art = crest != null ? crest.CrestSprite : null; } catch { }
             if (art != null)
             {
+                _crestImage.enabled = true;
                 _crestImage.sprite = art;
                 _crestImage.useSpriteMesh = true;
                 _crestImage.preserveAspect = true;
@@ -281,9 +282,10 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
             }
             else
             {
-                _crestImage.sprite = DsTheme.White;
-                _crestImage.useSpriteMesh = false;
-                _crestImage.color = DsTheme.Locked;
+                // A crest without art (e.g. story crests) draws nothing, as the
+                // game's own InventoryToolCrest leaves its SpriteRenderer empty.
+                _crestImage.sprite = null;
+                _crestImage.enabled = false;
             }
         }
     }
@@ -604,6 +606,8 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
             mark.preserveAspect = true;
             if (glyph != null)
                 DsWidgets.FitInk(mark, glyph, size * LockedSymbol, size * LockedSymbol);
+            else
+                mark.enabled = false;
             mark.color = LockedGrey;
 
             return mark;
@@ -626,7 +630,7 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
             if (symbol != null)
                 DsWidgets.FitInk(mark, symbol, size * EmptySymbol, size * EmptySymbol);
             else
-                DsWidgets.Stretch(mark.rectTransform, size * (1f - EmptySymbol) * 0.5f);
+                mark.enabled = false;
             mark.color = ringColour;
 
             return mark;
@@ -932,7 +936,16 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
 
     static string DsText(TeamCherry.Localization.LocalisedString s)
     {
-        try { return s.ToString(); } catch { return ""; }
+        try
+        {
+            // LocalisedString.ToString() returns "!!Sheet/Key!!" when empty or missing.
+            if (!s.Exists) return "";
+            string text = s.ToString();
+            if (string.IsNullOrWhiteSpace(text)) return "";
+            if (text.Length >= 4 && text.StartsWith("!!") && text.EndsWith("!!")) return "";
+            return text;
+        }
+        catch { return ""; }
     }
     // ── crest picker ────────────────────────────────────────────────────────
     //
