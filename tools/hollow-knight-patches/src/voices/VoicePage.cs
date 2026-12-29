@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using GlobalEnums;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -17,10 +18,34 @@ namespace DualSouls.Voices
     /// </summary>
     public sealed class VoicePage : MonoBehaviour
     {
+        const float AudioRowFirstY = -80f;
+        const float AudioRowStep = 120f;
+        const float UiScanIntervalSeconds = 1f;
+        const float AbortSuppressSeconds = 2.5f;
+
+        static readonly FieldInfo SliderField =
+            typeof(MenuAudioSlider).GetField("slider", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly FieldInfo TextUiField =
+            typeof(MenuAudioSlider).GetField("textUI", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly FieldInfo IsFadingMenuField =
+            typeof(UIManager).GetField("isFadingMenu", BindingFlags.Instance | BindingFlags.NonPublic);
+
         static VoicePage _current;
 
+        struct RowSpec
+        {
+            public string Label;
+            public Func<int> GetValue;
+            public Action<int> SetValue;
+        }
+
         UIManager _ui;
+        bool _buildAttemptedForUi;
+        float _nextUiScanTime;
+
         MenuScreen _modsScreen;
+        Selectable _modsVoicesSelectable;
+
         MenuScreen _audioScreen;
         MenuScreen _voicesScreen;
         MenuScreen _returnScreen;
@@ -29,13 +54,10 @@ namespace DualSouls.Voices
         GameObject _stagingRoot;
         readonly List<GameObject> _ownedRoots = new List<GameObject>();
 
-        GameObject _modsEntryRoot;
-        MenuButton _modsEntrySelectable;
-        MenuButton _modsBackButton;
-
         GameObject _audioEntryRoot;
         MenuButton _audioEntrySelectable;
         MenuButton _audioBackButton;
+        Selectable _audioLastSlider;
 
         Slider _volumeSlider;
         Text _volumeValueText;
@@ -44,12 +66,13 @@ namespace DualSouls.Voices
 
         VoiceFirstTimeNote _note;
         Coroutine _transitionCoroutine;
+        float _suppressHiddenUntil;
         int _generation;
         bool _isOpen;
         bool _transitioning;
         bool _suppressSlider;
 
-        public static bool IsOpen { get { return _current != null && _current._isOpen; } }
+        public static bool IsOpen { get { return _current != null && (_current._isOpen || _current._transitioning); } }
 
         internal static void EnsureAttached(GameObject host)
         {
@@ -58,17 +81,28 @@ namespace DualSouls.Voices
             _current = host.AddComponent<VoicePage>();
         }
 
-        public static void AttachModsScreen(MenuScreen modsScreen)
+        public static void RegisterModsMenu(MenuScreen modsScreen, Selectable voicesSelectable)
         {
             if (!HollowKnightVoices.Active || _current == null || modsScreen == null) return;
-            _current.BindModsScreen(modsScreen);
+            _current._modsScreen = modsScreen;
+            _current._modsVoicesSelectable = voicesSelectable;
         }
 
-        public static void DetachModsScreen(MenuScreen modsScreen)
+        public static void UnregisterModsMenu(MenuScreen modsScreen)
         {
             if (_current == null) return;
             if (modsScreen == null || ReferenceEquals(_current._modsScreen, modsScreen))
-                _current.ClearModsEntry();
+            {
+                _current._modsScreen = null;
+                _current._modsVoicesSelectable = null;
+            }
+        }
+
+        public static void OpenFromMods(MenuScreen modsScreen, Selectable opener)
+        {
+            if (!HollowKnightVoices.Active || _current == null) return;
+            _current.SyncUiManager(forceScan: true);
+            _current.Open(modsScreen, opener);
         }
 
         public static void Detach()
@@ -85,14 +119,27 @@ namespace DualSouls.Voices
             string verb = (argument ?? "").Trim().ToLowerInvariant();
             if (!HollowKnightVoices.Active) return "error voices are off";
             if (_current == null) return "error voice page unavailable";
-            _current.SyncUiManager();
+            _current.SyncUiManager(forceScan: true);
             switch (verb)
             {
                 case "open":
-                    _current.Open(
-                        _current._audioScreen ?? _current._modsScreen,
-                        _current._audioEntrySelectable ?? _current._modsEntrySelectable);
+                {
+                    MenuScreen caller = null;
+                    Selectable opener = null;
+                    if (_current._audioScreen != null && _current._audioScreen.gameObject.activeInHierarchy)
+                    {
+                        caller = _current._audioScreen;
+                        opener = _current._audioEntrySelectable;
+                    }
+                    else if (_current._modsScreen != null && _current._modsScreen.gameObject.activeInHierarchy)
+                    {
+                        caller = _current._modsScreen;
+                        opener = _current._modsVoicesSelectable;
+                    }
+                    if (caller == null) return "error open Audio or Mods menu first";
+                    _current.Open(caller, opener);
                     return _current.DescribeState();
+                }
                 case "close":
                     _current.Close();
                     return _current.DescribeState();
@@ -126,6 +173,7 @@ namespace DualSouls.Voices
         void OnSceneChanged(Scene from, Scene to)
         {
             if (_isOpen || _transitioning) ForceAbort();
+            _nextUiScanTime = 0f;
         }
 
         void Update()
@@ -135,8 +183,14 @@ namespace DualSouls.Voices
                 if (_note != null && _note.enabled) _note.enabled = false;
                 return;
             }
-            SyncUiManager();
+            SyncUiManager(forceScan: false);
             UpdateFirstTimeNote();
+
+            if (!_isOpen && !_transitioning && Time.unscaledTime < _suppressHiddenUntil &&
+                _voicesScreen != null && _voicesScreen.gameObject.activeSelf)
+            {
+                HideScreenDirectly(_voicesScreen);
+            }
 
             if ((_isOpen || _transitioning) && (!BindingIsAlive(_generation) || !MenuStateAllowsPage(_ui.uiState)))
             {
@@ -148,12 +202,7 @@ namespace DualSouls.Voices
             if (_audioScreen != null && _audioScreen.gameObject.activeInHierarchy &&
                 _audioEntrySelectable != null && _audioBackButton != null)
             {
-                EnsureEntryAboveBack(_audioScreen, _audioEntrySelectable, _audioBackButton);
-            }
-            if (_modsScreen != null && _modsScreen.gameObject.activeInHierarchy &&
-                _modsEntrySelectable != null && _modsBackButton != null)
-            {
-                EnsureEntryAboveBack(_modsScreen, _modsEntrySelectable, _modsBackButton);
+                EnsureAudioEntryNavigation(_audioScreen, _audioEntrySelectable, _audioBackButton);
             }
         }
 
@@ -164,63 +213,67 @@ namespace DualSouls.Voices
             if (_note.enabled != show) _note.enabled = show;
         }
 
-        void SyncUiManager()
+        // Never calls UIManager.instance (which logs an error every frame during startup).
+        static UIManager FindResidentUiManager()
         {
-            UIManager live = UIManager.instance;
-            if (ReferenceEquals(live, _ui))
+            UIManager[] managers = Resources.FindObjectsOfTypeAll<UIManager>();
+            UIManager match = null;
+            for (int i = 0; i < managers.Length; i++)
             {
-                if (_ui != null && _voicesScreen == null && _ui.audioMenuScreen != null)
-                    BindAudioAndPage(_ui);
+                UIManager candidate = managers[i];
+                if (candidate == null || candidate.gameObject == null) continue;
+                if (!candidate.gameObject.scene.IsValid() || !candidate.gameObject.scene.isLoaded) continue;
+                if (candidate.audioMenuScreen == null || candidate.UICanvas == null) continue;
+                if (match != null && !ReferenceEquals(match, candidate)) return null;
+                match = candidate;
+            }
+            return match;
+        }
+
+        void SyncUiManager(bool forceScan)
+        {
+            if (_ui != null && _ui.gameObject != null && _ui.audioMenuScreen != null)
+            {
+                if (!_buildAttemptedForUi) BindAudioAndPage(_ui);
                 return;
             }
+            if (!forceScan && Time.unscaledTime < _nextUiScanTime) return;
+            _nextUiScanTime = Time.unscaledTime + UiScanIntervalSeconds;
+
+            UIManager live = FindResidentUiManager();
+            if (ReferenceEquals(live, _ui)) return;
+
             TeardownUiOwned();
             _ui = live;
+            _buildAttemptedForUi = false;
             _generation++;
-            if (_ui != null && _ui.audioMenuScreen != null)
-                BindAudioAndPage(_ui);
+            if (_ui != null) BindAudioAndPage(_ui);
         }
 
         void BindAudioAndPage(UIManager ui)
         {
-            _audioScreen = ui.audioMenuScreen;
-            if (_audioScreen == null || ui.UICanvas == null) return;
-            BuildVoicesScreen(_audioScreen, ui.UICanvas.transform);
-            _audioBackButton = FindBackButtonByStructure(_audioScreen, ui);
-            if (_audioBackButton != null)
+            _buildAttemptedForUi = true;
+            try
             {
-                _audioEntryRoot = BuildEntryButton(
-                    _audioBackButton, _audioBackButton.transform.parent, "VOICES",
-                    out _audioEntrySelectable,
-                    () => Open(_audioScreen, _audioEntrySelectable),
-                    _audioBackButton);
-                PositionAboveButton(_audioEntryRoot, _audioBackButton.gameObject);
-                EnsureEntryAboveBack(_audioScreen, _audioEntrySelectable, _audioBackButton);
+                _audioScreen = ui.audioMenuScreen;
+                if (_audioScreen == null || ui.UICanvas == null) return;
+                BuildVoicesScreen(_audioScreen, ui.UICanvas.transform);
+                _audioBackButton = FindAudioBackButton(_audioScreen, ui);
+                if (_audioBackButton == null)
+                {
+                    Debug.LogWarning("[HK voices] AudioMenuScreen Back button (ApplyAudioMenuSettings) not found; skipping Audio entry.");
+                    return;
+                }
+                Transform content = _audioScreen.content != null ? _audioScreen.content.transform : null;
+                if (content == null) return;
+                _audioLastSlider = FindLastAudioSlider(_audioScreen);
+                _audioEntryRoot = BuildAudioEntryButton(content, _audioBackButton, "VOICES", out _audioEntrySelectable);
+                EnsureAudioEntryNavigation(_audioScreen, _audioEntrySelectable, _audioBackButton);
             }
-        }
-
-        void BindModsScreen(MenuScreen modsScreen)
-        {
-            if (ReferenceEquals(_modsScreen, modsScreen) && _modsEntryRoot != null) return;
-            ClearModsEntry();
-            _modsScreen = modsScreen;
-            _modsBackButton = FindBackButtonByStructure(modsScreen, _ui);
-            if (_modsBackButton == null) return;
-            _modsEntryRoot = BuildEntryButton(
-                _modsBackButton, _modsBackButton.transform.parent, "VOICES",
-                out _modsEntrySelectable,
-                () => Open(_modsScreen, _modsEntrySelectable),
-                _modsBackButton);
-            PositionAboveButton(_modsEntryRoot, _modsBackButton.gameObject);
-            EnsureEntryAboveBack(_modsScreen, _modsEntrySelectable, _modsBackButton);
-        }
-
-        void ClearModsEntry()
-        {
-            if (_modsEntryRoot != null) Destroy(_modsEntryRoot);
-            _modsEntryRoot = null;
-            _modsEntrySelectable = null;
-            _modsBackButton = null;
-            _modsScreen = null;
+            catch (Exception e)
+            {
+                Debug.LogError("[HK voices] failed to build Voices page: " + e.Message);
+            }
         }
 
         // ── Building & neutralizing clones ─────────────────────────────────
@@ -254,7 +307,7 @@ namespace DualSouls.Voices
             {
                 Behaviour b = behaviours[i];
                 if (b == null || b is Animator || b is Graphic || b is CanvasGroup ||
-                    b is MenuScreen || b is MenuButton || b is Slider ||
+                    b is MenuScreen || b is MenuButton || b is Slider || b is SliderRightStickInput ||
                     b is LayoutGroup || b is ContentSizeFitter || b is LayoutElement ||
                     b is VoicePageEntryDriver || b is VoicePageRowDriver || b is VoicePageBackDriver)
                     continue;
@@ -282,16 +335,40 @@ namespace DualSouls.Voices
 
             _rows.Clear();
             MenuAudioSlider[] sliders = root.GetComponentsInChildren<MenuAudioSlider>(true);
+            GameObject sliderRowTemplate = null;
             for (int i = 0; i < sliders.Length; i++)
             {
+                // MasterVolume/SoundVolume/MusicVolume are the parent wrappers of MasterSlider/SoundSlider/MusicSlider.
+                GameObject rowWrapper = sliders[i].transform.parent != null
+                    ? sliders[i].transform.parent.gameObject
+                    : sliders[i].gameObject;
                 if (i == 0)
-                    SetupVolumeRow(sliders[i]);
+                    sliderRowTemplate = rowWrapper;
                 else
-                    DestroyImmediate(sliders[i].gameObject);
+                    DestroyImmediate(rowWrapper);
             }
 
-            // Neutralize any remaining buttons in controls/content; locate Back by structure.
-            _pageBackButton = FindBackButtonByStructure(_voicesScreen, _ui);
+            if (sliderRowTemplate != null)
+            {
+                var specs = new List<RowSpec>
+                {
+                    new RowSpec
+                    {
+                        Label = "VOICE VOLUME",
+                        GetValue = () => HollowKnightVoices.CurrentVolume,
+                        SetValue = HollowKnightVoices.SetVolume,
+                    },
+                };
+                for (int i = 0; i < specs.Count; i++)
+                {
+                    GameObject rowObj = i == 0
+                        ? sliderRowTemplate
+                        : CloneOwned(sliderRowTemplate, sliderRowTemplate.transform.parent, inactive: true);
+                    ConfigureSliderRow(rowObj, specs[i], i);
+                }
+            }
+
+            _pageBackButton = FindAudioBackButton(_voicesScreen, _ui);
             MenuButton[] allButtons = root.GetComponentsInChildren<MenuButton>(true);
             for (int i = 0; i < allButtons.Length; i++)
             {
@@ -317,49 +394,60 @@ namespace DualSouls.Voices
             _voicesScreen.defaultHighlight = _rows.Count > 0 ? _rows[0] : (Selectable)_pageBackButton;
         }
 
-        void SetupVolumeRow(MenuAudioSlider audioSlider)
+        void ConfigureSliderRow(GameObject rowWrapper, RowSpec spec, int rowIndex)
         {
-            GameObject row = audioSlider.gameObject;
-            row.name = "VoiceVolumeRow";
-            Slider slider = row.GetComponentInChildren<Slider>(true);
-            // Strip MenuAudioSlider immediately so it can never load or write game volumes.
-            DestroyImmediate(audioSlider);
+            rowWrapper.name = "VoiceRow_" + rowIndex;
+            RectTransform rowRect = rowWrapper.transform as RectTransform;
+            if (rowRect != null)
+                rowRect.anchoredPosition = new Vector2(rowRect.anchoredPosition.x, AudioRowFirstY - AudioRowStep * rowIndex);
 
-            DisableForeignDrivers(row);
+            MenuAudioSlider audioSlider = rowWrapper.GetComponentInChildren<MenuAudioSlider>(true);
+            Slider slider = audioSlider != null && SliderField != null ? SliderField.GetValue(audioSlider) as Slider : null;
+            Text valueText = audioSlider != null && TextUiField != null ? TextUiField.GetValue(audioSlider) as Text : null;
+            if (slider == null) slider = rowWrapper.GetComponentInChildren<Slider>(true);
+            if (audioSlider != null) DestroyImmediate(audioSlider);
 
-            Text[] texts = row.GetComponentsInChildren<Text>(true);
-            Text labelText = null;
-            Text valueText = null;
-            for (int i = 0; i < texts.Length; i++)
+            DisableForeignDrivers(rowWrapper);
+
+            // Label sits at MasterSlider/Label in the AudioMenuScreen hierarchy; value text is textUI.
+            Transform labelTransform = slider != null ? slider.transform.Find("Label") : null;
+            Text labelText = labelTransform != null ? labelTransform.GetComponent<Text>() : null;
+            if (labelText == null)
             {
-                if (texts[i] == null) continue;
-                if (slider != null && texts[i].transform.IsChildOf(slider.transform) && valueText == null)
-                    valueText = texts[i];
-                else if (labelText == null)
-                    labelText = texts[i];
-                else if (valueText == null)
-                    valueText = texts[i];
+                Text[] texts = rowWrapper.GetComponentsInChildren<Text>(true);
+                for (int i = 0; i < texts.Length; i++)
+                {
+                    if (texts[i] != null && !ReferenceEquals(texts[i], valueText))
+                    {
+                        labelText = texts[i];
+                        break;
+                    }
+                }
             }
-            if (labelText != null) labelText.text = "VOICE VOLUME";
+            if (labelText != null) labelText.text = spec.Label;
             _volumeValueText = valueText;
 
             if (slider != null)
             {
-                // Replace onValueChanged to wipe all persistent game-volume listeners.
                 slider.onValueChanged = new Slider.SliderEvent();
                 slider.minValue = VoiceSettings.MinVolume;
                 slider.maxValue = VoiceSettings.MaxVolume;
                 slider.wholeNumbers = true;
-                slider.onValueChanged.AddListener(OnSliderChanged);
+                slider.onValueChanged.AddListener(raw => OnSliderChanged(raw, spec));
 
-                MenuSelectable ms = slider.GetComponent<MenuSelectable>();
-                if (ms != null) ms.cancelAction = CancelAction.DoNothing;
                 EventTrigger trig = slider.GetComponent<EventTrigger>();
                 if (trig != null) trig.triggers = new List<EventTrigger.Entry>();
+                if (slider.GetComponent<SliderRightStickInput>() == null)
+                    slider.gameObject.AddComponent<SliderRightStickInput>();
+
+                Animator leftCursor, rightCursor;
+                FindSliderCursors(slider.transform, out leftCursor, out rightCursor);
 
                 var rowDriver = slider.gameObject.AddComponent<VoicePageRowDriver>();
                 rowDriver.Owner = this;
                 rowDriver.Selectable = slider;
+                rowDriver.LeftCursor = leftCursor;
+                rowDriver.RightCursor = rightCursor;
                 rowDriver.Generation = _generation;
 
                 _volumeSlider = slider;
@@ -368,12 +456,40 @@ namespace DualSouls.Voices
             SyncVolumeDisplay();
         }
 
-        GameObject BuildEntryButton(
-            MenuButton template, Transform parent, string label,
-            out MenuButton selectable, Action onOpen, MenuButton cancelTarget)
+        static void FindSliderCursors(Transform sliderTransform, out Animator left, out Animator right)
         {
-            GameObject clone = CloneOwned(template.gameObject, parent, inactive: true);
-            clone.name = "VoicesEntryButton";
+            left = right = null;
+            Transform hotspot = sliderTransform.Find("CursorHotspot");
+            if (hotspot == null) return;
+            Transform l = hotspot.Find("CursorLeft");
+            Transform r = hotspot.Find("CursorRight");
+            if (l != null) left = l.GetComponent<Animator>();
+            if (r != null) right = r.GetComponent<Animator>();
+        }
+
+        GameObject BuildAudioEntryButton(
+            Transform content, MenuButton template, string label, out MenuButton selectable)
+        {
+            // Place in AudioMenuScreen/Content at the 4th row (y = -440, below Master -80, Sound -200, Music -320),
+            // leaving Controls/DefaultsButton (+77) and Controls/ApplyButton (-64) untouched.
+            var wrapper = new GameObject("VoicesAudioOption", typeof(RectTransform));
+            _ownedRoots.Add(wrapper);
+            wrapper.transform.SetParent(content, false);
+            RectTransform wrapperRect = (RectTransform)wrapper.transform;
+            wrapperRect.anchorMin = new Vector2(0f, 1f);
+            wrapperRect.anchorMax = new Vector2(0f, 1f);
+            wrapperRect.anchoredPosition = new Vector2(960f, AudioRowFirstY - AudioRowStep * 3f);
+            wrapperRect.sizeDelta = new Vector2(1920f, 0f);
+
+            GameObject clone = CloneOwned(template.gameObject, wrapper.transform, inactive: true);
+            clone.name = "VoicesAudioButton";
+            RectTransform btnRect = clone.transform as RectTransform;
+            if (btnRect != null)
+            {
+                btnRect.anchorMin = new Vector2(0.5f, 0.5f);
+                btnRect.anchorMax = new Vector2(0.5f, 0.5f);
+                btnRect.anchoredPosition = Vector2.zero;
+            }
             MenuButton btn = clone.GetComponent<MenuButton>() ?? clone.GetComponentInChildren<MenuButton>(true);
             selectable = btn;
             if (btn != null)
@@ -382,93 +498,68 @@ namespace DualSouls.Voices
                 var driver = btn.gameObject.AddComponent<VoicePageEntryDriver>();
                 driver.Owner = this;
                 driver.Selectable = btn;
-                driver.OnOpen = onOpen;
-                driver.CancelTarget = cancelTarget != null ? cancelTarget.gameObject : null;
+                driver.OnOpen = () => Open(_audioScreen, btn);
+                driver.CancelTarget = template.gameObject;
                 driver.Generation = _generation;
             }
             DisableForeignDrivers(clone);
             SetFirstText(clone, label);
             clone.SetActive(true);
-            return clone;
+            return wrapper;
         }
 
         // ── Structural Back lookup & navigation ────────────────────────────
 
-        static MenuButton FindBackButtonByStructure(MenuScreen screen, UIManager ui)
+        static MenuButton FindAudioBackButton(MenuScreen screen, UIManager ui)
         {
-            if (screen == null) return null;
-            if (screen.controls != null)
-            {
-                MenuButton[] ctrlButtons = screen.controls.GetComponentsInChildren<MenuButton>(true);
-                MenuButton back = PickBackButton(ctrlButtons, ui);
-                if (back != null) return back;
-            }
-            if (screen.content != null)
-            {
-                MenuButton[] contentButtons = screen.content.GetComponentsInChildren<MenuButton>(true);
-                MenuButton back = PickBackButton(contentButtons, ui);
-                if (back != null) return back;
-            }
-            return null;
-        }
-
-        static MenuButton PickBackButton(MenuButton[] buttons, UIManager ui)
-        {
-            if (buttons == null || buttons.Length == 0) return null;
+            if (screen == null || screen.controls == null) return null;
+            MenuButton[] buttons = screen.controls.GetComponentsInChildren<MenuButton>(true);
+            MenuButton byName = null;
             for (int i = 0; i < buttons.Length; i++)
             {
                 MenuButton btn = buttons[i];
                 if (btn == null) continue;
+                if (string.Equals(btn.gameObject.name, "ApplyButton", StringComparison.Ordinal))
+                    byName = btn;
                 EventTrigger trigger = btn.GetComponent<EventTrigger>();
                 if (trigger == null || trigger.triggers == null) continue;
                 for (int t = 0; t < trigger.triggers.Count; t++)
                 {
                     EventTrigger.Entry entry = trigger.triggers[t];
-                    if (entry == null || entry.callback == null) continue;
+                    if (entry == null || (entry.eventID != EventTriggerType.Submit &&
+                        entry.eventID != EventTriggerType.PointerClick) || entry.callback == null) continue;
                     for (int p = 0; p < entry.callback.GetPersistentEventCount(); p++)
                     {
-                        if (ui != null && ReferenceEquals(entry.callback.GetPersistentTarget(p), ui))
-                        {
-                            string method = entry.callback.GetPersistentMethodName(p);
-                            if (method != null && method.IndexOf("Options", StringComparison.OrdinalIgnoreCase) >= 0)
-                                return btn;
-                        }
+                        if (ui != null && ReferenceEquals(entry.callback.GetPersistentTarget(p), ui) &&
+                            string.Equals(entry.callback.GetPersistentMethodName(p),
+                                nameof(UIManager.ApplyAudioMenuSettings), StringComparison.Ordinal))
+                            return btn;
                     }
                 }
             }
-            return buttons[buttons.Length - 1];
+            return byName;
         }
 
-        static void PositionAboveButton(GameObject entry, GameObject backButton)
+        static Selectable FindLastAudioSlider(MenuScreen audioScreen)
         {
-            if (entry == null || backButton == null) return;
-            int backSibling = backButton.transform.GetSiblingIndex();
-            entry.transform.SetSiblingIndex(backSibling);
-            RectTransform entryRect = entry.transform as RectTransform;
-            RectTransform backRect = backButton.transform as RectTransform;
-            if (entryRect != null && backRect != null && entry.transform.parent.GetComponent<LayoutGroup>() == null)
-            {
-                float step = Math.Max(backRect.sizeDelta.y, 48f);
-                entryRect.anchoredPosition = new Vector2(backRect.anchoredPosition.x, backRect.anchoredPosition.y + step);
-            }
+            if (audioScreen == null || audioScreen.content == null) return null;
+            Slider[] sliders = audioScreen.content.GetComponentsInChildren<Slider>(false);
+            return sliders.Length > 0 ? (Selectable)sliders[sliders.Length - 1] : null;
         }
 
-        static void EnsureEntryAboveBack(MenuScreen screen, Selectable entry, Selectable back)
+        void EnsureAudioEntryNavigation(MenuScreen audioScreen, Selectable entry, Selectable back)
         {
-            if (screen == null || entry == null || back == null) return;
-            Navigation backNav = back.navigation;
-            if (ReferenceEquals(backNav.selectOnUp, entry)) return;
+            if (audioScreen == null || entry == null || back == null) return;
+            if (_audioLastSlider == null || !_audioLastSlider.gameObject.activeInHierarchy)
+                _audioLastSlider = FindLastAudioSlider(audioScreen);
+            Selectable lastSlider = _audioLastSlider;
+            if (lastSlider == null) return;
+            if (ReferenceEquals(lastSlider.navigation.selectOnDown, entry)) return;
 
-            Selectable prev = backNav.selectOnUp;
-            if (prev == null || ReferenceEquals(prev, back) || ReferenceEquals(prev, entry))
-            {
-                SetVertical(entry, back, back);
-                SetVertical(back, entry, entry);
-                return;
-            }
-            SetVertical(prev, prev.navigation.selectOnUp, entry);
-            SetVertical(entry, prev, back);
-            SetVertical(back, entry, backNav.selectOnDown);
+            Selectable below = lastSlider.navigation.selectOnDown ?? back;
+            SetVertical(lastSlider, lastSlider.navigation.selectOnUp, entry);
+            SetVertical(entry, lastSlider, below);
+            SetVertical(below, entry, below.navigation.selectOnDown);
         }
 
         void WirePageNavigation()
@@ -506,7 +597,7 @@ namespace DualSouls.Voices
                 !BindingIsAlive(_generation) || !MenuStateAllowsPage(_ui.uiState))
                 return;
 
-            // Deselect the current control before opening so ShowMenu's HighlightDefault reaches our slider (#159).
+            // Deselect before opening so ShowMenu's HighlightDefault reaches our slider (#159).
             GameObject current = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             MenuSelectable selected = current != null ? current.GetComponent<MenuSelectable>() : null;
             if (selected != null) selected.ForceDeselect();
@@ -572,6 +663,7 @@ namespace DualSouls.Voices
 
         void ForceAbort()
         {
+            bool wasTransitioning = _transitioning;
             if (_transitionCoroutine != null)
             {
                 StopCoroutine(_transitionCoroutine);
@@ -579,17 +671,46 @@ namespace DualSouls.Voices
             }
             _isOpen = false;
             _transitioning = false;
-            if (_ui != null && _voicesScreen != null)
-                _ui.HideMenuInstant(_voicesScreen);
+            _suppressHiddenUntil = Time.unscaledTime + AbortSuppressSeconds;
+
+            if (_voicesScreen != null)
+            {
+                EventSystem events = EventSystem.current;
+                if (events != null && events.currentSelectedGameObject != null &&
+                    events.currentSelectedGameObject.transform.IsChildOf(_voicesScreen.transform))
+                    events.SetSelectedGameObject(null);
+                HideScreenDirectly(_voicesScreen);
+            }
+
+            // If we cut off ShowMenu/HideMenu mid-fade, clear UIManager.isFadingMenu, and only
+            // re-enable UI input if the game is still in a menu state (never during gameplay).
+            if (wasTransitioning && _ui != null)
+            {
+                if (IsFadingMenuField != null) IsFadingMenuField.SetValue(_ui, false);
+                if (MenuStateAllowsPage(_ui.uiState) && _ui.ih != null) _ui.ih.StartUIInput();
+            }
+        }
+
+        static void HideScreenDirectly(MenuScreen screen)
+        {
+            if (screen == null) return;
+            CanvasGroup cg = screen.screenCanvasGroup;
+            if (cg != null)
+            {
+                cg.alpha = 0f;
+                cg.interactable = false;
+                cg.blocksRaycasts = false;
+            }
+            screen.gameObject.SetActive(false);
         }
 
         // ── Slider & cleanup ───────────────────────────────────────────────
 
-        void OnSliderChanged(float raw)
+        void OnSliderChanged(float raw, RowSpec spec)
         {
             if (_suppressSlider) return;
             int value = VoiceSettings.ClampVolume((int)Math.Round(raw, MidpointRounding.AwayFromZero));
-            HollowKnightVoices.SetVolume(value);
+            spec.SetValue(value);
             if (_volumeValueText != null) _volumeValueText.text = value.ToString();
         }
 
@@ -628,10 +749,7 @@ namespace DualSouls.Voices
             _audioEntryRoot = null;
             _audioEntrySelectable = null;
             _audioBackButton = null;
-            _modsEntryRoot = null;
-            _modsEntrySelectable = null;
-            _modsBackButton = null;
-            _modsScreen = null;
+            _audioLastSlider = null;
             _volumeSlider = null;
             _volumeValueText = null;
             _pageBackButton = null;
@@ -642,7 +760,10 @@ namespace DualSouls.Voices
         {
             if (_note != null) _note.enabled = false;
             TeardownUiOwned();
+            _modsScreen = null;
+            _modsVoicesSelectable = null;
             _ui = null;
+            _buildAttemptedForUi = false;
         }
 
         string DescribeState()
@@ -650,7 +771,7 @@ namespace DualSouls.Voices
             return "voice page: open=" + (_isOpen ? "true" : "false") +
                 " volume=" + HollowKnightVoices.CurrentVolume +
                 " pageOpened=" + (HollowKnightVoices.PageOpened ? "true" : "false") +
-                " entries=mods:" + (_modsEntryRoot != null ? "yes" : "no") +
+                " entries=mods:" + (_modsVoicesSelectable != null ? "yes" : "no") +
                 ",audio:" + (_audioEntryRoot != null ? "yes" : "no");
         }
 
@@ -718,20 +839,47 @@ namespace DualSouls.Voices
         }
     }
 
-    sealed class VoicePageRowDriver : MonoBehaviour, ICancelHandler
+    sealed class VoicePageRowDriver : MonoBehaviour,
+        ISelectHandler, IDeselectHandler, ICancelHandler
     {
+        static readonly int ShowId = Animator.StringToHash("show");
+        static readonly int HideId = Animator.StringToHash("hide");
+
         internal VoicePage Owner;
         internal Selectable Selectable;
+        internal Animator LeftCursor;
+        internal Animator RightCursor;
         internal int Generation;
+
+        void ISelectHandler.OnSelect(BaseEventData eventData)
+        {
+            TriggerCursor(LeftCursor, show: true);
+            TriggerCursor(RightCursor, show: true);
+        }
+
+        void IDeselectHandler.OnDeselect(BaseEventData eventData)
+        {
+            TriggerCursor(LeftCursor, show: false);
+            TriggerCursor(RightCursor, show: false);
+        }
 
         void ICancelHandler.OnCancel(BaseEventData eventData)
         {
             if (Owner == null || !Owner.DriverIsCurrent(Generation)) return;
+            TriggerCursor(LeftCursor, show: false);
+            TriggerCursor(RightCursor, show: false);
             MenuSelectable ms = Selectable as MenuSelectable;
             if (ms != null) ms.ForceDeselect();
             else if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
             Owner.Close();
             eventData.Use();
+        }
+
+        static void TriggerCursor(Animator cursor, bool show)
+        {
+            if (cursor == null) return;
+            cursor.ResetTrigger(show ? HideId : ShowId);
+            cursor.SetTrigger(show ? ShowId : HideId);
         }
     }
 
