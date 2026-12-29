@@ -25,8 +25,8 @@ receipts record only what they directly prove.
   data, art, text and rules. Mechanics of one game are never invented for the
   other.
 - Page actions remain functional where the game permits them: item details,
-  charm equip/unequip, journal entries, map pan/zoom/reset, markers and bench
-  travel (bench travel only while the Mods tweak menu is open).
+  charm equip/unequip, journal entries, map pan/zoom/reset and markers.
+- In both games BENCH TELEPORT on the Mods page is the way to travel to a bench.
 - The Hollow Knight lower screen shows no FPS counter or battery readout.
 - Pause hides the gameplay HUD and pages; the title card shows the game's own
   logo. Resume, scene changes, quit to menu, display loss and app restore must

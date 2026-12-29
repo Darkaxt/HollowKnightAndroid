@@ -1284,27 +1284,6 @@ namespace HollowKnightPatches.Lower
             return true;
         }
 
-        /// <summary>The scene of a visible bench pin under <paramref name="world"/>, or null.</summary>
-        public string BenchPinAt(Vector3 world)
-        {
-            if (_clone == null || !ContentReady) return null;
-            var fsms = _clone.GetComponentsInChildren<PlayMakerFSM>(false);
-            for (int i = 0; i < fsms.Length; i++)
-            {
-                var fsm = fsms[i];
-                var v = fsm.FsmVariables; if (v == null) continue;
-                var cat = v.FindFsmString("Pin Type Bool");
-                if (cat == null || cat.Value != "hasPinBench") continue;
-                var sr = fsm.GetComponentInChildren<SpriteRenderer>();
-                if (sr == null || !sr.enabled) continue;
-                var b = sr.bounds; b.Expand(new Vector3(0.45f, 0.45f, 10f));
-                if (world.x < b.min.x || world.x > b.max.x || world.y < b.min.y || world.y > b.max.y) continue;
-                // The pin's parent room object is named after the scene.
-                return fsm.transform.parent != null ? fsm.transform.parent.name : null;
-            }
-            return null;
-        }
-
         // ── bounds ──────────────────────────────────────────────────────────
 
         static GameObject AreaObjFor(GameMap m, string z)

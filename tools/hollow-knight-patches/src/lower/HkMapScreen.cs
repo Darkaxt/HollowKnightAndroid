@@ -47,12 +47,6 @@ namespace HollowKnightPatches.Lower
         string _zoneName = "", _zoneFor;
         float _nextHeader, _nextSymbolHunt;
 
-        // Bench travel: tap a bench pin to arm, tap the same pin again to go.
-        string _benchArmed;
-        float _benchArmedUntil;
-        string _toast;
-        float _toastUntil;
-
         readonly Action _toggleMode, _enterMarkers, _exitMarkers, _resetView;
 
         public HkMapScreen()
@@ -144,7 +138,6 @@ namespace HollowKnightPatches.Lower
             _markerMode = false;
             _sliderGesture = false;
             if (_slider != null) _slider.Release();
-            _benchArmed = null;
             if (_view != null) _view.Hide();
             if (_raw != null) _raw.texture = null;
         }
@@ -326,7 +319,6 @@ namespace HollowKnightPatches.Lower
         {
             get
             {
-                if (_toast != null && Time.unscaledTime < _toastUntil) return _toast;
                 if (_state != State.Map || _view == null || _view.WorldMode) return null;
                 return _zoneName;
             }
@@ -366,7 +358,6 @@ namespace HollowKnightPatches.Lower
         {
             if (_view == null) return;
             _view.SetWorldMode(!_view.WorldMode);
-            _benchArmed = null;
         }
 
         void ResetView()
@@ -437,11 +428,9 @@ namespace HollowKnightPatches.Lower
             switch (g.Type)
             {
                 case DsGestureType.Tap:
-                    if (!inMap) return;
+                    if (!inMap || !_markerMode) return;
                     Vector3 world;
-                    if (!_view.ViewportToWorld(ToViewport(p), out world)) return;
-                    if (_markerMode) _view.PlaceOrRemoveMarker(world, _markerPick, _erasing);
-                    else BenchTap(world);
+                    if (_view.ViewportToWorld(ToViewport(p), out world)) _view.PlaceOrRemoveMarker(world, _markerPick, _erasing);
                     break;
                 case DsGestureType.Drag:
                     if (inMap) _view.Pan(g.Delta);
@@ -480,39 +469,6 @@ namespace HollowKnightPatches.Lower
             if (g.Type == DsGestureType.Drag && _slider.Held) _view.SetZoom(_slider.Drag(local));
             else if (g.Type == DsGestureType.Up) _slider.Release();
             return true;
-        }
-
-        /// <summary>
-        /// Bench travel, under the same gate as the world-space map: the tweak
-        /// runtime is ready and its menu is showing. Recorded benches only.
-        /// </summary>
-        void BenchTap(Vector3 world)
-        {
-            if (!global::HkStageHooks.TweaksAvailable || !global::HkStageHooks.TweaksMenuVisible) return;
-            string scene = _view.BenchPinAt(world);
-            if (string.IsNullOrEmpty(scene)) return;
-            if (!global::HkStageHooks.IsBenchRecorded(scene))
-            {
-                Toast("Sit on that bench once to enable travel", 3.5f);
-                return;
-            }
-            if (_benchArmed == scene && Time.unscaledTime < _benchArmedUntil)
-            {
-                _benchArmed = null;
-                Toast("Traveling...", 2f);
-                try { global::HkStageHooks.BenchWarp(scene); }
-                catch (Exception e) { Toast(e.Message, 3f); }
-                return;
-            }
-            _benchArmed = scene;
-            _benchArmedUntil = Time.unscaledTime + 4f;
-            Toast("Travel to " + scene + "? Tap the pin again", 4f);
-        }
-
-        void Toast(string text, float seconds)
-        {
-            _toast = text;
-            _toastUntil = Time.unscaledTime + seconds;
         }
     }
 }

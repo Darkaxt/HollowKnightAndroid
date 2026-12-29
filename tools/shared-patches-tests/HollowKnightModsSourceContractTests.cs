@@ -102,11 +102,13 @@ public sealed class HollowKnightModsSourceContractTests
         Assert.DoesNotContain("HKDualScreen", nativeMenu, StringComparison.Ordinal);
         Assert.DoesNotContain("COMP_MAP", nativeMenu, StringComparison.Ordinal);
         Assert.DoesNotContain("tab.tap", nativeMenu, StringComparison.Ordinal);
-        Assert.Contains("!global::HkStageHooks.IsBenchRecorded(scene)", lowerMap, StringComparison.Ordinal);
-        Assert.Contains("global::HkStageHooks.BenchWarp(scene)", lowerMap, StringComparison.Ordinal);
+        // #184: the list of the Mods menu is the only way to travel; the lower map shows the pins.
+        Assert.DoesNotContain("HkStageHooks", lowerMap, StringComparison.Ordinal);
+        Assert.DoesNotContain("bench", lowerMap, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("TweaksMenuVisible", hooks, StringComparison.Ordinal);
         Assert.Contains("_menu.ActivateSelected()", nativeMenu, StringComparison.Ordinal);
-        Assert.DoesNotContain("IsBenchRecorded(string scene) => false", hooks, StringComparison.Ordinal);
-        Assert.DoesNotContain("BenchWarp(string scene) { }", hooks, StringComparison.Ordinal);
+        Assert.DoesNotContain("IsBenchRecorded", hooks, StringComparison.Ordinal);
+        Assert.DoesNotContain("BenchWarp(string scene)", hooks, StringComparison.Ordinal);
     }
 
     static string NativeSource(string name) =>

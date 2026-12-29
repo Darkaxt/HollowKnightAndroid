@@ -44,11 +44,6 @@ static class HkStageHooks
     static string BenchPath(int slot) => Path.Combine(Application.persistentDataPath,
         "dualsouls-recorded-benches", "hollow-knight-profile-" + slot + ".json");
 
-    internal static bool TweaksAvailable =>
-        HollowKnightModsRuntime.Current != null &&
-        HollowKnightModsRuntime.Current.Session.IsReady;
-    internal static bool TweaksMenuVisible =>
-        TweaksAvailable && HollowKnightModsRuntime.Current.Session.Menu.IsOpen;
     internal static HollowKnightFlashMode? FlashOverride => _flashOverride;
     internal static HollowKnightFlashMode? LegacyFlashMode => _legacyFlashMode;
     internal static float? LegacyFlashAlpha => _legacyFlashAlpha;
@@ -193,14 +188,7 @@ static class HkStageHooks
         return scenes.AsReadOnly();
     }
 
-    internal static bool IsBenchRecorded(string scene)
-    {
-        EnsureBenches(BenchSlot());
-        return !string.IsNullOrEmpty(scene) && benches.ContainsKey(scene);
-    }
-
-    // Independent lower Map travel has no authority over an upper chooser callback.
-    internal static void BenchWarp(string scene)
+    static void Travel(string scene)
     {
         EnsureBenches(BenchSlot());
         if (string.IsNullOrEmpty(scene) || !benches.TryGetValue(scene, out BenchRecord record) ||
@@ -234,7 +222,7 @@ static class HkStageHooks
         {
             if (benchListSlot != BenchSlot())
                 throw new InvalidOperationException("That list belongs to another profile.");
-            BenchWarp(scene); // recheck the live record and use the existing typed game authority
+            Travel(scene); // recheck the live record and use the existing typed game authority
         }
         catch (Exception error)
         {

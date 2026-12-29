@@ -366,13 +366,4 @@ public sealed class HollowKnightNativeBenchTeleportTests
         if (!inUse) { Slots.Restart(); Assert.Empty(Slots.Benches(1)); }
         Assert.Equal(new[] { "Room_B" }, Slots.Benches(2));
     }
-
-    [Fact]
-    public void IndependentLowerMapWarpCannotCompleteAnUpperChooserOperation()
-    {
-        var f = new NativeMenuFixture(false); f.Record("Room_A"); f.Bind(); f.Open();
-        f.SelectTweak("bench_teleport"); f.Call("Submit", f.Row());
-        H.HkStageHooks.BenchWarp("Room_A");
-        Assert.Empty(f.HkApi.DrainCompletedOperations());
-    }
 }
