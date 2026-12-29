@@ -1421,9 +1421,10 @@ namespace DualSouls.Mods.HollowKnight
             if (current._nativeOpen) return "error a Mods/Skins menu is already open";
             GameObject entry = route == 0 ? current._binding.ModsEntryRoot : current._binding.SkinsEntryRoot;
             if (entry == null) return "error entry not bound";
-            if (entry.activeInHierarchy) { current.OpenEntry(route); return "ok"; }
+            bool shown = entry.activeInHierarchy;
+            if (shown && OptionsSettled(current._binding.Ui)) { current.OpenEntry(route); return "ok"; }
             // The entries live on the Options screen; go there the way a player would.
-            current._binding.Ui.UIGoToOptionsMenu();
+            if (!shown) current._binding.Ui.UIGoToOptionsMenu();
             current.StartCoroutine(current.OpenWhenEntryShown(entry, route, current._generation));
             return "ok via options";
         }
@@ -1472,15 +1473,23 @@ namespace DualSouls.Mods.HollowKnight
             return report.ToString().TrimEnd();
         }
 
+        // While Options is still being shown the game has yet to place its own cursor there. A page opened
+        // before that is left with the cursor on a hidden Options entry, out of the controller's reach (#159).
+        static bool OptionsSettled(UIManager ui)
+        {
+            return ui.menuState == MainMenuState.OPTIONS_MENU && !ui.IsFadingMenu;
+        }
+
         IEnumerator OpenWhenEntryShown(GameObject entry, int route, int generation)
         {
             float until = Time.unscaledTime + 5f;
             while (Time.unscaledTime < until && generation == _generation && entry != null &&
-                   (!entry.activeInHierarchy || _transitioning || !OpenTransitionStillAvailable(_binding, generation)))
+                   (!entry.activeInHierarchy || _transitioning || !OpenTransitionStillAvailable(_binding, generation) ||
+                    !OptionsSettled(_binding.Ui)))
                 yield return null;
-            if (generation != _generation || entry == null || !entry.activeInHierarchy)
+            if (generation != _generation || entry == null || !entry.activeInHierarchy || !OptionsSettled(_binding.Ui))
             {
-                Debug.LogWarning("[HKMods] command open: entry never became visible");
+                Debug.LogWarning("[HKMods] command open: the Options page never settled");
                 yield break;
             }
             OpenEntry(route);
@@ -1612,6 +1621,7 @@ namespace DualSouls.Mods.HollowKnight
         {
             bool inFlightRead = false;
             bool confirming = _skinMutationInFlight;
+            bool opening = !_skinSessionLoaded;
             _skinSnapshotReady = false;
             try
             {
@@ -1678,6 +1688,12 @@ namespace DualSouls.Mods.HollowKnight
             {
                 if (!_skinSnapshotReady && _skinMenu != null && BindingIsAlive()) {
                     if (!inFlightRead) _skinMenu.SelectRow(_skinMenu.Rows.Count - 1);
+                    PaintSkins();
+                    if (_nativeOpen && _openRoute == NativeMenuRoute.Skins) FocusSkin();
+                }
+                else if (opening && _skinSnapshotReady && BindingIsAlive()) {
+                    // Only BACK could hold the cursor while the list was loading (#159).
+                    _skinMenu.SelectRow(0);
                     PaintSkins();
                     if (_nativeOpen && _openRoute == NativeMenuRoute.Skins) FocusSkin();
                 }

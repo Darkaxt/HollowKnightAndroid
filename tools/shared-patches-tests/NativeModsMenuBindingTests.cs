@@ -556,6 +556,45 @@ public sealed class NativeModsMenuBindingTests
         Assert.NotNull((object)f.Static("EventSystems.EventSystem", "current").currentSelectedGameObject);
         Assert.NotSame((object)entry.gameObject, (object)f.Static("EventSystems.EventSystem", "current").currentSelectedGameObject);
     }
+    [Theory]
+    [InlineData(false, false)] [InlineData(false, true)] [InlineData(true, false)] [InlineData(true, true)]
+    public void TheOpenCommandWaitsUntilTheGameHasPlacedItsOptionsCursor(bool ss, bool skins)
+    {
+        // Hollow Knight shows the entries before it selects an Options entry of its own (#159).
+        var f = new NativeMenuFixture(ss); f.Record("Room_A"); f.Bind(); f.SkinSnapshot();
+        f.Screen.gameObject.SetActive(false);
+        MethodInfo open = ((object)f.Owner).GetType().GetMethod("OpenForCommand", BindingFlags.NonPublic | BindingFlags.Static);
+        Assert.Equal("ok via options", open.Invoke(null, new object[] { skins ? 1 : 0 }));
+
+        f.Manager.IsFadingMenu = true; f.Screen.gameObject.SetActive(true);
+        f.Static("World", "Pump", 3);
+        Assert.False(f.Transitioning); Assert.False((bool)f.Field("_nativeOpen"));
+        f.GameButton.Select();
+        f.Manager.IsFadingMenu = false;
+        f.Static("World", "Pump", 3);
+        Assert.False(f.Transitioning); Assert.False((bool)f.Field("_nativeOpen"));
+        f.Manager.menuState = (dynamic)Enum.Parse(f.Type("GlobalEnums.MainMenuState"), "OPTIONS_MENU");
+        f.Static("World", "Pump", 100);
+
+        Assert.True((bool)f.Field("_nativeOpen"));
+        dynamic first = skins ? ((IList)f.Field("_skinButtons"))[0] : f.Button(TweakMenuPresenterLayout.GroupButtonIndex);
+        Assert.Same((object)first.gameObject, (object)f.Static("EventSystems.EventSystem", "current").currentSelectedGameObject);
+    }
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public void SkinsOpenedAgainPutsTheCursorOnItsFirstRowOnceTheListIsRead(bool ss)
+    {
+        var f = new NativeMenuFixture(ss); f.Bind();
+        f.SkinSnapshot(); f.Open(true); f.Call("Close"); f.Static("World", "Pump", 100);
+        NativeMenuFixture.SetStatic(f.Type("AndroidJavaClass"), "Snapshot",
+            "{\"ok\":false,\"code\":\"LIFECYCLE_BLOCKED\",\"detail\":\"pending\"}");
+        f.Open(true);
+        dynamic first = ((IList)f.Field("_skinButtons"))[0];
+        Assert.NotSame((object)first.gameObject, (object)f.Static("EventSystems.EventSystem", "current").currentSelectedGameObject);
+        f.SkinSnapshot(); f.Call("RefreshSkinMenu");
+        Assert.Same((object)first.gameObject, (object)f.Static("EventSystems.EventSystem", "current").currentSelectedGameObject);
+        Assert.Equal(0, ((DualSouls.Skins.NativeSkinMenuModel)f.Field("_skinMenu")).SelectedRowIndex);
+    }
     static dynamic OpenThroughOwnedEntry(NativeMenuFixture f, bool skins)
     {
         f.SkinSnapshot("PENDING");
