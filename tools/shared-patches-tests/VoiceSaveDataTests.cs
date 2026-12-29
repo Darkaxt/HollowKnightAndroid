@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading;
+using DualSouls.Saves;
 using DualSouls.Voices;
 using Xunit;
 
@@ -18,6 +21,8 @@ namespace SharedPatches.Tests
 
         public void Dispose()
         {
+            SaveMarks.SlotCleared = null;
+            SaveMarks.SaveWritten = null;
             try { if (Directory.Exists(_root)) Directory.Delete(_root, true); }
             catch { }
         }
@@ -45,6 +50,130 @@ namespace SharedPatches.Tests
             var reloaded = new VoiceSaveData(_root);
             Assert.True(reloaded.LoadForSlot(1, hash));
             Assert.Equal("1", reloaded.Get("heard:ELDERBUG_0"));
+        }
+
+        [Fact]
+        public void KilledBetweenOurWriteAndGameSave_PreviousHashStillLoads()
+        {
+            var store = new VoiceSaveData(_root);
+            string oldHash = HashOf("save-v1");
+            string newHash = HashOf("save-v2");
+
+            store.LoadForSlot(1, oldHash);
+            store.Set("enemy:Town:Elderbug", "3");
+            Assert.True(store.OnBeforeSaveWritten(1, newHash, oldHash, true));
+
+            // App was killed before user1.dat was overwritten, so disk still has oldHash.
+            var afterCrash = new VoiceSaveData(_root);
+            Assert.True(afterCrash.LoadForSlot(1, oldHash));
+            Assert.Equal("3", afterCrash.Get("enemy:Town:Elderbug"));
+
+            // If user1.dat did finish writing, newHash also loads cleanly.
+            var afterSuccess = new VoiceSaveData(_root);
+            Assert.True(afterSuccess.LoadForSlot(1, newHash));
+            Assert.Equal("3", afterSuccess.Get("enemy:Town:Elderbug"));
+        }
+
+        [Fact]
+        public void VoicesOffInBetween_RefreshesHashesWithoutLosingDataOrCreatingNewFiles()
+        {
+            var store = new VoiceSaveData(_root);
+            string hash1 = HashOf("save-v1");
+            string hash2 = HashOf("save-v2");
+            string foreignHash = HashOf("foreign-save");
+
+            // Slot 1 has voice data from an earlier session.
+            store.LoadForSlot(1, hash1);
+            store.Set("lurker:spared", "1");
+            Assert.True(store.OnBeforeSaveWritten(1, hash1, null, true));
+
+            // Player plays a session with voices off and saves (hash1 -> hash2).
+            Assert.True(store.OnBeforeSaveWritten(1, hash2, hash1, false));
+            var reloaded = new VoiceSaveData(_root);
+            Assert.True(reloaded.LoadForSlot(1, hash2));
+            Assert.Equal("1", reloaded.Get("lurker:spared"));
+
+            // Slot 2 has no store file: voices off must not create one.
+            Assert.False(store.OnBeforeSaveWritten(2, hash2, hash1, false));
+            Assert.False(File.Exists(store.SlotPath(2)));
+
+            // Foreign save written while voices are off must not inherit slot 1's store.
+            Assert.False(store.OnBeforeSaveWritten(1, HashOf("foreign-v2"), foreignHash, false));
+        }
+
+        [Fact]
+        public void AsyncWrites_AreSerializedAndNewestContentWins()
+        {
+            var store = new VoiceSaveData(_root);
+            string hash1 = HashOf("v1");
+            string hash2 = HashOf("v2");
+            string hash3 = HashOf("v3");
+            store.LoadForSlot(1, hash1);
+
+            var enteredFirst = new ManualResetEventSlim(false);
+            var releaseFirst = new ManualResetEventSlim(false);
+            int concurrent = 0;
+            int maxConcurrent = 0;
+            var writtenContents = new List<string>();
+
+            store.WriteOverride = (path, content) =>
+            {
+                int now = Interlocked.Increment(ref concurrent);
+                if (now > maxConcurrent) maxConcurrent = now;
+                if (writtenContents.Count == 0)
+                {
+                    enteredFirst.Set();
+                    releaseFirst.Wait(TimeSpan.FromSeconds(5));
+                }
+                writtenContents.Add(content);
+                File.WriteAllText(path, content, new UTF8Encoding(false));
+                Interlocked.Decrement(ref concurrent);
+            };
+
+            store.Set("k", "first");
+            store.FlushAsync(hash1, true);
+            Assert.True(enteredFirst.Wait(TimeSpan.FromSeconds(5)));
+
+            // Queue two newer snapshots while the first write is still in progress.
+            store.Set("k", "second");
+            store.FlushAsync(hash2, true);
+            store.Set("k", "third");
+            store.FlushAsync(hash3, true);
+
+            releaseFirst.Set();
+            store.DrainPendingWrites();
+
+            Assert.Equal(1, maxConcurrent);
+            var reloaded = new VoiceSaveData(_root);
+            Assert.True(reloaded.LoadForSlot(1, hash3));
+            Assert.Equal("third", reloaded.Get("k"));
+        }
+
+        [Fact]
+        public void FailedWrite_KeepsDirtyAndReportsOncePerSession()
+        {
+            var store = new VoiceSaveData(_root);
+            string hash = HashOf("slot-1");
+            store.LoadForSlot(1, hash);
+            store.Set("heard:A", "1");
+
+            var errors = new List<string>();
+            store.Problem = errors.Add;
+            store.WriteOverride = (p, c) => { throw new IOException("disk full"); };
+
+            Assert.False(store.Flush(hash, true));
+            Assert.True(store.IsDirty);
+            Assert.Single(errors);
+
+            // Second failure still keeps dirty and does not spam Problem.
+            Assert.False(store.Flush(hash, true));
+            Assert.True(store.IsDirty);
+            Assert.Single(errors);
+
+            // Succeeding later clears dirty.
+            store.WriteOverride = null;
+            Assert.True(store.Flush(hash, true));
+            Assert.False(store.IsDirty);
         }
 
         [Fact]
@@ -85,7 +214,7 @@ namespace SharedPatches.Tests
         }
 
         [Fact]
-        public void SaveState_CopiesAndRestoresData()
+        public void SaveState_RefusesOtherProfileAndClearsWhenMadeWithVoicesOff()
         {
             var store = new VoiceSaveData(_root);
             string hash = HashOf("slot-1-state");
@@ -93,11 +222,19 @@ namespace SharedPatches.Tests
             store.Set("grub:abyss19", "4");
             store.SaveState(1, 3, true);
 
-            store.Set("grub:abyss19", "7");
-            Assert.Equal("7", store.Get("grub:abyss19"));
+            // Copy profile 1's state file into profile 2's path -> LoadState for profile 2 must refuse it.
+            File.Copy(store.StatePath(1, 3), store.StatePath(2, 3), true);
+            Assert.False(store.LoadState(2, 3, hash));
+            Assert.Null(store.Get("grub:abyss19"));
 
+            // Normal restore for profile 1 works.
             Assert.True(store.LoadState(1, 3, hash));
             Assert.Equal("4", store.Get("grub:abyss19"));
+
+            // A save state made before voices were on (or with voices off) leaves an empty store, not previous values.
+            store.SaveState(1, 3, false);
+            Assert.False(store.LoadState(1, 3, hash));
+            Assert.Null(store.Get("grub:abyss19"));
         }
 
         [Fact]
@@ -126,6 +263,20 @@ namespace SharedPatches.Tests
             var reloaded = new VoiceSaveData(_root);
             Assert.True(reloaded.LoadForSlot(1, hash));
             Assert.Equal("1", reloaded.Get("heard:A"));
+        }
+
+        [Fact]
+        public void SaveMarks_SlotClearedRunsAllSubscribersEvenIfFirstThrows()
+        {
+            string marksFile = Path.Combine(_root, "marks.txt");
+            SaveMarks.Configure(marksFile, () => 1, slot => Path.Combine(_root, "user" + slot + ".dat"));
+
+            bool secondRan = false;
+            SaveMarks.SlotCleared = slot => { throw new InvalidOperationException("boom"); };
+            SaveMarks.SlotCleared += slot => { if (slot == 1) secondRan = true; };
+
+            SaveMarks.BeforeClear(1);
+            Assert.True(secondRan);
         }
     }
 }

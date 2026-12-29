@@ -53,7 +53,7 @@ namespace DualSouls.Voices
         int _lastLogicalPage = -1;
         bool _paleCourtSheoPending;
         int _request;
-        bool _started, _held, _appPaused;
+        bool _started, _held, _appPaused, _skipIntro;
         VoiceEffect _effect = VoiceEffect.None;
         VoiceReverb _from, _now, _to;
         float _blend = 1f;
@@ -172,7 +172,7 @@ namespace DualSouls.Voices
                 v._lastLogicalPage = page;
 
                 if (usePaleCourtSheo) v._paleCourtSheoPending = false;
-                string effectiveConversation = v._scenes.ResolveConversationKey(conversation);
+                string effectiveConversation = v._scenes.ResolveConversationKey(conversation, scene);
                 string recording = VoiceDialogue.BuildRecordingName(
                     effectiveConversation, page, scene, hasDreamNail,
                     usePaleCourtSheo, count => UnityEngine.Random.Range(0, count));
@@ -212,9 +212,7 @@ namespace DualSouls.Voices
             if (_current == null) return value;
             try
             {
-                string mappedKey;
-                if (VoiceScenes.TryMapClashingTextKey(key, sheetTitle, out mappedKey))
-                    return TeamCherry.Localization.Language.Get(mappedKey, sheetTitle);
+                _current._scenes.OnLanguageGet(key, sheetTitle);
                 string autoRecording;
                 VoiceEffect autoEffect;
                 if (VoiceScenes.TryResolveAutomaticLine(key, out autoRecording, out autoEffect))
@@ -272,8 +270,9 @@ namespace DualSouls.Voices
         {
             if (_current != null) { Destroy(gameObject); return; }
             _current = this;
+            _skipIntro = PortSettings.GetBool("skip_intro", false);
             _settings = new VoiceSettings(Path.Combine(Path.Combine(Application.persistentDataPath, Folder), VoiceSettings.FileName));
-            _scenePatcher = new VoiceScenePatcher(_scenes, _runtime, c => StartCoroutine(c));
+            _scenePatcher = new VoiceScenePatcher(_scenes, _runtime);
             VoicePage.EnsureAttached(gameObject);
             _source = gameObject.AddComponent<AudioSource>();
             _source.playOnAwake = false;
@@ -306,6 +305,7 @@ namespace DualSouls.Voices
             _scenes.ResetScene();
             _runtime.ResetScene();
             if (_scenePatcher != null) _scenePatcher.OnSceneLoaded(to.name);
+            VoiceSaveDataHost.EnsureLoadedForCurrentSlot();
             End();
         }
 
@@ -315,8 +315,7 @@ namespace DualSouls.Voices
             try
             {
                 string scene = SceneManager.GetActiveScene().name;
-                bool skipIntro = PortSettings.GetBool("skip_intro", false);
-                int gen = _current._scenes.OnOpeningBegin(scene, skipIntro);
+                int gen = _current._scenes.OnOpeningBegin(scene, _current._skipIntro);
                 if (gen > 0) _current.StartCoroutine(_current.PlayOpeningPoemDelayed(gen));
             }
             catch (Exception e) { HookFailed(e); }
@@ -326,8 +325,7 @@ namespace DualSouls.Voices
         {
             yield return new WaitForSeconds(VoiceScenes.OpeningPoemDelaySeconds);
             string scene = SceneManager.GetActiveScene().name;
-            bool skipIntro = PortSettings.GetBool("skip_intro", false);
-            if (_scenes.OnOpeningDelayElapsed(generation, scene, skipIntro))
+            if (_scenes.OnOpeningDelayElapsed(generation, scene, _skipIntro))
                 Play(VoiceScenes.OpeningPoemRecording, VoiceRooms.ForScene(scene), 0f);
         }
 
@@ -341,11 +339,7 @@ namespace DualSouls.Voices
         internal static bool HoldChainSequence()
         {
             if (_current == null) return false;
-            try
-            {
-                bool skipIntro = PortSettings.GetBool("skip_intro", false);
-                return _current._scenes.ShouldHoldChainSequence(IsPlaying, skipIntro);
-            }
+            try { return _current._scenes.ShouldHoldChainSequence(IsPlaying, _current._skipIntro); }
             catch (Exception e) { HookFailed(e); return false; }
         }
 
@@ -470,6 +464,7 @@ namespace DualSouls.Voices
 
         void Update()
         {
+            if (_scenePatcher != null && _scenePatcher.HasPending) _scenePatcher.Poll();
             Blend();
             if (!_started) return;
             bool hold = _appPaused || AudioListener.pause || GamePaused();

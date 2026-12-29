@@ -253,13 +253,14 @@ namespace DualSouls.Voices
             public bool MutedByUs;
             public bool WasPlayingWhenMuted;
             public bool HeldByUs;
+            public bool AlwaysMute;
         }
 
         readonly Dictionary<TSource, Entry> _entries = new Dictionary<TSource, Entry>();
 
         public int Count { get { return _entries.Count; } }
 
-        public void Track(TSource source, bool heldByUs = false)
+        public void Track(TSource source, bool heldByUs = false, bool alwaysMute = false)
         {
             if (source == null) return;
             Entry entry;
@@ -269,6 +270,7 @@ namespace DualSouls.Voices
                 _entries[source] = entry;
             }
             if (heldByUs) entry.HeldByUs = true;
+            if (alwaysMute) entry.AlwaysMute = true;
         }
 
         public void MuteAll(
@@ -283,7 +285,7 @@ namespace DualSouls.Voices
             {
                 TSource src = pair.Key;
                 Entry entry = pair.Value;
-                if (entry.MutedByUs || !isMutedClip(src) || isMuted(src)) continue;
+                if (entry.MutedByUs || (!entry.AlwaysMute && !isMutedClip(src)) || isMuted(src)) continue;
                 entry.WasPlayingWhenMuted = isPlaying(src);
                 entry.MutedByUs = true;
                 setMute(src, true);

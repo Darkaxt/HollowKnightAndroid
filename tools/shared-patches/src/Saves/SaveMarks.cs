@@ -80,6 +80,9 @@ namespace DualSouls.Saves
         /// <summary>A slot was cleared or starts a new game: what else is kept for the old one can go.</summary>
         public static Action<int> SlotCleared;
 
+        /// <summary>A slot is about to be written: (slot, newHash, previousHash). Runs before the game writes.</summary>
+        public static Action<int, string, string> SaveWritten;
+
         public static bool Marks(string tool) => !Harmless.Contains(tool);
 
         /// <param name="file">Where the lines are kept.</param>
@@ -272,16 +275,20 @@ namespace DualSouls.Saves
         public static void BeforeWrite(int slot, byte[] bytes)
         {
             if (bytes == null) return;
+            string newHash = null;
+            string prevHash = null;
             try
             {
                 lock (Gate)
                 {
                     if (_file == null) return;
-                    string hash = Mark(slot, bytes, Restoring.Remove(slot));
-                    Written[slot] = new KeyValuePair<string, long>(hash, bytes.Length);
+                    prevHash = CurrentSlotHash(slot);
+                    newHash = Mark(slot, bytes, Restoring.Remove(slot));
+                    Written[slot] = new KeyValuePair<string, long>(newHash, bytes.Length);
                 }
             }
             catch (Exception e) { Report("a mark", e); }
+            if (newHash != null) NotifySaveWritten(slot, newHash, prevHash);
         }
 
         /// <summary>
@@ -342,8 +349,34 @@ namespace DualSouls.Saves
                 Restoring.Remove(slot);
                 Written.Remove(slot);
             }
-            try { if (SlotCleared != null) SlotCleared(slot); }
-            catch (Exception e) { Report("what was kept for a cleared slot", e); }
+            Action<int> handlers = SlotCleared;
+            if (handlers == null) return;
+            foreach (Delegate d in handlers.GetInvocationList())
+            {
+                try { ((Action<int>)d)(slot); }
+                catch (Exception e) { Report("what was kept for a cleared slot", e); }
+            }
+        }
+
+        static void NotifySaveWritten(int slot, string newHash, string prevHash)
+        {
+            Action<int, string, string> handlers = SaveWritten;
+            if (handlers == null) return;
+            foreach (Delegate d in handlers.GetInvocationList())
+            {
+                try { ((Action<int, string, string>)d)(slot, newHash, prevHash); }
+                catch (Exception e) { Report("what was kept for a written save", e); }
+            }
+        }
+
+        static string CurrentSlotHash(int slot)
+        {
+            if (slot < 1 || _savePath == null) return null;
+            var file = new FileInfo(_savePath(slot));
+            if (!file.Exists) return null;
+            KeyValuePair<string, long> last;
+            if (Written.TryGetValue(slot, out last) && last.Value == file.Length) return last.Key;
+            return Hash(File.ReadAllBytes(file.FullName));
         }
 
         /// <summary>

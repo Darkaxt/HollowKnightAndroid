@@ -6,6 +6,14 @@ namespace SharedPatches.Tests
 {
     public sealed class VoiceScenesTests
     {
+        sealed class FakeAudioSource
+        {
+            public bool Muted;
+            public bool Playing;
+            public bool Loop;
+            public int PlayCalls;
+        }
+
         [Fact]
         public void OpeningPoem_HoldsChainSequenceUntilPoemEnds()
         {
@@ -53,18 +61,39 @@ namespace SharedPatches.Tests
         public void Elderbug_ChoosesMainOrAltByPriorGreeting()
         {
             var scenes = new VoiceScenes();
-            Assert.Equal("ELDERBUG_INTRO_MAIN", scenes.ResolveConversationKey("ELDERBUG_INTRO_MAIN"));
+            Assert.Equal("ELDERBUG_INTRO_MAIN", scenes.ResolveConversationKey("ELDERBUG_INTRO_MAIN", "Town"));
 
             scenes.SetElderbugAltIntro(true);
-            Assert.Equal("ELDERBUG_INTRO_MAIN_ALT", scenes.ResolveConversationKey("ELDERBUG_INTRO_MAIN"));
-            Assert.Equal("OTHER_CONVO", scenes.ResolveConversationKey("OTHER_CONVO"));
+            Assert.Equal("ELDERBUG_INTRO_MAIN_ALT", scenes.ResolveConversationKey("ELDERBUG_INTRO_MAIN", "Town"));
+            Assert.Equal("OTHER_CONVO", scenes.ResolveConversationKey("OTHER_CONVO", "Town"));
 
             scenes.SetElderbugAltIntro(false);
-            Assert.Equal("ELDERBUG_INTRO_MAIN", scenes.ResolveConversationKey("ELDERBUG_INTRO_MAIN"));
+            Assert.Equal("ELDERBUG_INTRO_MAIN", scenes.ResolveConversationKey("ELDERBUG_INTRO_MAIN", "Town"));
 
             scenes.SetElderbugAltIntro(true);
             scenes.ResetScene();
-            Assert.Equal("ELDERBUG_INTRO_MAIN", scenes.ResolveConversationKey("ELDERBUG_INTRO_MAIN"));
+            Assert.Equal("ELDERBUG_INTRO_MAIN", scenes.ResolveConversationKey("ELDERBUG_INTRO_MAIN", "Town"));
+        }
+
+        [Fact]
+        public void Kingsoul_DistinguishesTabletFromPickupInBothScenes()
+        {
+            var scenes = new VoiceScenes();
+
+            // White_Palace_09 Lore Tablet uses sheet "Lore Tablets" -> KING_FINAL_WORDS.
+            scenes.OnLanguageGet("KING_FINAL_WORDS", "Lore Tablets");
+            Assert.Equal("KING_FINAL_WORDS", scenes.ResolveConversationKey("KING_FINAL_WORDS", "White_Palace_09"));
+
+            // White_Palace_09 Shiny Item RoyalCharm uses sheet "Minor NPC" -> KING_SOUL_PICKUP_KING_FINAL_WORDS.
+            scenes.OnLanguageGet("KING_FINAL_WORDS", "Minor NPC");
+            Assert.Equal("KING_SOUL_PICKUP_KING_FINAL_WORDS", scenes.ResolveConversationKey("KING_FINAL_WORDS", "White_Palace_09"));
+
+            // Room_Queen Shiny Item RoyalCharm -> KING_SOUL_PICKUP_KING_FINAL_WORDS.
+            scenes.OnLanguageGet("KING_FINAL_WORDS", "Minor NPC");
+            Assert.Equal("KING_SOUL_PICKUP_KING_FINAL_WORDS", scenes.ResolveConversationKey("KING_FINAL_WORDS", "Room_Queen"));
+
+            // Room_Queen fallback even without prior Language.Get capture.
+            Assert.Equal("KING_SOUL_PICKUP_KING_FINAL_WORDS", scenes.ResolveConversationKey("KING_FINAL_WORDS", "Room_Queen"));
         }
 
         [Fact]
@@ -93,35 +122,53 @@ namespace SharedPatches.Tests
         }
 
         [Fact]
-        public void Kingsoul_MapsClashingKeyBackToOriginalTextKey()
+        public void Row21_IseldaUsesOwnFlagFirstAndLaterVisitAndRestoresWithoutRecording()
         {
-            string orig;
-            Assert.True(VoiceScenes.TryMapClashingTextKey("KING_SOUL_PICKUP_KING_FINAL_WORDS", "Minor NPC", out orig));
-            Assert.Equal("KING_FINAL_WORDS", orig);
-            Assert.False(VoiceScenes.TryMapClashingTextKey("KING_SOUL_PICKUP_KING_FINAL_WORDS", "Other", out orig));
+            var scenes = new VoiceScenes();
+            bool enable;
+            float vol;
+            bool useOriginal;
+
+            // First meeting: Meet sets our flag, Shop Start consumes it -> silent first time.
+            scenes.MarkIseldaFirstMeeting();
+            Assert.True(scenes.ConsumeIseldaFirstMeeting());
+            Assert.False(scenes.ConsumeIseldaFirstMeeting());
+
+            VoiceShops.ResolveIseldaGreeting(true, true, 1f, out enable, out vol, out useOriginal);
+            Assert.False(enable);
+            Assert.Equal(VoiceShops.IseldaGreetingVolume, vol);
+            Assert.False(useOriginal);
+
+            // Later visit: enabled at 0.4f.
+            VoiceShops.ResolveIseldaGreeting(false, true, 1f, out enable, out vol, out useOriginal);
+            Assert.True(enable);
+            Assert.Equal(VoiceShops.IseldaGreetingVolume, vol);
+            Assert.False(useOriginal);
+
+            // Recording missing: enabled and original FsmFloat restored untouched.
+            VoiceShops.ResolveIseldaGreeting(true, false, 0.85f, out enable, out vol, out useOriginal);
+            Assert.True(enable);
+            Assert.Equal(0.85f, vol);
+            Assert.True(useOriginal);
         }
 
         [Fact]
-        public void Row21_IseldaGreetingSilentFirstTimeQuieterAfterAndUntouchedWithoutRecording()
+        public void Row21_MaskMakerAlwaysMuteAndFlukeHermitClipOnMuteList()
         {
-            bool enable;
-            float vol;
-            bool schedule;
+            Assert.True(VoiceAudioMute.IsMutedClip("junk_fluke_long_loop"));
+            Assert.True(VoiceAudioMute.IsMutedClip("junk_fluke_long_loop_nervous"));
 
-            VoiceShops.ResolveIseldaGreeting(false, true, 1f, out enable, out vol, out schedule);
-            Assert.False(enable);
-            Assert.Equal(VoiceShops.IseldaGreetingVolume, vol);
-            Assert.True(schedule);
+            var tracked = new VoiceTrackedSources<FakeAudioSource>();
+            var voiceLoop = new FakeAudioSource { Playing = true, Loop = true };
+            tracked.Track(voiceLoop, false, true);
 
-            VoiceShops.ResolveIseldaGreeting(true, true, 1f, out enable, out vol, out schedule);
-            Assert.True(enable);
-            Assert.Equal(VoiceShops.IseldaGreetingVolume, vol);
-            Assert.False(schedule);
+            // Clip is NOT on MutedClips (isMutedClip returns false), yet alwaysMute still mutes it.
+            tracked.MuteAll(_ => true, _ => false, s => s.Muted, s => s.Playing, (s, m) => s.Muted = m);
+            Assert.True(voiceLoop.Muted);
 
-            VoiceShops.ResolveIseldaGreeting(false, false, 0.9f, out enable, out vol, out schedule);
-            Assert.True(enable);
-            Assert.Equal(0.9f, vol);
-            Assert.False(schedule);
+            tracked.RestoreAll(_ => true, s => s.Loop, s => s.Playing, (s, m) => s.Muted = m, s => { s.Playing = true; s.PlayCalls++; });
+            Assert.False(voiceLoop.Muted);
+            Assert.Equal(0, voiceLoop.PlayCalls);
         }
 
         [Fact]
@@ -143,6 +190,52 @@ namespace SharedPatches.Tests
             Assert.True(mute.ShouldHoldBack("Relic Discussions", new[] { "Lemm_relic" }, () => replayed = true, () => true, 3f, "Convo"));
             mute.ResolveFirstPage(false, 3.1f);
             Assert.True(replayed);
+        }
+
+        [Fact]
+        public void SceneTargetTracker_RetriesLateTargetAndReportsNeverAppeared()
+        {
+            var tracker = new VoiceSceneTargetTracker();
+
+            // Non-target scene has no pending work.
+            tracker.EnterScene("Crossroads_01", 0f);
+            Assert.False(tracker.HasPending);
+            Assert.Equal("none", tracker.SkippedSummary);
+
+            // Late-activating target in Room_Mask_Maker.
+            tracker.EnterScene("Room_Mask_Maker", 1f);
+            Assert.True(tracker.HasPending);
+            bool ready = false;
+            int attempts = 0;
+            tracker.TryPatchPending(1f, t =>
+            {
+                attempts++;
+                return new KeyValuePair<VoiceScenePatchOutcome, string>(
+                    ready ? VoiceScenePatchOutcome.Patched : VoiceScenePatchOutcome.NotReady, null);
+            }, true);
+            Assert.Equal(1, attempts);
+            Assert.True(tracker.HasPending);
+
+            // Too early before 0.5s interval -> no poll.
+            tracker.TryPatchPending(1.2f, t => { attempts++; return new KeyValuePair<VoiceScenePatchOutcome, string>(VoiceScenePatchOutcome.Patched, null); });
+            Assert.Equal(1, attempts);
+
+            // After 0.5s interval -> patches and stops polling.
+            ready = true;
+            tracker.TryPatchPending(1.6f, t =>
+            {
+                attempts++;
+                return new KeyValuePair<VoiceScenePatchOutcome, string>(VoiceScenePatchOutcome.Patched, null);
+            });
+            Assert.Equal(2, attempts);
+            Assert.False(tracker.HasPending);
+            Assert.Equal("MaskMaker", tracker.ActiveSummary);
+            Assert.Equal("none", tracker.SkippedSummary);
+
+            // Target that never appears is named in SkippedSummary.
+            tracker.EnterScene("Town", 5f);
+            tracker.TryPatchPending(5f, t => new KeyValuePair<VoiceScenePatchOutcome, string>(VoiceScenePatchOutcome.NotReady, null), true);
+            Assert.Contains("Elderbug:not-found", tracker.SkippedSummary);
         }
     }
 }

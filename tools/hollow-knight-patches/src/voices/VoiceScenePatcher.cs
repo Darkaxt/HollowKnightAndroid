@@ -1,6 +1,5 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
@@ -9,9 +8,10 @@ using UnityEngine;
 namespace DualSouls.Voices
 {
     /// <summary>
-    /// Applies optional per-scene PlayMaker FSM edits for V5 (rows 12 to 15) and V7 (row 21).
-    /// Each edit locates its object, FSM, state, and action by name and type; any mismatch
-    /// skips that edit alone and records the reason for `voice state` (V18, V20).
+    /// Applies optional per-scene PlayMaker FSM edits for V5 (rows 12, 14, 15) and V7 (row 21).
+    /// Only inspects scenes listed in VoiceSceneTargetTracker, retries late-activating objects
+    /// roughly twice a second, patches only active initialized FSMs, and reports any target
+    /// that never appeared or did not match (V18, V20).
     /// </summary>
     internal sealed class VoiceScenePatcher
     {
@@ -29,101 +29,72 @@ namespace DualSouls.Voices
 
         readonly VoiceScenes _scenes;
         readonly HollowKnightVoiceRuntime _runtime;
-        readonly Action<IEnumerator> _startCoroutine;
-        readonly HashSet<int> _patchedFsms = new HashSet<int>();
-        readonly List<string> _skipped = new List<string>();
-        readonly List<string> _active = new List<string>();
+        readonly VoiceSceneTargetTracker _tracker = new VoiceSceneTargetTracker();
 
-        public VoiceScenePatcher(
-            VoiceScenes scenes,
-            HollowKnightVoiceRuntime runtime,
-            Action<IEnumerator> startCoroutine)
+        public VoiceScenePatcher(VoiceScenes scenes, HollowKnightVoiceRuntime runtime)
         {
             _scenes = scenes;
             _runtime = runtime;
-            _startCoroutine = startCoroutine;
         }
 
-        public string SkippedSummary
-        {
-            get { return _skipped.Count == 0 ? "none" : string.Join(",", _skipped.ToArray()); }
-        }
-
-        public string ActiveSummary
-        {
-            get { return _active.Count == 0 ? "none" : string.Join(",", _active.ToArray()); }
-        }
+        public bool HasPending { get { return _tracker.HasPending; } }
+        public string ActiveSummary { get { return _tracker.ActiveSummary; } }
+        public string SkippedSummary { get { return _tracker.SkippedSummary; } }
 
         public void OnSceneLoaded(string sceneName)
         {
-            _patchedFsms.Clear();
-            _skipped.Clear();
-            _active.Clear();
-            if (string.IsNullOrEmpty(sceneName)) return;
-
-            PatchElderbug();
-            PatchKingsoul();
-            PatchDreamerPlaque();
-            PatchFountainPlaque();
-            PatchIselda();
-            PatchMaskMaker();
-            PatchFlukeHermit();
+            _tracker.EnterScene(sceneName, Time.unscaledTime);
+            _tracker.TryPatchPending(Time.unscaledTime, TryPatchTarget, true);
         }
 
-        void PatchElderbug()
+        public void Poll()
         {
-            PlayMakerFSM fsm = FindFsm("Elderbug", "Conversation Control");
-            if (fsm == null) return;
+            if (!_tracker.HasPending) return;
+            _tracker.TryPatchPending(Time.unscaledTime, TryPatchTarget, false);
+        }
+
+        KeyValuePair<VoiceScenePatchOutcome, string> TryPatchTarget(string target)
+        {
+            switch (target)
+            {
+                case "Elderbug": return PatchElderbug();
+                case "DreamerPlaque": return PatchDreamerPlaque();
+                case "FountainPlaque": return PatchFountainPlaque();
+                case "Iselda": return PatchIselda();
+                case "MaskMaker": return PatchMaskMaker();
+                case "FlukeHermit": return PatchFlukeHermit();
+                default: return Result(VoiceScenePatchOutcome.Skipped, target + ":unknown");
+            }
+        }
+
+        KeyValuePair<VoiceScenePatchOutcome, string> PatchElderbug()
+        {
+            PlayMakerFSM fsm;
+            VoiceScenePatchOutcome lookup = TryFindReadyFsm("Elderbug", "Conversation Control", out fsm);
+            if (lookup != VoiceScenePatchOutcome.Patched)
+                return Result(lookup, "Elderbug/Conversation Control:missing-fsm");
             FsmState i1 = FindState(fsm, "Intro 1");
             FsmState i2 = FindState(fsm, "Intro 2");
             FsmState i3 = FindState(fsm, "Intro 3");
             if (i1 == null || i2 == null || i3 == null)
-            {
-                RecordSkip("Elderbug/Conversation Control:missing-intro-state");
-                return;
-            }
+                return Result(VoiceScenePatchOutcome.Skipped, "Elderbug/Conversation Control:missing-intro-state");
             PrependAction(i1, new DelegateAction(() => _scenes.SetElderbugAltIntro(false)));
             PrependAction(i2, new DelegateAction(() => _scenes.SetElderbugAltIntro(true)));
             PrependAction(i3, new DelegateAction(() => _scenes.SetElderbugAltIntro(true)));
-            _active.Add("Elderbug");
+            return Result(VoiceScenePatchOutcome.Patched, null);
         }
 
-        void PatchKingsoul()
+        KeyValuePair<VoiceScenePatchOutcome, string> PatchDreamerPlaque()
         {
-            PlayMakerFSM fsm = FindFsm("Shiny Item RoyalCharm", "Shiny Control");
-            if (fsm == null) return;
-            FsmState state = FindState(fsm, "King Msg");
-            if (state == null || state.Actions == null)
-            {
-                RecordSkip("Shiny Item RoyalCharm/Shiny Control/King Msg:missing-state");
-                return;
-            }
-            for (int i = 0; i < state.Actions.Length; i++)
-            {
-                var call = state.Actions[i] as CallMethodProper;
-                if (call != null && call.parameters != null && call.parameters.Length > 0 &&
-                    string.Equals(call.parameters[0].stringValue, VoiceScenes.KingsoulOriginalKey, StringComparison.Ordinal))
-                {
-                    call.parameters[0].stringValue = VoiceScenes.KingsoulUniqueKey;
-                    _active.Add("Kingsoul");
-                    return;
-                }
-            }
-            RecordSkip("Shiny Item RoyalCharm/Shiny Control/King Msg:missing-call-action");
-        }
-
-        void PatchDreamerPlaque()
-        {
-            PlayMakerFSM fsm = FindFsm("Dreamer Plaque Inspect", "Conversation Control");
-            if (fsm == null) return;
+            PlayMakerFSM fsm;
+            VoiceScenePatchOutcome lookup = TryFindReadyFsm("Dreamer Plaque Inspect", "Conversation Control", out fsm);
+            if (lookup != VoiceScenePatchOutcome.Patched)
+                return Result(lookup, "Dreamer Plaque Inspect/Conversation Control:missing-fsm");
             FsmState fadeUp = FindState(fsm, "Fade Up");
             FsmState msgDown = FindState(fsm, "Msg Down");
             FsmState updateMap = FindState(fsm, "Update Map?");
             if (fadeUp == null || msgDown == null)
-            {
-                RecordSkip("Dreamer Plaque Inspect/Conversation Control:missing-state");
-                return;
-            }
+                return Result(VoiceScenePatchOutcome.Skipped, "Dreamer Plaque Inspect/Conversation Control:missing-state");
             PrependAction(fadeUp, new DelegateAction(() =>
             {
                 List<string> parts = VoiceScenes.ResolveDreamerPlaqueParts(HollowKnightVoices.Has);
@@ -135,21 +106,20 @@ namespace DualSouls.Voices
                 AppendAction(updateMap, new DelegateAction(() =>
                     HollowKnightVoices.Play(VoiceScenes.DreamerPlaqueMap, VoiceEffect.Arena, 0f)));
             }
-            _active.Add("DreamerPlaque");
+            return Result(VoiceScenePatchOutcome.Patched, null);
         }
 
-        void PatchFountainPlaque()
+        KeyValuePair<VoiceScenePatchOutcome, string> PatchFountainPlaque()
         {
-            PlayMakerFSM fsm = FindFsm("Fountain Inspect", "Conversation Control");
-            if (fsm == null) return;
+            PlayMakerFSM fsm;
+            VoiceScenePatchOutcome lookup = TryFindReadyFsm("Fountain Inspect", "Conversation Control", out fsm);
+            if (lookup != VoiceScenePatchOutcome.Patched)
+                return Result(lookup, "Fountain Inspect/Conversation Control:missing-fsm");
             FsmState stop = FindState(fsm, "Stop");
             FsmState fadeDown = FindState(fsm, "Fade Down");
             FsmState updateMap = FindState(fsm, "Update Map?");
             if (stop == null || fadeDown == null)
-            {
-                RecordSkip("Fountain Inspect/Conversation Control:missing-state");
-                return;
-            }
+                return Result(VoiceScenePatchOutcome.Skipped, "Fountain Inspect/Conversation Control:missing-state");
             PrependAction(stop, new DelegateAction(() =>
                 HollowKnightVoices.Play(VoiceScenes.FountainPlaqueRecording, VoiceEffect.Cliffs, 0f)));
             PrependAction(fadeDown, new DelegateAction(() => HollowKnightVoices.Stop()));
@@ -158,131 +128,102 @@ namespace DualSouls.Voices
                 AppendAction(updateMap, new DelegateAction(() =>
                     HollowKnightVoices.Play(VoiceScenes.BlackEggPromptRecording, VoiceEffect.Cliffs, 0f)));
             }
-            _active.Add("FountainPlaque");
+            return Result(VoiceScenePatchOutcome.Patched, null);
         }
 
-        void PatchIselda()
+        KeyValuePair<VoiceScenePatchOutcome, string> PatchIselda()
         {
-            PlayMakerFSM convo = FindFsm("Iselda", "Conversation Control");
-            if (convo != null)
-            {
-                FsmState meet = FindState(convo, "Meet");
-                SetPlayerDataBool setMet = FindSetPlayerDataBool(meet, "metIselda");
-                if (setMet == null)
-                {
-                    RecordSkip("Iselda/Conversation Control/Meet:missing-metIselda-action");
-                }
-                else if (HollowKnightVoices.Has(VoiceShops.IseldaMeetRecording))
-                {
-                    setMet.Enabled = false;
-                }
-            }
+            PlayMakerFSM convo;
+            VoiceScenePatchOutcome convoLookup = TryFindReadyFsm("Iselda", "Conversation Control", out convo);
+            if (convoLookup == VoiceScenePatchOutcome.NotReady)
+                return Result(VoiceScenePatchOutcome.NotReady, null);
+            PlayMakerFSM shop;
+            VoiceScenePatchOutcome shopLookup = TryFindReadyFsm("Iselda", "Shop Anim", out shop);
+            if (shopLookup == VoiceScenePatchOutcome.NotReady)
+                return Result(VoiceScenePatchOutcome.NotReady, null);
+            if (convo == null || shop == null)
+                return Result(VoiceScenePatchOutcome.Skipped, "Iselda:missing-fsm");
 
-            PlayMakerFSM shop = FindFsm("Iselda", "Shop Anim");
-            if (shop == null) return;
+            FsmState meet = FindState(convo, "Meet");
             FsmState start = FindState(shop, "Shop Start");
             AudioPlayerOneShotSingle greeting = FindFirstAction<AudioPlayerOneShotSingle>(start);
-            if (greeting == null)
-            {
-                RecordSkip("Iselda/Shop Anim/Shop Start:missing-audio-action");
-                return;
-            }
-            float defaultVol = greeting.volume != null && !greeting.volume.IsNone ? greeting.volume.Value : 1f;
+            if (meet == null || start == null || greeting == null)
+                return Result(VoiceScenePatchOutcome.Skipped, "Iselda/Shop Anim/Shop Start:missing-audio-action");
+
+            // Never touch PlayerData.metIselda; only note that Meet just ran.
+            PrependAction(meet, new DelegateAction(() => _scenes.MarkIseldaFirstMeeting()));
+
+            FsmFloat originalVolume = greeting.volume;
+            float defaultVol = originalVolume != null && !originalVolume.IsNone ? originalVolume.Value : 1f;
             PrependAction(start, new DelegateAction(() =>
             {
-                PlayerData pd = PlayerData.instance;
-                bool met = pd != null && pd.metIselda;
+                bool firstMeeting = _scenes.ConsumeIseldaFirstMeeting();
                 bool enable;
                 float vol;
-                bool scheduleSet;
+                bool useOriginal;
                 VoiceShops.ResolveIseldaGreeting(
-                    met, HollowKnightVoices.Has(VoiceShops.IseldaMeetRecording), defaultVol,
-                    out enable, out vol, out scheduleSet);
-                if (greeting.volume != null) greeting.volume.Value = vol;
+                    firstMeeting, HollowKnightVoices.Has(VoiceShops.IseldaMeetRecording), defaultVol,
+                    out enable, out vol, out useOriginal);
+                // Replace the FsmFloat rather than mutating a possibly shared FSM variable.
+                greeting.volume = useOriginal ? originalVolume : new FsmFloat { Value = vol };
                 greeting.Enabled = enable;
-                if (scheduleSet && _startCoroutine != null)
-                    _startCoroutine(SetMetIseldaDelayed());
             }));
-            _active.Add("Iselda");
+            return Result(VoiceScenePatchOutcome.Patched, null);
         }
 
-        static IEnumerator SetMetIseldaDelayed()
+        KeyValuePair<VoiceScenePatchOutcome, string> PatchMaskMaker()
         {
-            yield return new WaitForSeconds(VoiceShops.IseldaFirstMeetDelaySeconds);
-            PlayerData pd = PlayerData.instance;
-            if (pd != null) pd.metIselda = true;
-        }
-
-        void PatchMaskMaker()
-        {
-            PlayMakerFSM fsm = FindFsm("Maskmaker NPC", "Conversation Control");
-            if (fsm == null) return;
+            PlayMakerFSM fsm;
+            VoiceScenePatchOutcome lookup = TryFindReadyFsm("Maskmaker NPC", "Conversation Control", out fsm);
+            if (lookup != VoiceScenePatchOutcome.Patched)
+                return Result(lookup, "Maskmaker NPC/Conversation Control:missing-fsm");
             FsmState maskChoice = FindState(fsm, "Mask Choice");
-            FsmState playAudio = FindState(fsm, "Play Audio");
-            if (maskChoice == null || playAudio == null)
-            {
-                RecordSkip("Maskmaker NPC/Conversation Control:missing-state");
-                return;
-            }
-            string[] reroute = { "Mask1", "Mask 2", "Mask 3", "Mask 4" };
-            for (int i = 0; i < reroute.Length; i++)
-            {
-                FsmState s = FindState(fsm, reroute[i]);
-                if (s != null) ChangeTransition(s, "CONVO_FINISH", "Play Audio");
-            }
+            if (maskChoice == null)
+                return Result(VoiceScenePatchOutcome.Skipped, "Maskmaker NPC/Conversation Control/Mask Choice:missing-state");
             PrependAction(maskChoice, new DelegateAction(() =>
             {
                 Transform loop = fsm.transform.Find("Voice Loop");
                 AudioSource src = loop != null ? loop.GetComponent<AudioSource>() : null;
-                if (src != null) _runtime.TrackSource(src, false);
+                if (src != null) _runtime.TrackSource(src, false, true);
             }));
-            PrependAction(playAudio, new DelegateAction(() =>
-            {
-                Transform loop = fsm.transform.Find("Voice Loop");
-                AudioSource src = loop != null ? loop.GetComponent<AudioSource>() : null;
-                if (src == null) return;
-                src.volume = 1f;
-                src.pitch = 1f;
-                if (!src.isPlaying) src.Play();
-            }));
-            _active.Add("MaskMaker");
+            return Result(VoiceScenePatchOutcome.Patched, null);
         }
 
-        void PatchFlukeHermit()
+        KeyValuePair<VoiceScenePatchOutcome, string> PatchFlukeHermit()
         {
-            PlayMakerFSM fsm = FindFsm("Fluke Hermit", "Conversation Control");
-            if (fsm == null) return;
+            PlayMakerFSM fsm;
+            VoiceScenePatchOutcome lookup = TryFindReadyFsm("Fluke Hermit", "Conversation Control", out fsm);
+            if (lookup != VoiceScenePatchOutcome.Patched)
+                return Result(lookup, "Fluke Hermit/Conversation Control:missing-fsm");
             FsmState boxUp = FindState(fsm, "Box Up");
             if (boxUp == null)
-            {
-                RecordSkip("Fluke Hermit/Conversation Control/Box Up:missing-state");
-                return;
-            }
+                return Result(VoiceScenePatchOutcome.Skipped, "Fluke Hermit/Conversation Control/Box Up:missing-state");
             PrependAction(boxUp, new DelegateAction(() =>
             {
                 AudioSource src = fsm.gameObject.GetComponent<AudioSource>();
-                if (src != null) _runtime.TrackSource(src, false);
+                if (src != null) _runtime.TrackSource(src, false, false);
             }));
-            _active.Add("FlukeHermit");
+            return Result(VoiceScenePatchOutcome.Patched, null);
         }
 
-        PlayMakerFSM FindFsm(string objectName, string fsmName)
+        VoiceScenePatchOutcome TryFindReadyFsm(string objectName, string fsmName, out PlayMakerFSM fsm)
         {
+            fsm = null;
             GameObject go = GameObject.Find(objectName);
-            if (go == null) return null;
-            PlayMakerFSM fsm = FSMUtility.LocateFSM(go, fsmName);
-            if (fsm == null)
+            if (go == null || !go.activeInHierarchy) return VoiceScenePatchOutcome.NotReady;
+            fsm = FSMUtility.LocateFSM(go, fsmName);
+            if (fsm == null) return VoiceScenePatchOutcome.Skipped;
+            if (!fsm.enabled || fsm.Fsm == null || !fsm.Fsm.Initialized)
             {
-                RecordSkip(objectName + "/" + fsmName + ":missing-fsm");
-                return null;
+                fsm = null;
+                return VoiceScenePatchOutcome.NotReady;
             }
-            if (!_patchedFsms.Add(fsm.GetInstanceID())) return null;
-            return fsm;
+            return VoiceScenePatchOutcome.Patched;
         }
 
-        void RecordSkip(string entry)
+        static KeyValuePair<VoiceScenePatchOutcome, string> Result(VoiceScenePatchOutcome outcome, string reason)
         {
-            if (!_skipped.Contains(entry)) _skipped.Add(entry);
+            return new KeyValuePair<VoiceScenePatchOutcome, string>(outcome, reason);
         }
 
         static FsmState FindState(PlayMakerFSM fsm, string name)
@@ -306,35 +247,9 @@ namespace DualSouls.Voices
             return null;
         }
 
-        static SetPlayerDataBool FindSetPlayerDataBool(FsmState state, string boolName)
-        {
-            if (state == null || state.Actions == null) return null;
-            for (int i = 0; i < state.Actions.Length; i++)
-            {
-                var action = state.Actions[i] as SetPlayerDataBool;
-                if (action != null && action.boolName != null &&
-                    string.Equals(action.boolName.Value, boolName, StringComparison.Ordinal))
-                    return action;
-            }
-            return null;
-        }
-
-        static void ChangeTransition(FsmState state, string eventName, string toState)
-        {
-            FsmTransition[] transitions = state.Transitions;
-            if (transitions == null) return;
-            for (int i = 0; i < transitions.Length; i++)
-            {
-                if (transitions[i] != null && string.Equals(transitions[i].EventName, eventName, StringComparison.Ordinal))
-                {
-                    transitions[i].ToState = toState;
-                    return;
-                }
-            }
-        }
-
         static void PrependAction(FsmState state, FsmStateAction action)
         {
+            action.Init(state);
             FsmStateAction[] old = state.Actions ?? new FsmStateAction[0];
             var next = new FsmStateAction[old.Length + 1];
             next[0] = action;
@@ -344,6 +259,7 @@ namespace DualSouls.Voices
 
         static void AppendAction(FsmState state, FsmStateAction action)
         {
+            action.Init(state);
             FsmStateAction[] old = state.Actions ?? new FsmStateAction[0];
             var next = new FsmStateAction[old.Length + 1];
             Array.Copy(old, 0, next, 0, old.Length);

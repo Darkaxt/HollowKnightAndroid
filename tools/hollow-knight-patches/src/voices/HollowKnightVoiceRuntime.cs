@@ -212,10 +212,10 @@ namespace DualSouls.Voices
             if (owner != null && owner.activeInHierarchy) replay();
         }
 
-        /// <summary>Open interface for row 21 (shop, relic, Fluke Hermit) in the next part.</summary>
-        public void TrackSource(AudioSource source, bool heldByUs = false)
+        /// <summary>Open interface for row 21 (shop, relic, Mask Maker, Fluke Hermit).</summary>
+        public void TrackSource(AudioSource source, bool heldByUs = false, bool alwaysMute = false)
         {
-            _trackedSources.Track(source, heldByUs);
+            _trackedSources.Track(source, heldByUs, alwaysMute);
         }
 
         /// <summary>Row 19: once on the first page with a recording, find active muted-clip sources started by the game.</summary>

@@ -3,10 +3,17 @@ using System.Collections.Generic;
 
 namespace DualSouls.Voices
 {
+    public enum VoiceScenePatchOutcome
+    {
+        NotReady,
+        Patched,
+        Skipped,
+    }
+
     /// <summary>
     /// Pure logic for V5 scene voices (rows 10 to 16): opening poem timing and skip/hold state,
     /// Elderbug's alternative intro, Kingsoul clashing key, Dreamer and Fountain plaques,
-    /// and automatic Grimm/Abyss climb lines.
+    /// Iselda first-meeting flag, and automatic Grimm/Abyss climb lines.
     ///
     /// Keys and timings come from Hallownest Vocalized's SpecialAudio and DreamNailDialogue
     /// (https://github.com/Hallownest-Vocalized/Hallownest-Vocalized, MIT).
@@ -22,7 +29,8 @@ namespace DualSouls.Voices
 
         public const string KingsoulOriginalKey = "KING_FINAL_WORDS";
         public const string KingsoulUniqueKey = "KING_SOUL_PICKUP_KING_FINAL_WORDS";
-        public const string KingsoulSheet = "Minor NPC";
+        public const string KingsoulPickupSheet = "Minor NPC";
+        public const string KingsoulQueenScene = "Room_Queen";
 
         public const string DreamerPlaquePrefix = "DREAMERS_INSPECT_RG";
         public const string DreamerPlaqueFirst = "DREAMERS_INSPECT_RG1";
@@ -36,6 +44,8 @@ namespace DualSouls.Voices
         bool _openingSkipped;
         int _openingGeneration;
         bool _elderbugAltIntro;
+        bool _iseldaFirstMeeting;
+        bool _kingsoulPickupPending;
 
         public bool OpeningPending { get { return _openingPending; } }
         public bool OpeningPlaying { get { return _openingPlaying; } }
@@ -50,11 +60,6 @@ namespace DualSouls.Voices
             return false;
         }
 
-        /// <summary>
-        /// Called when AnimatorSequence.Begin runs. Starts the 1.164 s opening poem window
-        /// only in Opening_Sequence and never while startup intro skipping is active.
-        /// Returns a generation token (> 0) when a delayed play should be scheduled, or 0 otherwise.
-        /// </summary>
         public int OnOpeningBegin(string sceneName, bool skipIntroOnStartup)
         {
             if (skipIntroOnStartup || !string.Equals(sceneName, OpeningSceneName, StringComparison.Ordinal))
@@ -69,9 +74,6 @@ namespace DualSouls.Voices
             return _openingGeneration;
         }
 
-        /// <summary>
-        /// Called when the 1.164 s opening delay elapses. Returns true if the poem should start now.
-        /// </summary>
         public bool OnOpeningDelayElapsed(int generation, string sceneName, bool skipIntroOnStartup)
         {
             if (generation != _openingGeneration || !_openingPending || _openingSkipped ||
@@ -84,10 +86,6 @@ namespace DualSouls.Voices
             return true;
         }
 
-        /// <summary>
-        /// Called when AnimatorSequence.Skip runs. Returns true to block skipping (Scroll Lock),
-        /// or false to allow the skip after cancelling/stopping the opening poem.
-        /// </summary>
         public bool OnOpeningSkip(Action stopVoice)
         {
             if (IsOpeningScrollLocked()) return true;
@@ -96,10 +94,6 @@ namespace DualSouls.Voices
             return false;
         }
 
-        /// <summary>
-        /// Called from ChainSequence.Update. Returns true while the next cutscene must wait
-        /// for the opening poem to finish.
-        /// </summary>
         public bool ShouldHoldChainSequence(bool voiceStillPlaying, bool skipIntroOnStartup)
         {
             if (skipIntroOnStartup || _openingSkipped)
@@ -128,6 +122,8 @@ namespace DualSouls.Voices
         {
             CancelOpening();
             _elderbugAltIntro = false;
+            _iseldaFirstMeeting = false;
+            _kingsoulPickupPending = false;
         }
 
         /// <summary>Row 12: records whether Elderbug's Intro Main follows Intro 2 or Intro 3.</summary>
@@ -136,18 +132,47 @@ namespace DualSouls.Voices
             _elderbugAltIntro = useAlt;
         }
 
-        /// <summary>Row 12: swaps ELDERBUG_INTRO_MAIN to ELDERBUG_INTRO_MAIN_ALT when flagged.</summary>
-        public string ResolveConversationKey(string conversation)
+        /// <summary>Row 21: marks that Iselda's Meet state just ran, without touching PlayerData.</summary>
+        public void MarkIseldaFirstMeeting()
         {
-            if (_elderbugAltIntro && string.Equals(conversation, ElderbugIntroKey, StringComparison.Ordinal))
-                return ElderbugIntroAltKey;
-            return conversation;
+            _iseldaFirstMeeting = true;
+        }
+
+        public bool ConsumeIseldaFirstMeeting()
+        {
+            bool was = _iseldaFirstMeeting;
+            _iseldaFirstMeeting = false;
+            return was;
         }
 
         /// <summary>
-        /// Row 14: returns only the Dreamers' plaque parts (RG1..RG5) that exist in the bundle,
-        /// so missing parts (RG2..RG5) stay silent without blocking.
+        /// Row 13: KING_FINAL_WORDS is used both by the White Palace lore tablet (sheet "Lore Tablets"
+        /// in White_Palace_09) and by Shiny Item RoyalCharm (sheet "Minor NPC" in White_Palace_09 and
+        /// Room_Queen). Capturing the sheet in Language.Get distinguishes them with no FSM edit.
         /// </summary>
+        public void OnLanguageGet(string key, string sheetTitle)
+        {
+            if (string.Equals(key, KingsoulOriginalKey, StringComparison.Ordinal))
+                _kingsoulPickupPending = string.Equals(sheetTitle, KingsoulPickupSheet, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Resolves row 12 (Elderbug alt intro) and row 13 (Kingsoul pickup vs White Palace tablet).
+        /// </summary>
+        public string ResolveConversationKey(string conversation, string sceneName = null)
+        {
+            if (_elderbugAltIntro && string.Equals(conversation, ElderbugIntroKey, StringComparison.Ordinal))
+                return ElderbugIntroAltKey;
+            if (string.Equals(conversation, KingsoulOriginalKey, StringComparison.Ordinal))
+            {
+                bool pickup = _kingsoulPickupPending ||
+                    string.Equals(sceneName, KingsoulQueenScene, StringComparison.Ordinal);
+                _kingsoulPickupPending = false;
+                return pickup ? KingsoulUniqueKey : KingsoulOriginalKey;
+            }
+            return conversation;
+        }
+
         public static List<string> ResolveDreamerPlaqueParts(Func<string, bool> hasRecording)
         {
             var result = new List<string>();
@@ -160,9 +185,6 @@ namespace DualSouls.Voices
             return result;
         }
 
-        /// <summary>
-        /// Row 16: Grimm reminder and King's lines in the Abyss climb, spoken as they appear.
-        /// </summary>
         public static bool TryResolveAutomaticLine(string key, out string recording, out VoiceEffect effect)
         {
             recording = null;
@@ -182,20 +204,86 @@ namespace DualSouls.Voices
             }
             return false;
         }
+    }
 
-        /// <summary>
-        /// Row 13: maps the disambiguated Kingsoul key back to the game's original text key.
-        /// </summary>
-        public static bool TryMapClashingTextKey(string key, string sheetTitle, out string originalKey)
+    /// <summary>
+    /// Tracks which per-scene FSM targets belong to the active scene, retries targets that
+    /// activate after scene load (~twice a second), and reports any that never appeared or failed.
+    /// </summary>
+    public sealed class VoiceSceneTargetTracker
+    {
+        public const float PollIntervalSeconds = 0.5f;
+
+        static readonly Dictionary<string, string[]> SceneTargets = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
-            originalKey = null;
-            if (string.Equals(key, KingsoulUniqueKey, StringComparison.Ordinal) &&
-                string.Equals(sheetTitle, KingsoulSheet, StringComparison.Ordinal))
+            { "Town", new[] { "Elderbug" } },
+            { "Room_mapper", new[] { "Iselda" } },
+            { "Room_Mask_Maker", new[] { "MaskMaker" } },
+            { "RestingGrounds_04", new[] { "DreamerPlaque" } },
+            { "Ruins1_27", new[] { "FountainPlaque" } },
+            { "Room_GG_Shortcut", new[] { "FlukeHermit" } },
+        };
+
+        readonly List<string> _pending = new List<string>();
+        readonly List<string> _active = new List<string>();
+        readonly List<string> _skipped = new List<string>();
+        float _nextPollSeconds;
+
+        public bool HasPending { get { return _pending.Count > 0; } }
+
+        public string ActiveSummary
+        {
+            get { return _active.Count == 0 ? "none" : string.Join(",", _active.ToArray()); }
+        }
+
+        public string SkippedSummary
+        {
+            get
             {
-                originalKey = KingsoulOriginalKey;
-                return true;
+                if (_skipped.Count == 0 && _pending.Count == 0) return "none";
+                var all = new List<string>(_skipped.Count + _pending.Count);
+                all.AddRange(_skipped);
+                for (int i = 0; i < _pending.Count; i++)
+                    all.Add(_pending[i] + ":not-found");
+                return string.Join(",", all.ToArray());
             }
-            return false;
+        }
+
+        public void EnterScene(string sceneName, float nowSeconds)
+        {
+            _pending.Clear();
+            _active.Clear();
+            _skipped.Clear();
+            _nextPollSeconds = nowSeconds;
+            string[] targets;
+            if (!string.IsNullOrEmpty(sceneName) && SceneTargets.TryGetValue(sceneName, out targets))
+                _pending.AddRange(targets);
+        }
+
+        public void TryPatchPending(
+            float nowSeconds,
+            Func<string, KeyValuePair<VoiceScenePatchOutcome, string>> tryPatch,
+            bool force = false)
+        {
+            if (_pending.Count == 0 || tryPatch == null) return;
+            if (!force && nowSeconds < _nextPollSeconds) return;
+            _nextPollSeconds = nowSeconds + PollIntervalSeconds;
+
+            for (int i = _pending.Count - 1; i >= 0; i--)
+            {
+                string target = _pending[i];
+                KeyValuePair<VoiceScenePatchOutcome, string> result = tryPatch(target);
+                if (result.Key == VoiceScenePatchOutcome.Patched)
+                {
+                    _active.Add(target);
+                    _pending.RemoveAt(i);
+                }
+                else if (result.Key == VoiceScenePatchOutcome.Skipped)
+                {
+                    _skipped.Add(string.IsNullOrEmpty(result.Value) ? target + ":skipped" : result.Value);
+                    _pending.RemoveAt(i);
+                }
+            }
         }
     }
 }

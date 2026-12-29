@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -12,23 +13,46 @@ namespace DualSouls.Voices
     /// voice picks, grub and Pale Lurker state).
     ///
     /// Stored in the app's own voices/saves folder, never in the game's save file. Each file
-    /// records the SHA-256 hash of the game save it belongs to so a foreign or downloaded save
-    /// in the same slot is ignored. Writes use temp-file + rename and only run while voices are on.
+    /// records the SHA-256 hash of the game save it belongs to (plus the previous hash written
+    /// just before the game saves) so a crash between our write and the game's save, or a session
+    /// with voices off, never drops voice data while a foreign save in the same slot is ignored.
     /// </summary>
     public sealed class VoiceSaveData
     {
         const string VersionHeader = "#version=1";
         const string SavePrefix = "#save=";
+        const string PrevPrefix = "#prev=";
+        const string ProfilePrefix = "#profile=";
         const string TempSuffix = ".tmp";
         const string CorruptSuffix = ".corrupt";
 
+        sealed class PendingWrite
+        {
+            public string Content;
+            public int Slot;
+            public int Version;
+            public bool TrackDirty;
+        }
+
         readonly object _gate = new object();
+        readonly object _writeGate = new object();
         readonly string _folder;
         readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.Ordinal);
+        readonly Dictionary<string, PendingWrite> _pendingWrites = new Dictionary<string, PendingWrite>(StringComparer.Ordinal);
 
         int _activeSlot = -1;
         string _boundSaveHash;
+        string _previousSaveHash;
         bool _dirty;
+        int _editVersion;
+        bool _writerRunning;
+        bool _reportedWriteError;
+
+        /// <summary>Reported at most once per session when a disk write fails.</summary>
+        public Action<string> Problem;
+
+        /// <summary>Optional hook for tests to intercept atomic file writes.</summary>
+        internal Action<string, string> WriteOverride;
 
         public VoiceSaveData(string folder)
         {
@@ -68,7 +92,7 @@ namespace DualSouls.Voices
             {
                 if (value == null)
                 {
-                    if (_values.Remove(cleanKey)) _dirty = true;
+                    if (_values.Remove(cleanKey)) { _dirty = true; _editVersion++; }
                     return;
                 }
                 string cleanVal = Sanitize(value);
@@ -77,72 +101,210 @@ namespace DualSouls.Voices
                     return;
                 _values[cleanKey] = cleanVal;
                 _dirty = true;
+                _editVersion++;
             }
         }
 
         /// <summary>
-        /// Loads the store for [slot] if its file matches [saveHash].
-        /// A foreign save (mismatched hash) or damaged file counts as empty;
-        /// a damaged file is moved aside to *.corrupt.
+        /// Loads the store for [slot] if its file matches [saveHash] (either #save= or #prev=).
+        /// A foreign save or damaged file counts as empty; a damaged file is moved to *.corrupt.
         /// </summary>
         public bool LoadForSlot(int slot, string saveHash)
         {
+            DrainPendingWrites();
             lock (_gate)
             {
                 _activeSlot = slot;
                 _boundSaveHash = NormalizeHash(saveHash);
+                _previousSaveHash = null;
                 _values.Clear();
                 _dirty = false;
                 if (slot < 1 || string.IsNullOrEmpty(_folder)) return false;
-                return ReadFileIntoValues(SlotPath(slot), _boundSaveHash);
+                return ReadFileIntoValues(SlotPath(slot), _boundSaveHash, -1);
             }
         }
 
         /// <summary>
-        /// Writes the active slot's data atomically (temp file + rename) when voices are on
-        /// and either data changed or the save file's hash updated.
+        /// Called from SaveMarks.BeforeWrite with the hash of the bytes about to be written and
+        /// the previous hash on disk. With voices on, writes both hashes and current values;
+        /// with voices off, only refreshes the hash header if a store file already exists for this save.
         /// </summary>
-        public bool Flush(string newSaveHash, bool voicesEnabled)
+        public bool OnBeforeSaveWritten(int slot, string newSaveHash, string previousSaveHash, bool voicesEnabled)
         {
-            if (!voicesEnabled) return false;
+            string normNew = NormalizeHash(newSaveHash);
+            string normPrev = NormalizeHash(previousSaveHash);
+            if (slot < 1 || string.IsNullOrEmpty(_folder) || string.IsNullOrEmpty(normNew)) return false;
+
+            if (voicesEnabled)
+                return FlushForSlot(slot, normNew, normPrev, true);
+
+            return RefreshHashesWhenVoicesOff(slot, normNew, normPrev);
+        }
+
+        public bool Flush(string newSaveHash, bool voicesEnabled, string previousSaveHash = null)
+        {
+            int slot;
+            lock (_gate) slot = _activeSlot;
+            return FlushForSlot(slot, NormalizeHash(newSaveHash), NormalizeHash(previousSaveHash), voicesEnabled);
+        }
+
+        bool FlushForSlot(int slot, string normNew, string normPrev, bool voicesEnabled)
+        {
+            if (!voicesEnabled || slot < 1 || string.IsNullOrEmpty(_folder) || string.IsNullOrEmpty(normNew))
+                return false;
             string path;
             string content;
-            string normalized = NormalizeHash(newSaveHash);
+            int version;
             lock (_gate)
             {
-                if (_activeSlot < 1 || string.IsNullOrEmpty(_folder) || string.IsNullOrEmpty(normalized))
-                    return false;
-                bool hashChanged = !string.Equals(_boundSaveHash, normalized, StringComparison.Ordinal);
+                if (_activeSlot != slot) return false;
+                bool hashChanged = !string.Equals(_boundSaveHash, normNew, StringComparison.Ordinal);
                 if (!_dirty && !hashChanged) return false;
-                _boundSaveHash = normalized;
-                _dirty = false;
-                path = SlotPath(_activeSlot);
-                content = SerializeLocked(_boundSaveHash);
+                string prev = normPrev ?? (!string.Equals(_boundSaveHash, normNew, StringComparison.Ordinal) ? _boundSaveHash : _previousSaveHash);
+                _previousSaveHash = prev;
+                _boundSaveHash = normNew;
+                version = _editVersion;
+                path = SlotPath(slot);
+                content = SerializeLocked(_boundSaveHash, _previousSaveHash, -1);
             }
-            WriteAtomic(path, content);
+            if (!ExecuteWrite(path, content)) return false;
+            lock (_gate)
+            {
+                if (_activeSlot == slot && _editVersion == version) _dirty = false;
+            }
             return true;
         }
 
-        /// <summary>Queues Flush off the main thread so saving never stalls a frame.</summary>
-        public void FlushAsync(string newSaveHash, bool voicesEnabled)
+        /// <summary>
+        /// Serializes background writes so only one writer touches a path's .tmp at a time
+        /// and the newest snapshot always wins.
+        /// </summary>
+        public void FlushAsync(string newSaveHash, bool voicesEnabled, string previousSaveHash = null)
         {
             if (!voicesEnabled) return;
-            ThreadPool.QueueUserWorkItem(_ =>
+            string normNew = NormalizeHash(newSaveHash);
+            string normPrev = NormalizeHash(previousSaveHash);
+            if (string.IsNullOrEmpty(normNew) || string.IsNullOrEmpty(_folder)) return;
+
+            string path;
+            PendingWrite work;
+            lock (_gate)
             {
-                try { Flush(newSaveHash, true); }
-                catch { }
-            });
+                if (_activeSlot < 1) return;
+                bool hashChanged = !string.Equals(_boundSaveHash, normNew, StringComparison.Ordinal);
+                if (!_dirty && !hashChanged) return;
+                string prev = normPrev ?? (!string.Equals(_boundSaveHash, normNew, StringComparison.Ordinal) ? _boundSaveHash : _previousSaveHash);
+                _previousSaveHash = prev;
+                _boundSaveHash = normNew;
+                path = SlotPath(_activeSlot);
+                work = new PendingWrite
+                {
+                    Content = SerializeLocked(_boundSaveHash, _previousSaveHash, -1),
+                    Slot = _activeSlot,
+                    Version = _editVersion,
+                    TrackDirty = true,
+                };
+            }
+            EnqueueWrite(path, work);
         }
 
-        /// <summary>Clears a slot's stored data (and in-memory state if active).</summary>
+        /// <summary>Waits until any queued async writes have finished (useful in tests and shutdown).</summary>
+        public void DrainPendingWrites()
+        {
+            lock (_writeGate)
+            {
+                while (_writerRunning) Monitor.Wait(_writeGate);
+            }
+        }
+
+        void EnqueueWrite(string path, PendingWrite work)
+        {
+            bool start = false;
+            lock (_writeGate)
+            {
+                _pendingWrites[path] = work;
+                if (!_writerRunning)
+                {
+                    _writerRunning = true;
+                    start = true;
+                }
+            }
+            if (start) ThreadPool.QueueUserWorkItem(_ => RunWriterLoop());
+        }
+
+        void RunWriterLoop()
+        {
+            while (true)
+            {
+                string path = null;
+                PendingWrite work = null;
+                lock (_writeGate)
+                {
+                    foreach (KeyValuePair<string, PendingWrite> pair in _pendingWrites)
+                    {
+                        path = pair.Key;
+                        work = pair.Value;
+                        break;
+                    }
+                    if (path == null)
+                    {
+                        _writerRunning = false;
+                        Monitor.PulseAll(_writeGate);
+                        return;
+                    }
+                    _pendingWrites.Remove(path);
+                }
+
+                if (ExecuteWrite(path, work.Content) && work.TrackDirty)
+                {
+                    lock (_gate)
+                    {
+                        if (_activeSlot == work.Slot && _editVersion == work.Version)
+                            _dirty = false;
+                    }
+                }
+            }
+        }
+
+        bool RefreshHashesWhenVoicesOff(int slot, string normNew, string normPrev)
+        {
+            string path = SlotPath(slot);
+            if (!File.Exists(path)) return false;
+            string[] lines;
+            try { lines = File.ReadAllLines(path, Encoding.UTF8); }
+            catch { return false; }
+
+            string fileSave, filePrev;
+            int fileProfile, dataStart;
+            if (!ParseHeader(lines, out fileSave, out filePrev, out fileProfile, out dataStart))
+                return false;
+
+            // Only update hashes if the file already belonged to the save that was on disk.
+            if (!string.IsNullOrEmpty(normPrev) &&
+                !string.Equals(fileSave, normPrev, StringComparison.Ordinal) &&
+                !string.Equals(filePrev, normPrev, StringComparison.Ordinal))
+                return false;
+
+            var sb = new StringBuilder();
+            sb.Append(VersionHeader).Append('\n');
+            sb.Append(SavePrefix).Append(normNew).Append('\n');
+            if (!string.IsNullOrEmpty(normPrev))
+                sb.Append(PrevPrefix).Append(normPrev).Append('\n');
+            for (int i = dataStart; i < lines.Length; i++)
+                if (lines[i].Length > 0) sb.Append(lines[i]).Append('\n');
+            return ExecuteWrite(path, sb.ToString());
+        }
+
         public void ClearSlot(int slot)
         {
+            DrainPendingWrites();
             lock (_gate)
             {
                 if (_activeSlot == slot)
                 {
                     _values.Clear();
                     _boundSaveHash = null;
+                    _previousSaveHash = null;
                     _dirty = false;
                 }
             }
@@ -150,54 +312,76 @@ namespace DualSouls.Voices
             DeleteQuietly(SlotPath(slot) + TempSuffix);
         }
 
-        /// <summary>Copies a slot's voice data to another slot (e.g. when a save is copied).</summary>
         public void CopySlot(int fromSlot, int toSlot, string targetSaveHash)
         {
             if (fromSlot < 1 || toSlot < 1 || fromSlot == toSlot) return;
+            DrainPendingWrites();
             string src = SlotPath(fromSlot);
             string dst = SlotPath(toSlot);
-            lock (_gate)
+            if (!File.Exists(src))
             {
-                if (!File.Exists(src))
-                {
-                    DeleteQuietly(dst);
-                    return;
-                }
-                string content = File.ReadAllText(src, Encoding.UTF8);
-                string normalized = NormalizeHash(targetSaveHash);
-                if (!string.IsNullOrEmpty(normalized))
-                    content = ReplaceSaveHash(content, normalized);
-                WriteAtomic(dst, content);
+                DeleteQuietly(dst);
+                return;
             }
+            string[] lines = File.ReadAllLines(src, Encoding.UTF8);
+            string fileSave, filePrev;
+            int fileProfile, dataStart;
+            if (!ParseHeader(lines, out fileSave, out filePrev, out fileProfile, out dataStart))
+                return;
+            string normalized = NormalizeHash(targetSaveHash) ?? fileSave;
+            var sb = new StringBuilder();
+            sb.Append(VersionHeader).Append('\n');
+            sb.Append(SavePrefix).Append(normalized).Append('\n');
+            for (int i = dataStart; i < lines.Length; i++)
+                if (lines[i].Length > 0) sb.Append(lines[i]).Append('\n');
+            ExecuteWrite(dst, sb.ToString());
         }
 
-        /// <summary>Copies the active save's voice data into a save-state sidecar.</summary>
+        /// <summary>
+        /// Copies the active save's voice data into a save-state sidecar tagged with [profileSlot].
+        /// When voices are off, removes any stale sidecar so loading it starts empty.
+        /// </summary>
         public void SaveState(int profileSlot, int stateSlot, bool voicesEnabled)
         {
-            if (!voicesEnabled || profileSlot < 1) return;
+            if (profileSlot < 1) return;
             string path = StatePath(profileSlot, stateSlot);
+            if (!voicesEnabled)
+            {
+                DeleteQuietly(path);
+                return;
+            }
             string content;
             lock (_gate)
             {
-                if (_activeSlot != profileSlot || string.IsNullOrEmpty(_boundSaveHash)) return;
-                content = SerializeLocked(_boundSaveHash);
+                if (_activeSlot != profileSlot || string.IsNullOrEmpty(_boundSaveHash))
+                {
+                    DeleteQuietly(path);
+                    return;
+                }
+                content = SerializeLocked(_boundSaveHash, null, profileSlot);
             }
-            WriteAtomic(path, content);
+            ExecuteWrite(path, content);
         }
 
-        /// <summary>Restores voice data from a save-state sidecar after LOAD FROM SLOT.</summary>
+        /// <summary>
+        /// Restores voice data from a save-state sidecar after LOAD FROM SLOT.
+        /// Refuses a sidecar belonging to another profile slot; a missing sidecar leaves an empty store.
+        /// </summary>
         public bool LoadState(int profileSlot, int stateSlot, string currentSaveHash)
         {
+            DrainPendingWrites();
             lock (_gate)
             {
                 _activeSlot = profileSlot;
                 _boundSaveHash = NormalizeHash(currentSaveHash);
+                _previousSaveHash = null;
                 _values.Clear();
                 _dirty = false;
+                if (profileSlot < 1 || string.IsNullOrEmpty(_folder)) return false;
                 string path = StatePath(profileSlot, stateSlot);
                 if (!File.Exists(path)) return false;
-                bool ok = ReadFileIntoValues(path, null);
-                if (ok) _dirty = true;
+                bool ok = ReadFileIntoValues(path, null, profileSlot);
+                if (ok) { _dirty = true; _editVersion++; }
                 return ok;
             }
         }
@@ -218,7 +402,7 @@ namespace DualSouls.Voices
             return sb.ToString();
         }
 
-        bool ReadFileIntoValues(string path, string expectedHash)
+        bool ReadFileIntoValues(string path, string expectedHash, int expectedProfileSlot)
         {
             if (!File.Exists(path)) return false;
             string[] lines;
@@ -228,23 +412,22 @@ namespace DualSouls.Voices
                 QuarantineCorrupt(path);
                 return false;
             }
-            if (lines.Length < 2 || !string.Equals(lines[0], VersionHeader, StringComparison.Ordinal) ||
-                !lines[1].StartsWith(SavePrefix, StringComparison.Ordinal))
+            string fileSave, filePrev;
+            int fileProfile, dataStart;
+            if (!ParseHeader(lines, out fileSave, out filePrev, out fileProfile, out dataStart))
             {
                 QuarantineCorrupt(path);
                 return false;
             }
-            string fileHash = NormalizeHash(lines[1].Substring(SavePrefix.Length));
-            if (string.IsNullOrEmpty(fileHash))
-            {
-                QuarantineCorrupt(path);
+            if (expectedProfileSlot >= 1 && fileProfile != expectedProfileSlot)
                 return false;
-            }
-            if (!string.IsNullOrEmpty(expectedHash) && !string.Equals(fileHash, expectedHash, StringComparison.Ordinal))
+            if (!string.IsNullOrEmpty(expectedHash) &&
+                !string.Equals(fileSave, expectedHash, StringComparison.Ordinal) &&
+                !string.Equals(filePrev, expectedHash, StringComparison.Ordinal))
                 return false;
 
             var parsed = new Dictionary<string, string>(StringComparer.Ordinal);
-            for (int i = 2; i < lines.Length; i++)
+            for (int i = dataStart; i < lines.Length; i++)
             {
                 string line = lines[i];
                 if (line.Length == 0) continue;
@@ -261,11 +444,52 @@ namespace DualSouls.Voices
             return true;
         }
 
-        string SerializeLocked(string hash)
+        static bool ParseHeader(string[] lines, out string saveHash, out string prevHash, out int profileSlot, out int dataStart)
+        {
+            saveHash = null;
+            prevHash = null;
+            profileSlot = -1;
+            dataStart = 0;
+            if (lines == null || lines.Length < 2 || !string.Equals(lines[0], VersionHeader, StringComparison.Ordinal))
+                return false;
+            if (!lines[1].StartsWith(SavePrefix, StringComparison.Ordinal))
+                return false;
+            saveHash = NormalizeHash(lines[1].Substring(SavePrefix.Length));
+            if (string.IsNullOrEmpty(saveHash)) return false;
+
+            dataStart = 2;
+            while (dataStart < lines.Length && lines[dataStart].StartsWith("#", StringComparison.Ordinal))
+            {
+                string header = lines[dataStart];
+                if (header.StartsWith(PrevPrefix, StringComparison.Ordinal))
+                {
+                    prevHash = NormalizeHash(header.Substring(PrevPrefix.Length));
+                    if (string.IsNullOrEmpty(prevHash)) return false;
+                }
+                else if (header.StartsWith(ProfilePrefix, StringComparison.Ordinal))
+                {
+                    if (!int.TryParse(header.Substring(ProfilePrefix.Length), NumberStyles.Integer,
+                        CultureInfo.InvariantCulture, out profileSlot) || profileSlot < 1)
+                        return false;
+                }
+                else
+                {
+                    return false;
+                }
+                dataStart++;
+            }
+            return true;
+        }
+
+        string SerializeLocked(string hash, string prevHash, int profileSlot)
         {
             var sb = new StringBuilder();
             sb.Append(VersionHeader).Append('\n');
             sb.Append(SavePrefix).Append(hash).Append('\n');
+            if (!string.IsNullOrEmpty(prevHash) && !string.Equals(prevHash, hash, StringComparison.Ordinal))
+                sb.Append(PrevPrefix).Append(prevHash).Append('\n');
+            if (profileSlot >= 1)
+                sb.Append(ProfilePrefix).Append(profileSlot.ToString(CultureInfo.InvariantCulture)).Append('\n');
             var keys = new List<string>(_values.Keys);
             keys.Sort(StringComparer.Ordinal);
             for (int i = 0; i < keys.Count; i++)
@@ -273,12 +497,38 @@ namespace DualSouls.Voices
             return sb.ToString();
         }
 
-        static string ReplaceSaveHash(string content, string newHash)
+        bool ExecuteWrite(string path, string content)
         {
-            string[] lines = content.Replace("\r\n", "\n").Split('\n');
-            if (lines.Length >= 2 && lines[1].StartsWith(SavePrefix, StringComparison.Ordinal))
-                lines[1] = SavePrefix + newHash;
-            return string.Join("\n", lines);
+            try
+            {
+                Action<string, string> custom = WriteOverride;
+                if (custom != null) custom(path, content);
+                else WriteAtomic(path, content);
+                return true;
+            }
+            catch (Exception e)
+            {
+                ReportWriteErrorOnce(e);
+                return false;
+            }
+        }
+
+        void ReportWriteErrorOnce(Exception e)
+        {
+            bool report = false;
+            lock (_gate)
+            {
+                if (!_reportedWriteError)
+                {
+                    _reportedWriteError = true;
+                    report = true;
+                }
+            }
+            if (!report) return;
+            Action<string> problem = Problem;
+            if (problem == null) return;
+            try { problem("could not write voice save data: " + e.GetType().Name + ": " + e.Message); }
+            catch { }
         }
 
         static void WriteAtomic(string path, string content)

@@ -339,16 +339,17 @@ namespace DualSouls.Mods.HollowKnight
             if (hero == null) throw new InvalidOperationException("The Knight is not ready for a save state.");
             string json = CaptureStateJson(game, hero);
             WriteStateSidecar(StatePath(slot, game.profileID), json);
+            DualSouls.Voices.VoiceSaveDataHost.OnSaveStateSaved(game.profileID, slot);
         }
 
         public static void LoadState(int slot, Action<string> completed = null)
         {
             ValidateSlot(slot);
             GameManager game = RequireGame();
-            LoadStateFile(StatePath(slot, game.profileID), completed);
+            LoadStateFile(StatePath(slot, game.profileID), completed, slot);
         }
 
-        static void LoadStateFile(string path, Action<string> completed = null)
+        static void LoadStateFile(string path, Action<string> completed = null, int stateSlot = 0)
         {
             if (!File.Exists(path)) throw new FileNotFoundException("The selected save-state slot is empty.", path);
             var info = new FileInfo(path);
@@ -378,6 +379,7 @@ namespace DualSouls.Mods.HollowKnight
             DualSouls.Saves.SaveMarks.ToolUsed("load_from_slot");
             envelope.save.playerData = DualSouls.Saves.LiveSave.Fill(game.playerData, envelope.save.playerData);
             load.Invoke(game, new object[] { envelope.save, currentProfileId });
+            if (stateSlot > 0) DualSouls.Voices.VoiceSaveDataHost.OnSaveStateLoaded(currentProfileId, stateSlot);
             // The hero reads PlayerData.instance only in Start and Respawn, so without
             // this its health and silk would keep going to the replaced object.
             HeroController hero = HeroController.UnsafeInstance;

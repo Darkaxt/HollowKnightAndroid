@@ -12,7 +12,6 @@ namespace DualSouls.Voices
     public static class VoiceShops
     {
         public const float IseldaGreetingVolume = 0.4f;
-        public const float IseldaFirstMeetDelaySeconds = 2f;
         public const string IseldaMeetRecording = "ISELDA_MEET_0";
 
         /// <summary>
@@ -37,35 +36,28 @@ namespace DualSouls.Voices
         }
 
         /// <summary>
-        /// Decides how Iselda's "Shop Start" greeting audio should behave.
-        /// When her meeting recording is missing, the game's original greeting is left untouched.
+        /// Decides how Iselda's "Shop Start" greeting audio should behave without ever
+        /// touching PlayerData.metIselda. When her meeting recording is missing, the game's
+        /// original greeting and FsmFloat volume object are restored untouched.
         /// </summary>
         public static void ResolveIseldaGreeting(
-            bool metIselda,
+            bool firstMeetingNow,
             bool hasMeetRecording,
             float defaultVolume,
             out bool enableGreeting,
             out float volume,
-            out bool scheduleSetMetIselda)
+            out bool useOriginalVolume)
         {
             if (!hasMeetRecording)
             {
                 enableGreeting = true;
                 volume = defaultVolume;
-                scheduleSetMetIselda = false;
+                useOriginalVolume = true;
                 return;
             }
+            useOriginalVolume = false;
             volume = IseldaGreetingVolume;
-            if (!metIselda)
-            {
-                enableGreeting = false;
-                scheduleSetMetIselda = true;
-            }
-            else
-            {
-                enableGreeting = true;
-                scheduleSetMetIselda = false;
-            }
+            enableGreeting = !firstMeetingNow;
         }
     }
 }
