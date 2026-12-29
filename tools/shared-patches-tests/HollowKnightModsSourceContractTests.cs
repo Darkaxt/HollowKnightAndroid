@@ -203,7 +203,7 @@ public sealed class HollowKnightModsSourceContractTests
         // #185, #187: the Mods runtimes run these with or without it; a second call here would double them.
         string[] moved = { "HkNativeCharmPresets.Tick(", "HkCollectibles.TickLivePins", "HkStageHooks.RecordBench",
             "HkStageHooks.FindGamepad", "HkStageHooks.SetLegacyFlashMode", "HollowKnightMainScreen.Tick",
-            "HkMainScreenFixes.", "SsNativeLoadoutPresets.Tick", "SsCollectibles.TickLivePins" };
+            "HkMainScreenFixes.", "HkHeroLight.", "SsNativeLoadoutPresets.Tick", "SsCollectibles.TickLivePins" };
         int files = 0;
         foreach (string path in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "source-contracts")))
         {
