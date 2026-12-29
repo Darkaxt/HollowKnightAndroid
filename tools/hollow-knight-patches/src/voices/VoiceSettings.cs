@@ -194,8 +194,7 @@ namespace DualSouls.Voices
                 if (string.Equals(key, VolumeKey, StringComparison.Ordinal))
                 {
                     int parsed;
-                    if (TryParseVolume(val, out parsed))
-                        _volume = parsed;
+                    _volume = TryParseVolume(val, out parsed) ? parsed : DefaultVolume;
                 }
                 else if (string.Equals(key, PageOpenedKey, StringComparison.Ordinal))
                 {

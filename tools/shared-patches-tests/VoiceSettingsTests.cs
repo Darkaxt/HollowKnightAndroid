@@ -96,4 +96,15 @@ public class VoiceSettingsTests : IDisposable
         Assert.Contains("page_opened=1\n", File.ReadAllText(path));
         Assert.Contains("other=keep\n", File.ReadAllText(path));
     }
+
+    [Fact]
+    public void Last_volume_line_alone_counts_and_invalid_last_resets_to_default()
+    {
+        string path = Path.Combine(_dir, "settings.txt");
+        File.WriteAllText(path, "volume=3\nvolume=99\n");
+        Assert.Equal(VoiceSettings.DefaultVolume, new VoiceSettings(path).Volume);
+
+        File.WriteAllText(path, "volume=99\nvolume=4\n");
+        Assert.Equal(4, new VoiceSettings(path).Volume);
+    }
 }
