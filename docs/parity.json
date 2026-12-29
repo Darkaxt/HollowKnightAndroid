@@ -2797,7 +2797,9 @@
     "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
     "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
     "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
-    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs"
+    "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+    "tools/mod-weaver/Builtin.cs",
+    "tools/mod-weaver/Program.cs"
    ],
    "checks": [
     {
