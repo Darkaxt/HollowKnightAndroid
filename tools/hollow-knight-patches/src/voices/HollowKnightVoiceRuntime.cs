@@ -19,7 +19,7 @@ namespace DualSouls.Voices
         const string UseStopVariable = "Use Stop";
 
         readonly VoiceAudioMute _mute = new VoiceAudioMute();
-        readonly Dictionary<string, AudioSource> _trackedSources = new Dictionary<string, AudioSource>(StringComparer.Ordinal);
+        readonly VoiceTrackedSources<AudioSource> _trackedSources = new VoiceTrackedSources<AudioSource>();
         readonly HashSet<string> _skippedFsmEdits = new HashSet<string>(StringComparer.Ordinal);
 
         PlayMakerFSM _dialogueFsm;
@@ -136,31 +136,37 @@ namespace DualSouls.Voices
 
         // ── V7: original character sounds ──────────────────────────────────
 
-        public bool HandleOneShot(AudioPlayerOneShot action)
+        public bool HandleOneShot(AudioPlayerOneShot action, Action<System.Collections.IEnumerator> startCoroutine)
         {
             if (_replayingHeldBack || action == null || action.Fsm == null) return false;
             string[] clips = ExtractClipNames(action.audioClips);
+            GameObject owner = action.Fsm.GameObject;
+            float delay = action.delay != null && !action.delay.IsNone ? action.delay.Value : 0f;
             bool held = _mute.ShouldHoldBack(action.Fsm.Name, clips, () =>
             {
-                _replayingHeldBack = true;
-                try { action.OnEnter(); }
-                finally { _replayingHeldBack = false; }
-            });
+                if (delay > 0f && startCoroutine != null)
+                    startCoroutine(ReplayDelayed(owner, delay, () => ReplayWithZeroDelay(action.delay, action.OnEnter)));
+                else
+                    ReplayNow(action.OnEnter);
+            }, () => owner != null && owner.activeInHierarchy, Time.unscaledTime);
             if (held) action.Finish();
             return held;
         }
 
-        public bool HandleOneShotSingle(AudioPlayerOneShotSingle action)
+        public bool HandleOneShotSingle(AudioPlayerOneShotSingle action, Action<System.Collections.IEnumerator> startCoroutine)
         {
             if (_replayingHeldBack || action == null || action.Fsm == null) return false;
             var clip = action.audioClip != null ? action.audioClip.Value as AudioClip : null;
             string[] clips = clip != null ? new[] { clip.name } : new string[0];
+            GameObject owner = action.Fsm.GameObject;
+            float delay = action.delay != null && !action.delay.IsNone ? action.delay.Value : 0f;
             bool held = _mute.ShouldHoldBack(action.Fsm.Name, clips, () =>
             {
-                _replayingHeldBack = true;
-                try { action.OnEnter(); }
-                finally { _replayingHeldBack = false; }
-            });
+                if (delay > 0f && startCoroutine != null)
+                    startCoroutine(ReplayDelayed(owner, delay, () => ReplayWithZeroDelay(action.delay, action.OnEnter)));
+                else
+                    ReplayNow(action.OnEnter);
+            }, () => owner != null && owner.activeInHierarchy, Time.unscaledTime);
             if (held) action.Finish();
             return held;
         }
@@ -172,48 +178,73 @@ namespace DualSouls.Voices
             AudioSource source = owner != null ? owner.GetComponent<AudioSource>() : null;
             AudioClip clip = action.oneShotClip != null ? action.oneShotClip.Value as AudioClip : null;
             if (clip == null && source != null) clip = source.clip;
-            if (source != null && clip != null && VoiceAudioMute.IsMutedClip(clip.name))
-                TrackSource(clip.name, source);
             string[] clips = clip != null ? new[] { clip.name } : new string[0];
-            bool held = _mute.ShouldHoldBack(action.Fsm.Name, clips, () =>
-            {
-                _replayingHeldBack = true;
-                try { action.OnEnter(); }
-                finally { _replayingHeldBack = false; }
-            });
+            GameObject fsmOwner = action.Fsm.GameObject;
+            bool held = _mute.ShouldHoldBack(action.Fsm.Name, clips, () => ReplayNow(action.OnEnter),
+                () => fsmOwner != null && fsmOwner.activeInHierarchy, Time.unscaledTime);
+            if (source != null && clip != null && VoiceAudioMute.IsMutedClip(clip.name))
+                TrackSource(source, held);
             if (held) action.Finish();
             return held;
         }
 
-        /// <summary>Open interface for row 21 (shop, relic, Fluke Hermit) in the next part.</summary>
-        public void TrackSource(string clipName, AudioSource source)
+        void ReplayNow(Action onEnter)
         {
-            if (!string.IsNullOrEmpty(clipName) && source != null)
-                _trackedSources[clipName] = source;
+            _replayingHeldBack = true;
+            try { onEnter(); }
+            finally { _replayingHeldBack = false; }
+        }
+
+        void ReplayWithZeroDelay(FsmFloat delayVar, Action onEnter)
+        {
+            float saved = delayVar != null ? delayVar.Value : 0f;
+            if (delayVar != null) delayVar.Value = 0f;
+            try { ReplayNow(onEnter); }
+            finally { if (delayVar != null) delayVar.Value = saved; }
+        }
+
+        static System.Collections.IEnumerator ReplayDelayed(GameObject owner, float delay, Action replay)
+        {
+            yield return new WaitForSeconds(delay);
+            if (owner != null && owner.activeInHierarchy) replay();
+        }
+
+        /// <summary>Open interface for row 21 (shop, relic, Fluke Hermit) in the next part.</summary>
+        public void TrackSource(AudioSource source, bool heldByUs = false)
+        {
+            _trackedSources.Track(source, heldByUs);
+        }
+
+        /// <summary>Row 19: once on the first page with a recording, find active muted-clip sources started by the game.</summary>
+        public void ScanActiveMutedSources()
+        {
+            AudioSource[] all = UnityEngine.Object.FindObjectsOfType<AudioSource>();
+            if (all == null) return;
+            for (int i = 0; i < all.Length; i++)
+            {
+                AudioSource src = all[i];
+                if (src != null && src.isPlaying && src.clip != null && VoiceAudioMute.IsMutedClip(src.clip.name))
+                    _trackedSources.Track(src, false);
+            }
         }
 
         public void MuteTrackedSources()
         {
-            PruneTrackedSources();
-            foreach (KeyValuePair<string, AudioSource> pair in _trackedSources)
-            {
-                AudioSource src = pair.Value;
-                if (src != null && src.clip != null && VoiceAudioMute.IsMutedClip(src.clip.name))
-                    src.mute = true;
-            }
+            _trackedSources.MuteAll(
+                src => src != null,
+                src => src.mute,
+                src => src.isPlaying,
+                (src, m) => src.mute = m);
         }
 
         public void UnmuteTrackedSources()
         {
-            PruneTrackedSources();
-            foreach (KeyValuePair<string, AudioSource> pair in _trackedSources)
-            {
-                AudioSource src = pair.Value;
-                if (src == null) continue;
-                src.mute = false;
-                if (src.loop && !src.isPlaying && src.gameObject.activeInHierarchy)
-                    src.Play();
-            }
+            _trackedSources.RestoreAll(
+                src => src != null,
+                src => src.loop && src.gameObject.activeInHierarchy,
+                src => src.isPlaying,
+                (src, m) => src.mute = m,
+                src => src.Play());
         }
 
         public void ResetScene()
@@ -223,21 +254,6 @@ namespace DualSouls.Voices
             _trackedSources.Clear();
             _dialogueFsm = null;
             _dialogueFsmPatched = false;
-        }
-
-        void PruneTrackedSources()
-        {
-            List<string> dead = null;
-            foreach (KeyValuePair<string, AudioSource> pair in _trackedSources)
-            {
-                if (pair.Value == null)
-                {
-                    if (dead == null) dead = new List<string>();
-                    dead.Add(pair.Key);
-                }
-            }
-            if (dead == null) return;
-            for (int i = 0; i < dead.Count; i++) _trackedSources.Remove(dead[i]);
         }
 
         static FsmState FindState(PlayMakerFSM fsm, string name)

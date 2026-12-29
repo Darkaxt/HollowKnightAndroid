@@ -121,24 +121,29 @@ namespace DualSouls.Voices
                 string rawText;
                 int firstCharIdx;
                 HollowKnightVoiceRuntime.TryReadPageText(box, shown, out rawText, out firstCharIdx);
+                string scene = SceneManager.GetActiveScene().name;
+                bool hasDreamNail = HollowKnightVoiceRuntime.HasDreamNail();
+                bool isEnglish = HollowKnightVoiceRuntime.IsEnglish();
+                bool usePaleCourtSheo = v._paleCourtSheoPending && conversation == VoiceDialogue.SheoDreamKey;
+                int englishPages = isEnglish ? 0 : VoiceDialogue.CountRecordingPages(
+                    conversation, scene, hasDreamNail, usePaleCourtSheo, Has);
+
                 bool isOverflow;
                 int page = VoiceDialogue.ResolveRecordingPage(
-                    shown, rawText, firstCharIdx, 0, v._lastLogicalPage, out isOverflow);
+                    shown, rawText, firstCharIdx, englishPages, v._lastLogicalPage, out isOverflow, isEnglish);
                 if (isOverflow) return;
                 if (page < 0)
                 {
                     Stop();
-                    if (shown == 1) v._runtime.Mute.ResolveFirstPage(false);
+                    if (shown == 1) v._runtime.Mute.ResolveFirstPage(false, Time.unscaledTime);
                     return;
                 }
                 v._lastLogicalPage = page;
 
-                string scene = SceneManager.GetActiveScene().name;
-                bool usePaleCourtSheo = v._paleCourtSheoPending && conversation == VoiceDialogue.SheoDreamKey;
                 if (usePaleCourtSheo) v._paleCourtSheoPending = false;
                 string recording = VoiceDialogue.BuildRecordingName(
-                    conversation, page, scene, HollowKnightVoiceRuntime.HasDreamNail(),
-                    usePaleCourtSheo, UnityEngine.Random.Range);
+                    conversation, page, scene, hasDreamNail,
+                    usePaleCourtSheo, count => UnityEngine.Random.Range(0, count));
                 if (recording == null) return;
 
                 VoiceEffect effect = VoiceRooms.ForConversation(conversation,
@@ -146,7 +151,11 @@ namespace DualSouls.Voices
                 // A page without a recording is silent, never the end of the page before it.
                 bool played = Play(recording, effect, VoiceRooms.TrimForPage(page));
                 if (!played) Stop();
-                if (shown == 1) v._runtime.Mute.ResolveFirstPage(played);
+                if (shown == 1)
+                {
+                    v._runtime.Mute.ResolveFirstPage(played, Time.unscaledTime);
+                    if (played) v._runtime.ScanActiveMutedSources();
+                }
                 if (played) v._runtime.MuteTrackedSources();
             }
             catch (Exception e) { HookFailed(e); }
@@ -192,9 +201,9 @@ namespace DualSouls.Voices
             try
             {
                 var oneShot = action as HutongGames.PlayMaker.Actions.AudioPlayerOneShot;
-                if (oneShot != null) return _current._runtime.HandleOneShot(oneShot);
+                if (oneShot != null) return _current._runtime.HandleOneShot(oneShot, c => _current.StartCoroutine(c));
                 var single = action as HutongGames.PlayMaker.Actions.AudioPlayerOneShotSingle;
-                if (single != null) return _current._runtime.HandleOneShotSingle(single);
+                if (single != null) return _current._runtime.HandleOneShotSingle(single, c => _current.StartCoroutine(c));
                 var simple = action as HutongGames.PlayMaker.Actions.AudioPlaySimple;
                 if (simple != null) return _current._runtime.HandlePlaySimple(simple);
             }
@@ -265,7 +274,6 @@ namespace DualSouls.Voices
 
         void OnApplicationFocus(bool hasFocus)
         {
-            _appPaused = !hasFocus;
             if (hasFocus && _settings != null && _settings.ReloadIfChanged() && _source != null)
                 _source.volume = Volume();
         }

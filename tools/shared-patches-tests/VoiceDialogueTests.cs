@@ -63,9 +63,23 @@ public class VoiceDialogueTests
 
         // Translation with an extra <page> beyond English's 2 pages stays silent.
         string translated = "Uno<page>Dos<page>Tres";
-        int extra = VoiceDialogue.ResolveRecordingPage(3, translated, translated.IndexOf("Tres"), 2, 1, out overflow);
+        int extra = VoiceDialogue.ResolveRecordingPage(3, translated, translated.IndexOf("Tres"), 2, 1, out overflow, isEnglish: false);
         Assert.Equal(-1, extra);
         Assert.False(overflow);
+
+        // Non-English text with a different <page> count than English plays nothing even on page 1.
+        int mismatchFirst = VoiceDialogue.ResolveRecordingPage(1, translated, 0, 2, -1, out overflow, isEnglish: false);
+        Assert.Equal(-1, mismatchFirst);
+
+        // Non-English text with the same <page> count maps normally.
+        string translatedMatch = "Uno<page>Dos";
+        int matchSecond = VoiceDialogue.ResolveRecordingPage(2, translatedMatch, translatedMatch.IndexOf("Dos"), 2, 0, out overflow, isEnglish: false);
+        Assert.Equal(1, matchSecond);
+
+        // CountRecordingPages counts consecutive recordings through BuildRecordingName.
+        int count = VoiceDialogue.CountRecordingPages("DREAM", "Room_Ouiji", true, false,
+            name => name == "DREAM_JIJI_0" || name == "DREAM_JIJI_1");
+        Assert.Equal(2, count);
     }
 
     [Fact]

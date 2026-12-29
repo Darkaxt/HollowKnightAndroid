@@ -178,13 +178,16 @@ internal static partial class Builtin
             });
             if (!WeaveLanguageModule(loc.MainModule, "TeamCherry.Localization.Language", after, notes))
                 return false;
+            var tmpPath = locPath + ".tmp";
             try
             {
-                loc.Write(locPath);
+                loc.Write(tmpPath);
+                File.Move(tmpPath, locPath, overwrite: true);
                 notes.Add("Hollow Knight voices (language): TeamCherry.Localization.dll rewritten");
             }
             catch (Exception e)
             {
+                try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { }
                 notes.Add($"Hollow Knight voices (language): could not write {LocalizationAssembly} ({e.GetType().Name}: {e.Message})");
             }
             return false;

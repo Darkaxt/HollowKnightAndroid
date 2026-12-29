@@ -137,7 +137,17 @@ namespace DualSouls.Voices
             "Iselda_Shop_Open",
         };
 
-        readonly List<Action> _heldBack = new List<Action>();
+        public const float MaxHoldAgeSeconds = 3f;
+
+        struct HeldSound
+        {
+            public Func<bool> IsAlive;
+            public float HeldAtSeconds;
+            public Action Replay;
+        }
+
+        readonly List<HeldSound> _heldBack = new List<HeldSound>();
+        bool _conversationSilent;
 
         public static bool IsMutedClip(string clipName)
         {
@@ -154,10 +164,17 @@ namespace DualSouls.Voices
 
         /// <summary>
         /// Decides whether a PlayMaker audio action should be held back until the first
-        /// dialogue page resolves. Returns true when held back (the caller must not play now).
+        /// dialogue page resolves. Once the open conversation has turned out silent,
+        /// nothing is held back until the box hides.
         /// </summary>
-        public bool ShouldHoldBack(string fsmName, string[] clipNames, Action replayWhenSilent)
+        public bool ShouldHoldBack(
+            string fsmName,
+            string[] clipNames,
+            Action replayWhenSilent,
+            Func<bool> isAlive = null,
+            float nowSeconds = 0f)
         {
+            if (_conversationSilent) return false;
             if (clipNames != null)
             {
                 for (int i = 0; i < clipNames.Length; i++)
@@ -177,23 +194,38 @@ namespace DualSouls.Voices
             }
 
             if (!isConversation && !matchesMuteList) return false;
-            if (replayWhenSilent != null) _heldBack.Add(replayWhenSilent);
+            if (replayWhenSilent != null)
+            {
+                _heldBack.Add(new HeldSound
+                {
+                    IsAlive = isAlive,
+                    HeldAtSeconds = nowSeconds,
+                    Replay = replayWhenSilent,
+                });
+            }
             return true;
         }
 
         /// <summary>
         /// Called once the first page of a dialogue resolves. When a recording played,
-        /// held-back sounds are discarded; otherwise they are released and played now.
+        /// held-back sounds are discarded; otherwise recent sounds from live FSMs replay
+        /// and further sounds in this silent conversation are not held back.
         /// </summary>
-        public void ResolveFirstPage(bool recordingPlayed)
+        public void ResolveFirstPage(bool recordingPlayed, float nowSeconds = 0f)
         {
+            _conversationSilent = !recordingPlayed;
             if (_heldBack.Count == 0) return;
             if (!recordingPlayed)
             {
-                var pending = new List<Action>(_heldBack);
+                var pending = new List<HeldSound>(_heldBack);
                 _heldBack.Clear();
                 for (int i = 0; i < pending.Count; i++)
-                    pending[i]();
+                {
+                    HeldSound entry = pending[i];
+                    if (nowSeconds - entry.HeldAtSeconds >= MaxHoldAgeSeconds) continue;
+                    if (entry.IsAlive != null && !entry.IsAlive()) continue;
+                    entry.Replay();
+                }
                 return;
             }
             _heldBack.Clear();
@@ -201,9 +233,103 @@ namespace DualSouls.Voices
 
         public void ClearHeldBack()
         {
+            _conversationSilent = false;
             _heldBack.Clear();
         }
 
         public int HeldBackCount { get { return _heldBack.Count; } }
+    }
+
+    /// <summary>
+    /// Tracks game AudioSources by reference so we only mute sources that are not already
+    /// muted, restore only what we muted, and restart a loop only if we paused/held it.
+    /// </summary>
+    public sealed class VoiceTrackedSources<TSource> where TSource : class
+    {
+        sealed class Entry
+        {
+            public bool MutedByUs;
+            public bool WasPlayingWhenMuted;
+            public bool HeldByUs;
+        }
+
+        readonly Dictionary<TSource, Entry> _entries = new Dictionary<TSource, Entry>();
+
+        public int Count { get { return _entries.Count; } }
+
+        public void Track(TSource source, bool heldByUs = false)
+        {
+            if (source == null) return;
+            Entry entry;
+            if (!_entries.TryGetValue(source, out entry))
+            {
+                entry = new Entry();
+                _entries[source] = entry;
+            }
+            if (heldByUs) entry.HeldByUs = true;
+        }
+
+        public void MuteAll(
+            Func<TSource, bool> isAlive,
+            Func<TSource, bool> isMuted,
+            Func<TSource, bool> isPlaying,
+            Action<TSource, bool> setMute)
+        {
+            Prune(isAlive);
+            foreach (KeyValuePair<TSource, Entry> pair in _entries)
+            {
+                TSource src = pair.Key;
+                Entry entry = pair.Value;
+                if (entry.MutedByUs || isMuted(src)) continue;
+                entry.WasPlayingWhenMuted = isPlaying(src);
+                entry.MutedByUs = true;
+                setMute(src, true);
+            }
+        }
+
+        public void RestoreAll(
+            Func<TSource, bool> isAlive,
+            Func<TSource, bool> isLoop,
+            Func<TSource, bool> isPlaying,
+            Action<TSource, bool> setMute,
+            Action<TSource> play)
+        {
+            Prune(isAlive);
+            foreach (KeyValuePair<TSource, Entry> pair in _entries)
+            {
+                TSource src = pair.Key;
+                Entry entry = pair.Value;
+                bool shouldRestart = entry.HeldByUs || entry.WasPlayingWhenMuted;
+                if (entry.MutedByUs)
+                {
+                    setMute(src, false);
+                    entry.MutedByUs = false;
+                }
+                if (shouldRestart && isLoop(src) && !isPlaying(src))
+                    play(src);
+                entry.WasPlayingWhenMuted = false;
+                entry.HeldByUs = false;
+            }
+        }
+
+        public void Clear()
+        {
+            _entries.Clear();
+        }
+
+        void Prune(Func<TSource, bool> isAlive)
+        {
+            List<TSource> dead = null;
+            foreach (TSource src in _entries.Keys)
+            {
+                if (!isAlive(src))
+                {
+                    if (dead == null) dead = new List<TSource>();
+                    dead.Add(src);
+                }
+            }
+            if (dead == null) return;
+            for (int i = 0; i < dead.Count; i++) _entries.Remove(dead[i]);
+        }
     }
 }

@@ -111,10 +111,30 @@ namespace DualSouls.Voices
         }
 
         /// <summary>
+        /// Counts consecutive English recordings for a conversation starting from page 0.
+        /// </summary>
+        public static int CountRecordingPages(
+            string conversation,
+            string scene,
+            bool hasDreamNail,
+            bool hasPaleCourtSheoKey,
+            Func<string, bool> hasRecording)
+        {
+            if (string.IsNullOrEmpty(conversation) || hasRecording == null) return 0;
+            int count = 0;
+            while (count < 64)
+            {
+                string name = BuildRecordingName(conversation, count, scene, hasDreamNail, hasPaleCourtSheoKey);
+                if (string.IsNullOrEmpty(name) || !hasRecording(name)) break;
+                count++;
+            }
+            return count;
+        }
+
+        /// <summary>
         /// Resolves which 0-based English recording page corresponds to a displayed page.
-        /// Returns -1 when the page has no corresponding English recording (e.g. a translated
-        /// text has extra &lt;page&gt; breaks) or when it is an overflow continuation of the
-        /// same logical page that already played.
+        /// In non-English languages, if the text's &lt;page&gt; count differs from the English
+        /// recording count, returns -1 so no mismatched recording plays.
         /// </summary>
         public static int ResolveRecordingPage(
             int shownPageOneBased,
@@ -122,10 +142,15 @@ namespace DualSouls.Voices
             int firstCharStringIndex,
             int englishLogicalPages,
             int lastPlayedLogicalPage,
-            out bool isOverflowContinuation)
+            out bool isOverflowContinuation,
+            bool isEnglish = true)
         {
             isOverflowContinuation = false;
             if (shownPageOneBased < 1) return -1;
+
+            if (!isEnglish && !string.IsNullOrEmpty(rawText) && englishLogicalPages > 0 &&
+                CountLogicalPages(rawText) != englishLogicalPages)
+                return -1;
 
             int segment;
             if (!string.IsNullOrEmpty(rawText) && firstCharStringIndex >= 0)
