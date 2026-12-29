@@ -155,10 +155,10 @@ class SettingsStore(
     val offersVoices: Boolean get() = profile.id == HollowKnightProfile.id
 
     /**
-     * Play the voice recordings the player supplied (see VoiceImport). Default
-     * OFF, and only ever switched on while there are recordings. Their volume is
-     * not here: the game changes it too, so it is in a file of its own
-     * (VoiceSettings).
+     * Play the voice recordings the launcher downloaded, or the player's own
+     * (see VoiceImport). Default OFF, and only ever switched on while there are
+     * recordings. Their volume is not here: the game changes it too, so it is in
+     * a file of its own (VoiceSettings).
      */
     var voices: Boolean
         get() = prefs.getBoolean(KEY_VOICES, false)

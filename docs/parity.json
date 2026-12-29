@@ -3437,6 +3437,11 @@
     "tools/mod-weaver/Builtin.Voices.cs",
     "tools/bundle-surgery/VoiceBundle.cs",
     "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/VoiceImport.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/VoiceDownload.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/VoiceSetup.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/VoiceFiles.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/VoiceSection.kt",
+    "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/VoiceSettings.kt",
     "tools/shared-patches/src/Port/PortSettings.cs",
     "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherActivity.kt",
     "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs",
@@ -3461,7 +3466,7 @@
       "voice=extras"
      ],
      "only_in": "hollow-knight",
-     "reason": "The recordings are of Hollow Knight's own lines. No recordings of Silksong's dialogue have been released that a player could bring.",
+     "reason": "The recordings are of Hollow Knight's own lines. No recordings of Silksong's dialogue have been released that the launcher could download.",
      "looked_at": "The web, Nexus and Thunderstore on 28 December 2026, when Silksong 1.1.33502 was current: only wishes, and a sequel idea of the same team that is on hold"
     }
    ]
