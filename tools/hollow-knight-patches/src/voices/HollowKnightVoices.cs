@@ -263,6 +263,7 @@ namespace DualSouls.Voices
             if (_current != null) { Destroy(gameObject); return; }
             _current = this;
             _settings = new VoiceSettings(Path.Combine(Path.Combine(Application.persistentDataPath, Folder), VoiceSettings.FileName));
+            VoicePage.EnsureAttached(gameObject);
             _source = gameObject.AddComponent<AudioSource>();
             _source.playOnAwake = false;
             _source.spatialBlend = 0f;
@@ -412,11 +413,6 @@ namespace DualSouls.Voices
             }
             if (_clip != null) Resources.UnloadAsset(_clip);
             _clip = null;
-        }
-
-        void OnGUI()
-        {
-            VoicePage.DrawFirstTimeNote();
         }
 
         void Update()

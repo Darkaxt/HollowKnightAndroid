@@ -271,6 +271,7 @@ namespace DualSouls.Voices
 
         public void MuteAll(
             Func<TSource, bool> isAlive,
+            Func<TSource, bool> isMutedClip,
             Func<TSource, bool> isMuted,
             Func<TSource, bool> isPlaying,
             Action<TSource, bool> setMute)
@@ -280,7 +281,7 @@ namespace DualSouls.Voices
             {
                 TSource src = pair.Key;
                 Entry entry = pair.Value;
-                if (entry.MutedByUs || isMuted(src)) continue;
+                if (entry.MutedByUs || !isMutedClip(src) || isMuted(src)) continue;
                 entry.WasPlayingWhenMuted = isPlaying(src);
                 entry.MutedByUs = true;
                 setMute(src, true);

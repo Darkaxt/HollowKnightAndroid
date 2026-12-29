@@ -74,6 +74,7 @@ public class VoiceAudioMuteTests
 
     sealed class FakeSource
     {
+        public string Clip = "Sly_talk";
         public bool Muted;
         public bool Playing;
         public bool Loop;
@@ -88,16 +89,19 @@ public class VoiceAudioMuteTests
         var playingLoop = new FakeSource { Muted = false, Playing = true, Loop = true };
         var stoppedLoop = new FakeSource { Muted = false, Playing = false, Loop = true };
         var heldLoop = new FakeSource { Muted = false, Playing = false, Loop = true };
+        var sharedAllowed = new FakeSource { Clip = "dream_enter", Muted = false, Playing = true, Loop = false };
 
         tracked.Track(alreadyMuted);
         tracked.Track(playingLoop);
         tracked.Track(stoppedLoop);
         tracked.Track(heldLoop, heldByUs: true);
+        tracked.Track(sharedAllowed);
 
-        tracked.MuteAll(_ => true, s => s.Muted, s => s.Playing, (s, m) => s.Muted = m);
+        tracked.MuteAll(_ => true, s => VoiceAudioMute.IsMutedClip(s.Clip), s => s.Muted, s => s.Playing, (s, m) => s.Muted = m);
         Assert.True(alreadyMuted.Muted);
         Assert.True(playingLoop.Muted);
         Assert.True(stoppedLoop.Muted);
+        Assert.False(sharedAllowed.Muted);
 
         // Simulate playingLoop stopping while muted.
         playingLoop.Playing = false;

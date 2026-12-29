@@ -122,10 +122,14 @@ namespace DualSouls.Voices
         {
             if (string.IsNullOrEmpty(conversation) || hasRecording == null) return 0;
             int count = 0;
+            string firstName = null;
             while (count < 64)
             {
                 string name = BuildRecordingName(conversation, count, scene, hasDreamNail, hasPaleCourtSheoKey);
                 if (string.IsNullOrEmpty(name) || !hasRecording(name)) break;
+                // Fixed-name conversations (warrior graves, outros, Pale Court Sheo) have one page.
+                if (count > 0 && string.Equals(name, firstName, StringComparison.Ordinal)) break;
+                if (count == 0) firstName = name;
                 count++;
             }
             return count;

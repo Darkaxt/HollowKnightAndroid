@@ -80,6 +80,16 @@ public class VoiceDialogueTests
         int count = VoiceDialogue.CountRecordingPages("DREAM", "Room_Ouiji", true, false,
             name => name == "DREAM_JIJI_0" || name == "DREAM_JIJI_1");
         Assert.Equal(2, count);
+
+        // Fixed-name conversations (warrior graves, outros, Pale Court Sheo) have 1 page, not 64.
+        Assert.Equal(1, VoiceDialogue.CountRecordingPages("XERO_INSPECT", "RestingGrounds_02", false, false,
+            name => name == "XERO_INSPECT_ALT_0"));
+        Assert.Equal(1, VoiceDialogue.CountRecordingPages("WHITE_DEFENDER_OUTRO_1a", "Waterways_15", true, false,
+            name => name == "WHITE_DEFENDER_OUTRO_1A_0"));
+        Assert.Equal(1, VoiceDialogue.CountRecordingPages("CC_OUTRO_1a", "Town", true, false,
+            name => name == "CC_OUTRO_1A_0"));
+        Assert.Equal(1, VoiceDialogue.CountRecordingPages("SHEO_DREAM", "Room_nailmaster_02", true, true,
+            name => name == "SHEO_DREAM_PC_0"));
     }
 
     [Fact]

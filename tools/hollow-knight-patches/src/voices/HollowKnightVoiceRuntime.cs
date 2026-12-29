@@ -232,6 +232,7 @@ namespace DualSouls.Voices
         {
             _trackedSources.MuteAll(
                 src => src != null,
+                src => src.clip != null && VoiceAudioMute.IsMutedClip(src.clip.name),
                 src => src.mute,
                 src => src.isPlaying,
                 (src, m) => src.mute = m);
