@@ -238,6 +238,28 @@ namespace SharedPatches.Tests
         }
 
         [Fact]
+        public void DeleteState_RemovesOnlyThatProfilesState()
+        {
+            var store = new VoiceSaveData(_root);
+            string hash = HashOf("slot-1-state");
+            store.LoadForSlot(1, hash);
+            store.Set("grub:abyss19", "4");
+            Assert.True(store.Flush(hash, true));
+            store.SaveState(1, 3, true);
+            store.SaveState(1, 4, true);
+            File.Copy(store.StatePath(1, 3), store.StatePath(2, 3), true);
+
+            store.DeleteState(1, 3);
+
+            Assert.False(File.Exists(store.StatePath(1, 3)));
+            Assert.True(File.Exists(store.StatePath(1, 4)));
+            Assert.True(File.Exists(store.StatePath(2, 3)));
+            Assert.True(File.Exists(store.SlotPath(1)));
+            Assert.Equal("4", store.Get("grub:abyss19"));
+            store.DeleteState(1, 3);
+        }
+
+        [Fact]
         public void DamagedFile_CountsAsEmptyAndIsKeptAside()
         {
             var store = new VoiceSaveData(_root);

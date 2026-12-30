@@ -75,6 +75,13 @@ namespace DualSouls.Voices
             Store.LoadState(profileSlot, stateSlot, hash);
         }
 
+        /// <summary>Also with the voices off, or their file would outlive the state it belongs to.</summary>
+        public static void OnSaveStateDeleted(int profileSlot, int stateSlot)
+        {
+            if (profileSlot < 1) return;
+            Store.DeleteState(profileSlot, stateSlot);
+        }
+
         static string SaveFilePath(int slot)
         {
             string root = _saveRoot ?? Application.persistentDataPath;

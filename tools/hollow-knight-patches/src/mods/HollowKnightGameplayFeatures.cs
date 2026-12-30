@@ -422,6 +422,7 @@ namespace DualSouls.Mods.HollowKnight
             GameManager game = RequireGame();
             string path = StatePath(slot, game.profileID);
             if (File.Exists(path)) File.Delete(path);
+            DualSouls.Voices.VoiceSaveDataHost.OnSaveStateDeleted(game.profileID, slot);
         }
 
         public static bool StateExists(int slot)

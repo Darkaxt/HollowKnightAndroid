@@ -312,6 +312,14 @@ namespace DualSouls.Voices
             DeleteQuietly(SlotPath(slot) + TempSuffix);
         }
 
+        /// <summary>Removes what was kept with one save state. The slot's own data stays.</summary>
+        public void DeleteState(int profileSlot, int stateSlot)
+        {
+            DrainPendingWrites();
+            DeleteQuietly(StatePath(profileSlot, stateSlot));
+            DeleteQuietly(StatePath(profileSlot, stateSlot) + TempSuffix);
+        }
+
         public void CopySlot(int fromSlot, int toSlot, string targetSaveHash)
         {
             if (fromSlot < 1 || toSlot < 1 || fromSlot == toSlot) return;

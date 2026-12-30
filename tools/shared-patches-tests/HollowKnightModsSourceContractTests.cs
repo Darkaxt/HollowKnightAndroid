@@ -163,6 +163,15 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
+    public void ADeletedStateTakesTheVoicesFileWithIt()
+    {
+        // #224: the same profile and state as the save state itself.
+        string features = Source("HollowKnightGameplayFeatures.cs");
+        Assert.Contains("VoiceSaveDataHost.OnSaveStateSaved(game.profileID, slot);", features, StringComparison.Ordinal);
+        Assert.Contains("VoiceSaveDataHost.OnSaveStateDeleted(game.profileID, slot);", features, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void BothGamesKeepTheirBenchesPerSlot()
     {
         // #183. Silksong's part runs only in the game, so its source is held against Hollow Knight's.
