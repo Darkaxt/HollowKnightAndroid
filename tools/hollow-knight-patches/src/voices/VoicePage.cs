@@ -795,22 +795,61 @@ namespace DualSouls.Voices
     sealed class VoiceFirstTimeNote : MonoBehaviour
     {
         const string NoteText = "Voices enabled: open Options > Audio > VOICES or Mods > VOICES to adjust volume.";
-        GUIStyle _boxStyle;
-        int _lastScreenHeight;
 
         void OnGUI()
         {
-            if (_boxStyle == null || _lastScreenHeight != Screen.height)
+            VoiceNoteBox.Draw(0, NoteText);
+        }
+    }
+
+    /// <summary>
+    /// Tells that the recordings are still being opened. Added only when there is
+    /// something to say and removed afterwards, so OnGUI never stays behind.
+    /// </summary>
+    sealed class VoiceLoadingNote : MonoBehaviour
+    {
+        VoiceLoading _loading;
+        string _text;
+
+        internal static void ShowIfNeeded(GameObject host, VoiceLoading loading)
+        {
+            if (loading.Text(Time.realtimeSinceStartup) == null || host.GetComponent<VoiceLoadingNote>() != null) return;
+            host.AddComponent<VoiceLoadingNote>()._loading = loading;
+        }
+
+        void Update()
+        {
+            _text = _loading.Text(Time.realtimeSinceStartup);
+            if (_text == null) Destroy(this);
+        }
+
+        void OnGUI()
+        {
+            if (_text != null) VoiceNoteBox.Draw(1, _text);
+        }
+    }
+
+    /// <summary>The box of the notes above the game; each line has its own place, so none covers another.</summary>
+    static class VoiceNoteBox
+    {
+        const float Top = 14f;
+        const float Gap = 8f;
+        static GUIStyle _style;
+        static int _lastScreenHeight;
+
+        internal static void Draw(int line, string text)
+        {
+            if (_style == null || _lastScreenHeight != Screen.height)
             {
                 _lastScreenHeight = Screen.height;
-                _boxStyle = new GUIStyle(GUI.skin.box);
-                _boxStyle.fontSize = Math.Max(16, Screen.height / 45);
-                _boxStyle.alignment = TextAnchor.MiddleCenter;
-                _boxStyle.wordWrap = true;
+                _style = new GUIStyle(GUI.skin.box);
+                _style.fontSize = Math.Max(16, Screen.height / 45);
+                _style.alignment = TextAnchor.MiddleCenter;
+                _style.wordWrap = true;
             }
             float w = Math.Min(Screen.width * 0.72f, 760f);
-            float h = _boxStyle.fontSize * 2.4f;
-            GUI.Box(new Rect((Screen.width - w) * 0.5f, 14f, w, h), NoteText, _boxStyle);
+            float h = _style.fontSize * 2.4f;
+            GUI.Box(new Rect((Screen.width - w) * 0.5f, Top + line * (h + Gap), w, h), text, _style);
         }
     }
 

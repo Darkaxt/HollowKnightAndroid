@@ -40,6 +40,7 @@ namespace DualSouls.Voices
         readonly List<AssetBundle> _bundles = new List<AssetBundle>();
         readonly HollowKnightVoiceRuntime _runtime = new HollowKnightVoiceRuntime();
         readonly VoiceScenes _scenes = new VoiceScenes();
+        readonly VoiceLoading _loading = new VoiceLoading();
 
         VoiceScenePatcher _scenePatcher;
         VoiceSettings _settings;
@@ -366,10 +367,17 @@ namespace DualSouls.Voices
                 bool mainA = Path.GetFileName(a) == MainFile, mainB = Path.GetFileName(b) == MainFile;
                 return mainA != mainB ? (mainA ? -1 : 1) : string.CompareOrdinal(a, b);
             });
-            foreach (string file in files)
+            _loading.Begin(files.Length, began);
+            for (int i = 0; i < files.Length; i++)
             {
+                string file = files[i];
                 AssetBundleCreateRequest request = AssetBundle.LoadFromFileAsync(file);
-                yield return request;
+                while (!request.isDone)
+                {
+                    _loading.Report(i, request.progress);
+                    VoiceLoadingNote.ShowIfNeeded(gameObject, _loading);
+                    yield return null;
+                }
                 AssetBundle bundle = request.assetBundle;
                 if (bundle == null)
                 {
@@ -390,6 +398,8 @@ namespace DualSouls.Voices
                 }
             }
             _loadSeconds = Time.realtimeSinceStartup - began;
+            _loading.End(_recordings.Count > 0, Time.realtimeSinceStartup);
+            VoiceLoadingNote.ShowIfNeeded(gameObject, _loading);
             _status = _recordings.Count > 0 ? "ready" : files.Length > 0 ? "no usable recordings" : "no recordings installed";
             Debug.Log("[HK voices] " + _status + ": " + _recordings.Count + " lines in " + _loadSeconds.ToString("0.00") + " s");
         }
