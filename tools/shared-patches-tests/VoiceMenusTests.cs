@@ -177,6 +177,26 @@ public sealed class VoiceMenusTests
     }
 
     [Fact]
+    public void UnvoicedLowerItemCancelsPendingAndStopsPlayingPriorItem()
+    {
+        var menus = new VoiceMenus();
+        // Tap a voiced item, then tap an unvoiced item (e.g. Essence) during its delay: prior item never starts.
+        menus.Request(VoiceMenuSource.LowerInventory, "INV_DESC_DREAMNAIL_A", VoiceEffect.None, 1.0f, true, true, AllExist, null);
+        Assert.True(menus.HasPending);
+        Assert.Equal(VoiceMenuActionKind.None,
+            menus.Request(VoiceMenuSource.LowerInventory, "", VoiceEffect.None, 1.1f, true, true, AllExist, null).Kind);
+        Assert.False(menus.HasPending);
+        Assert.Equal(VoiceMenuActionKind.None, menus.Tick(1.5f, true, true, null).Kind);
+
+        // Tap a voiced item, let it start playing, then tap an unvoiced item: prior item stops immediately.
+        menus.Request(VoiceMenuSource.LowerInventory, "INV_DESC_DREAMNAIL_A", VoiceEffect.None, 2.0f, true, true, AllExist, null);
+        Assert.Equal(VoiceMenuActionKind.Play, menus.Tick(2.3f, true, true, null).Kind);
+        var stop = menus.Request(VoiceMenuSource.LowerInventory, "", VoiceEffect.None, 2.5f, true, true, AllExist, "INV_DESC_DREAMNAIL_A_0");
+        Assert.Equal(VoiceMenuActionKind.Stop, stop.Kind);
+        Assert.False(menus.HasPending);
+    }
+
+    [Fact]
     public void CharmDescriptionKeyCoversBrokenUnbreakableRoyalAndGrimm()
     {
         Assert.Equal("CHARM_DESC_23_BROKEN", VoiceMenus.CharmDescriptionKey(23, true, false, 0, 0));

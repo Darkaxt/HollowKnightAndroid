@@ -423,8 +423,8 @@ namespace HollowKnightPatches.Lower
                 _grid.SetExternalTarget(new Rect(layoutRect.x, layoutRect.y - bodyY, layoutRect.width, layoutRect.height),
                                         DsFrame.SelectionCursor().GlowColor, name);
                 string dk;
-                if (_nameDescKeys.TryGetValue(name, out dk))
-                    DualSouls.Voices.VoiceMenusHost.OnLowerItemSelected(DualSouls.Voices.VoiceMenuSource.LowerInventory, dk);
+                if (string.IsNullOrEmpty(name) || !_nameDescKeys.TryGetValue(name, out dk)) dk = "";
+                DualSouls.Voices.VoiceMenusHost.OnLowerItemSelected(DualSouls.Voices.VoiceMenuSource.LowerInventory, dk);
             };
 
             _grid.EmptyMessage = "Nothing collected yet";
@@ -468,9 +468,12 @@ namespace HollowKnightPatches.Lower
                 if (_knight.OnTap(p)) return;
                 _grid.OnGesture(g);
                 string hitKey = _grid.KeyAt(p);
-                string dk;
-                if (hitKey != null && _itemDescKeys.TryGetValue(hitKey, out dk))
+                if (hitKey != null)
+                {
+                    string dk;
+                    if (!_itemDescKeys.TryGetValue(hitKey, out dk)) dk = "";
                     DualSouls.Voices.VoiceMenusHost.OnLowerItemSelected(DualSouls.Voices.VoiceMenuSource.LowerInventory, dk);
+                }
                 return;
             }
             _grid.OnGesture(g);
@@ -584,6 +587,9 @@ namespace HollowKnightPatches.Lower
 
         void Collect(PlayerData pd)
         {
+            _itemDescKeys.Clear();
+            _nameDescKeys.Clear();
+
             // The Knight's own kit goes to the character column: the nail, Focus
             // with the spells, nail arts and Dream Nail round it, the mask and
             // vessel pieces, geo and essence.
