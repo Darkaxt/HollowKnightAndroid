@@ -210,6 +210,7 @@ namespace HkMainScreenModel
         internal static bool BenchHere = true;
         internal static bool RespawnIsBenchHere(GameManager game, PlayerData player) => BenchHere;
         internal static void EndPause(GameManager game) { }
+        internal static void EndRest(PlayerData player) => ClearRest(player);
         internal static void Tick(bool equipAnywhere)
         {
             PlayerData player = GameManager.UnsafeInstance?.playerData;

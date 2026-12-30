@@ -199,9 +199,9 @@ public sealed class HollowKnightModsSourceContractTests
     public void BothGamesMarkTheSaveBeforeABenchJourneyOrALoadChangesTheGame()
     {
         foreach (string name in new[] { "HkStageHooks.cs", "SilksongGameplayFeatures.Travel.cs" })
-            Assert.Matches(@"SaveMarks\.ToolUsed\(""bench_teleport""\);\s+(game\.playerData|player)\.SetBenchRespawn\(", Source(name));
+            Assert.Matches(@"SaveMarks\.ToolUsed\(""bench_teleport""\);\s+(HollowKnightGameplayFeatures\.)?EndRest\((game\.playerData|player)\);\s+(game\.playerData|player)\.SetBenchRespawn\(", Source(name));
         foreach (string name in new[] { "HollowKnightGameplayFeatures.cs", "SilksongGameplayFeatures.Travel.cs" })
-            Assert.Matches(@"SaveMarks\.ToolUsed\(""load_from_slot""\);\s+\S+ = DualSouls\.Saves\.LiveSave\.Fill\(", Source(name));
+            Assert.Matches(@"SaveMarks\.ToolUsed\(""load_from_slot""\);\s+EndRest\(game\.playerData\);\s+//.*\s+(envelope\.)?save\.playerData\.atBench = false;\s+\S+ = DualSouls\.Saves\.LiveSave\.Fill\(", Source(name));
     }
 
     [Fact]
@@ -214,6 +214,14 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
+    public void TheTravelCommandEndsTheRestInBothGames()
+    {
+        // #256: the journeys of the rows are held in the tests beside this one.
+        foreach (string name in new[] { "HKDualScreen.Commands.cs", "DualScreenV2.Commands.cs" })
+            Assert.Matches(@"GameplayFeatures\.EndRest\(gm\.playerData\);\s+gm\.BeginSceneTransition\(", Source(name));
+    }
+
+    [Fact]
     public void BothGamesEndThePauseBeforeEveryJourneyFromTheMenu()
     {
         // #215: also before the save is marked, so that a refused journey changes nothing.
@@ -223,13 +231,13 @@ public sealed class HollowKnightModsSourceContractTests
         {
             string features = Source(name);
             Assert.Matches(@"EndPause\(game\);\s+stateTransferPreparation\?\.Invoke\(\);\s+(//.*\s+)?DualSouls\.Saves\.SaveMarks\.ToolUsed\(""load_from_slot""\);", features);
-            Assert.Matches(@"EndPause\(game\);\s+game\.BeginSceneTransition\(new StateSceneLoadInfo", features);
+            Assert.Matches(@"EndPause\(game\);\s+EndRest\(game\.playerData\);\s+game\.BeginSceneTransition\(new StateSceneLoadInfo", features);
         }
         // #253: same-room recall ends pause before Arrive, and cross-room recall arms arrival only after Transport succeeds.
         foreach (string name in new[] { "HollowKnightExtraCheats.cs", "SilksongExtraCheats.cs" })
         {
             string extra = Source(name);
-            Assert.Matches(@"EndPause\(game\);\s+Arrive\(position\);", extra);
+            Assert.Matches(@"EndPause\(game\);\s+(HollowKnight|Silksong)GameplayFeatures\.EndRest\(game\.playerData\);\s+Arrive\(position\);", extra);
             Assert.Matches(@"Transport\(target\.scene, position, null\);\s+_arriveScene = target\.scene;", extra);
         }
     }

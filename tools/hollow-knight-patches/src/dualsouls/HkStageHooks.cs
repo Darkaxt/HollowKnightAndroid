@@ -196,6 +196,7 @@ static class HkStageHooks
         HollowKnightGameplayFeatures.EndPause(game);
         // Before the first change: a journey that fails or is cut off has still used the tool.
         DualSouls.Saves.SaveMarks.ToolUsed("bench_teleport");
+        HollowKnightGameplayFeatures.EndRest(player);
         player.SetBenchRespawn(record.marker, record.scene, record.type, record.facingRight);
         game.ReadyForRespawn(false);
     }

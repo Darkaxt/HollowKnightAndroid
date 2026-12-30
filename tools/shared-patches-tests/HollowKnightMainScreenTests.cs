@@ -110,6 +110,27 @@ public sealed class HollowKnightMainScreenTests : IDisposable
     }
 
     [Fact]
+    public void AJourneyEndsTheRestAlsoWhileEquipAnywhereHoldsIt()
+    {
+        // #256: the flag is not lost while the inventory is open, and not put back when it closes.
+        HollowKnightModsSession.EquipAnywhere = true;
+        Sit("Room_A");
+        Machine.ActiveStateName = "Opened";
+        Frame();
+        HollowKnightGameplayFeatures.EndRest(Player);
+        Assert.True(Player.atBench);
+        Assert.False(HollowKnightGameplayFeatures.AtBench(Player));
+        Machine.ActiveStateName = "Can Close?";
+        Frame();
+        Assert.False(Player.atBench);
+
+        Sit("Room_A");
+        Frame();
+        HollowKnightGameplayFeatures.EndRest(Player);   // nothing holds it now
+        Assert.False(Player.atBench);
+    }
+
+    [Fact]
     public void EquipAnywhereWithoutABenchRecordsNothing()
     {
         Player.respawnScene = "Room_A"; Player.respawnMarkerName = "marker";
