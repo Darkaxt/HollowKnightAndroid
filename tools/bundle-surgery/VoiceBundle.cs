@@ -80,7 +80,9 @@ internal static class VoiceBundle
                 Console.Error.WriteLine("  ✗ no Unity bundle in this file");
                 return NoBundle;
             }
-            if (found.Sum(bundle => ReadLayout(source, bundle).Unpacked) > room)
+            long bundles = found.Sum(bundle => ReadLayout(source, bundle).Unpacked);
+            long picturesSize = VoicePictures.Size(source);
+            if (bundles > room || picturesSize > room - bundles)
             {
                 Console.Error.WriteLine("  ✗ not enough space for the unpacked file");
                 return TooLarge;
