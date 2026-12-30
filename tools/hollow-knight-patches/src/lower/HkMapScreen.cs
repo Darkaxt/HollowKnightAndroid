@@ -63,7 +63,7 @@ namespace HollowKnightPatches.Lower
         public bool Available { get { return DsFrame.InGame; } }
 
         /// <summary>The inventory's own Map and Quill art, once resident.</summary>
-        public static Sprite TabArt() { return HkSprites.Find("inv_item_map_quill_combined"); }
+        public static Sprite TabArt() { return HkInventoryScreen.MapTabArt(); }
 
         // ── build ───────────────────────────────────────────────────────────
 

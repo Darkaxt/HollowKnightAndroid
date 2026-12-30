@@ -52,6 +52,7 @@
     <Content Include="../hollow-knight-patches/src/voices/VoicePage.cs" Link="source-contracts/VoicePage.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/voices/VoicePageOptions.cs" Link="source-contracts/VoicePageOptions.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/lower/HkInventoryScreen.cs" Link="source-contracts/HkInventoryScreen.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../hollow-knight-patches/src/lower/HkTabGlyph.cs" Link="source-contracts/HkTabGlyph.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/voices/HollowKnightVoiceRuntime.cs" Link="source-contracts/HollowKnightVoiceRuntime.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/voices/VoiceAchievements.cs" Link="source-contracts/VoiceAchievements.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/voices/VoiceAchievementBook.cs" Link="source-contracts/VoiceAchievementBook.cs" CopyToOutputDirectory="PreserveNewest" />
@@ -74,6 +75,7 @@
     <Compile Include="../silksong-patches/src/dualscreen/DsHudLifecycle.cs" Link="Silksong/DsHudLifecycle.cs" />
     <Compile Include="../hollow-knight-patches/src/lower/HkShellPolicy.cs" Link="HollowKnight/HkShellPolicy.cs" />
     <Compile Include="../hollow-knight-patches/src/lower/HkItemArt.cs" Link="HollowKnight/HkItemArt.cs" />
+    <Compile Include="../hollow-knight-patches/src/lower/HkSkinWatch.cs" Link="HollowKnight/HkSkinWatch.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceRooms.cs" Link="HollowKnight/VoiceRooms.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceSettings.cs" Link="HollowKnight/VoiceSettings.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceReading.cs" Link="HollowKnight/VoiceReading.cs" />
