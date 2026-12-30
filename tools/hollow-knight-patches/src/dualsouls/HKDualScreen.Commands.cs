@@ -144,6 +144,7 @@ public partial class HKDualScreen
             case "pd": return CommandPlayerData(a);
             case "pdset":
                 if (a.Length != 3) return "error pdset <bool|int|enum|text field> <value>";
+                if (a[1] == "healthBlue") return SaveSlotGuard(gm) ?? SetBlueMasks(a[2]);
                 return SaveSlotGuard(gm) ?? DsQaReport.SetBool(PlayerData.instance, a[1], a[2]);
             case "pdlist": return SaveSlotGuard(gm) ?? DsQaReport.AddToList(PlayerData.instance, a);
             case "charm": return CommandCharm(a, gm);
@@ -319,8 +320,8 @@ public partial class HKDualScreen
         return PlayerData.instance != null ? DsQaReport.Fields(PlayerData.instance, names) : "error no PlayerData";
     }
 
-    // QA hooks for what injected input cannot reach. hurt: non-lethal damage
-    // through the game's own TakeHealth, so the HUD follows.
+    // QA hooks for what injected input cannot reach. hurt: non-lethal damage through the hero's own
+    // TakeHealth: it also tells the masks, which PlayerData's does not (#203).
     static string CommandHurt(string[] a, GameManager gm)
     {
         int amount;
@@ -329,8 +330,25 @@ public partial class HKDualScreen
         if (guard != null) return guard;
         var pd = PlayerData.instance;
         if (pd == null) return "error no PlayerData";
-        pd.TakeHealth(Mathf.Min(amount, pd.health - 1));
+        var hero = HeroController.instance;
+        if (hero == null) return "error no HeroController";
+        int taken = Mathf.Min(amount, pd.health + pd.healthBlue - 1);
+        if (taken > 0) hero.TakeHealth(taken);
         return "ok " + DsQaReport.Fields(pd, "health", "maxHealth");
+    }
+
+    // pdset healthBlue: a blue mask is an object of its own, so the game itself adds and takes them.
+    static string SetBlueMasks(string value)
+    {
+        int wanted;
+        if (!int.TryParse(value, out wanted) || wanted < 0) return "error value must be a number of masks";
+        var pd = PlayerData.instance;
+        var hero = HeroController.instance;
+        if (pd == null || hero == null) return "error no HeroController";
+        int more = wanted - pd.healthBlue;
+        if (more < 0) hero.TakeHealth(-more);
+        for (int i = 0; i < more; i++) EventRegister.SendEvent("ADD BLUE HEALTH");
+        return (pd.healthBlue == wanted ? "ok " : "error the health row is not ready ") + DsQaReport.Fields(pd, "healthBlue");
     }
 
     // dash: the hero's own dash start, as the dash button would trigger it.

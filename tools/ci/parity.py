@@ -13,7 +13,9 @@ behaviour that can work or fail on its own. A check is settled in one of two way
 There is no third way: a behaviour that is missing, planned or half done keeps the check red.
 What was seen counts for the files as they were in that build. When one of the feature's
 files, or a file whose classes they use, is different now, it has to be seen again, or someone who read the change says for
-that check why it cannot matter ("still_holds", which ends with the next change). An
+that check why it cannot matter ("still_holds", which ends with the next change). What was
+seen in an earlier version of a game counts only when "still_holds" also names both versions:
+the row's own code and the methods of the game it uses were compared and are the same. An
 exception is reviewed again when a file of its feature changed. Both also end when the check
 itself is changed: its name, rows, commands, the values its rows offer, or its reason.
 
@@ -25,7 +27,9 @@ and has to list exactly those that the code answers to.
 
   parity.py check                             exits 1 and lists what is not settled
   parity.py seen GAME COMMIT < lines          enters what was seen; a line is "feature/check: text"
+            --game-version VERSION            when it was seen in an earlier version of the game
   parity.py still-holds REASON ID ...         the files changed, but not what these checks say
+            --earlier-game                    and neither did what they use of the game since the version they were seen in
   parity.py reviewed COMMIT ID ...            the reasons of these exceptions hold for that commit
 
 release.yml runs the check and publishes nothing when it fails.
@@ -167,19 +171,23 @@ def _alternatives(text):
     return [part.strip() for part in parts]
 
 
-def test_commands(root, game):
-    """
-    {command: its actions} by the help text. "" is the command by itself, when it does something then:
-    "skin <list|row N>" has two actions, "inv [fsm|send <event>]" three, "hit <damage> [near]" only "".
-    """
+def help_entries(root, game):
+    """{command: what the help text writes after it}."""
     path = root / COMMANDS[game]
     text = HELP.search(path.read_text(encoding="utf-8-sig")) if path.is_file() else None
     if not text:
         return {}
     listed = "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', text[1])).replace("\\n", "")
+    return {name: rest for name, _, rest in (entry.partition(" ") for entry in _alternatives(listed))}
+
+
+def test_commands(root, game):
+    """
+    {command: its actions} by the help text. "" is the command by itself, when it does something then:
+    "skin <list|row N>" has two actions, "inv [fsm|send <event>]" three, "hit <damage> [near]" only "".
+    """
     found = {}
-    for entry in _alternatives(listed):
-        name, _, rest = entry.partition(" ")
+    for name, rest in help_entries(root, game).items():
         actions = [""]
         group = re.match(r"<(.*)>|\[(.*)\]", rest) if len(_alternatives(rest)) == 1 else None
         inner = (group[1] or group[2]) if group else ""
@@ -243,12 +251,15 @@ def handled_words(root, game):
 
 
 def help_problems(root, game, listed):
-    handled = handled_words(root, game)
+    handled, entries = handled_words(root, game), help_entries(root, game)
     found = [f"command {name} of {game} is not in its help" for name in sorted(handled.keys() - listed.keys())]
     found += [f"command {name} of {game} is in its help, but does not exist" for name in sorted(listed.keys() - handled.keys())]
     for name in sorted(handled.keys() & listed.keys()):
         actions = set(listed[name]) - {""}
         for word in sorted(handled[name] ^ actions):
+            # "pdset <field> <value>" covers the fields it treats in a way of their own. Actions have no capitals.
+            if word in handled[name] and entries[name].startswith("<field> ") and re.search("[A-Z]", word):
+                continue
             found.append(f"command {name} {word} of {game} is " + (
                 "not in its help" if word in handled[name] else "in its help, but nothing compares with it"))
     return found
@@ -363,7 +374,11 @@ def evidence_problems(repository, versions, feature, check, game):
     if not isinstance(entry, dict) or not _said(entry.get("seen")):
         return [f"is not verified in {game}"]
     problems = []
-    if entry.get("game") != versions.get(game):
+    holds = check.get("still_holds") or {}
+    held = holds.get("digest") == digest(repository.deciding(feature)) and _said(holds.get("reason"))
+    # The versions are named, so a reason about our own files does not pass for one about the game.
+    same_game = held and (holds.get("games") or {}).get(game) == [entry.get("game"), versions.get(game)]
+    if entry.get("game") != versions.get(game) and not same_game:
         problems.append(f"was seen in {game} {entry.get('game')}, not in {versions.get(game)}")
     if entry.get("scope") != scope(repository, versions, feature, check):
         problems.append(f"says something else now than when it was seen in {game}")
@@ -371,11 +386,9 @@ def evidence_problems(repository, versions, feature, check, game):
     changed = changed_since(repository, feature, commit) if re.fullmatch(r"[0-9a-f]{7,40}", commit) else None
     if changed is None:
         problems.append(f"names no commit of this repository for {game}")
-    elif changed:
-        holds = check.get("still_holds") or {}
-        if holds.get("digest") != digest(repository.deciding(feature)) or not _said(holds.get("reason")):
-            more = f" and {len(changed) - 3} more" if len(changed) > 3 else ""
-            problems.append(f"changed since it was seen in {game}: " + ", ".join(changed[:3]) + more)
+    elif changed and not held:
+        more = f" and {len(changed) - 3} more" if len(changed) > 3 else ""
+        problems.append(f"changed since it was seen in {game}: " + ", ".join(changed[:3]) + more)
     return problems
 
 
@@ -477,8 +490,18 @@ def find(record, name):
     raise SystemExit(f"no such check: {name}")
 
 
-def enter_seen(root, game, commit, lines):
+def _version(text):
+    if not re.fullmatch(r"\d+(\.\d+)+", text):
+        raise SystemExit(f"not a version: {text}")
+    return tuple(map(int, text.split(".")))
+
+
+def enter_seen(root, game, commit, lines, version=None):
     record, repository = load(root), Repository(root)
+    current = record["games"][game]
+    version = version or current
+    if _version(version) > _version(current):
+        raise SystemExit(f"{version} is later than {current}, the version of {game} in the record")
     commit = git(root, "rev-parse", "--verify", commit + "^{commit}").strip()
     for line in filter(str.strip, lines):
         name, _, text = line.partition(":")
@@ -487,8 +510,10 @@ def enter_seen(root, game, commit, lines):
             raise SystemExit(f"{name}: is only in {check['only_in']}")
         if not _said(text):
             raise SystemExit(f"{name}: say what was seen")
+        if version != current and (check.get("verified") or {}).get(game, {}).get("game") == current:
+            raise SystemExit(f"{name}: was already seen in {current}")
         check.setdefault("verified", {})[game] = {
-            "commit": commit, "game": record["games"][game], "seen": text.strip(),
+            "commit": commit, "game": version, "seen": text.strip(),
             "scope": scope(repository, record["games"], feature, check)}
     save(root, record)
 
@@ -507,20 +532,28 @@ def enter_reviewed(root, commit, names):
     save(root, record)
 
 
-def still_holds(root, reason, names):
-    """Only for a check whose files changed after both games were seen, so nobody confirms by habit."""
+def still_holds(root, reason, names, earlier_game=False):
+    """
+    Only for a check whose files changed after both games were seen, so nobody confirms by habit.
+    earlier_game: the reason also says that what the check uses of the game is the same as in the version it was seen in.
+    """
     record, repository = load(root), Repository(root)
     if not _said(reason):
         raise SystemExit("say why the change cannot matter")
     for name in names:
         feature, check = find(record, name)
         left = [problem for problem in check_problems(repository, record["games"], feature, check)
-                if not problem.startswith("changed since")]
+                if not problem.startswith("changed since") and not (earlier_game and problem.startswith("was seen in"))]
         if left or "only_in" in check:
             raise SystemExit(f"{name}: " + ("; ".join(left) or "nothing was seen that could still hold"))
-        if not any(changed_since(repository, feature, entry["commit"]) for entry in check["verified"].values()):
+        older = {game: [entry["game"], record["games"][game]] for game, entry in check["verified"].items()
+                 if entry["game"] != record["games"][game]}
+        if earlier_game and not older:
+            raise SystemExit(f"{name}: was not seen in an earlier version of a game")
+        if not older and not any(changed_since(repository, feature, entry["commit"]) for entry in check["verified"].values()):
             raise SystemExit(f"{name}: nothing changed since it was seen")
-        check["still_holds"] = {"digest": digest(repository.deciding(feature)), "reason": reason.strip()}
+        check["still_holds"] = {"digest": digest(repository.deciding(feature)), "reason": reason.strip(),
+                                **({"games": older} if older else {})}
     save(root, record)
 
 
@@ -552,18 +585,20 @@ def main(arguments=None):
     seen = commands.add_parser("seen")
     seen.add_argument("game", choices=GAMES)
     seen.add_argument("commit")
+    seen.add_argument("--game-version")
     holds = commands.add_parser("still-holds")
     holds.add_argument("reason")
+    holds.add_argument("--earlier-game", action="store_true")
     holds.add_argument("ids", nargs="+")
     reviewed = commands.add_parser("reviewed")
     reviewed.add_argument("commit")
     reviewed.add_argument("ids", nargs="+")
     options = parser.parse_args(arguments)
     if options.command == "seen":
-        enter_seen(ROOT, options.game, options.commit, sys.stdin.read().splitlines())
+        enter_seen(ROOT, options.game, options.commit, sys.stdin.read().splitlines(), options.game_version)
         return 0
     if options.command == "still-holds":
-        still_holds(ROOT, options.reason, options.ids)
+        still_holds(ROOT, options.reason, options.ids, options.earlier_game)
         return 0
     if options.command == "reviewed":
         enter_reviewed(ROOT, options.commit, options.ids)

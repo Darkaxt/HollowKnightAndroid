@@ -361,6 +361,17 @@ class RowsAndCommandsTest(TemporaryRepository):
         self.put(parity.COMMANDS[HK], text.replace('"report | " +', '"report | gone | " +'))
         self.assert_blocked("command gone of hollow-knight is in its help, but does not exist")
 
+    def test_a_field_with_a_way_of_its_own_is_covered_by_the_placeholder_in_the_help(self):
+        words = {"pdset": 'if (a[1] == "healthBlue") return "";'}
+        self.put(parity.COMMANDS[HK], commands("report", "pdset <field> <value>", words=words))
+        self.assertFalse([problem for problem in self.found() if "pdset healthBlue" in problem])
+        for entry, code, word in (("pdset <field> <value>", 'if (a[1] == "list") return "";', "list"),
+                                  ("pdset <list|sort>", words["pdset"], "healthBlue"),
+                                  ("pdset <value>", words["pdset"], "healthBlue")):
+            with self.subTest(entry=entry, word=word):
+                self.put(parity.COMMANDS[HK], commands("report", entry, words={"pdset": code}))
+                self.assert_blocked(f"command pdset {word} of hollow-knight is not in its help")
+
     def test_a_handler_in_another_file_is_read_too(self):
         self.put("tools/shared-patches/src/DsBag.cs",
                  "class DsBag\n{\n    public string Command(string[] words)\n    {\n        string sub = words[1];\n"
@@ -416,6 +427,42 @@ class EnteringTest(TemporaryRepository):
         self.assertEqual({"rumble/off"}, {problem.split(":")[0] for problem in self.found()})
         self.put(RUMBLE.format(HK), "class B { }\n")
         self.assert_blocked("rumble/hits: changed since")
+
+    def seen_in_an_earlier_game(self):
+        del self.check(0)["verified"][SS]
+        parity.save(self.root, self.record)
+        parity.enter_seen(self.root, SS, self.built, ["rumble/hits: It was watched on the device."], "1.0.29980")
+        self.record = parity.load(self.root)
+
+    def test_an_earlier_game_counts_only_with_a_reason_that_names_it(self):
+        old, reason = "rumble/hits: was seen in silksong 1.0.29980, not in 1.1.33502", "The row and the methods it uses are the same."
+        self.seen_in_an_earlier_game()
+        self.assertEqual([old], self.found())
+        with self.assertRaises(SystemExit):   # a reason about our own files only
+            parity.still_holds(self.root, reason, ["rumble/hits"])
+        with self.assertRaises(SystemExit):
+            parity.still_holds(self.root, "same", ["rumble/hits"], earlier_game=True)
+        parity.still_holds(self.root, reason, ["rumble/hits"], earlier_game=True)
+        self.record = parity.load(self.root)
+        self.assertEqual({SS: ["1.0.29980", "1.1.33502"]}, self.check(0)["still_holds"]["games"])
+        self.assertEqual([], self.found())
+        without = copy.deepcopy(self.record)
+        del without["features"][0]["checks"][0]["still_holds"]["games"]
+        self.assertEqual([old], self.found(without))
+        later = copy.deepcopy(self.record)
+        later["games"][SS] = "1.2.0"
+        self.assert_blocked("rumble/hits: was seen in silksong 1.0.29980, not in 1.2.0", later)
+        self.put(RUMBLE.format(HK), "class B { }\n")
+        self.assert_blocked(old)
+        self.assert_blocked("rumble/hits: changed since it was seen in silksong")
+
+    def test_an_earlier_game_is_refused_where_it_says_nothing(self):
+        reason = "The row and the methods it uses are the same."
+        with self.assertRaises(SystemExit):   # both games were seen as they are now
+            parity.still_holds(self.root, reason, ["rumble/hits"], earlier_game=True)
+        for version in ("1.0.29980", "1.2.0", "old"):   # newer evidence is there; later than the record; no version
+            with self.subTest(version=version), self.assertRaises(SystemExit):
+                parity.enter_seen(self.root, SS, self.built, ["rumble/hits: It was watched on the device."], version)
 
     def test_what_was_never_seen_cannot_still_hold(self):
         del self.check(0)["verified"][SS]

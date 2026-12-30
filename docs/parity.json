@@ -40,6 +40,10 @@
        "seen": "Skip intro, performance overlay, dual screen, health HUD on top, unlock aspect and direct present were changed in the launcher one after the other; the launcher log listed the new values at the next start and the game followed each of them",
        "scope": "7ffc002fb460b421"
       }
+     },
+     "still_holds": {
+      "digest": "5a42ebad923992adc26c09ca8550cf53369d286b9e87bbbc4e6742c4f213c5bb",
+      "reason": "Only the cloud saves changed since: what an upload or a download reports and which files it holds back. The settings page, the start of the game, its log and the sign-in are not in that change."
      }
     }
    ]
@@ -79,6 +83,10 @@
        "seen": "with the switch on no logo and no notice came; the title menu stood there 10 seconds after Play",
        "scope": "2b005366dfac246e"
       }
+     },
+     "still_holds": {
+      "digest": "8ce9dd06fabca99fa51a81a5d83306a4c3dd62261b2b2760bf87d560699c23ab",
+      "reason": "The code that skips the intro did not change, and neither did the setting it reads. What changed is when the lower screen counts as ready, the lower pages and the test commands; none of them plays or skips the logos."
      }
     },
     {
@@ -97,6 +105,10 @@
        "seen": "with the switch off the Team Cherry logo came at 4 to 7 seconds, the autosave notice at 10 to 14 and the title at 20 seconds",
        "scope": "b74de4cceb834761"
       }
+     },
+     "still_holds": {
+      "digest": "8ce9dd06fabca99fa51a81a5d83306a4c3dd62261b2b2760bf87d560699c23ab",
+      "reason": "The code that skips the intro did not change, and neither did the setting it reads. What changed is when the lower screen counts as ready, the lower pages and the test commands; none of them plays or skips the logos."
      }
     }
    ]
@@ -230,12 +242,38 @@
     {
      "id": "first-start",
      "name": "A sensible resolution at the first start",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "at a start without a chosen resolution the game drew at the window's own 1920x1080, without bars",
+       "scope": "4b7d0565bc6d6f38"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "at a start without a chosen resolution the game drew at the window's own 1920x1080, without bars",
+       "scope": "4b7d0565bc6d6f38"
+      }
+     }
     },
     {
      "id": "kept",
      "name": "The resolution chosen in the game's options is there after a restart, and the other game keeps its own",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "960x540 chosen in the game's options was restored after the game was stopped and started again",
+       "scope": "ae70ee29761f1fae"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "960x540 chosen in the game's options was restored after the game was stopped and started again, while Hollow Knight kept its own setting",
+       "scope": "ae70ee29761f1fae"
+      }
+     }
     },
     {
      "id": "frame-rate",
@@ -245,6 +283,12 @@
        "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
        "game": "1.5.12620",
        "seen": "target 120, and 118.7 frames a second in Crossroads_01 with none over 25 ms",
+       "scope": "e02bb9968c7c476c"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "the frame cap was 120, that of the display, and the report showed 113.6 frames a second",
        "scope": "e02bb9968c7c476c"
       }
      }
@@ -270,7 +314,24 @@
     {
      "id": "runs",
      "name": "Runs after a room loads without holding up the game",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "the shaders were prepared at the title (1561 ms) and in King's Pass (76 ms); after the next room change the report showed 118.6 frames a second with none over 25 ms",
+       "scope": "282d291bc5c25fa8"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "the shaders were prepared at the start, at the title (2774 ms) and in Bone Bottom (790 ms); after the next room change the report showed 118.6 frames a second with none over 25 ms",
+       "scope": "282d291bc5c25fa8"
+      }
+     },
+     "still_holds": {
+      "digest": "e7d70ca6adc422dc2bc4a55c888ba0ccfd5d74d365d137b66f87fc4f54700c14",
+      "reason": "The code that prepares the shaders is the same as in the build it was seen in. What changed is when the lower screen counts as ready, the lower pages and the test commands."
+     }
     }
    ]
   },
@@ -292,13 +353,32 @@
        "game": "1.5.12620",
        "seen": "Android's vibrator service listed vibrations of the game at the moments of its hits, 70 to 90 ms at amplitudes 0.60 and 0.70",
        "scope": "a93acaa667f508d9"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "Android's vibrator service listed vibrations of 70 and 76 ms at the moments of two hits",
+       "scope": "a93acaa667f508d9"
       }
      }
     },
     {
      "id": "option",
      "name": "The game's own vibration option turns it off",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "with the game's Controller Vibration on, a spike hit made the controller vibrate twice; with it off the next spike hit made no vibration",
+       "scope": "6b7ae99add2bf4ea"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "with the game's Controller Vibration off a hit made no vibration; with it on the same hit made one of 91 ms",
+       "scope": "6b7ae99add2bf4ea"
+      }
+     }
     }
    ]
   },
@@ -315,14 +395,31 @@
     {
      "id": "controller",
      "name": "Reports of controller input",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "with the probe switched on by its file, the log named the active pad and each press and release of Start with its frame",
+       "scope": "f3cb33d7bec89d55"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "with the probe switched on by its file, the log named the active pad and each press and release of Start with its frame",
+       "scope": "f3cb33d7bec89d55"
+      }
+     }
     },
     {
      "id": "traps",
      "name": "Diagnosis of traps that stay out, off unless a file asks for it",
      "only_in": "silksong",
      "reason": "It examines BasicSpikes, the trap class of Silksong's Slab. Hollow Knight has no such class and no report of traps that stay out.",
-     "looked_at": "The list of classes in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "The list of classes in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "bac65735d0dc5485"
+     }
     }
    ]
   },
@@ -337,27 +434,102 @@
     {
      "id": "short-taps",
      "name": "A tap shorter than a frame counts, also on the d-pad",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "a tap of 4 ms on Start, shorter than a frame, paused the game, and one of 4 ms on the d-pad moved the cursor from Continue to Options",
+       "scope": "ff5324d19d9cbdfb"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "a tap of 4 ms on Start, shorter than a frame, paused the game, and one of 4 ms on the d-pad moved the cursor from Continue to Options",
+       "scope": "ff5324d19d9cbdfb"
+      }
+     },
+     "still_holds": {
+      "digest": "eb3419c053a3b22d1ef3fa3847be2d75089b678caa49a5b798c20d0ba70c7dc1",
+      "reason": "The one file that changed counts the surfaces of the lower screen and tells when one was replaced. The way of the pad's buttons and sticks to the game is not in it."
+     }
     },
     {
      "id": "triggers",
      "name": "A trigger's click counts as a full pull",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "only the click of the right trigger made the Knight dash, from 35.5 to 41.1",
+       "scope": "54f913d3b005818b"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "only the click of the right trigger made Hornet dash, from 2.3 to 6.1",
+       "scope": "54f913d3b005818b"
+      }
+     },
+     "still_holds": {
+      "digest": "eb3419c053a3b22d1ef3fa3847be2d75089b678caa49a5b798c20d0ba70c7dc1",
+      "reason": "The one file that changed counts the surfaces of the lower screen and tells when one was replaced. The way of the pad's buttons and sticks to the game is not in it."
+     }
     },
     {
      "id": "order",
      "name": "Events apply in the order they arrived",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "d-pad down and A only 30 ms later on the pause menu were taken in that order and opened Options, not Continue",
+       "scope": "f43d8ab697423d04"
+      }
+     }
     },
     {
      "id": "pads",
      "name": "Pause and inventory work on PlayStation and Xbox pads",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "on a virtual PlayStation pad and a virtual Xbox pad Start paused the game, and Share or View opened the inventory",
+       "scope": "f79cfec80f6c0848"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "on a virtual PlayStation pad and a virtual Xbox pad Start paused the game, and Share or View opened the inventory",
+       "scope": "f79cfec80f6c0848"
+      }
+     },
+     "still_holds": {
+      "digest": "eb3419c053a3b22d1ef3fa3847be2d75089b678caa49a5b798c20d0ba70c7dc1",
+      "reason": "The one file that changed counts the surfaces of the lower screen and tells when one was replaced. The way of the pad's buttons and sticks to the game is not in it."
+     }
     },
     {
      "id": "reconnect",
      "name": "A controller that comes back works without a restart",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "a pad that was removed and came back during play paused the game again without a restart",
+       "scope": "3d5469f6b09654b2"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "a pad that was removed and came back during play paused the game again without a restart",
+       "scope": "3d5469f6b09654b2"
+      }
+     },
+     "still_holds": {
+      "digest": "eb3419c053a3b22d1ef3fa3847be2d75089b678caa49a5b798c20d0ba70c7dc1",
+      "reason": "The one file that changed counts the surfaces of the lower screen and tells when one was replaced. The way of the pad's buttons and sticks to the game is not in it."
+     }
     }
    ]
   },
@@ -391,6 +563,10 @@
        "seen": "A tap on the Everbloom in the inventory moved the cursor to it and showed its name and text.",
        "scope": "1ade43c16beb78c3"
       }
+     },
+     "still_holds": {
+      "digest": "e405de7db7583ad2ee87405f6deb54208a75c11f9fc0d7e98180a41a3c0b8280",
+      "reason": "The touch code of the main screen only asks for the game manager in a way that logs no error while there is none; how a tap or a drag is judged did not change. The rest is the lower screen, the Mods rows and the test commands."
      }
     },
     {
@@ -409,6 +585,10 @@
        "seen": "A first tap on the Curveclaw selected it and a second tap equipped it in the red socket, read back with the crest command.",
        "scope": "bda2dd5520d21690"
       }
+     },
+     "still_holds": {
+      "digest": "e405de7db7583ad2ee87405f6deb54208a75c11f9fc0d7e98180a41a3c0b8280",
+      "reason": "The touch code of the main screen only asks for the game manager in a way that logs no error while there is none; how a tap or a drag is judged did not change. The rest is the lower screen, the Mods rows and the test commands."
      }
     },
     {
@@ -427,6 +607,10 @@
        "seen": "Taps on the page icons at the top opened the Crest page and then the Map page.",
        "scope": "6b658134141de05d"
       }
+     },
+     "still_holds": {
+      "digest": "e405de7db7583ad2ee87405f6deb54208a75c11f9fc0d7e98180a41a3c0b8280",
+      "reason": "The touch code of the main screen only asks for the game manager in a way that logs no error while there is none; how a tap or a drag is judged did not change. The rest is the lower screen, the Mods rows and the test commands."
      }
     },
     {
@@ -445,6 +629,10 @@
        "seen": "A tap on an area of the inventory's map zoomed in, and the pad's B zoomed out again.",
        "scope": "adae11f00a4e4162"
       }
+     },
+     "still_holds": {
+      "digest": "e405de7db7583ad2ee87405f6deb54208a75c11f9fc0d7e98180a41a3c0b8280",
+      "reason": "The touch code of the main screen only asks for the game manager in a way that logs no error while there is none; how a tap or a drag is judged did not change. The rest is the lower screen, the Mods rows and the test commands."
      }
     },
     {
@@ -463,6 +651,10 @@
        "seen": "A swipe over the zoomed map moved it by the same distance as the finger.",
        "scope": "2638abfe493e4649"
       }
+     },
+     "still_holds": {
+      "digest": "e405de7db7583ad2ee87405f6deb54208a75c11f9fc0d7e98180a41a3c0b8280",
+      "reason": "The touch code of the main screen only asks for the game manager in a way that logs no error while there is none; how a tap or a drag is judged did not change. The rest is the lower screen, the Mods rows and the test commands."
      }
     },
     {
@@ -470,7 +662,11 @@
      "name": "A tap on a row of the journal scrolls to it",
      "only_in": "hollow-knight",
      "reason": "Silksong's journal is a grid whose entries are selected like every other item, which the select check covers.",
-     "looked_at": "InventoryItemManager and the journal pane in Assembly-CSharp of Silksong 1.1.33502"
+     "looked_at": "InventoryItemManager and the journal pane in Assembly-CSharp of Silksong 1.1.33502",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "e33b221d72db510d"
+     }
     }
    ]
   },
@@ -508,7 +704,24 @@
     {
      "id": "shows",
      "name": "The lower screen shows the pages, and nothing when the setting is off",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.5.12620",
+       "seen": "with Dual screen on the lower screen showed the title art and in play the pages; with it off Android's own launcher stood there and nothing of the game",
+       "scope": "58d85ad96e85c9b8"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "with Dual screen on the lower screen showed the title art and in play the pages; with it off Android's own launcher stood there and nothing of the game",
+       "scope": "58d85ad96e85c9b8"
+      }
+     },
+     "still_holds": {
+      "digest": "95526434a99a306a98676a33925c31f4d85eafd21033120ad980f676664495e9",
+      "reason": "Since these builds only the empty sockets of the Crest page, the cursor of the Mods and Skins pages, the choice of a skin after a death, blue masks and the replies of two test commands changed. When the lower screen appears, goes and comes back is decided as before."
+     }
     },
     {
      "id": "pause",
@@ -526,17 +739,55 @@
        "seen": "paused, the lower screen showed the logo alone, and the map page was back afterwards",
        "scope": "1a122d498fc0e81a"
       }
+     },
+     "still_holds": {
+      "digest": "95526434a99a306a98676a33925c31f4d85eafd21033120ad980f676664495e9",
+      "reason": "Whether the game is paused is asked with the same condition, which only moved to a place both screens read. What the lower screen shows then, and the logo, did not change; a new surface matters only when the app itself was left."
      }
     },
     {
      "id": "return",
      "name": "It comes back after another app was in front",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.5.12620",
+       "seen": "after going to the home screen and back, 10 times at the title and 10 times in play, the lower screen came back each time and took a tap; also after the display was off",
+       "scope": "17979a11b234f15f"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "after going to the home screen and back, 10 times at the title and 10 times in play, the lower screen came back each time and took a tap; also after the display was off",
+       "scope": "17979a11b234f15f"
+      }
+     },
+     "still_holds": {
+      "digest": "95526434a99a306a98676a33925c31f4d85eafd21033120ad980f676664495e9",
+      "reason": "Since these builds only the empty sockets of the Crest page, the cursor of the Mods and Skins pages, the choice of a skin after a death, blue masks and the replies of two test commands changed. When the lower screen appears, goes and comes back is decided as before."
+     }
     },
     {
      "id": "direct-present",
      "name": "Direct present on and off, at the display's rate",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "with Direct present off and on the log named the setting, and both ran at 119 frames a second with none over 25 ms",
+       "scope": "63e509ffc4c27d88"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "with Direct present off and on the log named the setting, and both ran at 119 frames a second with none over 25 ms",
+       "scope": "63e509ffc4c27d88"
+      }
+     },
+     "still_holds": {
+      "digest": "95526434a99a306a98676a33925c31f4d85eafd21033120ad980f676664495e9",
+      "reason": "How frames are handed to the display did not change. The lower screen now waits until its surface stays the same before it draws, which is over before play and does not pace the frames."
+     }
     },
     {
      "id": "rooms",
@@ -585,17 +836,21 @@
      ],
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.1.33502",
-       "seen": "only the health display was left on the lower screen",
+       "seen": "switched off the lower screen kept only the health display, also after quick changes between off and on",
        "scope": "d0751dd90a6d6abf"
       },
       "hollow-knight": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.5.12620",
-       "seen": "only the health display stayed on the lower screen",
+       "seen": "switched off the lower screen kept only the health display, also after quick changes between off and on",
        "scope": "d0751dd90a6d6abf"
       }
+     },
+     "still_holds": {
+      "digest": "db1d81374bd7b9ec765934b39be8b78e3e490db66272f1698f9294080440bd56",
+      "reason": "Since these builds only the empty sockets of the Crest page, the cursor of the Mods and Skins pages, the choice of a skin after a death, blue masks and the replies of two test commands changed. When the lower screen appears, goes and comes back is decided as before."
      }
     },
     {
@@ -607,23 +862,44 @@
      ],
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.1.33502",
-       "seen": "the map page came back",
+       "seen": "switched on the page was back on the lower screen and took a tap, also after quick changes between off and on",
        "scope": "6df69e69bea2cbc9"
       },
       "hollow-knight": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.5.12620",
-       "seen": "the map page was back with its place",
+       "seen": "switched on the page was back on the lower screen and took a tap, also after quick changes between off and on",
        "scope": "6df69e69bea2cbc9"
       }
+     },
+     "still_holds": {
+      "digest": "db1d81374bd7b9ec765934b39be8b78e3e490db66272f1698f9294080440bd56",
+      "reason": "Since these builds only the empty sockets of the Crest page, the cursor of the Mods and Skins pages, the choice of a skin after a death, blue masks and the replies of two test commands changed. When the lower screen appears, goes and comes back is decided as before."
      }
     },
     {
      "id": "held",
      "name": "Holding both switches once",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "holding both sticks for 1.5 seconds switched the lower pages off once, and holding them again switched them on once",
+       "scope": "5f6175177db7a747"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "holding both sticks for 1.5 seconds switched the lower pages off once with the health display left, and holding them again brought the map and the tabs back once",
+       "scope": "5f6175177db7a747"
+      }
+     },
+     "still_holds": {
+      "digest": "db1d81374bd7b9ec765934b39be8b78e3e490db66272f1698f9294080440bd56",
+      "reason": "The two sticks are read and timed as before. In Hollow Knight the search for the pad moved to a step that runs every frame as well; the rest is the start of the lower screen, the Mods rows and the test commands."
+     }
     },
     {
      "id": "plugin",
@@ -657,23 +933,44 @@
      "name": "A tap on a tab slides to its page",
      "verified": {
       "hollow-knight": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
        "game": "1.5.12620",
-       "seen": "a tap on the first tab went from the map to the inventory page",
+       "seen": "a tap on the first tab of the lower screen went from the charms to the inventory page",
        "scope": "8a276007b955ca6f"
       },
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
        "game": "1.1.33502",
-       "seen": "After a cold start and load, an injected tap on the second tab opened the Crest page and a real touch on the fourth tab opened the Journal page.",
+       "seen": "a tap on the first tab of the lower screen went from the Crest page to the inventory page",
        "scope": "8a276007b955ca6f"
       }
+     },
+     "still_holds": {
+      "digest": "6ce8743e5bcb13fc7af9f759a3c74ca86b688237fe651d0593260a84dc7facb1",
+      "reason": "The tab bar and the way a tap finds its tab did not change since. New is that the lower screen waits for a surface that stays the same, and starts again when it is replaced; the pad never went through either."
      }
     },
     {
      "id": "pad",
      "name": "The controller stays with the game while the lower pages are shown; the pages answer touch only",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "the pad moved the Knight while the lower pages were shown, and a tap on a lower tab turned the page without moving him",
+       "scope": "2310b70804c1d1ac"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "the pad moved Hornet while the lower pages were shown, and a tap on a lower tab turned the page without moving her",
+       "scope": "2310b70804c1d1ac"
+      }
+     },
+     "still_holds": {
+      "digest": "6ce8743e5bcb13fc7af9f759a3c74ca86b688237fe651d0593260a84dc7facb1",
+      "reason": "The tab bar and the way a tap finds its tab did not change since. New is that the lower screen waits for a surface that stays the same, and starts again when it is replaced; the pad never went through either."
+     }
     },
     {
      "id": "text",
@@ -691,6 +988,10 @@
        "seen": "Titles, tool texts, buttons and the empty message on the Crest, Tasks, Journal, Inventory and Map pages fitted their places in the game's own type.",
        "scope": "10819d244273736d"
       }
+     },
+     "still_holds": {
+      "digest": "6ce8743e5bcb13fc7af9f759a3c74ca86b688237fe651d0593260a84dc7facb1",
+      "reason": "The type and the way it is fitted did not change. Texts only went away: Hollow Knight's button that said to rest at a bench, and in Silksong the placeholders of crests without a name."
      }
     }
    ]
@@ -730,6 +1031,10 @@
        "seen": "masks, Soul and 1057 Geo matched the game",
        "scope": "213de668d304576b"
       }
+     },
+     "still_holds": {
+      "digest": "1488a0b75f0e7d1e9291e2e7d43c8aa8e9e75b053815f9b16d8d0d4f4d66c24f",
+      "reason": "The health display is still the game's own, drawn on the screens by the same code and setting. What changed is the start of the lower screen, where the inventory's state is read, and how a Mods row or a test command tells the game of a lost or added mask."
      }
     },
     {
@@ -741,13 +1046,40 @@
        "game": "1.5.12620",
        "seen": "the health display was on the lower screen only",
        "scope": "852fc302dc5ff55a"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "with the setting off, masks, spool and tool icons stood on the lower screen only and the upper screen had no health display",
+       "scope": "852fc302dc5ff55a"
       }
+     },
+     "still_holds": {
+      "digest": "1488a0b75f0e7d1e9291e2e7d43c8aa8e9e75b053815f9b16d8d0d4f4d66c24f",
+      "reason": "The health display is still the game's own, drawn on the screens by the same code and setting. What changed is the start of the lower screen, where the inventory's state is read, and how a Mods row or a test command tells the game of a lost or added mask."
      }
     },
     {
      "id": "top-on",
      "name": "On: on both screens",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "with \"Show health HUD on top screen\" on and Dual screen on, the health row stood on the upper and on the lower screen at the same time",
+       "scope": "575602aacba2e16a"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "with \"Show health HUD on top screen\" on and Dual screen on, the health row stood on the upper and on the lower screen at the same time",
+       "scope": "575602aacba2e16a"
+      }
+     },
+     "still_holds": {
+      "digest": "1488a0b75f0e7d1e9291e2e7d43c8aa8e9e75b053815f9b16d8d0d4f4d66c24f",
+      "reason": "The health display is still the game's own, drawn on the screens by the same code and setting. What changed is the start of the lower screen, where the inventory's state is read, and how a Mods row or a test command tells the game of a lost or added mask."
+     }
     },
     {
      "id": "dialogue",
@@ -792,6 +1124,10 @@
        "seen": "At the title and on the profile screen the lower display showed the Hollow Knight logo with its ornaments, sharp and centred.",
        "scope": "b1f81a7f30b6f38c"
       }
+     },
+     "still_holds": {
+      "digest": "725db886fd998c7779481ae639b4da92afde8e0c06e35d88472a47d27fd0fa8b",
+      "reason": "Whether the game is paused is asked with the same condition, which only moved to a place both screens read. What the lower screen shows then, and the logo, did not change; a new surface matters only when the app itself was left."
      }
     }
    ]
@@ -835,6 +1171,10 @@
        "seen": "abilities, keys, ore, eggs and relics with their counts, and the Shade Cloak's description",
        "scope": "ccd0865e5ecc7421"
       }
+     },
+     "still_holds": {
+      "digest": "3d360d94cc2b7bb6318967abea1482a8f063914bd2564690974de41a6b172ebe",
+      "reason": "The code of these pages did not change. What changed around them is the start of the lower screen, the Crest page, the Mods rows and the test commands."
      }
     },
     {
@@ -853,6 +1193,10 @@
        "seen": "nail, mask and vessel pieces, spells, Nail Arts and Dream Nail",
        "scope": "dc7e33d32b2e2912"
       }
+     },
+     "still_holds": {
+      "digest": "3d360d94cc2b7bb6318967abea1482a8f063914bd2564690974de41a6b172ebe",
+      "reason": "The code of these pages did not change. What changed around them is the start of the lower screen, the Crest page, the Mods rows and the test commands."
      }
     }
    ]
@@ -900,11 +1244,21 @@
      "name": "Only at a bench, unless EQUIP ANYWHERE is on",
      "verified": {
       "hollow-knight": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
        "game": "1.5.12620",
-       "seen": "away from a bench the button said REST AT A BENCH",
+       "seen": "with EQUIP ANYWHERE off the lower Charms page had its UNEQUIP button while the Knight sat on the bench, and none after he stood up",
+       "scope": "f12d93d4f51bbe25"
+      },
+      "silksong": {
+       "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+       "game": "1.1.33502",
+       "seen": "with EQUIP ANYWHERE off the lower Crest page had its CREST and UNEQUIP buttons while Hornet sat on the bench, and none after she stood up",
        "scope": "f12d93d4f51bbe25"
       }
+     },
+     "still_holds": {
+      "digest": "6b7296f16aa327f9b04ba18cf70a8e11ec8570951e396428c5d48681d948b48c",
+      "reason": "Since this build only the replies of two test commands and the place of blue masks changed. The rule for the bench and the buttons did not."
      }
     },
     {
@@ -912,21 +1266,33 @@
      "name": "Change the crest, except one that the game locks (Cloakless, Cursed), and it says why",
      "only_in": "silksong",
      "reason": "Hollow Knight has one loadout of charms and no crests that could be changed or locked.",
-     "looked_at": "PlayerData and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "PlayerData and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "eba2d87b5d1a9683"
+     }
     },
     {
      "id": "sockets",
      "name": "Unlock a socket, and the crest makes room for the row of extra slots",
      "only_in": "silksong",
      "reason": "Charms have notches, a number, and no sockets of their own to unlock. Notches come from the item picker and the game.",
-     "looked_at": "PlayerData.charmSlots in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "PlayerData.charmSlots in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "4670f647472480a7"
+     }
     },
     {
      "id": "lures",
      "name": "Show and change the Linecaster's lure",
      "only_in": "silksong",
      "reason": "No charm in Hollow Knight has a second item that goes into it.",
-     "looked_at": "PlayerData and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "PlayerData and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "fa57aa94be170a96"
+     }
     }
    ]
   },
@@ -979,7 +1345,14 @@
       "preset=step",
       "preset=tree"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "0af9a70ff4f6acf689f8cb0f411c25d72051df9e",
+       "game": "1.5.12620",
+       "seen": "the selector stood beside the notches in the game's own Charms pane; switching worked with EQUIP ANYWHERE and was refused away from a bench",
+       "scope": "1a63d7bd86042a55"
+      }
+     }
     }
    ]
   },
@@ -1020,6 +1393,10 @@
        "seen": "The Tasks page opened by touch and showed \"No tasks accepted\" for a save without tasks.",
        "scope": "5afde5b0efbe01b6"
       }
+     },
+     "still_holds": {
+      "digest": "34584f713f543eb297e69753be4642bb200ff45ddbb3d673d50ae215ef21dc68",
+      "reason": "The code of these pages did not change. What changed around them is the start of the lower screen, the Crest page, the Mods rows and the test commands."
      }
     }
    ]
@@ -1061,6 +1438,10 @@
        "seen": "Crawlid, Vengefly, Tiktik and Shade, with the Crawlid's picture and notes",
        "scope": "7dc99c1cbf7d8756"
       }
+     },
+     "still_holds": {
+      "digest": "34584f713f543eb297e69753be4642bb200ff45ddbb3d673d50ae215ef21dc68",
+      "reason": "The code of these pages did not change. What changed around them is the start of the lower screen, the Crest page, the Mods rows and the test commands."
      }
     },
     {
@@ -1072,7 +1453,17 @@
        "game": "1.5.12620",
        "seen": "A new game in slot 2 showed \"No creatures recorded\" on the lower Journal page.",
        "scope": "491f58bc32345190"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "a new game showed \"No creatures recorded\" on the lower Journal page",
+       "scope": "491f58bc32345190"
       }
+     },
+     "still_holds": {
+      "digest": "34584f713f543eb297e69753be4642bb200ff45ddbb3d673d50ae215ef21dc68",
+      "reason": "The code of these pages did not change. What changed around them is the start of the lower screen, the Crest page, the Mods rows and the test commands."
      }
     }
    ]
@@ -1126,7 +1517,24 @@
     {
      "id": "markers",
      "name": "Place and remove markers",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "a tap on the lower map placed a blue marker and the spare count went from 6 to 5; a second tap on it removed it and the count was 6 again",
+       "scope": "2a826d764852feac"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "a tap on the lower map placed a gold marker and the spare count went from 9 to 8; a second tap on it removed it and the count was 9 again",
+       "scope": "2a826d764852feac"
+      }
+     },
+     "still_holds": {
+      "digest": "ba85e569020d88054932c1ce956b29cbaba3f5aefe36b94f6e5082d8148879bf",
+      "reason": "Placing and removing a marker is the same code. Only a tap outside the marker mode, which could pretend to travel to a bench, no longer does anything in Hollow Knight."
+     }
     },
     {
      "id": "full-map",
@@ -1144,6 +1552,10 @@
        "seen": "FULL MAP on the lower display drew every mapped area with the AREA MAP button; the frame report of the session showed 118.8 fps, p99 10.1 ms and no frame over 25 ms.",
        "scope": "e6e562a7ba2ed6c8"
       }
+     },
+     "still_holds": {
+      "digest": "ba85e569020d88054932c1ce956b29cbaba3f5aefe36b94f6e5082d8148879bf",
+      "reason": "The full map is drawn and refreshed by the same code. The collectible pins are still set once a second, now by a step of the main screen instead of the lower map."
      }
     }
    ]
@@ -1183,7 +1595,24 @@
     {
      "id": "checklist",
      "name": "The checklist and its counts",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "the report listed what is found of each kind: grubs 0 of 46, mask shards 0 of 11, vessel fragments 0 of 5, charms 23 of 23 and roots 0 of 15",
+       "scope": "700a808cbcdcae92"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "the report listed what is found of each kind: mask shards 0 of 16, spool fragments 0 of 13, tools 0 of 33, lockets 0 of 18, relics 0 of 19 and fleas 0 of 27",
+       "scope": "700a808cbcdcae92"
+      }
+     },
+     "still_holds": {
+      "digest": "fab0aa6ad7cecb5b14cbd2851da12c1602d908002623fdb74d1753a3ac36fc75",
+      "reason": "The table of places and the counting did not change. Only the step that sets the pins on the map is called from another place."
+     }
     }
    ]
   },
@@ -1229,7 +1658,24 @@
       "mod",
       "mods-list"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "run speed +50% was still set after the game was stopped, started again and the save loaded",
+       "scope": "1fee22b46b8de940"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "run speed +50% was still set after the game was stopped, started again and the save loaded",
+       "scope": "1fee22b46b8de940"
+      }
+     },
+     "still_holds": {
+      "digest": "08944c0b9a1f79180abec4c4bcc42a067227d2d5e54a0697e1c741f2a451c84b",
+      "reason": "The values are written to and read from the same file by the same code. New around it are the marks for saves and the cursor of the page."
+     }
     },
     {
      "id": "reset",
@@ -1305,6 +1751,10 @@
        "seen": "The hero covered 7.6 units in one second with the row off and 17.8 units with it at +100%, holding the same direction on the pad.",
        "scope": "3045837af9af6a3c"
       }
+     },
+     "still_holds": {
+      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
+      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
      }
     },
     {
@@ -1315,11 +1765,21 @@
      ],
      "verified": {
       "silksong": {
-       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.1.33502",
-       "seen": "Between Bone Bottom and the Marrow the change took 0.62, 0.47 and 0.50 s with the row off and 0.29 and 0.26 s with it on; the way back 0.57 s against 0.49 s.",
+       "seen": "the change from Moss Grotto to the Marrow took about 1.5 s with the row off and 1.05 s with it on, and at game speed x0.5 it took 2.5 s and 1.0 s",
+       "scope": "c46ba91e929616c1"
+      },
+      "hollow-knight": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.5.12620",
+       "seen": "the change from King's Pass to Dirtmouth took about 2.0 s with the row off and 1.5 s with it on, and at game speed x0.5 it took 3.0 s and 1.5 s",
        "scope": "c46ba91e929616c1"
       }
+     },
+     "still_holds": {
+      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
+      "reason": "Since this build only blue masks, the replies of two test commands, the Crest page, the choice of a skin after a death and the cursor of the Mods and Skins pages changed. The room change and its speed, the maps and EQUIP ANYWHERE did not."
      }
     },
     {
@@ -1341,6 +1801,10 @@
        "seen": "With the row on, two room changes added two rooms and one map; with it off nothing was added.",
        "scope": "082e4f841c900dd0"
       }
+     },
+     "still_holds": {
+      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
+      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
      }
     },
     {
@@ -1355,7 +1819,17 @@
        "game": "1.5.12620",
        "seen": "on, the Knight's place was on the map without the charm; off, it was not",
        "scope": "e67d7f9361b8ddcd"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "without the Compass worn, no pin was on the lower map with the row off; with it on Hornet's pin was there, also after a page and a room change and on the game's own quick map",
+       "scope": "e67d7f9361b8ddcd"
       }
+     },
+     "still_holds": {
+      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
+      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
      }
     },
     {
@@ -1364,7 +1838,24 @@
      "rows": [
       "bench_teleport"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+       "game": "1.5.12620",
+       "seen": "the list opened from the Mods menu by controller named King's Pass, and choosing it from Dirtmouth took the Knight there, also with Dual screen off",
+       "scope": "db818b5364d3157a"
+      },
+      "silksong": {
+       "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+       "game": "1.1.33502",
+       "seen": "the list opened from the Mods menu by controller named Bone Bottom, and choosing it from the Marrow took Hornet there, also with Dual screen off",
+       "scope": "db818b5364d3157a"
+      }
+     },
+     "still_holds": {
+      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
+      "reason": "Since this build only the place of blue masks and the replies of two test commands changed, not the recorded benches or the journey."
+     }
     },
     {
      "id": "secret-radar",
@@ -1389,9 +1880,9 @@
      ],
      "verified": {
       "hollow-knight": {
-       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.5.12620",
-       "seen": "x2 and x0_5 were taken during play and after vanilla the report showed 118.6 fps with a steady 8.3 ms per frame.",
+       "seen": "without FAST TRANSITIONS the same room change took about 3.0 s at x0.5, 2.0 s at normal speed and 1.5 to 1.9 s at x2",
        "scope": "b2741bb0c47603e8"
       },
       "silksong": {
@@ -1421,6 +1912,10 @@
        "seen": "slot 1 chosen and used for the recall point",
        "scope": "3a74e518ad2ffeb0"
       }
+     },
+     "still_holds": {
+      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
+      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
      }
     },
     {
@@ -1442,6 +1937,10 @@
        "seen": "recall 1 marked in Crossroads_01",
        "scope": "7ba09543a318b52c"
       }
+     },
+     "still_holds": {
+      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
+      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
      }
     },
     {
@@ -1463,6 +1962,10 @@
        "seen": "returned to the marked place in this room after a dash",
        "scope": "dfb524c45948f10d"
       }
+     },
+     "still_holds": {
+      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
+      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
      }
     },
     {
@@ -1484,6 +1987,10 @@
        "seen": "slot 2 chosen, and used by saving, loading and deleting",
        "scope": "f4d84795f1529b8c"
       }
+     },
+     "still_holds": {
+      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
+      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
      }
     },
     {
@@ -1505,6 +2012,10 @@
        "seen": "stored with 1050 Geo",
        "scope": "5e5b3f277117e5a2"
       }
+     },
+     "still_holds": {
+      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
+      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
      }
     },
     {
@@ -1547,6 +2058,10 @@
        "seen": "deleted, and loading it afterwards was refused as empty",
        "scope": "b0a99ea318aecc8d"
       }
+     },
+     "still_holds": {
+      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
+      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
      }
     }
    ]
@@ -1607,6 +2122,10 @@
        "seen": "a real hit took health from 5 to 4",
        "scope": "465ed23b3dac2d79"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
      }
     },
     {
@@ -1628,6 +2147,10 @@
        "seen": "a real hit left health at 4",
        "scope": "3383891b9527315e"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
      }
     },
     {
@@ -1649,6 +2172,10 @@
        "seen": "health went 2 to 1 and stayed at 1 through two more hits and spikes",
        "scope": "ad347369eef09f8e"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
      }
     },
     {
@@ -1670,6 +2197,10 @@
        "seen": "a real hit and spikes both left health at 4",
        "scope": "3f673712c0507ab8"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
      }
     },
     {
@@ -1691,6 +2222,10 @@
        "seen": "on x3 the nail's damage in the game rose from 5 to 15, and back to 5 on x1",
        "scope": "e92ffdefb8e7fbb4"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "The damage of a hit is multiplied as before. ONE-HIT KILLS is asked after that by a rule both games share now, and gives the damage back unchanged while it is off."
      }
     },
     {
@@ -1712,6 +2247,10 @@
        "seen": "A hit of 2 masks took health from 5 to 3 with the row off and from 5 to 4 with it on.",
        "scope": "ae73388e065cb13b"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
      }
     },
     {
@@ -1734,6 +2273,10 @@
        "seen": "With \"on\" an enemy set to 199 health died of a damage-1 hit, and one set to 200 only lost 1; with \"off\" both lost 1.",
        "scope": "573a9a79a7a8b941"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "The rule for ONE-HIT KILLS is the same as in the build it was seen in. What changed since are the speed of room changes, the benches, blue masks and the save marks."
      }
     },
     {
@@ -1755,6 +2298,10 @@
        "seen": "With \"bosses too\" enemies set to 200 and to 900 health died of one hit of damage 1.",
        "scope": "33a7b245242317e3"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "The rule for ONE-HIT KILLS is the same as in the build it was seen in. What changed since are the speed of room changes, the benches, blue masks and the save marks."
      }
     },
     {
@@ -1776,6 +2323,10 @@
        "seen": "The time between two strokes was 0.41 s with the row off, 0.01 s with it on, and 0.41 s after switching it off again.",
        "scope": "0005c3e38a1b49da"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
      }
     },
     {
@@ -1797,6 +2348,10 @@
        "seen": "x5 took 5 instead of 1 from a Climber with 200 health",
        "scope": "2459f7daa57ab85c"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "The damage of a hit is multiplied as before. ONE-HIT KILLS is asked after that by a rule both games share now, and gives the damage back unchanged while it is off."
      }
     },
     {
@@ -1818,6 +2373,10 @@
        "seen": "on fast, health rose from 2 to 5 within 12 seconds",
        "scope": "30c9b0d165790dd2"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
      }
     },
     {
@@ -1839,6 +2398,10 @@
        "seen": "A hit during the dash took health from 5 to 4 with the row off and left it at 4 with it on.",
        "scope": "612512ca5c3edea2"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
      }
     },
     {
@@ -1860,6 +2423,10 @@
        "seen": "Spikes took health from 4 to 3 with the row off and left it at 3 with it on; the Knight was put back both times.",
        "scope": "bdbd9464bd8a9bb0"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
      }
     },
     {
@@ -1881,6 +2448,10 @@
        "seen": "on, a real hit and travelling kept the Delicate Flower; off, travelling broke it",
        "scope": "e12a10de74490f61"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
      }
     },
     {
@@ -1902,6 +2473,10 @@
        "seen": "an enemy with 40 health showed a small bar above it after a hit, and none with the row off",
        "scope": "9022a45390a65e51"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
      }
     },
     {
@@ -1923,6 +2498,10 @@
        "seen": "an enemy raised to 200 health showed the large bar with its name and 199/200",
        "scope": "ed2f4f111f361383"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
      }
     },
     {
@@ -1944,6 +2523,10 @@
        "seen": "a hit of 7 showed -7 beside the enemy, and nothing with the row off",
        "scope": "60fd58924beb7dda"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
      }
     },
     {
@@ -1958,7 +2541,17 @@
        "game": "1.5.12620",
        "seen": "with the row on and an enemy of 400 health in Crossroads_07 the test command die brought the hero back to life in Crossroads_07 at the place where the row had stored the state, not at the bench",
        "scope": "88220ab6bc36dcdb"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "with the row on and an enemy of 400 health hit in Bone_02, a death brought Hornet back in Bone_02 and not at the bench in Bone Bottom",
+       "scope": "88220ab6bc36dcdb"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "Storing and loading the state of the boss fight is the same code as in this build. New is only that a load notes the save as made with a tool before it starts, instead of afterwards."
      }
     },
     {
@@ -1980,6 +2573,10 @@
        "seen": "after a death in Crossroads_07 the Knight was back in that room by its left entrance; off, at the start of King's Pass",
        "scope": "cab42a2c4320061a"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
      }
     },
     {
@@ -2001,6 +2598,10 @@
        "seen": "Soul went from 0 to 99 within a second and stayed there",
        "scope": "9510caa99afe079a"
       }
+     },
+     "still_holds": {
+      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
      }
     },
     {
@@ -2011,7 +2612,11 @@
      ],
      "only_in": "silksong",
      "reason": "Hollow Knight has no instrument that is played and could refill Soul.",
-     "looked_at": "HeroController and PlayerData, which know no such item in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "HeroController and PlayerData, which know no such item in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "74298f38e7ea3bd9"
+     }
     },
     {
      "id": "flea-games",
@@ -2021,7 +2626,11 @@
      ],
      "only_in": "silksong",
      "reason": "Hollow Knight has no festival or other contest that is won by a score.",
-     "looked_at": "PlayerData, which has no score, record or target in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "PlayerData, which has no score, record or target in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "a2e9df7f8d8c3088"
+     }
     }
    ]
   },
@@ -2073,17 +2682,21 @@
      ],
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.1.33502",
-       "seen": "on, presets changed the tools away from a bench; off, the same was refused",
+       "seen": "away from a bench the lower Crest page had its CREST and EQUIP buttons with the row on and none with it off, and a stored preset brought its tool back with the row on",
        "scope": "7711aa7cc2b98d84"
       },
       "hollow-knight": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.5.12620",
-       "seen": "Away from a bench the lower Charms page's button read REST AT A BENCH with the row off and EQUIP with it on.",
+       "seen": "away from a bench with the row on, a stored preset, which is refused there otherwise, brought its charm back",
        "scope": "7711aa7cc2b98d84"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "Since this build only blue masks, the replies of two test commands, the Crest page, the choice of a skin after a death and the cursor of the Mods and Skins pages changed. The room change and its speed, the maps and EQUIP ANYWHERE did not."
      }
     },
     {
@@ -2120,6 +2733,10 @@
        "seen": "The charm list showed 99 notches with the row on and the save's own 3 after switching it off.",
        "scope": "ec78ae83d9bf9da7"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2132,7 +2749,11 @@
      ],
      "only_in": "silksong",
      "reason": "Charms are worn and have no uses that run out or could be refilled.",
-     "looked_at": "PlayerData, where a charm is owned, equipped or broken in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "PlayerData, where a charm is owned, equipped or broken in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "f9aaa1c6d057c538"
+     }
     },
     {
      "id": "active-steady-body",
@@ -2146,7 +2767,17 @@
        "game": "1.5.12620",
        "seen": "its effect flag went on, its cost to 0, and it was not in the worn list",
        "scope": "e2aa170b733138bc"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "with the row on the game counted Weighted Belt as worn although it was in no slot, and with it off no longer",
+       "scope": "e2aa170b733138bc"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2161,7 +2792,17 @@
        "game": "1.5.12620",
        "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
        "scope": "399a7b05a597052d"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "with the row on the game counted Longclaw as worn although it was in no slot, and with it off no longer",
+       "scope": "399a7b05a597052d"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2176,7 +2817,17 @@
        "game": "1.5.12620",
        "seen": "its effect flag went on, cost 1 to 0, not in the worn list; off, both were back",
        "scope": "11c743e56ece014b"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "in a sprint of one second Hornet covered 27.9 units with Silkspeed Anklets always active, and 22.7 with the row off",
+       "scope": "11c743e56ece014b"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2191,7 +2842,17 @@
        "game": "1.5.12620",
        "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
        "scope": "a27aeff0a2b42499"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "with Scuttlebrace always active, down and dash made Hornet scuttle back 7 units; with the row off the same press dashed her forward",
+       "scope": "a27aeff0a2b42499"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2206,7 +2867,17 @@
        "game": "1.5.12620",
        "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
        "scope": "74d52baa0fd700d5"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "with the row on the game counted Warding Bell as worn although it was in no slot, and with it off no longer",
+       "scope": "74d52baa0fd700d5"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2221,7 +2892,17 @@
        "game": "1.5.12620",
        "seen": "the block was reported on without wearing Grimmchild, and off again afterwards",
        "scope": "537f56944468629d"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "with Magnetite Dice always active two of four spike hits took no mask; with the row off each one did",
+       "scope": "537f56944468629d"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2236,7 +2917,17 @@
        "game": "1.5.12620",
        "seen": "its effect flag went on, cost 1 to 0, not in the worn list; off, both were back",
        "scope": "539b04e6a58aaa78"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "with the row on the game counted Pin Badge as worn although it was in no slot, and with it off no longer",
+       "scope": "539b04e6a58aaa78"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2251,7 +2942,17 @@
        "game": "1.5.12620",
        "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
        "scope": "96032adf2454c41a"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "with Thief's Mark always active a pilgrim left 5 rosaries, and 4 with the row off",
+       "scope": "96032adf2454c41a"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2273,6 +2974,10 @@
        "seen": "With Barbed Bracelet always active a hit cost two masks (5 to 3) as the worn tool does, and one mask with it off.",
        "scope": "bee04fb4a26cc355"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2287,7 +2992,17 @@
        "game": "1.5.12620",
        "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
        "scope": "6ed50117b61e01e3"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "with Weavelight always active the emptied silk went back to 1 within 6 seconds; with the row off it stayed at 0",
+       "scope": "6ed50117b61e01e3"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2302,7 +3017,17 @@
        "game": "1.5.12620",
        "seen": "its effect flag went on, cost 3 to 0, not in the worn list; off, both were back",
        "scope": "2abc07638bab5c70"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "with the row on the game counted Quick Sling as worn although it was in no slot, and with it off no longer",
+       "scope": "2abc07638bab5c70"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2317,7 +3042,17 @@
        "game": "1.5.12620",
        "seen": "its effect flag went on, cost 1 to 0, not in the worn list; off, both were back",
        "scope": "4a7bb69e05b8307a"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "with the row on the game counted Spider Strings as worn although it was in no slot, and with it off no longer",
+       "scope": "4a7bb69e05b8307a"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2332,7 +3067,17 @@
        "game": "1.5.12620",
        "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
        "scope": "e57173816c6d6d59"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "with the row on the game counted Shell Satchel as worn although it was in no slot, and with it off no longer",
+       "scope": "e57173816c6d6d59"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2359,7 +3104,17 @@
        "game": "1.5.12620",
        "seen": "its effect flag went on, cost 1 to 0, not in the worn list; off, it was off again",
        "scope": "81614ff4f32f9760"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "with the row on a rosary of a pilgrim killed 84 units away came to Hornet without a step; with it off none came",
+       "scope": "81614ff4f32f9760"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2374,7 +3129,17 @@
        "game": "1.1.33502",
        "seen": "With Dead Bug's Purse always active a death with 200 rosaries left 100, as the worn purse does; without it a death with 100 left none.",
        "scope": "9ea085de9d083d14"
+      },
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "with the row off a death in Crossroads_07 took Geo from 50 to 0; with it on the 50 Geo stayed after a death",
+       "scope": "9ea085de9d083d14"
       }
+     },
+     "still_holds": {
+      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
+      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
      }
     },
     {
@@ -2385,7 +3150,11 @@
      ],
      "only_in": "silksong",
      "reason": "It makes enemies drop more Shell Shards. Hollow Knight has one currency, Geo, whose charm is Fragile Greed, a row in both.",
-     "looked_at": "PlayerData.geo, the only currency, and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "PlayerData.geo, the only currency, and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "1a2682528774c6c6"
+     }
     },
     {
      "id": "active-ascendants-grip",
@@ -2395,7 +3164,11 @@
      ],
      "only_in": "silksong",
      "reason": "It lets Hornet cling to walls without sliding. No charm of Hollow Knight changes the slide on a wall.",
-     "looked_at": "Every reader of equippedCharm in HeroController, none of which is about walls in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "Every reader of equippedCharm in HeroController, none of which is about walls in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "ef233c7f971d9ba2"
+     }
     }
    ]
   },
@@ -2452,7 +3225,17 @@
        "game": "1.5.12620",
        "seen": "with the row on the money of three enemies killed 2 to 16 units away came to the hero without a step: geo went from 1 to 7",
        "scope": "df6e3d3799811a7b"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "with the row on the rosaries of a pilgrim killed 84 units away came to Hornet without a step, 34 to 38; with it off none came",
+       "scope": "df6e3d3799811a7b"
       }
+     },
+     "still_holds": {
+      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
+      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
      }
     },
     {
@@ -2474,6 +3257,10 @@
        "seen": "on, 30 Geo stayed after a death; off, they went to the shade",
        "scope": "2c5ac77cc2ed8d9e"
       }
+     },
+     "still_holds": {
+      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
+      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
      }
     },
     {
@@ -2482,7 +3269,14 @@
      "rows": [
       "journal_one_kill"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "with the row on, killing a single enemy brought its remaining count from 25 straight to 0 and its journal entry was complete",
+       "scope": "7693dd01b5263f66"
+      }
+     }
     },
     {
      "id": "geo-multiplier",
@@ -2496,7 +3290,17 @@
        "game": "1.5.12620",
        "seen": "a Climber gave 1 Geo at x1; at x5 the same enemy raised geo from 7 to 17, two coins of 5",
        "scope": "d33b6c9652c1342a"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "enemies that give 4 rosaries at x1 gave 20 at x5",
+       "scope": "d33b6c9652c1342a"
       }
+     },
+     "still_holds": {
+      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
+      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
      }
     },
     {
@@ -2533,6 +3337,10 @@
        "seen": "The dark edge of the picture was there with the row off (vignette=True) and gone with it on (vignette=False), also visible in the screenshots.",
        "scope": "58fe8b05ca9e6890"
       }
+     },
+     "still_holds": {
+      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
+      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
      }
     },
     {
@@ -2547,7 +3355,17 @@
        "game": "1.5.12620",
        "seen": "Tiso's line in Dirtmouth typed out letter by letter over four pictures with the row off and stood there complete in the first picture with it on",
        "scope": "06727f7e09c57b29"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "with the row off a shopkeeper's line typed out letter by letter; with it on the whole line stood there in the first picture",
+       "scope": "06727f7e09c57b29"
       }
+     },
+     "still_holds": {
+      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
+      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
      }
     },
     {
@@ -2556,7 +3374,14 @@
      "rows": [
       "disable_world_rumble"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b39f0fd5bc8f95281aaf33e95c1e6728e46e126e",
+       "game": "1.5.12620",
+       "seen": "a strong rumble of the room, forced for the test, ended as soon as the row was on and new ones stayed away; the Knight's own Focus rumble still played, and with the row off everything was as before",
+       "scope": "6395a2fd2981f221"
+      }
+     }
     },
     {
      "id": "infinite-air-jump",
@@ -2577,6 +3402,10 @@
        "seen": "Five jump presses in the air lifted the hero 12.8 units with the row on and she was already falling at 3.5 units with it off.",
        "scope": "7e7b39603745b0f7"
       }
+     },
+     "still_holds": {
+      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
+      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
      }
     },
     {
@@ -2598,6 +3427,10 @@
        "seen": "With the row on, fly 0 1 moved the hero 30 units up through the ceiling; with it off the hero stayed below it.",
        "scope": "411ef543523cec81"
       }
+     },
+     "still_holds": {
+      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
+      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
      }
     },
     {
@@ -2619,6 +3452,10 @@
        "seen": "The dash cooldown read 0 with the row on and 0.425 seconds with it off, and two dashes in a row went through.",
        "scope": "3c5e1e96368147f4"
       }
+     },
+     "still_holds": {
+      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
+      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
      }
     },
     {
@@ -2703,6 +3540,10 @@
        "seen": "The hero turned blue on the upper screen with the blue choice and returned to normal with it off.",
        "scope": "2305d9e407cf922c"
       }
+     },
+     "still_holds": {
+      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
+      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
      }
     },
     {
@@ -2724,6 +3565,10 @@
        "seen": "with a red hero colour and the row on Elderbug turned red too; off, only the hero stayed red",
        "scope": "f1aee65e4a15313d"
       }
+     },
+     "still_holds": {
+      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
+      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
      }
     },
     {
@@ -2745,6 +3590,10 @@
        "seen": "Geo went from 0 to 1000",
        "scope": "d55f5c8b0a5b4b0a"
       }
+     },
+     "still_holds": {
+      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
+      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
      }
     },
     {
@@ -2755,7 +3604,11 @@
      ],
      "only_in": "silksong",
      "reason": "Hollow Knight has one currency, Geo, which has its own row.",
-     "looked_at": "PlayerData.geo, the only currency in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "PlayerData.geo, the only currency in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "c1ed7042fecbc6a9"
+     }
     },
     {
      "id": "ignore-frost-slowdown",
@@ -2765,7 +3618,11 @@
      ],
      "only_in": "silksong",
      "reason": "Hollow Knight has no cold that builds up and slows the Knight.",
-     "looked_at": "HeroController, which has no frost state in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "HeroController, which has no frost state in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "d090d032b3f10373"
+     }
     }
    ]
   },
@@ -2816,6 +3673,10 @@
        "seen": "hasDoubleJump went from off to on",
        "scope": "b7b227c0f038af71"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -2837,6 +3698,10 @@
        "seen": "hasDash went from off to on, and the Knight could dash afterwards",
        "scope": "0c4241de360950f3"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -2858,6 +3723,10 @@
        "seen": "hasWalljump went from off to on",
        "scope": "33473d790871527d"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -2868,17 +3737,21 @@
      ],
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.1.33502",
-       "seen": "34 maps unlocked, their fields False to True, and the lower map drew Bone Bottom",
+       "seen": "\"All maps unlocked\"; with AUTO MAP switched off and the save loaded again the map and the FULL MAP button were still there on the lower map",
        "scope": "d017e4d5a5552016"
       },
       "hollow-knight": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.5.12620",
-       "seen": "14 maps unlocked, Crossroads, Greenpath and City among them, and the lower map drew the Crossroads",
+       "seen": "\"All maps unlocked\"; with AUTO MAP switched off and the save loaded again the maps and the FULL MAP button were still there on the lower map",
        "scope": "d017e4d5a5552016"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "Since this build only blue masks, the replies of two test commands, the Crest page, the choice of a skin after a death and the cursor of the Mods and Skins pages changed. The room change and its speed, the maps and EQUIP ANYWHERE did not."
      }
     },
     {
@@ -2900,6 +3773,10 @@
        "seen": "8 collectables filled, pale ore, rancid eggs and keys at 99",
        "scope": "74a879c300ccd043"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -2921,6 +3798,10 @@
        "seen": "Steel Soul and Godseeker reported unlocked",
        "scope": "0cd5a4b7d0cf273e"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -2942,6 +3823,10 @@
        "seen": "with 5 chosen, taking lowered the journal count from 99 to 94",
        "scope": "3d190bce3ce642dd"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -2963,6 +3848,10 @@
        "seen": "moved to the last entry, Charm Notches, with 3 owned",
        "scope": "bef972ce6a4ca0b4"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -2984,6 +3873,10 @@
        "seen": "moved to Wanderer's Journal with its count of 99",
        "scope": "82fc53fa93ef511f"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -3005,6 +3898,10 @@
        "seen": "added up to the limit of 99 and not beyond it",
        "scope": "b9ee828821532e2d"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -3026,6 +3923,10 @@
        "seen": "Wanderer's Journal went from 99 to 94",
        "scope": "afb4de4586c94e65"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -3047,6 +3948,10 @@
        "seen": "Wanderer's Journal went from 94 to the chosen 5",
        "scope": "742b9c0980767b60"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -3068,6 +3973,10 @@
        "seen": "63 of 63 achievements unlocked",
        "scope": "8638d311bc5193b0"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -3089,6 +3998,10 @@
        "seen": "back to 0 of 63 achievements",
        "scope": "090c21ff05723924"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -3110,6 +4023,10 @@
        "seen": "moved to the last one, Pure Completion",
        "scope": "2c1b7a71a085e9c6"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -3131,6 +4048,10 @@
        "seen": "moved to the first one, Protected, shown as locked",
        "scope": "afd5ac3fd3b84e6f"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -3152,6 +4073,10 @@
        "seen": "Pure Completion went from locked to unlocked",
        "scope": "7f2fd7d04cb1363e"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -3173,6 +4098,10 @@
        "seen": "With pop-ups off an awarded achievement showed nothing; with them on \"Arsenal\" appeared with its picture at the left edge.",
        "scope": "62b5dad4a57dc0ed"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -3194,6 +4123,10 @@
        "seen": "all three Nail Arts and hasNailArt went from off to on",
        "scope": "57dcc65c6a73d3d5"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -3210,6 +4143,22 @@
        "game": "1.5.12620",
        "seen": "Vengeful Spirit, Desolate Dive and Howling Wraiths each went from level 0 to 1",
        "scope": "361cdf752796c411"
+      },
+      "silksong": {
+       "commit": "a1cb8b06c580b48617ffc9c57ecc23b399a4737d",
+       "game": "1.0.29980",
+       "seen": "NEXT TOOL chose Silkspear, a silk skill, as the first of 65 tools, and UNLOCK TOOL changed it from locked to unlocked",
+       "scope": "361cdf752796c411"
+      }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "Silksong's picker and unlock row are the same file as when they were seen, and the rows of the three spells did not change in Hollow Knight. The game unlocks a tool in the same way in 1.0.29980 and 1.1.33502: the saved entry and the message that the equipment changed are the same; the newer one only refreshes its list of items afterwards and tells the listeners from a copy of their list.",
+      "games": {
+       "silksong": [
+        "1.0.29980",
+        "1.1.33502"
+       ]
       }
      }
     },
@@ -3232,6 +4181,10 @@
        "seen": "11 Stag Stations open, Crossroads, Greenpath and City among them",
        "scope": "356f3ee293f71eb6"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -3253,6 +4206,10 @@
        "seen": "39 charms added to the one owned, 40 of 40",
        "scope": "199e5c12f3fb52c2"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -3276,6 +4233,10 @@
        "seen": "next and previous moved the choice, and Grimmchild alone was added, 0 to 1 owned",
        "scope": "b1e581553c2c0436"
       }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
      }
     },
     {
@@ -3286,7 +4247,11 @@
      ],
      "only_in": "silksong",
      "reason": "Hollow Knight has no crests. What it has of slots, the charm notches, is in its item picker.",
-     "looked_at": "PlayerData and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "PlayerData and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "1a377b0017fb34ff"
+     }
     },
     {
      "id": "ability-glide",
@@ -3296,7 +4261,11 @@
      ],
      "only_in": "silksong",
      "reason": "Hollow Knight has no ability of this kind that could be granted.",
-     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "36fcaa7b73948a54"
+     }
     },
     {
      "id": "ability-needolin",
@@ -3305,8 +4274,12 @@
       "ability_needolin"
      ],
      "only_in": "silksong",
-     "reason": "Hollow Knight has no ability of this kind that could be granted.",
-     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "reason": "Hollow Knight has no instrument to play. Its nearest ability is the Dream Nail, which has a row of its own there.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "7488bb03442afe84"
+     }
     },
     {
      "id": "ability-clawline",
@@ -3316,7 +4289,11 @@
      ],
      "only_in": "silksong",
      "reason": "Hollow Knight has no ability of this kind that could be granted.",
-     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "d56e899e39e5e184"
+     }
     },
     {
      "id": "ability-super-jump",
@@ -3325,8 +4302,12 @@
       "ability_super_jump"
      ],
      "only_in": "silksong",
-     "reason": "Hollow Knight has no ability of this kind that could be granted.",
-     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "reason": "Hollow Knight has no charged jump upwards. Its nearest ability is the Crystal Heart, a charged flight to the side, which has a row of its own there.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "b672128a2268548a"
+     }
     },
     {
      "id": "ability-crystal-heart",
@@ -3335,8 +4316,12 @@
       "ability_crystal_heart"
      ],
      "only_in": "hollow-knight",
-     "reason": "Silksong has no ability of this kind that could be granted.",
-     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502"
+     "reason": "Silksong has no charged flight to the side. Its nearest ability is Silk Soar, a charged jump upwards, which has a row of its own there.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "3e6410656bf5f273"
+     }
     },
     {
      "id": "ability-shade-cloak",
@@ -3346,7 +4331,11 @@
      ],
      "only_in": "hollow-knight",
      "reason": "Silksong has no ability of this kind that could be granted.",
-     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502"
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "ed1933e96ccba3bd"
+     }
     },
     {
      "id": "ability-ismas-tear",
@@ -3356,7 +4345,11 @@
      ],
      "only_in": "hollow-knight",
      "reason": "Silksong has no ability of this kind that could be granted.",
-     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502"
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "e3dcafb723a94312"
+     }
     },
     {
      "id": "ability-dream-nail",
@@ -3365,8 +4358,12 @@
       "ability_dream_nail"
      ],
      "only_in": "hollow-knight",
-     "reason": "Silksong has no ability of this kind that could be granted.",
-     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502"
+     "reason": "Silksong has no Dream Nail. Its nearest ability is the Needolin, which has a row of its own there.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "187b1ff8281d62c2"
+     }
     }
    ]
   },
@@ -3396,7 +4393,24 @@
     {
      "id": "import",
      "name": "A pack is imported and listed in the launcher",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "512d56eff30e39584b97c5f590f33d14ed9edbe3",
+       "game": "1.5.12620",
+       "seen": "a pack chosen on the launcher's Skins page was imported and listed there with its name and version as installed",
+       "scope": "a8fcf00658047bf8"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "two packs chosen on the launcher's Skins page were imported and listed there as installed",
+       "scope": "a8fcf00658047bf8"
+      }
+     },
+     "still_holds": {
+      "digest": "6b1a9c3424832a051e571993769eabb585fced940e65916b2eb970bd43ff56a9",
+      "reason": "Importing a pack, putting its art on the hero, the choice per save and switching off did not change. In Silksong the choice after a death no longer waits for art that is not loaded; the cursor of the Skins page is the other change."
+     }
     },
     {
      "id": "live",
@@ -3410,22 +4424,90 @@
       "skin=right",
       "skin=close"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "512d56eff30e39584b97c5f590f33d14ed9edbe3",
+       "game": "1.5.12620",
+       "seen": "switching skins on during play gave the Knight the white and gold cloak of the chosen skin at once",
+       "scope": "07bd85847611bc91"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "switching skins on during play gave Hornet the white and grey art of the chosen skin at once",
+       "scope": "07bd85847611bc91"
+      }
+     },
+     "still_holds": {
+      "digest": "6b1a9c3424832a051e571993769eabb585fced940e65916b2eb970bd43ff56a9",
+      "reason": "Importing a pack, putting its art on the hero, the choice per save and switching off did not change. In Silksong the choice after a death no longer waits for art that is not loaded; the cursor of the Skins page is the other change."
+     }
     },
     {
      "id": "per-save",
      "name": "Each save gets its last skin back",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "512d56eff30e39584b97c5f590f33d14ed9edbe3",
+       "game": "1.5.12620",
+       "seen": "a save with a skin on and one without were loaded in turn, and each had its own choice again",
+       "scope": "b94199c7eb0092cb"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "a save with a skin on and one without were loaded in turn, and each had its own choice again",
+       "scope": "b94199c7eb0092cb"
+      }
+     },
+     "still_holds": {
+      "digest": "6b1a9c3424832a051e571993769eabb585fced940e65916b2eb970bd43ff56a9",
+      "reason": "Importing a pack, putting its art on the hero, the choice per save and switching off did not change. In Silksong the choice after a death no longer waits for art that is not loaded; the cursor of the Skins page is the other change."
+     }
     },
     {
      "id": "on-death",
      "name": "Random skin on death",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+       "game": "1.5.12620",
+       "seen": "with two skins enabled and random on death, the Knight had the other skin after each of three deaths, once he stood up from the bench",
+       "scope": "f7f3b57135681973"
+      },
+      "silksong": {
+       "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+       "game": "1.1.33502",
+       "seen": "with three skins enabled and random on death, Hornet had another skin after each of five deaths, once she stood up from the bench",
+       "scope": "f7f3b57135681973"
+      }
+     },
+     "still_holds": {
+      "digest": "6b1a9c3424832a051e571993769eabb585fced940e65916b2eb970bd43ff56a9",
+      "reason": "Since this build only the place of blue masks and the replies of two test commands changed."
+     }
     },
     {
      "id": "off",
      "name": "OFF brings the game's own art back",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "512d56eff30e39584b97c5f590f33d14ed9edbe3",
+       "game": "1.5.12620",
+       "seen": "switching skins off during play gave the Knight his dark cloak back at once",
+       "scope": "45a1ebf8ceb62f5d"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "switching skins off during play gave Hornet her red cloak back at once",
+       "scope": "45a1ebf8ceb62f5d"
+      }
+     },
+     "still_holds": {
+      "digest": "6b1a9c3424832a051e571993769eabb585fced940e65916b2eb970bd43ff56a9",
+      "reason": "Importing a pack, putting its art on the hero, the choice per save and switching off did not change. In Silksong the choice after a death no longer waits for art that is not loaded; the cursor of the Skins page is the other change."
+     }
     }
    ]
   },
@@ -3508,7 +4590,20 @@
     {
      "id": "clean",
      "name": "A save played without tools is clean",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "a new game played without tools and without changing test commands was saved with the mark \"clean\"",
+       "scope": "88ecc231ddb75ffb"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "a new game played with every Mods row at its default was saved with the mark \"clean\"",
+       "scope": "88ecc231ddb75ffb"
+      }
+     }
     },
     {
      "id": "marked",
@@ -3521,7 +4616,24 @@
      "commands": [
       "newgame"
      ],
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "newgame 3 was refused as that slot holds a save, which loaded afterwards; newgame 4 began a game in the free slot",
+       "scope": "2f288c89ea09d2b7"
+      },
+      "hollow-knight": {
+       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "game": "1.5.12620",
+       "seen": "newgame refused slot 1 with its save, which loaded afterwards as it was, and had started it in a free slot before",
+       "scope": "2f288c89ea09d2b7"
+      }
+     },
+     "still_holds": {
+      "digest": "ec1c2aee6587446586b4c0d0842b00234ca13963ade3fa7f7cc98eaba6239df0",
+      "reason": "Whether a slot is free or holds a save is judged as before. New is that the start of a new game also forgets the benches of the old one, which cannot stop the game from starting."
+     }
     },
     {
      "id": "load",
@@ -3542,6 +4654,10 @@
        "seen": "At the title \"load 4\" was refused with \"slot 4 is empty\", and \"load 1\" opened that save on its bench.",
        "scope": "1ce888ac79e52fa7"
       }
+     },
+     "still_holds": {
+      "digest": "ec1c2aee6587446586b4c0d0842b00234ca13963ade3fa7f7cc98eaba6239df0",
+      "reason": "Whether a slot is free or holds a save is judged as before. New is that the start of a new game also forgets the benches of the old one, which cannot stop the game from starting."
      }
     }
    ]
@@ -3634,29 +4750,85 @@
     {
      "id": "conflict",
      "name": "A question when both sides changed, and after a skipped check",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.5.12620",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a save changed on both sides was replaced on neither until the question was answered, and either answer won; after a failed or skipped look at the cloud the upload asked first each time",
+       "scope": "bcc0cfb2adbd42f4"
+      },
+      "silksong": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.1.33502",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a save changed on both sides was replaced on neither until the question was answered, and either answer won; after a failed or skipped look at the cloud the upload asked first each time",
+       "scope": "bcc0cfb2adbd42f4"
+      }
+     }
     },
     {
      "id": "marked",
      "name": "A marked or unknown save never goes up by itself",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.5.12620",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a marked save stayed on the device and went up only by hand after a yes; an unknown one stayed until the question about tools was answered; a clean save in another slot still went up",
+       "scope": "370051f4cb3168f5"
+      },
+      "silksong": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.1.33502",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a marked save stayed on the device and went up only by hand after a yes; an unknown one stayed until the question about tools was answered; a clean save in another slot still went up",
+       "scope": "370051f4cb3168f5"
+      }
+     }
     },
     {
      "id": "restore-points",
      "name": "Restore points go both ways and leave the cloud with their slot",
      "only_in": "silksong",
      "reason": "Hollow Knight writes no restore points: only its four saves and one copy of each per game version.",
-     "looked_at": "GameManager and DesktopPlatform of Hollow Knight 1.5.12620, which have no restore point calls"
+     "looked_at": "GameManager and DesktopPlatform of Hollow Knight 1.5.12620, which have no restore point calls",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "07d1a278a04ec577"
+     }
     },
     {
      "id": "kept",
      "name": "A replaced save is kept and can be brought back",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.5.12620",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a save replaced by an upload or a download was kept, five for each slot and side, and a kept one was put back into the save folder while the one it replaced was kept too",
+       "scope": "f6e32188a76a63d1"
+      },
+      "silksong": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.1.33502",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a save replaced by an upload or a download was kept, five for each slot and side, and a kept one was put back into the save folder while the one it replaced was kept too",
+       "scope": "f6e32188a76a63d1"
+      }
+     }
     },
     {
      "id": "deleted",
      "name": "Nothing is deleted in the cloud without asking",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.5.12620",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a cleared slot left the cloud only after a yes and was kept first; a no was remembered, and nothing was deleted when the copy could not be kept or the whole folder was empty",
+       "scope": "2fd699b523c7c934"
+      },
+      "silksong": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.1.33502",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a cleared slot left the cloud only after a yes and was kept first; a no was remembered, and nothing was deleted when the copy could not be kept or the whole folder was empty",
+       "scope": "2fd699b523c7c934"
+      }
+     }
     }
    ]
   },
@@ -3682,7 +4854,24 @@
     {
      "id": "steam",
      "name": "Steam: one sign-in for both games",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.5.12620",
+       "seen": "with one sign-in both games showed \"Signed into Steam\" and both reached their Steam Cloud",
+       "scope": "6383e5f95b6aee0a"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "with one sign-in both games showed \"Signed into Steam\" and both reached their Steam Cloud",
+       "scope": "6383e5f95b6aee0a"
+      }
+     },
+     "still_holds": {
+      "digest": "d27af63d24e49af2b2a9c4f304ef503f6f0964652f6b74b99d3be802eda61f7c",
+      "reason": "Only the cloud saves changed since: what an upload or a download reports and which files it holds back. The settings page, the start of the game, its log and the sign-in are not in that change."
+     }
     },
     {
      "id": "gog",
@@ -3714,16 +4903,35 @@
     {
      "id": "folder",
      "name": "From a folder with the Windows or Linux files",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "4e92d061cf1f22a5809467fe9909604df041827e",
+       "game": "1.5.12620",
+       "seen": "the game was ported from a supplied folder, which was only read, and reached its title screen",
+       "scope": "edb26c0e59a2b9d6"
+      },
+      "silksong": {
+       "commit": "4e92d061cf1f22a5809467fe9909604df041827e",
+       "game": "1.0.29980",
+       "seen": "the game was ported from a supplied folder, which was only read, and reached its title screen",
+       "scope": "edb26c0e59a2b9d6"
+      }
+     }
     },
     {
      "id": "steam",
      "name": "Download from Steam",
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.1.33502",
-       "seen": "the files downloaded from Steam ported and ran",
+       "seen": "the app downloaded the game from Steam with the player's own sign-in, and the port was made from these files",
+       "scope": "b7c6d316f9a5a36b"
+      },
+      "hollow-knight": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.5.12620",
+       "seen": "the app downloaded the game from Steam with the player's own sign-in, and the port was made from these files",
        "scope": "b7c6d316f9a5a36b"
       }
      }
@@ -3736,7 +4944,20 @@
     {
      "id": "gog-installer",
      "name": "From GOG's offline installer",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.1.33502",
+       "seen": "in the launcher's tests with a stand-in for the installer, only the game's files were unpacked from it, an interrupted unpacking redid only what was missing or short, and the installer of the other game was refused by name",
+       "scope": "e345a0d765176980"
+      },
+      "hollow-knight": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.5.12620",
+       "seen": "in the launcher's tests with a stand-in for the installer, the game's files were unpacked from it, and an installer without this game's own folder was refused with that reason",
+       "scope": "e345a0d765176980"
+      }
+     }
     },
     {
      "id": "wrong-version",
@@ -3781,17 +5002,21 @@
      "name": "A port from the files to a running game",
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.1.33502",
-       "seen": "1.1.33502 ported from the Steam files in 23m 35s and ran",
+       "seen": "the files that the app had downloaded from Steam were ported on the device, and the game ran",
        "scope": "8cc6b2b0361686ee"
       },
       "hollow-knight": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.5.12620",
-       "seen": "The game ported from the folder on the device in 10 minutes 59 seconds with this build and reached the title screen and gameplay.",
+       "seen": "the files that the app had downloaded from Steam were ported on the device, and the game ran",
        "scope": "8cc6b2b0361686ee"
       }
+     },
+     "still_holds": {
+      "digest": "ad5e8d47d0e25950f15c41bd5efbb444a9e584ae6ee17b38b5cf3f81025d20a2",
+      "reason": "Only the cloud saves changed since: what an upload reports, and that an empty cloud is named as such. Nothing of the port is in that change."
      }
     },
     {
@@ -3804,9 +5029,15 @@
      "name": "After an update of the app only what changed is built",
      "verified": {
       "hollow-knight": {
-       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
        "game": "1.5.12620",
-       "seen": "After installing the new app over the old one, only the changed parts were built again and Hollow Knight finished in 10 minutes 49 seconds without a new conversion of the game files.",
+       "seen": "after the new app was installed the card said Update needed, and Resume build had the game ready in 7 minutes 16 seconds; it started six times out of six",
+       "scope": "7637026d23138e2e"
+      },
+      "silksong": {
+       "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+       "game": "1.1.33502",
+       "seen": "after the new app was installed the card said Update needed, and Resume build had the game ready in 7 minutes 21 seconds, where its first port had taken 23 minutes 35 seconds; it started six times out of six",
        "scope": "7637026d23138e2e"
       }
      }
@@ -3814,7 +5045,14 @@
     {
      "id": "clear",
      "name": "Clear build cache keeps the game playable",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "4e92d061cf1f22a5809467fe9909604df041827e",
+       "game": "1.5.12620",
+       "seen": "after Clear build cache the game still showed Ready and started, and the next rebuild downloaded the tools again",
+       "scope": "657693d0f9f491dc"
+      }
+     }
     },
     {
      "id": "reset",
@@ -3875,17 +5113,44 @@
      "name": "Choosing a game, and Play",
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.1.33502",
-       "seen": "the card was chosen and Play started the game",
+       "seen": "a tap on the game's card marked it with a frame and put its name on the Play button",
+       "scope": "caccb6f5f066a99a"
+      },
+      "hollow-knight": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.5.12620",
+       "seen": "a tap on the game's card marked it with a frame and put its name on the Play button",
        "scope": "caccb6f5f066a99a"
       }
+     },
+     "still_holds": {
+      "digest": "32e955b9c304183ce61308b944586f6c3d8d1cc81c5ec5379275319d25a43ed1",
+      "reason": "Only the cloud saves changed since: what an upload or a download reports and which files it holds back. The settings page, the start of the game, its log and the sign-in are not in that change."
      }
     },
     {
      "id": "settings",
      "name": "Every setting is there for the game",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.5.12620",
+       "seen": "the page listed all settings of the game, from cloud saves and skip intro to the lower screen, Direct present, reset and the build cache; the list is the same in both games",
+       "scope": "d3ae90fe1667023b"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "the page listed all settings of the game, from cloud saves and skip intro to the lower screen, Direct present, reset and the build cache; the list is the same in both games",
+       "scope": "d3ae90fe1667023b"
+      }
+     },
+     "still_holds": {
+      "digest": "32e955b9c304183ce61308b944586f6c3d8d1cc81c5ec5379275319d25a43ed1",
+      "reason": "Only the cloud saves changed since: what an upload or a download reports and which files it holds back. The settings page, the start of the game, its log and the sign-in are not in that change."
+     }
     },
     {
      "id": "shortcut",
@@ -3895,12 +5160,46 @@
     {
      "id": "auto-launch",
      "name": "Start the game when the app opens",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.5.12620",
+       "seen": "with the setting on, opening the app from the home screen went straight into the game",
+       "scope": "482b923b28288ae7"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "with the setting on, opening the app from the home screen went straight into the game",
+       "scope": "482b923b28288ae7"
+      }
+     },
+     "still_holds": {
+      "digest": "32e955b9c304183ce61308b944586f6c3d8d1cc81c5ec5379275319d25a43ed1",
+      "reason": "Only the cloud saves changed since: what an upload or a download reports and which files it holds back. The settings page, the start of the game, its log and the sign-in are not in that change."
+     }
     },
     {
      "id": "log",
      "name": "The log of the game",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.5.12620",
+       "seen": "View logs showed the last session of the game, with Share, Save, Copy and Close",
+       "scope": "3fd0642ed779e1eb"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "View logs showed the last session of the game, with Share, Save, Copy and Close",
+       "scope": "3fd0642ed779e1eb"
+      }
+     },
+     "still_holds": {
+      "digest": "32e955b9c304183ce61308b944586f6c3d8d1cc81c5ec5379275319d25a43ed1",
+      "reason": "Only the cloud saves changed since: what an upload or a download reports and which files it holds back. The settings page, the start of the game, its log and the sign-in are not in that change."
+     }
     }
    ]
   },
@@ -3919,7 +5218,11 @@
      "name": "They are taken over",
      "only_in": "silksong",
      "reason": "That older app only ever ported Silksong, so there are no Hollow Knight files in its layout.",
-     "looked_at": "The folders of the releases before profiles, with one unnamed game; Hollow Knight 1.5.12620 came with the profiles"
+     "looked_at": "The folders of the releases before profiles, with one unnamed game; Hollow Knight 1.5.12620 came with the profiles",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "4c2a3d32e926c4e4"
+     }
     }
    ]
   },
@@ -3939,9 +5242,15 @@
      "name": "It installs over the last release, and both ported games start",
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
        "game": "1.1.33502",
-       "seen": "installed over the previous build, the ported game started",
+       "seen": "installed over the previous build the app kept the sign-in and all settings; after Resume build the game started six times out of six",
+       "scope": "b521355f97cff545"
+      },
+      "hollow-knight": {
+       "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+       "game": "1.5.12620",
+       "seen": "installed over the previous build the app kept the sign-in and all settings; after Resume build the game started six times out of six",
        "scope": "b521355f97cff545"
       }
      }
@@ -3989,6 +5298,10 @@
        "seen": "listed every command",
        "scope": "21c38f831993d317"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4010,6 +5323,10 @@
        "seen": "version, scene, health display, frames and errors",
        "scope": "336ea74fa3def232"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4031,6 +5348,10 @@
        "seen": "scene, state, slot and menu",
        "scope": "52f5c55f4cfc5630"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4052,6 +5373,10 @@
        "seen": "deaths, regeneration, dash, deliveries and always-active charms",
        "scope": "0a996ce5e606c9d9"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4073,6 +5398,10 @@
        "seen": "both of the game's fonts with their atlases",
        "scope": "facfd78366bbf28e"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4094,6 +5423,10 @@
        "seen": "nine HUD pictures found by name",
        "scope": "cd63bc00e0170258"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4115,6 +5448,10 @@
        "seen": "gates Town listed the room's gates left1, top1, right1, bot1 and the doors, and travel accepted them.",
        "scope": "a852494229a146bb"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4129,7 +5466,17 @@
        "game": "1.1.33502",
        "seen": "pdtests Bonetown listed the room's save-data tests with their current result, and none for a text that is not there.",
        "scope": "bb04e9da79f00731"
+      },
+      "hollow-knight": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.5.12620",
+       "seen": "pdtests Tutorial_01 listed the room's save-data tests with their fields and current values",
+       "scope": "bb04e9da79f00731"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4151,6 +5498,10 @@
        "seen": "health, Geo, charms and abilities were read",
        "scope": "a5869550dfa829d9"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4172,6 +5523,10 @@
        "seen": "the Knight dashed when he could, and it was refused before Dash was owned",
        "scope": "49c42fd77cb61604"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4194,6 +5549,10 @@
        "seen": "\"dash hit\" followed by \"dash state\" reported the dash and the health before and after the hit, 5 to 4 without protection.",
        "scope": "0a37ed92c891de3d"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4215,6 +5574,10 @@
        "seen": "the Knight died and came back at his respawn point",
        "scope": "fc1813d0f5337b17"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4236,6 +5599,10 @@
        "seen": "\"fly 0 1\" was taken and answered with the held direction.",
        "scope": "390bb32907dc0a22"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4257,6 +5624,10 @@
        "seen": "Geo went from 1050 to 1057",
        "scope": "bd748046bb9cf7a6"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4278,6 +5649,10 @@
        "seen": "a spike hit ran through the game and left health at 4 with invincible on",
        "scope": "f20e7f5a2b254eac"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4299,6 +5674,10 @@
        "seen": "took 1 of 200 health from a Climber",
        "scope": "63248066f77654b1"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4341,6 +5720,10 @@
        "seen": "\"mapsetup\" drew the map again and reported that the save has no Quill.",
        "scope": "26790f0a756533dd"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4362,6 +5745,10 @@
        "seen": "paused and went on again",
        "scope": "cecc64c61fc68623"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4383,6 +5770,10 @@
        "seen": "\"pdlist scenesMapped Bonetown\" found the room in the list already and reported 2 rooms.",
        "scope": "80d2a4263ece190c"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4425,6 +5816,10 @@
        "seen": "\"quit-menu\" left the save, and the title menu was there nine seconds later.",
        "scope": "09c6bfd4e4f9ffe5"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4446,6 +5841,10 @@
        "seen": "wrote user1.dat with its version copy and backup",
        "scope": "04d9b1dfd1b6a397"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4467,6 +5866,10 @@
        "seen": "went to journal, guide, map and charms, and an unknown name was refused",
        "scope": "6576dd3f3fe59043"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4488,6 +5891,10 @@
        "seen": "from Tutorial_01 to Crossroads_01 through top1",
        "scope": "b443c302ff7d2683"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4498,9 +5905,9 @@
      ],
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.1.33502",
-       "seen": "crest with its slots and tools",
+       "seen": "crest named the crest with its slots and every tool the game counts as worn, those of the always-active rows included",
        "scope": "ce6c5418d8d47c66"
       },
       "hollow-knight": {
@@ -4509,6 +5916,10 @@
        "seen": "notches and the worn charm with its cost",
        "scope": "ce6c5418d8d47c66"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4530,6 +5941,10 @@
        "seen": "\"inv charms\" listed the page as drawn: front and active, 0 of 3 notches, nothing worn and all 40 charms with picture and colour.",
        "scope": "657e3d1dfd89eeb3"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4551,6 +5966,10 @@
        "seen": "\"charm list\" named all 40 charms with cost and ownership and the notches 0 of 3.",
        "scope": "dcfc592d969918ce"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4565,7 +5984,17 @@
        "game": "1.5.12620",
        "seen": "\"charm give 5\" answered owned, and the save's gotCharm_5 was true.",
        "scope": "d4dff6ffd7c4af13"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "crest unlock unlocked the Silk Spear, and the reply named it unlocked",
+       "scope": "d4dff6ffd7c4af13"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4587,6 +6016,10 @@
        "seen": "Grubsong was put on, 1 notch used, and the preset took it off",
        "scope": "dbac8c57d2532ee5"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4609,6 +6042,10 @@
        "seen": "the Delicate Flower, and that it was not carried",
        "scope": "089b9587b66c23b3"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4630,6 +6067,10 @@
        "seen": "the Delicate Flower was carried",
        "scope": "cac058b85554c653"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4651,6 +6092,10 @@
        "seen": "a real hit took one mask",
        "scope": "5ae65d7f8f7e722e"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4672,6 +6117,10 @@
        "seen": "it said what would break it, and broke it with Easy Deliveries off",
        "scope": "1e6f80e7e7a0a386"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4694,6 +6143,10 @@
        "seen": "listed the state of the inventory and its transitions",
        "scope": "da7135eb8f8759f4"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4715,6 +6168,10 @@
        "seen": "After \"inv next CHARMS\" and \"inv next JOURNAL\" the inventory opened on just those pages.",
        "scope": "b45acf38379f1941"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4736,6 +6193,10 @@
        "seen": "\"inv send BUTTON PRESSED\" reached the open inventory, which stayed on its page.",
        "scope": "08fafbdc562fc058"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4757,6 +6218,10 @@
        "seen": "found the twelve mask machines with their states",
        "scope": "e69c790d5ea04e36"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4778,6 +6243,10 @@
        "seen": "showed the states and variables of a mask's machine",
        "scope": "11b15c13f23a93f8"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4799,6 +6268,10 @@
        "seen": "\"fsm send Inventory|Inventory Control|MOVE PANE R\" moved the open inventory from the Journal to the Map.",
        "scope": "36343839fd4731f4"
       }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
      }
     },
     {
@@ -4807,7 +6280,24 @@
      "commands": [
       "fsm=set"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "fsm set changed \"At Map Prompt\" of the Knight's map machine from False to True and back, and fsm show confirmed both",
+       "scope": "a5781fe0a36a9b12"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "fsm set changed \"Photo Mode\" of Hornet's map machine from False to True and back, and fsm show confirmed it",
+       "scope": "a5781fe0a36a9b12"
+      }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+     }
     },
     {
      "id": "fsm-goto",
@@ -4815,7 +6305,24 @@
      "commands": [
       "fsm=goto"
      ],
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.5.12620",
+       "seen": "fsm goto took the Knight's map machine from Inactive to \"No Inv\" and back, and fsm show confirmed the state",
+       "scope": "f8d5469e8382326a"
+      },
+      "silksong": {
+       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "game": "1.1.33502",
+       "seen": "fsm goto took Hornet's map machine from Inactive to \"Reset Timer\", as its reply said",
+       "scope": "f8d5469e8382326a"
+      }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+     }
     },
     {
      "id": "perform",
@@ -4826,7 +6333,11 @@
      ],
      "only_in": "silksong",
      "reason": "It drives Silksong's instrument, and Hollow Knight has none.",
-     "looked_at": "HeroController, which has no such region or state in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "HeroController, which has no such region or state in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "0db5670e2e236581"
+     }
     },
     {
      "id": "shards",
@@ -4836,7 +6347,11 @@
      ],
      "only_in": "silksong",
      "reason": "Hollow Knight has one currency, which geo adds.",
-     "looked_at": "PlayerData.geo, the only currency in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "looked_at": "PlayerData.geo, the only currency in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "5c187e766c4de21f"
+     }
     },
     {
      "id": "tabart",
@@ -4848,7 +6363,11 @@
      ],
      "only_in": "hollow-knight",
      "reason": "Hollow Knight has no icons of its own for the pages, so ours are cut from its art. Silksong's panes bring theirs.",
-     "looked_at": "InventoryPane.ListIcon in Assembly-CSharp of Silksong 1.1.33502"
+     "looked_at": "InventoryPane.ListIcon in Assembly-CSharp of Silksong 1.1.33502",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "a6bca61c5c922388"
+     }
     },
     {
      "id": "hudfit",
@@ -4858,7 +6377,11 @@
      ],
      "only_in": "hollow-knight",
      "reason": "Hollow Knight's display is moved and measured as the game draws it. Silksong's is rendered from its own canvas at a known size.",
-     "looked_at": "The HUD canvas in Assembly-CSharp of Silksong 1.1.33502"
+     "looked_at": "The HUD canvas in Assembly-CSharp of Silksong 1.1.33502",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "3bddc2aade0fc5f0"
+     }
     },
     {
      "id": "mapdump",
@@ -4868,12 +6391,33 @@
      ],
      "only_in": "hollow-knight",
      "reason": "It lists the copies of Hollow Knight's map objects that our lower map makes. In Silksong the map is rendered by cameras, and nothing is copied.",
-     "looked_at": "GameMap in Assembly-CSharp of Silksong 1.1.33502"
+     "looked_at": "GameMap in Assembly-CSharp of Silksong 1.1.33502",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "e3ce2e927be83116"
+     }
     },
     {
      "id": "dual-screen-off",
      "name": "The test commands answer with Dual screen switched off",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.5.12620",
+       "seen": "with Dual screen off the state, load, player data, pause, Mods, skins, preset and quit commands all answered; those of the lower pages said that there is no shell",
+       "scope": "e73658618ff4f94a"
+      },
+      "silksong": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.1.33502",
+       "seen": "with Dual screen off the state, load, player data, pause, Mods, skins, crest, preset, collect and quit commands all answered; those of the lower pages said that there is no shell",
+       "scope": "e73658618ff4f94a"
+      }
+     },
+     "still_holds": {
+      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+     }
     }
    ]
   }

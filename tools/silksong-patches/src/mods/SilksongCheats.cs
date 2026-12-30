@@ -491,12 +491,13 @@ namespace DualSouls.Mods.Silksong
                     if (delta < 0 && data.maxHealthBase <= 1)
                         return TweakActionResult.Fail("Max health is already 1.");
                     // PlayerData's own path: no FIRST_MASK/ALL_MASKS achievement is queued.
-                    int before = data.health;
+                    int before = data.health, places = data.maxHealth;
                     data.AddToMaxHealth(delta);
                     // It fills the masks by itself, which the display does not see. The game's own refill does.
                     data.health = Math.Min(before, data.maxHealth);
                     // One mask appears, or the whole row is drawn anew, as in Hollow Knight (#163).
                     TellMasks(delta > 0 ? "MAX HP UP" : "CHARM INDICATOR CHECK");
+                    MoveBlueMasks(data.maxHealth - places);
                     hero.RefillHealthToMax();
                     return Text("max health " + data.CurrentMaxHealth);
                 }
@@ -547,6 +548,18 @@ namespace DualSouls.Mods.Silksong
                 if (!awake && mask.ActiveStateName == before) mask.enabled = false;
             }
         }
+
+        // The game places a blue mask behind the white ones once, when it appears. Left there, the next white
+        // mask covers it, or a gap stays (#203). The game's own redraw would take the blue masks away.
+        static void MoveBlueMasks(int places)
+        {
+            if (places == 0) return;
+            foreach (BlueHealth mask in UnityEngine.Object.FindObjectsByType<BlueHealth>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                mask.transform.localPosition += new Vector3(places * BlueMaskStep, 0f, 0f);
+        }
+
+        // The distance between two masks in the game's row.
+        const float BlueMaskStep = 0.94f;
 
         internal static void AddCurrency(int amount, CurrencyType type)
         {

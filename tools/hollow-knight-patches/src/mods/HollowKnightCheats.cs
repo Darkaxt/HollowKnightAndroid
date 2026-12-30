@@ -323,12 +323,14 @@ namespace DualSouls.Mods.HollowKnight
                     if (delta < 0 && data.maxHealthBase <= 1)
                         return TweakActionResult.Fail("Max health is already 1.");
                     // PlayerData's own path: no PROTECTED/MASKED achievement is awarded.
+                    int before = data.maxHealth;
                     data.AddToMaxHealth(delta);
                     data.heartPieceMax = data.maxHealthBase >= data.maxHealthCap;
                     hero.MaxHealthKeepBlue();
                     // The game has no event for one mask less; the second one draws the row anew,
                     // as after a charm that changes the masks (#163).
                     global::PlayMakerFSM.BroadcastEvent(delta > 0 ? "MAX HP UP" : "CHARM INDICATOR CHECK");
+                    MoveBlueMasks(data.maxHealth - before);
                     return Text("max health " + data.maxHealth);
                 }
                 case "add_geo":
@@ -370,6 +372,25 @@ namespace DualSouls.Mods.HollowKnight
                     return ToggleAbility(id, data);
             }
         }
+
+        // The game places a blue mask behind the white ones once, when it appears. Left there, the next white
+        // mask covers it, or a gap stays (#203). The game's own redraw would reset their number to the charms'.
+        static void MoveBlueMasks(int places)
+        {
+            global::GameCameras cameras = global::GameCameras.instance;
+            if (places == 0 || cameras == null || cameras.hudCanvas == null) return;
+            foreach (global::PlayMakerFSM mask in cameras.hudCanvas.GetComponentsInChildren<global::PlayMakerFSM>(true))
+            {
+                if (mask.FsmName != "blue_health_display") continue;
+                // Joni's Blessing's own first mask has no number and keeps its place.
+                var number = mask.FsmVariables.FindFsmInt("Health Number");
+                if (number == null || number.Value < 1) continue;
+                mask.transform.localPosition += new Vector3(places * BlueMaskStep, 0f, 0f);
+            }
+        }
+
+        // The distance between two masks in the game's row.
+        const float BlueMaskStep = 0.94f;
 
         // Achievements live in the platform's roaming shared data on Android (no
         // online subsystem); the game's own ResetAllAchievements only clears that
