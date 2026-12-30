@@ -20,7 +20,7 @@ namespace DualSouls.Mods.Silksong
             SilksongCheats.MarkSurplusMasks(data.CurrentMaxHealth);
             // Each white mask compares itself with the health and the maximum again, as after a tool change.
             SilksongCheats.TellMasks("CHARM INDICATOR CHECK");
-            ReplaceBlueMasks(game, data);
+            ReplaceBlueMasks(game, hero, data);
         }
 
         // A mask that comes back empty plays its breaking clip, or expects the full picture to be off already.
@@ -41,7 +41,7 @@ namespace DualSouls.Mods.Silksong
         }
 
         // The game's own redraw sets the number to 0, so the masks are added through its queue, as from a cocoon.
-        static void ReplaceBlueMasks(GameManager game, PlayerData data)
+        static void ReplaceBlueMasks(GameManager game, HeroController hero, PlayerData data)
         {
             int wanted = data.healthBlue;
             foreach (BlueHealth mask in Object.FindObjectsByType<BlueHealth>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -52,7 +52,22 @@ namespace DualSouls.Mods.Silksong
             }
             data.healthBlue = 0;
             game.QueuedBlueHealth = wanted;
-            if (wanted > 0) EventRegister.SendEvent(EventRegisterEvents.AddQueuedBlueHealth);
+            if (wanted <= 0) return;
+            EventRegister.SendEvent(EventRegisterEvents.AddQueuedBlueHealth);
+            if (wanted >= 9 && !hero.IsInLifebloodState) hero.QueueLifeBloodStateQuick();
+            if (GlobalSettings.Gameplay.PoisonPouchTool != null && GlobalSettings.Gameplay.PoisonPouchTool.IsEquipped)
+            {
+                foreach (BlueHealth mask in Object.FindObjectsByType<BlueHealth>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                {
+                    PlayMakerFSM fsm = mask.GetComponent<PlayMakerFSM>();
+                    if (fsm != null)
+                    {
+                        var isPoison = fsm.FsmVariables.FindFsmBool("Is Poison");
+                        if (isPoison != null) isPoison.Value = true;
+                    }
+                    mask.CheckPoison();
+                }
+            }
         }
     }
 }

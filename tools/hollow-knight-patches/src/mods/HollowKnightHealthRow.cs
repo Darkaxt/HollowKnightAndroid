@@ -52,6 +52,9 @@ namespace DualSouls.Mods.HollowKnight
             data.healthBlue = 0;
             try
             {
+                // Rebuild Joni's Blessing (and Hiveblood-Joni) masks through the HUD's own charm path.
+                if (data.equippedCharm_27 && data.joniHealthBlue > 0)
+                    EventRegister.SendEvent("UPDATE BLUE HEALTH");
                 for (int mask = 0; mask < wanted; mask++) EventRegister.SendEvent("ADD BLUE HEALTH");
             }
             finally { data.healthBlue = wanted; }
