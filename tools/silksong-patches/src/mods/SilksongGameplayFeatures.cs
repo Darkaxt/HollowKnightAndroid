@@ -1156,16 +1156,27 @@ namespace DualSouls.Mods.Silksong
                 BenchEnvelope envelope = JsonUtility.FromJson<BenchEnvelope>(File.ReadAllText(path));
                 if (envelope == null || envelope.profileId != slot || envelope.records == null) throw new InvalidDataException("The recorded-bench sidecar belongs to another profile.");
                 int count = Math.Min(envelope.records.Count, MaximumBenches);
-                for (int i = 0; i < count; i++) { BenchRecord record = envelope.records[i]; if (record != null && !string.IsNullOrEmpty(record.scene) && !string.IsNullOrEmpty(record.marker)) benches[record.scene] = record; }
+                for (int i = 0; i < count; i++) { BenchRecord record = envelope.records[i]; if (record != null && record.type == BenchType && !string.IsNullOrEmpty(record.scene) && !string.IsNullOrEmpty(record.marker)) benches[record.scene] = record; }
             }
             catch (Exception error) { Debug.LogError("Dual Souls could not load recorded benches: " + error.Message); benches.Clear(); }
+        }
+        const int BenchType = 1;
+        static bool RespawnIsBenchHere(PlayerData player)
+        {
+            if (player.respawnType != BenchType || player.respawnScene != GameManager.SilentInstance.sceneName) return false;
+            foreach (RespawnMarker place in RespawnMarker.Markers)
+                if (place != null && place.name == player.respawnMarkerName && FSMUtility.LocateFSM(place.gameObject, "Bench Control") != null) return true;
+            return false;
         }
         static void RecordBench(PlayerData player)
         {
             int slot = BenchSlot(); EnsureBenches(slot); if (slot == 0) return;
             bool atBench = player.atBench;
             if (!atBench || lastAtBench) { lastAtBench = atBench; return; }
-            lastAtBench = true; if (string.IsNullOrEmpty(player.respawnScene) || string.IsNullOrEmpty(player.respawnMarkerName)) return;
+            // The bench names itself as the respawn place around the time the flag goes up, so look again
+            // until it has. A flag set away from a bench never gets that far (#216).
+            if (string.IsNullOrEmpty(player.respawnScene) || string.IsNullOrEmpty(player.respawnMarkerName) || !RespawnIsBenchHere(player)) return;
+            lastAtBench = true;
             benches[player.respawnScene] = new BenchRecord { scene = player.respawnScene, marker = player.respawnMarkerName, type = player.respawnType };
             var envelope = new BenchEnvelope { profileId = slot };
             foreach (BenchRecord record in benches.Values) { if (envelope.records.Count == MaximumBenches) break; envelope.records.Add(record); }
@@ -1198,7 +1209,7 @@ namespace DualSouls.Mods.Silksong
         {
             GameManager game = RequireGame(); int slot = BenchSlot(); EnsureBenches(slot); BenchRecord record;
             if (benchListSlot != slot) throw new InvalidOperationException("That list belongs to another profile.");
-            if (string.IsNullOrEmpty(scene) || !benches.TryGetValue(scene, out record)) throw new InvalidOperationException("That bench has not been recorded for this profile.");
+            if (string.IsNullOrEmpty(scene) || !benches.TryGetValue(scene, out record) || record.type != BenchType) throw new InvalidOperationException("That bench has not been recorded for this profile.");
             EndPause(game);
             // Before the first change: a journey that fails or is cut off has still used the tool.
             DualSouls.Saves.SaveMarks.ToolUsed("bench_teleport");

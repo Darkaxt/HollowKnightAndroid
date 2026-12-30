@@ -205,6 +205,10 @@ namespace HkMainScreenModel
         static PlayerData owner;
         static bool benchOwned, benchBaseline;
         internal static bool EquipAnywhereActive;
+        internal const int BenchType = 1;
+        // Whether the marker of that name belongs to a bench of the room the player is in.
+        internal static bool BenchHere = true;
+        internal static bool RespawnIsBenchHere(GameManager game, PlayerData player) => BenchHere;
         internal static void Tick(bool equipAnywhere)
         {
             PlayerData player = GameManager.UnsafeInstance?.playerData;

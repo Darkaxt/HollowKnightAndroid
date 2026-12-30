@@ -672,6 +672,19 @@ namespace DualSouls.Mods.HollowKnight
         internal static bool AtBench(PlayerData player) =>
             benchOwned && ReferenceEquals(owner, player) ? benchBaseline : player.atBench;
 
+        /// <summary>The respawn type the game gives a bench.</summary>
+        internal const int BenchType = 1;
+
+        /// <summary>Whether the respawn place is a bench of this room. The game cannot respawn a player at a
+        /// place that only claims to be one (#216).</summary>
+        internal static bool RespawnIsBenchHere(GameManager game, PlayerData player)
+        {
+            if (player.respawnType != BenchType || player.respawnScene != game.sceneName) return false;
+            foreach (GameObject place in GameObject.FindGameObjectsWithTag("RespawnPoint"))
+                if (place.name == player.respawnMarkerName && FSMUtility.LocateFSM(place, "Bench Control") != null) return true;
+            return false;
+        }
+
         static void MaintainEquipAnywhere(PlayerData player, bool enabled)
         {
             EquipAnywhereActive = enabled;

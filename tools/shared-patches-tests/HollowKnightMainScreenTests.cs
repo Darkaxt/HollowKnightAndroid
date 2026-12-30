@@ -35,6 +35,7 @@ public sealed class HollowKnightMainScreenTests : IDisposable
         Set(typeof(HollowKnightMainScreen), "layoutTime", 0L);
         Set(typeof(HollowKnightMainScreen), "<Layout>k__BackingField", new HKLayout());
         HKDualScreen.IsShown = false;
+        HollowKnightGameplayFeatures.BenchHere = true;
         GameObject.Scene.Clear(); GameObject.HeroLight = null;
         HkHeroLight.GiveBack();
         Set(typeof(HkHeroLight), "heroLight", null);
@@ -147,6 +148,20 @@ public sealed class HollowKnightMainScreenTests : IDisposable
         Sit("Room_B");
         Frame();
         Assert.Equal(new[] { "Room_A", "Room_B" }, Benches());
+    }
+
+    [Fact]
+    public void ABenchIsRecordedOnceTheRespawnPlaceIsOne()
+    {
+        // #216: the flag alone is no bench. A real one sets the flag first and the respawn place after it.
+        HollowKnightGameplayFeatures.BenchHere = false;
+        Sit("Room_Before");
+        Frame(); Frame();
+        Assert.Empty(Benches());
+        Sit("Room_A");
+        HollowKnightGameplayFeatures.BenchHere = true;
+        Frame();
+        Assert.Equal(new[] { "Room_A" }, Benches());
     }
 
     [Fact]
@@ -348,7 +363,7 @@ public sealed class HollowKnightMainScreenTests : IDisposable
     void Frame() => GameObject.Invoke(_runtime, "Update");
     void Sit(string scene)
     {
-        Player.respawnScene = scene; Player.respawnMarkerName = "marker of " + scene;
+        Player.respawnScene = scene; Player.respawnMarkerName = "marker of " + scene; Player.respawnType = 1;
         Player.atBench = true;
     }
     static FieldInfo Field(Type type, string name) => type.GetField(name, BindingFlags.NonPublic | BindingFlags.Static);

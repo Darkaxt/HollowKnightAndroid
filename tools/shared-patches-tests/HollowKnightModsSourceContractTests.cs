@@ -212,6 +212,9 @@ public sealed class HollowKnightModsSourceContractTests
             Assert.Matches(@"benchListSlot = BenchSlot\(\);\s+EnsureBenches\(benchListSlot\);", source);
             Assert.Matches(@"if \(benchListSlot != (slot|BenchSlot\(\))\)\s+throw", source);
             Assert.Matches(@"File\.Exists\(path\)\) File\.Delete\(path\)", source);
+            // #216: only a bench is recorded, read back and travelled to.
+            Assert.Matches(@"!(HollowKnightGameplayFeatures\.)?RespawnIsBenchHere\((game, )?player\)\) return;\s+lastAtBench = true;", source);
+            Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(source, @"record\.type != (HollowKnightGameplayFeatures\.)?BenchType|record\.type == BenchType").Count);
         }
         Assert.Contains("SaveMarks.SlotCleared = HkStageHooks.ForgetBenches;", Source("HollowKnightSaveMarks.cs"), StringComparison.Ordinal);
         Assert.Contains("SaveMarks.SlotCleared = DualSouls.Mods.Silksong.SilksongGameplayFeatures.ForgetBenches;", Source("SilksongSaveMarks.cs"), StringComparison.Ordinal);

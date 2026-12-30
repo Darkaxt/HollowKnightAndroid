@@ -12,7 +12,7 @@ public sealed class HollowKnightNativeBenchTeleportTests
     [InlineData(false)] [InlineData(true)]
     public void UpperPausedBenchChooserWorksWithLowerCompanionAbsentOrSuppressed(bool absent)
     {
-        var f = new NativeMenuFixture(false); f.Record("Room_B", "real-marker", 3, false); f.Bind(); f.Open();
+        var f = new NativeMenuFixture(false); f.Record("Room_B", "real-marker", 1, false); f.Bind(); f.Open();
         H.World.OpenLowerAvailable = !absent; H.World.LowerSuppressed = !absent;
         int writes = f.Store.Writes; f.SelectTweak("bench_teleport"); f.Call("Submit", f.Row());
         H.MenuScreen screen = (H.MenuScreen)f.Field("_modsScreen");
@@ -23,7 +23,7 @@ public sealed class HollowKnightNativeBenchTeleportTests
         Assert.Equal(0, H.World.BenchWrites);
         f.Call("Submit", f.Row(0));
         Assert.Equal(1, H.GameManager.UnsafeInstance.playerData.RespawnCalls);
-        Assert.Equal(new object[] { "real-marker", "Room_B", 3, false }, H.GameManager.UnsafeInstance.playerData.LastRespawn);
+        Assert.Equal(new object[] { "real-marker", "Room_B", 1, false }, H.GameManager.UnsafeInstance.playerData.LastRespawn);
         Assert.Equal(1, H.GameManager.UnsafeInstance.ReadyCalls); Assert.False(H.GameManager.UnsafeInstance.LastReady.Value);
         f.Tick();
         Assert.True(f.Controller.TryGetLatestOperationEvidence(out var evidence));
@@ -79,7 +79,7 @@ public sealed class HollowKnightNativeBenchTeleportTests
         Assert.True(((H.HollowKnightNativeModsButton)f.Button(TweakMenuPresenterLayout.GroupButtonIndex)).gameObject.activeInHierarchy);
     }
     [Theory]
-    [InlineData("removed")] [InlineData("missing-game")] [InlineData("missing-player")]
+    [InlineData("removed")] [InlineData("no-bench")] [InlineData("missing-game")] [InlineData("missing-player")]
     [InlineData("respawn-exception")] [InlineData("ready-exception")]
     public void InvalidDestinationAndTypedDependenciesRetireOnceWithoutRecordWrites(string failure)
     {
@@ -87,6 +87,7 @@ public sealed class HollowKnightNativeBenchTeleportTests
         int writes = f.Store.Writes;
         var game = H.GameManager.UnsafeInstance; var player = game.playerData;
         if (failure == "removed") ((System.Collections.IDictionary)NativeMenuFixture.GetStatic(typeof(H.HkStageHooks), "benches")).Clear();
+        if (failure == "no-bench") f.Record("Room_A", type: 0);
         if (failure == "missing-game") H.GameManager.UnsafeInstance = null;
         if (failure == "missing-player") game.playerData = null;
         if (failure == "respawn-exception") player.ThrowRespawn = true;
@@ -240,7 +241,7 @@ public sealed class HollowKnightNativeBenchTeleportTests
             var player = H.GameManager.UnsafeInstance.playerData;
             foreach (bool sitting in new[] { false, true, false })
             {
-                player.atBench = sitting; player.respawnScene = scene; player.respawnMarkerName = "marker of " + scene;
+                player.atBench = sitting; player.respawnScene = scene; player.respawnMarkerName = "marker of " + scene; player.respawnType = 1;
                 typeof(H.HkStageHooks).GetMethod("RecordBench", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
             }
         }
@@ -328,6 +329,7 @@ public sealed class HollowKnightNativeBenchTeleportTests
     [InlineData("")]
     [InlineData("{ broken")]
     [InlineData("{\"profileId\":2,\"records\":[{\"scene\":\"Room_C\",\"marker\":\"bench\",\"type\":1}]}")]
+    [InlineData("{\"profileId\":1,\"records\":[{\"scene\":\"Room_C\",\"marker\":\"no bench\",\"type\":0}]}")]
     public void ABrokenOrForeignFileGivesAnEmptyListAndTheNextBenchIsRecorded(string content)
     {
         _ = new NativeMenuFixture(false); using var slots = new Slots();

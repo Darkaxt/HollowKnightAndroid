@@ -186,7 +186,7 @@ static class HkStageHooks
     {
         EnsureBenches(BenchSlot());
         if (string.IsNullOrEmpty(scene) || !benches.TryGetValue(scene, out BenchRecord record) ||
-            record == null || string.IsNullOrEmpty(record.marker) ||
+            record == null || record.type != HollowKnightGameplayFeatures.BenchType || string.IsNullOrEmpty(record.marker) ||
             !string.Equals(scene, record.scene, StringComparison.Ordinal))
             throw new InvalidOperationException("That bench has not been recorded for this profile.");
         GameManager game = GameManager.UnsafeInstance;
@@ -264,9 +264,12 @@ static class HkStageHooks
             lastAtBench = atBench;
             return;
         }
-        lastAtBench = true;
+        // The bench names itself as the respawn place a moment after the player sits down, so look again
+        // until it has. A flag set away from a bench never gets that far.
         if (string.IsNullOrEmpty(player.respawnScene) ||
-            string.IsNullOrEmpty(player.respawnMarkerName)) return;
+            string.IsNullOrEmpty(player.respawnMarkerName) ||
+            !HollowKnightGameplayFeatures.RespawnIsBenchHere(game, player)) return;
+        lastAtBench = true;
         benches[player.respawnScene] = new BenchRecord
         {
             scene = player.respawnScene,
@@ -305,7 +308,7 @@ static class HkStageHooks
             for (int i = 0; i < count; i++)
             {
                 BenchRecord record = envelope.records[i];
-                if (record == null || string.IsNullOrEmpty(record.scene) ||
+                if (record == null || record.type != HollowKnightGameplayFeatures.BenchType || string.IsNullOrEmpty(record.scene) ||
                     string.IsNullOrEmpty(record.marker)) continue;
                 benches[record.scene] = record;
             }
