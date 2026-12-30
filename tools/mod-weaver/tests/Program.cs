@@ -40,6 +40,8 @@ internal static class Program
             ("builtin HK voices never stop a port: a renamed member", () => HollowKnightVoiceMisfit("member")),
             ("builtin HK voices dialogue, audio, scene and language hooks fit and survive a second run", VoiceTests.EverythingFits),
             ("builtin HK voices weave nothing without the dialogue pages", VoiceTests.NothingWithoutDialogue),
+            ("builtin HK voices know the enemy behind a thought and a boss from its start", VoiceDreamTests.BothFit),
+            ("builtin HK voices skip thoughts or boss shouts alone", VoiceDreamTests.OneMisfitLeavesTheOther),
             ("builtin save marks are told of every save, in Hollow Knight", () => SaveMarksBuiltin(false)),
             ("builtin save marks are told of every save, in Silksong", () => SaveMarksBuiltin(true)),
             ("builtin save marks never stop a port", SaveMarksMisfit),

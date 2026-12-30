@@ -194,7 +194,7 @@ namespace DualSouls.Voices
                 VoiceEffect effect = VoiceRooms.ForConversation(conversation,
                     InDreamBox(box) ? VoiceEffect.Dream : VoiceRooms.ForScene(scene));
                 // A page without a recording is silent, never the end of the page before it.
-                bool played = Play(recording, effect, VoiceRooms.TrimForPage(page));
+                bool played = VoiceDreamNail.AllowsPage(InDreamBox(box)) && Play(recording, effect, VoiceRooms.TrimForPage(page));
                 if (!played) Stop();
                 if (shown == 1)
                 {
@@ -287,6 +287,7 @@ namespace DualSouls.Voices
             _settings = new VoiceSettings(Path.Combine(Path.Combine(Application.persistentDataPath, Folder), VoiceSettings.FileName));
             _scenePatcher = new VoiceScenePatcher(_scenes, _runtime);
             VoicePage.EnsureAttached(gameObject);
+            VoiceDreamNail.Attach(gameObject);
             _source = gameObject.AddComponent<AudioSource>();
             _source.playOnAwake = false;
             _source.spatialBlend = 0f;
@@ -319,6 +320,7 @@ namespace DualSouls.Voices
             _runtime.ResetScene();
             if (_scenePatcher != null) _scenePatcher.OnSceneLoaded(to.name);
             VoiceSaveDataHost.EnsureLoadedForCurrentSlot();
+            VoiceDreamNail.SceneChanged();
             End();
         }
 
@@ -768,6 +770,7 @@ namespace DualSouls.Voices
                 .Append(" heldBack=").Append(v._runtime.Mute.HeldBackCount)
                 .Append(" skippedFsm=").Append(v._runtime.SkippedFsmSummary)
                 .Append(" sceneSkipped=").Append(v._scenePatcher != null ? v._scenePatcher.SkippedSummary : "none")
+                .Append(" dream=").Append(VoiceDreamNail.Report)
                 .Append(" start=").Append((v._startSeconds * 1000f).ToString("0")).Append("ms")
                 .Append(" peak=").Append(v._voicePeak.ToString("0.000")).Append(" output=").Append(v._outputPeak.ToString("0.000"));
             if (v._clip != null)

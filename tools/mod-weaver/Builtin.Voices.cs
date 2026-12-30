@@ -37,6 +37,7 @@ internal static partial class Builtin
         if (game.MainModule.GetType(HollowKnightVoiceGate) is null) return changed;
         changed |= WeaveVoiceAudioActions(game, hooks, notes);
         changed |= WeaveVoiceScenes(game, hooks, notes);
+        changed |= WeaveVoiceDream(game, patches, notes);
         changed |= WeaveVoiceLanguage(game, hooks, assemblies, resolver, notes);
         return changed;
     }

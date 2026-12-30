@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <Content Include="fixtures/skin-runtime-chain.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="fixtures/voice-thoughts.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../docs/superpowers/specs/data/hollow-knight-skin-catalog-v1.txt" Link="docs/superpowers/specs/data/hollow-knight-skin-catalog-v1.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../docs/superpowers/specs/data/silksong-skin-catalog-v1.txt" Link="docs/superpowers/specs/data/silksong-skin-catalog-v1.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs" Link="source-contracts/HollowKnightGameplayFeatures.cs" CopyToOutputDirectory="PreserveNewest" />
@@ -63,6 +64,8 @@
     <Compile Include="../hollow-knight-patches/src/voices/VoiceScenes.cs" Link="HollowKnight/VoiceScenes.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceShops.cs" Link="HollowKnight/VoiceShops.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceSaveData.cs" Link="HollowKnight/VoiceSaveData.cs" />
+    <Compile Include="../hollow-knight-patches/src/voices/VoiceDreamNailLines.cs" Link="HollowKnight/VoiceDreamNailLines.cs" />
+    <Compile Include="../hollow-knight-patches/src/voices/VoiceBossesLines.cs" Link="HollowKnight/VoiceBossesLines.cs" />
     <Compile Include="../hollow-knight-patches/src/lower/HkCollectibleData.cs" Link="HollowKnight/HkCollectibleData.cs" />
     <Compile Include="../silksong-patches/src/dualscreen/SsCollectibleData.cs" Link="Silksong/SsCollectibleData.cs" />
     <Compile Include="../hollow-knight-patches/src/skins/runtime/*.cs" Link="HollowKnightSkins/Runtime/%(Filename)%(Extension)" />

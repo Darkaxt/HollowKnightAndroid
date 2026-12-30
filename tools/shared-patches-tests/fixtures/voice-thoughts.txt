@@ -1,0 +1,592 @@
+# enemy|thought|voices, from the names in Hallownest-Vocalized-AudioLoader.zip 0.0.1.2
+absolute radiance|radiance_1|1
+absolute radiance|radiance_2|1
+absolute radiance|radiance_3|1
+absolute radiance|radiance_4|1
+absolute radiance|radiance_5|1
+absolute radiance|radiance_6|1
+angry buzzer|infected_1|3
+angry buzzer|infected_2|3
+angry buzzer|infected_3|3
+angry buzzer|infected_4|3
+angry buzzer|infected_5|3
+bee hatchling ambient|bee_hatchling_1|1
+bee hatchling ambient|bee_hatchling_2|1
+bee hatchling ambient|bee_hatchling_3|1
+bee stinger|bee_1|1
+bee stinger|bee_2|1
+bee stinger|bee_3|1
+big bee|bee_1|1
+big bee|bee_2|1
+big bee|bee_3|1
+black knight 1|black_knight_1|1
+black knight 1|black_knight_2|1
+black knight 1|black_knight_3|1
+black knight 2|black_knight_1|1
+black knight 2|black_knight_2|1
+black knight 2|black_knight_3|1
+black knight 3|black_knight_1|1
+black knight 3|black_knight_2|1
+black knight 3|black_knight_3|1
+black knight 4|black_knight_1|1
+black knight 4|black_knight_2|1
+black knight 4|black_knight_3|1
+black knight 5|black_knight_1|1
+black knight 5|black_knight_2|1
+black knight 5|black_knight_3|1
+black knight 6|black_knight_1|1
+black knight 6|black_knight_2|1
+black knight 6|black_knight_3|1
+black knight|black_knight_1|6
+black knight|black_knight_2|6
+black knight|black_knight_3|6
+blocker|blocker_1|4
+blocker|blocker_2|4
+blocker|blocker_3|4
+bursting bouncer|infected_1|3
+bursting bouncer|infected_2|3
+bursting bouncer|infected_3|3
+bursting bouncer|infected_4|3
+bursting bouncer|infected_5|3
+bursting zombie|infected_1|5
+bursting zombie|infected_2|5
+bursting zombie|infected_3|5
+bursting zombie|infected_4|5
+bursting zombie|infected_5|5
+colosseum_flying_sentry|colosseum_1|3
+colosseum_flying_sentry|colosseum_2|3
+colosseum_flying_sentry|colosseum_3|3
+colosseum_flying_sentry|colosseum_4|3
+colosseum_miner|colosseum_1|4
+colosseum_miner|colosseum_2|4
+colosseum_miner|colosseum_3|4
+colosseum_miner|colosseum_4|4
+colosseum_shield_zombie|colosseum_1|4
+colosseum_shield_zombie|colosseum_2|4
+colosseum_shield_zombie|colosseum_3|4
+colosseum_shield_zombie|colosseum_4|4
+colosseum_worm|colosseum_1|3
+colosseum_worm|colosseum_2|3
+colosseum_worm|colosseum_3|3
+colosseum_worm|colosseum_4|3
+corpse|tiso_1|1
+crystallised lazer bug|generic_1|1
+crystallised lazer bug|generic_2|1
+crystallised lazer bug|generic_3|1
+crystallised lazer bug|generic_4|1
+crystallised lazer bug|generic_5|1
+crystallised lazer bug|generic_6|1
+crystallised lazer bug|generic_7|1
+crystallised lazer bug|generic_8|1
+dream dialogue|grub_mimic_1|5
+dream dialogue|grub_mimic_2|5
+dream dialogue|grub_mimic_3|5
+dream mage lord phase|magelord_d_1|1
+dream mage lord phase|magelord_d_2|1
+dream mage lord phase|magelord_d_3|1
+dream mage lord|magelord_d_1|1
+dream mage lord|magelord_d_2|1
+dream mage lord|magelord_d_3|1
+dung defender|dung_def_1|1
+dung defender|dung_def_2|1
+dung defender|dung_def_3|1
+electric mage new|mage_1|3
+electric mage new|mage_2|3
+electric mage new|mage_3|3
+enemy dream|hornet_k_edge_1|1
+enemy dream|hornet_k_edge_2|1
+enemy dream|hornet_k_edge_3|1
+enemy|wyrm_servant_1|6
+enemy|wyrm_servant_2|6
+enemy|wyrm_servant_3|6
+false knight dream|false_knight_d_1|1
+false knight dream|false_knight_d_2|1
+false knight dream|false_knight_d_3|1
+false knight new|false_knight_1|1
+false knight new|false_knight_2|1
+false knight new|false_knight_3|1
+fat fluke|flukemon_1|1
+fat fluke|flukemon_2|1
+fat fluke|flukemon_3|1
+flamebearer large|grimm_flamebearer_1|3
+flamebearer large|grimm_flamebearer_2|3
+flamebearer large|grimm_flamebearer_3|3
+flamebearer med|grimm_flamebearer_1|3
+flamebearer med|grimm_flamebearer_2|3
+flamebearer med|grimm_flamebearer_3|3
+flamebearer small|grimm_flamebearer_1|3
+flamebearer small|grimm_flamebearer_2|3
+flamebearer small|grimm_flamebearer_3|3
+fluke fly spawner|generic_1|1
+fluke fly spawner|generic_2|1
+fluke fly spawner|generic_3|1
+fluke fly spawner|generic_4|1
+fluke fly spawner|generic_5|1
+fluke fly spawner|generic_6|1
+fluke fly spawner|generic_7|1
+fluke fly spawner|generic_8|1
+fluke fly|generic_1|1
+fluke fly|generic_2|1
+fluke fly|generic_3|1
+fluke fly|generic_4|1
+fluke fly|generic_5|1
+fluke fly|generic_6|1
+fluke fly|generic_7|1
+fluke fly|generic_8|1
+fluke mother|flukemother_1|1
+fluke mother|flukemother_2|1
+fluke mother|flukemother_3|1
+flukeman|flukemon_1|1
+flukeman|flukemon_2|1
+flukeman|flukemon_3|1
+fly|generic_1|3
+fly|generic_2|3
+fly|generic_3|3
+fly|generic_4|3
+fly|generic_5|3
+fly|generic_6|3
+fly|generic_7|3
+fly|generic_8|3
+fung crawler|generic_1|1
+fung crawler|generic_2|1
+fung crawler|generic_3|1
+fung crawler|generic_4|1
+fung crawler|generic_5|1
+fung crawler|generic_6|1
+fung crawler|generic_7|1
+fung crawler|generic_8|1
+fungoon baby|generic_1|3
+fungoon baby|generic_2|3
+fungoon baby|generic_3|3
+fungoon baby|generic_4|3
+fungoon baby|generic_5|3
+fungoon baby|generic_6|3
+fungoon baby|generic_7|3
+fungoon baby|generic_8|3
+fungus flyer|generic_1|3
+fungus flyer|generic_2|3
+fungus flyer|generic_3|3
+fungus flyer|generic_4|3
+fungus flyer|generic_5|3
+fungus flyer|generic_6|3
+fungus flyer|generic_7|3
+fungus flyer|generic_8|3
+gb1|generic_1|17
+gb1|generic_2|17
+gb1|generic_3|17
+gb1|generic_4|17
+gb1|generic_5|17
+gb1|generic_6|17
+gb1|generic_7|17
+gb1|generic_8|17
+gb2|generic_1|6
+gb2|generic_2|6
+gb2|generic_3|6
+gb2|generic_4|6
+gb2|generic_5|6
+gb2|generic_6|6
+gb2|generic_7|6
+gb2|generic_8|6
+gh|zom_guard_1|2
+gh|zom_guard_2|2
+gh|zom_guard_3|2
+gh|zombie_10|15
+gh|zombie_1|15
+gh|zombie_2|15
+gh|zombie_3|15
+gh|zombie_4|15
+gh|zombie_5|15
+gh|zombie_6|15
+gh|zombie_7|15
+gh|zombie_8|15
+gh|zombie_9|15
+giant buzzer col|giantbuzzer_1|1
+giant buzzer col|giantbuzzer_2|1
+giant buzzer col|giantbuzzer_3|1
+giant buzzer|giantbuzzer_1|1
+giant buzzer|giantbuzzer_2|1
+giant buzzer|giantbuzzer_3|1
+giant fly col|gruzmother_1|1
+giant fly col|gruzmother_2|1
+giant fly col|gruzmother_3|1
+giant fly|gruzmother_1|1
+giant fly|gruzmother_2|1
+giant fly|gruzmother_3|1
+gorgeous husk|gorgeous_husk_1|1
+gorgeous husk|gorgeous_husk_2|1
+gorgeous husk|gorgeous_husk_3|1
+grave zombie|grave_zombie_1|3
+grave zombie|grave_zombie_2|3
+grave zombie|grave_zombie_3|3
+great shield zombie|ruins_sentry_1|4
+great shield zombie|ruins_sentry_2|4
+great shield zombie|ruins_sentry_3|4
+great shield zombie|ruins_sentry_4|4
+great shield zombie|ruins_sentry_5|4
+great shield zombie|ruins_sentry_6|4
+grey prince|grey_prince_1|1
+grey prince|grey_prince_2|1
+grey prince|grey_prince_3|1
+grey prince|grey_prince_4|1
+grey prince|grey_prince_5|1
+grimm boss|grimm_1|1
+grimm boss|grimm_2|1
+grimm boss|grimm_3|1
+grimm boss|grimm_gg_1|1
+grimm boss|grimm_gg_2|1
+grimm boss|grimm_gg_3|1
+hatcher baby spawner|generic_1|1
+hatcher baby spawner|generic_2|1
+hatcher baby spawner|generic_3|1
+hatcher baby spawner|generic_4|1
+hatcher baby spawner|generic_5|1
+hatcher baby spawner|generic_6|1
+hatcher baby spawner|generic_7|1
+hatcher baby spawner|generic_8|1
+hive knight|hive_knight_1|1
+hive knight|hive_knight_2|1
+hive knight|hive_knight_3|1
+hiveling spawner|bee_hatchling_1|1
+hiveling spawner|bee_hatchling_2|1
+hiveling spawner|bee_hatchling_3|1
+hornet boss|hornet_gg_1|1
+hornet boss|hornet_gg_2|1
+hornet boss|hornet_gg_3|1
+hornet boss|hornet_greenpath_1|1
+hornet boss|hornet_greenpath_2|1
+hornet boss|hornet_greenpath_3|1
+hornet boss|hornet_k_edge_1|1
+hornet boss|hornet_k_edge_2|1
+hornet boss|hornet_k_edge_3|1
+jar collector|jar_collector_1|1
+jar collector|jar_collector_2|1
+jar collector|jar_collector_3|1
+jellyfish baby|jellyfish_lil_1|1
+jellyfish gg|jellyfish_1|1
+jellyfish|jellyfish_1|1
+lancer|zombie_10|1
+lancer|zombie_1|1
+lancer|zombie_2|1
+lancer|zombie_3|1
+lancer|zombie_4|1
+lancer|zombie_5|1
+lancer|zombie_6|1
+lancer|zombie_7|1
+lancer|zombie_8|1
+lancer|zombie_9|1
+lazy flyer enemy|generic_1|1
+lazy flyer enemy|generic_2|1
+lazy flyer enemy|generic_3|1
+lazy flyer enemy|generic_4|1
+lazy flyer enemy|generic_5|1
+lazy flyer enemy|generic_6|1
+lazy flyer enemy|generic_7|1
+lazy flyer enemy|generic_8|1
+lesser mawlek|generic_1|4
+lesser mawlek|generic_2|4
+lesser mawlek|generic_3|4
+lesser mawlek|generic_4|4
+lesser mawlek|generic_5|4
+lesser mawlek|generic_6|4
+lesser mawlek|generic_7|4
+lesser mawlek|generic_8|4
+lobster|generic_1|1
+lobster|generic_2|1
+lobster|generic_3|1
+lobster|generic_4|1
+lobster|generic_5|1
+lobster|generic_6|1
+lobster|generic_7|1
+lobster|generic_8|1
+mace head bug|fk_mace_1|1
+mace head bug|fk_mace_2|1
+mace head bug|fk_mace_3|1
+mace head bug|fk_mace_4|1
+mage balloon spawner|mage_mistake_1|3
+mage balloon spawner|mage_mistake_2|3
+mage balloon spawner|mage_mistake_3|3
+mage balloon|mage_mistake_1|4
+mage balloon|mage_mistake_2|4
+mage balloon|mage_mistake_3|4
+mage blob|mage_mistake_1|4
+mage blob|mage_mistake_2|4
+mage blob|mage_mistake_3|4
+mage knight|mage_knight_1|2
+mage knight|mage_knight_2|2
+mage knight|mage_knight_3|2
+mage lord phase|magelord_1|1
+mage lord phase|magelord_2|1
+mage lord phase|magelord_3|1
+mage lord|magelord_1|1
+mage lord|magelord_2|1
+mage lord|magelord_3|1
+mage|mage_1|3
+mage|mage_2|3
+mage|mage_3|3
+mantis flyer child|mantis_young_1|2
+mantis flyer child|mantis_young_2|2
+mantis flyer child|mantis_young_3|2
+mantis flyer child|mantis_young_passive_1|2
+mantis flyer child|mantis_young_passive_2|2
+mantis flyer child|mantis_young_passive_3|2
+mantis heavy flyer|mantis_traitor_1|2
+mantis heavy flyer|mantis_traitor_2|2
+mantis heavy flyer|mantis_traitor_3|2
+mantis heavy|mantis_traitor_1|4
+mantis heavy|mantis_traitor_2|4
+mantis heavy|mantis_traitor_3|4
+mantis lord s|mantislord_1|2
+mantis lord s|mantislord_2|2
+mantis lord s|mantislord_3|2
+mantis lord|mantislord_1|1
+mantis lord|mantislord_2|1
+mantis lord|mantislord_3|1
+mantis traitor lord|mantis_traitor_1|1
+mantis traitor lord|mantis_traitor_2|1
+mantis traitor lord|mantis_traitor_3|1
+mantis|mantis_1|5
+mantis|mantis_2|5
+mantis|mantis_3|5
+mantis|mantis_passive_1|5
+mantis|mantis_passive_2|5
+mantis|mantis_passive_3|5
+mato|mato_1|1
+mato|mato_2|1
+mawlek body|mawlek_1|1
+mawlek body|mawlek_2|1
+mawlek body|mawlek_3|1
+mawlek col|mawlek_1|1
+mawlek col|mawlek_2|1
+mawlek col|mawlek_3|1
+mawlek turret|generic_1|4
+mawlek turret|generic_2|4
+mawlek turret|generic_3|4
+mawlek turret|generic_4|4
+mawlek turret|generic_5|4
+mawlek turret|generic_6|4
+mawlek turret|generic_7|4
+mawlek turret|generic_8|4
+mega fat bee|megafatbee_1|2
+mega fat bee|megafatbee_2|2
+mega fat bee|megafatbee_3|2
+mega fat bee|megafatbee_angry_1|2
+mega jellyfish gg|megajellyfish_1|1
+mega jellyfish gg|megajellyfish_2|1
+mega jellyfish gg|megajellyfish_3|1
+mega jellyfish|megajellyfish_1|1
+mega jellyfish|megajellyfish_2|1
+mega jellyfish|megajellyfish_3|1
+mega moss charger|generic_1|1
+mega moss charger|generic_2|1
+mega moss charger|generic_3|1
+mega moss charger|generic_4|1
+mega moss charger|generic_5|1
+mega moss charger|generic_6|1
+mega moss charger|generic_7|1
+mega moss charger|generic_8|1
+mega zombie beam miner|zombie_mega_miner_1|1
+mega zombie beam miner|zombie_mega_miner_2|1
+mega zombie beam miner|zombie_mega_miner_3|1
+moss charger|generic_1|4
+moss charger|generic_2|4
+moss charger|generic_3|4
+moss charger|generic_4|4
+moss charger|generic_5|4
+moss charger|generic_6|4
+moss charger|generic_7|4
+moss charger|generic_8|4
+moss flyer|generic_1|5
+moss flyer|generic_2|5
+moss flyer|generic_3|5
+moss flyer|generic_4|5
+moss flyer|generic_5|5
+moss flyer|generic_6|5
+moss flyer|generic_7|5
+moss flyer|generic_8|5
+moss knight b|moss_knight_1|1
+moss knight b|moss_knight_2|1
+moss knight b|moss_knight_3|1
+moss knight fat|moss_fat_1|3
+moss knight fat|moss_fat_2|3
+moss knight fat|moss_fat_3|3
+moss knight|moss_knight_1|4
+moss knight|moss_knight_2|4
+moss knight|moss_knight_3|4
+moss knight|moss_lake_1|1
+moss walker|generic_1|5
+moss walker|generic_2|5
+moss walker|generic_3|5
+moss walker|generic_4|5
+moss walker|generic_5|5
+moss walker|generic_6|5
+moss walker|generic_7|5
+moss walker|generic_8|5
+mossman_runner|moss_man_1|4
+mossman_runner|moss_man_2|4
+mossman_runner|moss_man_3|4
+mossman_shaker|moss_man_1|4
+mossman_shaker|moss_man_2|4
+mossman_shaker|moss_man_3|4
+mushroom brawler|mush_ogre_1|2
+mushroom brawler|mush_ogre_2|2
+mushroom brawler|mush_ogre_3|2
+mushroom roller|mush_guard_1|4
+mushroom roller|mush_guard_2|4
+mushroom roller|mush_guard_3|4
+nightmare grimm boss|nightmare_grimm_1|1
+nightmare grimm boss|nightmare_grimm_2|1
+nightmare grimm boss|nightmare_grimm_3|1
+nightmare grimm boss|nightmare_grimm_gg_1|1
+nightmare grimm boss|nightmare_grimm_gg_2|1
+nightmare grimm boss|nightmare_grimm_gg_3|1
+orange scuttler|parasite_blob_1|1
+orange scuttler|parasite_blob_2|1
+orange scuttler|parasite_blob_3|1
+ordeal zoteling|zoteling_1|1
+ordeal zoteling|zoteling_2|1
+ordeal zoteling|zoteling_3|1
+oro|oro_1|1
+oro|oro_2|1
+oro|oro_alt_2|1
+pale lurker|lurker_1|1
+pale lurker|lurker_2|1
+pale lurker|lurker_3|1
+parasite balloon spawner|generic_1|1
+parasite balloon spawner|generic_2|1
+parasite balloon spawner|generic_3|1
+parasite balloon spawner|generic_4|1
+parasite balloon spawner|generic_5|1
+parasite balloon spawner|generic_6|1
+parasite balloon spawner|generic_7|1
+parasite balloon spawner|generic_8|1
+parasite balloon|generic_1|1
+parasite balloon|generic_2|1
+parasite balloon|generic_3|1
+parasite balloon|generic_4|1
+parasite balloon|generic_5|1
+parasite balloon|generic_6|1
+parasite balloon|generic_7|1
+parasite balloon|generic_8|1
+prayer slug|maggot_1|2
+prayer slug|maggot_2|2
+prayer slug|maggot_3|2
+radiance|radiance_1|1
+radiance|radiance_2|1
+radiance|radiance_3|1
+radiance|radiance_4|1
+radiance|radiance_5|1
+radiance|radiance_6|1
+royal gaurd|royal_guard_1|1
+royal gaurd|royal_guard_2|1
+royal zombie coward|watchers_butler_1|1
+royal zombie coward|watchers_butler_2|1
+royal zombie coward|watchers_butler_3|1
+royal zombie coward|watchers_butler_4|1
+royal zombie coward|zombie_royal_1|3
+royal zombie coward|zombie_royal_2|3
+royal zombie coward|zombie_royal_3|3
+royal zombie coward|zombie_royal_4|3
+royal zombie fat|zombie_royal_1|4
+royal zombie fat|zombie_royal_2|4
+royal zombie fat|zombie_royal_3|4
+royal zombie fat|zombie_royal_4|4
+royal zombie|zombie_royal_1|4
+royal zombie|zombie_royal_2|4
+royal zombie|zombie_royal_3|4
+royal zombie|zombie_royal_4|4
+ruins flying sentry javelin|ruins_sentry_1|4
+ruins flying sentry javelin|ruins_sentry_2|4
+ruins flying sentry javelin|ruins_sentry_3|4
+ruins flying sentry javelin|ruins_sentry_4|4
+ruins flying sentry javelin|ruins_sentry_5|4
+ruins flying sentry javelin|ruins_sentry_6|4
+ruins flying sentry|ruins_sentry_1|4
+ruins flying sentry|ruins_sentry_2|4
+ruins flying sentry|ruins_sentry_3|4
+ruins flying sentry|ruins_sentry_4|4
+ruins flying sentry|ruins_sentry_5|4
+ruins flying sentry|ruins_sentry_6|4
+ruins flying sentryb|ruins_sentry_1|1
+ruins flying sentryb|ruins_sentry_2|1
+ruins flying sentryb|ruins_sentry_3|1
+ruins flying sentryb|ruins_sentry_4|1
+ruins flying sentryb|ruins_sentry_5|1
+ruins flying sentryb|ruins_sentry_6|1
+ruins sentry fat|ruins_sentry_1|4
+ruins sentry fat|ruins_sentry_2|4
+ruins sentry fat|ruins_sentry_3|4
+ruins sentry fat|ruins_sentry_4|4
+ruins sentry fat|ruins_sentry_5|4
+ruins sentry fat|ruins_sentry_6|4
+ruins sentry fatb|ruins_sentry_1|1
+ruins sentry fatb|ruins_sentry_2|1
+ruins sentry fatb|ruins_sentry_3|1
+ruins sentry fatb|ruins_sentry_4|1
+ruins sentry fatb|ruins_sentry_5|1
+ruins sentry fatb|ruins_sentry_6|1
+ruins sentry|ruins_sentry_1|5
+ruins sentry|ruins_sentry_2|5
+ruins sentry|ruins_sentry_3|5
+ruins sentry|ruins_sentry_4|5
+ruins sentry|ruins_sentry_5|5
+ruins sentry|ruins_sentry_6|5
+ruins sentryb|ruins_sentry_1|2
+ruins sentryb|ruins_sentry_2|2
+ruins sentryb|ruins_sentry_3|2
+ruins sentryb|ruins_sentry_4|2
+ruins sentryb|ruins_sentry_5|2
+ruins sentryb|ruins_sentry_6|2
+sheo boss|sheo_1|1
+sheo boss|sheo_2|1
+sheo boss|sheo_3|1
+slash spider|slash_spider_1|3
+slash spider|slash_spider_2|3
+slash spider|slash_spider_3|3
+sly boss|sly_1|1
+sly boss|sly_2|1
+sly boss|sly_3|1
+spider flyer|slash_spider_1|3
+spider flyer|slash_spider_2|3
+spider flyer|slash_spider_3|3
+spitting zombie|infected_1|5
+spitting zombie|infected_2|5
+spitting zombie|infected_3|5
+spitting zombie|infected_4|5
+spitting zombie|infected_5|5
+white defender|white_def_1|1
+white defender|white_def_2|1
+white defender|white_def_3|1
+white defender|white_def_4|1
+white defender|white_def_5|1
+zombie beam miner rematch|zombie_mega_miner_r_1|1
+zombie beam miner rematch|zombie_mega_miner_r_2|1
+zombie beam miner rematch|zombie_mega_miner_r_3|1
+zombie beam miner|zombie_miner_1|4
+zombie beam miner|zombie_miner_2|4
+zombie beam miner|zombie_miner_3|4
+zombie hive|zombie_hive_1|3
+zombie hive|zombie_hive_2|3
+zombie hive|zombie_hive_3|3
+zombie miner|zombie_miner_1|4
+zombie miner|zombie_miner_2|4
+zombie miner|zombie_miner_3|4
+zombie myla|myla_1|1
+zombie myla|myla_2|1
+zombie myla|myla_3|1
+zombie spider|generic_1|3
+zombie spider|generic_2|3
+zombie spider|generic_3|3
+zombie spider|generic_4|3
+zombie spider|generic_5|3
+zombie spider|generic_6|3
+zombie spider|generic_7|3
+zombie spider|generic_8|3
+zote balloon|zoteling_1|1
+zote balloon|zoteling_2|1
+zote balloon|zoteling_3|1
+zote boss|zote_1|1
+zote boss|zote_2|1
+zote boss|zote_3|1
+zoteling|zoteling_1|1
+zoteling|zoteling_2|1
+zoteling|zoteling_3|1
