@@ -259,7 +259,11 @@ namespace HollowKnightPatches.Lower
         }
 
         public void OnShow() { _flingV = 0f; Refresh(true); }
-        public void OnHide() { _flingV = 0f; }
+        public void OnHide()
+        {
+            _flingV = 0f;
+            DualSouls.Voices.VoiceMenusHost.OnLowerPageHidden();
+        }
 
         public void Tick(float dt)
         {
@@ -536,12 +540,19 @@ namespace HollowKnightPatches.Lower
 
                 case DsGestureType.Tap:
                     int hit = HitTest(p);
-                    if (hit >= 0 && hit != _selected)
+                    if (hit >= 0)
                     {
-                        _selected = hit;
-                        Paint();
-                        _settle = 1;
-                        PaintDetail();
+                        if (hit != _selected)
+                        {
+                            _selected = hit;
+                            Paint();
+                            _settle = 1;
+                            PaintDetail();
+                        }
+                        var rec = HkJournalSource.Records[hit];
+                        bool complete = _filled || (rec.IsKilled && rec.Remaining <= 0);
+                        DualSouls.Voices.VoiceMenusHost.OnLowerItemSelected(
+                            DualSouls.Voices.VoiceMenuSource.LowerJournal, complete ? rec.NotesKey : rec.DescKey);
                     }
                     break;
 

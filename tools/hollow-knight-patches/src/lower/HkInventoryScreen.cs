@@ -422,6 +422,9 @@ namespace HollowKnightPatches.Lower
                 float bodyY = DsLayout.Current.Body.y;
                 _grid.SetExternalTarget(new Rect(layoutRect.x, layoutRect.y - bodyY, layoutRect.width, layoutRect.height),
                                         DsFrame.SelectionCursor().GlowColor, name);
+                string dk;
+                if (_nameDescKeys.TryGetValue(name, out dk))
+                    DualSouls.Voices.VoiceMenusHost.OnLowerItemSelected(DualSouls.Voices.VoiceMenuSource.LowerInventory, dk);
             };
 
             _grid.EmptyMessage = "Nothing collected yet";
@@ -437,7 +440,13 @@ namespace HollowKnightPatches.Lower
             if (_built) Refresh(true);
         }
 
-        public void OnHide() { }
+        public void OnHide()
+        {
+            DualSouls.Voices.VoiceMenusHost.OnLowerPageHidden();
+        }
+
+        readonly Dictionary<string, string> _itemDescKeys = new Dictionary<string, string>();
+        readonly Dictionary<string, string> _nameDescKeys = new Dictionary<string, string>();
 
         public void Tick(float dt)
         {
@@ -453,7 +462,17 @@ namespace HollowKnightPatches.Lower
         public void OnGesture(DsGesture g)
         {
             if (!_built) return;
-            if (g.Type == DsGestureType.Tap && _knight.OnTap(DsFrame.ToLayout(g.Position))) return;
+            if (g.Type == DsGestureType.Tap)
+            {
+                Vector2 p = DsFrame.ToLayout(g.Position);
+                if (_knight.OnTap(p)) return;
+                _grid.OnGesture(g);
+                string hitKey = _grid.KeyAt(p);
+                string dk;
+                if (hitKey != null && _itemDescKeys.TryGetValue(hitKey, out dk))
+                    DualSouls.Voices.VoiceMenusHost.OnLowerItemSelected(DualSouls.Voices.VoiceMenuSource.LowerInventory, dk);
+                return;
+            }
             _grid.OnGesture(g);
         }
 
@@ -540,13 +559,16 @@ namespace HollowKnightPatches.Lower
             sec.Items.Add(Make(key, suffix, icon, badge, fallbackName, suffixAlt));
         }
 
-        static DsItem Make(string key, string suffix, Sprite icon, string badge = null,
-                           string fallbackName = null, string suffixAlt = null)
+        DsItem Make(string key, string suffix, Sprite icon, string badge = null,
+                    string fallbackName = null, string suffixAlt = null)
         {
             string name = LocFirst(null, "INV_NAME_" + suffix, suffixAlt != null ? "INV_NAME_" + suffixAlt : null);
-            string desc = Loc("INV_DESC_" + suffix);
-            if (desc.Length == 0 && suffixAlt != null) desc = Loc("INV_DESC_" + suffixAlt);
+            string descKey = "INV_DESC_" + suffix;
+            string desc = Loc(descKey);
+            if (desc.Length == 0 && suffixAlt != null) { descKey = "INV_DESC_" + suffixAlt; desc = Loc(descKey); }
             if (name.Length == 0) name = fallbackName ?? key;
+            _itemDescKeys[key] = descKey;
+            _nameDescKeys[name] = descKey;
             return new DsItem
             {
                 Key = key,

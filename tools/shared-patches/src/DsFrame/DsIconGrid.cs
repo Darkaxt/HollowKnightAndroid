@@ -936,6 +936,13 @@ public class DsIconGrid
         }
     }
 
+    /// <summary>Key of the item at [layoutPoint], or null if the point hits no item.</summary>
+    public string KeyAt(Vector2 layoutPoint)
+    {
+        int hit = HitTest(layoutPoint);
+        return hit >= 0 && hit < _flat.Count ? _flat[hit].Key : null;
+    }
+
     // Panel touch -> item index, in LAYOUT space (origin top-left, y down, one
     // unit per panel pixel) because that is the space everything was placed in.
     //
