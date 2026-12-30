@@ -118,6 +118,23 @@ public sealed class NativeSkinsSourceContractTests
     }
 
     [Theory]
+    [InlineData("HollowKnightNativeModsMenu.cs")]
+    [InlineData("SilksongNativeModsMenu.cs")]
+    public void SkinsDescriptionRowResetsLineSpacingForWrappedStatus(string file)
+    {
+        string source = Menu(file);
+
+        // #250: Skins reuses CreateDescriptionRow -> ConfigureDescription; negative lineSpacing from FixVerticalAlign
+        // caused wrapped last-rotation status lines to draw over themselves.
+        Assert.Contains("CreateDescriptionRow(", source, StringComparison.Ordinal);
+        Assert.Contains("lineSpacing = 1f;", source, StringComparison.Ordinal);
+        string longDetail = new string('x', 80);
+        string evidence = NativeSkinMenuText.Evidence("TERMINAL", "PARTIAL", longDetail);
+        Assert.EndsWith("...", evidence, StringComparison.Ordinal);
+        Assert.True(evidence.Length <= 70, "Bounded last-rotation status should fit the 96px description box.");
+    }
+
+    [Theory]
     [InlineData("HollowKnightSkinLibrary.cs")]
     [InlineData("SilksongSkinLibrary.cs")]
     public void EveryPendingRotationOutcomeUsesTheCorrelatedRotationReport(string file)
