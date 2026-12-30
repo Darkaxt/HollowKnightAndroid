@@ -169,6 +169,8 @@ namespace HollowKnightPatches.Lower
         public bool WorldMode { get { return _worldMode; } }
         public bool HasAnyMap { get { return _anyAvailable; } }
         public bool ContentReady { get { return _clone != null && _available && _contentVisible && !_needsSetup; } }
+        /// <summary>The map is drawn anew this frame. Otherwise the texture keeps the picture it has.</summary>
+        public bool Drawing { get { return _cam != null && _cam.enabled; } }
         public float ZoomLevel { get { return _zoom; } }
         public bool ViewMoved { get { return _pan.sqrMagnitude > 1e-6f || Mathf.Abs(_zoom - 1f) > 0.001f; } }
         /// <summary>The selected view exists and is owned, ready or still being set up.</summary>

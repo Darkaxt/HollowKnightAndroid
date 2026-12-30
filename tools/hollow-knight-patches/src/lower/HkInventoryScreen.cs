@@ -93,6 +93,8 @@ namespace HollowKnightPatches.Lower
             public static readonly Dictionary<string, Sprite> ByBool = new Dictionary<string, Sprite>(64);
             // GameObject name -> a static sprite (equipment items, relics, geo).
             public static readonly Dictionary<string, Sprite> ByName = new Dictionary<string, Sprite>(64);
+            // GameObject name -> live InvItemDisplay so state-dependent art (Xun Flower, Dash Cloak) tracks PlayerData.
+            public static readonly Dictionary<string, InvItemDisplay> ByDisplay = new Dictionary<string, InvItemDisplay>(32);
             public static InvVesselFragments Vessel;
 
             // Renderers whose sprite the game's FSMs change with progress (spell
@@ -135,7 +137,7 @@ namespace HollowKnightPatches.Lower
             {
                 _root = null;
                 for (int i = 0; i < Nail.Length; i++) Nail[i] = null;
-                ByBool.Clear(); ByName.Clear(); ByFsm.Clear(); Vessel = null;
+                ByBool.Clear(); ByName.Clear(); ByDisplay.Clear(); ByFsm.Clear(); Vessel = null;
                 _missingMapArt = null;
                 Fireball = Quake = Scream = Focus = HeartPieces = null;
                 DreamNail = DreamGate = null;
@@ -216,7 +218,7 @@ namespace HollowKnightPatches.Lower
                     if (Array.IndexOf(Named, n) < 0 || ByName.ContainsKey(n)) continue;
                     Sprite s = null;
                     var disp = t.GetComponent<InvItemDisplay>();
-                    if (disp != null) s = disp.activeSprite;
+                    if (disp != null) { ByDisplay[n] = disp; s = disp.activeSprite ?? disp.inactiveSprite; }
                     if (s == null) { var r = RendererOf(t); if (r != null) s = r.sprite; }
                     if (s != null) ByName[n] = s;
                 }
@@ -346,8 +348,16 @@ namespace HollowKnightPatches.Lower
                 Sprite s; return ByBool.TryGetValue(key, out s) ? s : null;
             }
 
-            public static Sprite Name(string key)
+            public static Sprite Name(string key, PlayerData pd = null)
             {
+                InvItemDisplay disp;
+                if (pd != null && ByDisplay.TryGetValue(key, out disp) && disp != null && !string.IsNullOrEmpty(disp.playerDataBool))
+                {
+                    bool active = false;
+                    try { active = pd.GetBool(disp.playerDataBool); } catch { }
+                    Sprite stateSprite = active ? disp.activeSprite : disp.inactiveSprite;
+                    if (stateSprite != null) return stateSprite;
+                }
                 Sprite s; return ByName.TryGetValue(key, out s) ? s : null;
             }
         }
@@ -655,7 +665,7 @@ namespace HollowKnightPatches.Lower
             if (pd.hasDash || pd.hasShadowDash)
             {
                 Sprite s = pd.hasShadowDash ? Art.Bool("hasShadowDash") : null;
-                Add(_secEquip, "dash", pd.hasShadowDash ? "SHADOWDASH" : "DASH", s ?? Art.Name("Dash Cloak"),
+                Add(_secEquip, "dash", pd.hasShadowDash ? "SHADOWDASH" : "DASH", s ?? Art.Name("Dash Cloak", pd),
                     null, pd.hasShadowDash ? "Shade Cloak" : "Mothwing Cloak", pd.hasShadowDash ? "DASH" : null);
             }
             if (pd.hasWalljump) Add(_secEquip, "walljump", "WALLJUMP", Art.Name("Mantis Claw"), null, "Mantis Claw");
@@ -677,7 +687,7 @@ namespace HollowKnightPatches.Lower
             if (pd.hasXunFlower)
                 Add(_secEquip, "flower",
                     DualSouls.Voices.VoiceMenus.FlowerDescriptionSuffix(pd.xunFlowerBroken, pd.extraFlowerAppear),
-                    Art.Name("Xun Flower"), null, "Delicate Flower",
+                    Art.Name("Xun Flower", pd), null, "Delicate Flower",
                     pd.xunFlowerBroken ? "FLOWER_BROKEN" : "FLOWER");
             if (pd.hasGodfinder) Add(_secEquip, "godfinder", "GODFINDER", Art.Name("Godfinder"), null, "God Tuner");
             if (pd.hasDreamGate) Add(_secEquip, "dreamgate", "DREAMGATE", Art.Bool("hasDreamGate") ?? Art.Live(Art.DreamGate), null, "Dreamgate");
