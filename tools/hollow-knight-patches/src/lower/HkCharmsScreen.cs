@@ -350,6 +350,7 @@ namespace HollowKnightPatches.Lower
         public void OnHide()
         {
             _attempts = 0;
+            DualSouls.Voices.VoiceMenusHost.OnLowerPageHidden();
         }
 
         public void Tick(float dt)
@@ -388,11 +389,32 @@ namespace HollowKnightPatches.Lower
                 {
                     if (!_eqHit[i].Contains(local)) continue;
                     int n = _eqNum[i];
-                    if (n >= 1 && n <= CharmCount) _grid.SelectByKey(_keys[n]);
+                    if (n >= 1 && n <= CharmCount)
+                    {
+                        _grid.SelectByKey(_keys[n]);
+                        SpeakCharm(n);
+                    }
                     return;
                 }
+                _grid.OnGesture(g);
+                int hitCharm = KeyToNum(_grid.KeyAt(p));
+                if (hitCharm >= 1 && hitCharm <= CharmCount) SpeakCharm(hitCharm);
+                return;
             }
             _grid.OnGesture(g);
+        }
+
+        static void SpeakCharm(int n)
+        {
+            var pd = PlayerData.instance;
+            if (pd == null) return;
+            bool broken = HollowKnightInnateCharms.IsBroken(pd, n);
+            bool unbreakable = (n == 23 && pd.fragileHealth_unbreakable) ||
+                               (n == 24 && pd.fragileGreed_unbreakable) ||
+                               (n == 25 && pd.fragileStrength_unbreakable);
+            string descKey = DualSouls.Voices.VoiceMenus.CharmDescriptionKey(
+                n, broken, unbreakable, pd.royalCharmState, pd.grimmChildLevel);
+            DualSouls.Voices.VoiceMenusHost.OnLowerItemSelected(DualSouls.Voices.VoiceMenuSource.LowerCharms, descKey);
         }
 
         static int KeyToNum(string key)

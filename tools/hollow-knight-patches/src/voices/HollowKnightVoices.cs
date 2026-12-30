@@ -71,6 +71,8 @@ namespace DualSouls.Voices
         /// <summary>The voices are on and running. Every hook asks this first.</summary>
         public static bool Active { get { return _current != null; } }
 
+        internal static string CurrentLine { get { return _current != null ? _current._wanted : null; } }
+
         /// <summary>Switched on, but this port has no dialogue hooks: only the Voices page is there, to say so.</summary>
         public static bool Unavailable { get; private set; }
 
@@ -212,6 +214,7 @@ namespace DualSouls.Voices
             try
             {
                 if (!_current._runtime.ShouldStopOnHide(box)) return;
+                VoiceMenusHost.OnDialogueHidden();
                 _current._lastLogicalPage = -1;
                 _current._runtime.Mute.ClearHeldBack();
                 _current._runtime.UnmuteTrackedSources();
@@ -288,6 +291,7 @@ namespace DualSouls.Voices
             _scenePatcher = new VoiceScenePatcher(_scenes, _runtime);
             VoicePage.EnsureAttached(gameObject);
             VoiceDreamNail.Attach(gameObject);
+            VoiceMenusHost.EnsureAttached(gameObject);
             _source = gameObject.AddComponent<AudioSource>();
             _source.playOnAwake = false;
             _source.spatialBlend = 0f;
@@ -304,6 +308,7 @@ namespace DualSouls.Voices
         {
             if (!ReferenceEquals(_current, this)) return;
             VoicePage.Detach();
+            VoiceMenusHost.Detach();
             SceneManager.activeSceneChanged -= SceneChanged;
             End();
             foreach (AssetBundle bundle in _bundles)
@@ -319,6 +324,7 @@ namespace DualSouls.Voices
             _scenes.ResetScene();
             _runtime.ResetScene();
             if (_scenePatcher != null) _scenePatcher.OnSceneLoaded(to.name);
+            VoiceMenusHost.OnSceneLoaded(to.name);
             VoiceSaveDataHost.EnsureLoadedForCurrentSlot();
             VoiceDreamNail.SceneChanged();
             End();
@@ -771,6 +777,7 @@ namespace DualSouls.Voices
                 .Append(" skippedFsm=").Append(v._runtime.SkippedFsmSummary)
                 .Append(" sceneSkipped=").Append(v._scenePatcher != null ? v._scenePatcher.SkippedSummary : "none")
                 .Append(" dream=").Append(VoiceDreamNail.Report)
+                .Append(" menus=").Append(VoiceMenusHost.ReportSummary)
                 .Append(" start=").Append((v._startSeconds * 1000f).ToString("0")).Append("ms")
                 .Append(" peak=").Append(v._voicePeak.ToString("0.000")).Append(" output=").Append(v._outputPeak.ToString("0.000"));
             if (v._clip != null)
