@@ -191,7 +191,7 @@ namespace DualSouls.Voices
         }
 
         /// <summary>
-        /// Resolves row 12 (Elderbug alt intro) and row 13 (Kingsoul pickup vs White Palace tablet).
+        /// Resolves row 12 (Elderbug alt intro), row 13 (Kingsoul pickup vs White Palace tablet) and row 48.
         /// </summary>
         public string ResolveConversationKey(string conversation, string sceneName = null)
         {
@@ -204,7 +204,7 @@ namespace DualSouls.Voices
                 _kingsoulPickupPending = false;
                 return pickup ? KingsoulUniqueKey : KingsoulOriginalKey;
             }
-            return conversation;
+            return VoiceGrub.ConversationFor(conversation);
         }
 
         public static List<string> ResolveDreamerPlaqueParts(Func<string, bool> hasRecording)
@@ -256,6 +256,7 @@ namespace DualSouls.Voices
             { "RestingGrounds_04", new[] { "DreamerPlaque" } },
             { "Ruins1_27", new[] { "FountainPlaque" } },
             { "Room_GG_Shortcut", new[] { "FlukeHermit" } },
+            { VoiceGrub.SceneName, new[] { "Grub" } },
         };
 
         readonly List<string> _pending = new List<string>();

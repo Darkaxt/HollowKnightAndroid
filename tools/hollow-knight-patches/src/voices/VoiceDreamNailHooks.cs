@@ -5,14 +5,15 @@ using UnityEngine;
 
 namespace DualSouls.Voices
 {
-    /// <summary>What the weaver calls for enemies' thoughts and boss shouts. Optional, each on its own.</summary>
+    /// <summary>What the weaver calls for enemies' thoughts, boss shouts and Pale Lurker's end. Optional, each on its own.</summary>
     public static class VoiceDreamNailHooks
     {
         const string ThoughtGateType = "DualSoulsHollowKnightVoiceThoughtGate";
         const string BossGateType = "DualSoulsHollowKnightVoiceBossGate";
+        const string DeathGateType = "DualSoulsHollowKnightVoiceDeathGate";
 
         static bool _failed;
-        static bool? _thoughtsWoven, _bossesWoven;
+        static bool? _thoughtsWoven, _bossesWoven, _deathWoven;
 
         internal static bool ThoughtsWoven
         {
@@ -32,6 +33,15 @@ namespace DualSouls.Voices
             }
         }
 
+        internal static bool DeathWoven
+        {
+            get
+            {
+                if (_deathWoven == null) _deathWoven = typeof(HeroController).Assembly.GetType(DeathGateType, false) != null;
+                return _deathWoven.Value;
+            }
+        }
+
         public static void BeforeEnemyThought(MonoBehaviour enemy)
         {
             if (HollowKnightVoices.Active) Guard(() => VoiceDreamNail.EnemyHit(enemy.gameObject));
@@ -44,6 +54,14 @@ namespace DualSouls.Voices
         public static void AfterEnemyStart(MonoBehaviour enemy)
         {
             if (HollowKnightVoices.Active) Guard(() => VoiceBosses.EnemyStarted(enemy as HealthManager));
+        }
+
+        /// <summary>True when the enemy is not to die now.</summary>
+        public static bool BeforeEnemyDeath(MonoBehaviour enemy)
+        {
+            bool spared = false;
+            if (HollowKnightVoices.Active) Guard(() => spared = VoiceLurkerNpc.Spares(enemy as HealthManager));
+            return spared;
         }
 
         // A voice must never break the fight it belongs to.

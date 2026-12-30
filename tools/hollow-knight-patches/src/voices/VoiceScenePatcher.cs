@@ -8,7 +8,7 @@ using UnityEngine;
 namespace DualSouls.Voices
 {
     /// <summary>
-    /// Applies optional per-scene PlayMaker FSM edits for V5 (rows 12, 14, 15) and V7 (row 21).
+    /// Applies optional per-scene PlayMaker FSM edits for V5 (rows 12, 14, 15), V7 (row 21) and V14 (row 48).
     /// Only inspects scenes listed in VoiceSceneTargetTracker, retries late-activating objects
     /// roughly twice a second, patches only active initialized FSMs, and reports any target
     /// that never appeared or did not match (V18, V20).
@@ -63,6 +63,7 @@ namespace DualSouls.Voices
                 case "Iselda": return PatchIselda();
                 case "MaskMaker": return PatchMaskMaker();
                 case "FlukeHermit": return PatchFlukeHermit();
+                case "Grub": return PatchGrub();
                 default: return Result(VoiceScenePatchOutcome.Skipped, target + ":unknown");
             }
         }
@@ -214,6 +215,31 @@ namespace DualSouls.Voices
             {
                 AudioSource src = fsm.gameObject.GetComponent<AudioSource>();
                 if (src != null) _runtime.TrackSource(src, false, false);
+            }));
+            return Result(VoiceScenePatchOutcome.Patched, null);
+        }
+
+        KeyValuePair<VoiceScenePatchOutcome, string> PatchGrub()
+        {
+            const string grub = "Grub Bottle/Bottle Physical/Dream Dialogue", fsmName = "npc_dream_dialogue";
+            PlayMakerFSM fsm;
+            VoiceScenePatchOutcome lookup = TryFindReadyFsm(grub, fsmName, out fsm);
+            if (lookup != VoiceScenePatchOutcome.Patched)
+                return Result(lookup, "Grub/" + fsmName + ":missing-fsm");
+            FsmState hit = FindState(fsm, "Take Control");
+            FsmString conversation = fsm.FsmVariables.FindFsmString("Convo Name");
+            FsmString sheet = fsm.FsmVariables.FindFsmString("Sheet Name");
+            if (hit == null || conversation == null || sheet == null)
+                return Result(VoiceScenePatchOutcome.Skipped, "Grub/" + fsmName + "/Take Control:missing");
+            string itsConversation = conversation.Value, itsSheet = sheet.Value;
+            PrependAction(hit, new DelegateAction(() =>
+            {
+                // Asked at every hit: the voices may have been switched off since the last one.
+                string key = !HollowKnightVoices.TellsStory(VoiceGrub.FirstRecording) ? null :
+                    VoiceGrub.Next(id => VoiceSaveDataHost.Store.Get(id), (id, told) => VoiceSaveDataHost.Store.Set(id, told));
+                conversation.Value = key ?? itsConversation;
+                sheet.Value = key != null ? VoiceStory.Sheet : itsSheet;
+                if (key == VoiceGrub.LastKey) VoiceAchievements.Award(VoiceGrub.Achievement);
             }));
             return Result(VoiceScenePatchOutcome.Patched, null);
         }

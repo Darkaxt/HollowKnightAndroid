@@ -79,6 +79,9 @@
     <Compile Include="../hollow-knight-patches/src/voices/VoiceDialogue.cs" Link="HollowKnight/VoiceDialogue.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceAudioMute.cs" Link="HollowKnight/VoiceAudioMute.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceScenes.cs" Link="HollowKnight/VoiceScenes.cs" />
+    <Compile Include="../hollow-knight-patches/src/voices/VoiceLineOrder.cs" Link="HollowKnight/VoiceLineOrder.cs" />
+    <Compile Include="../hollow-knight-patches/src/voices/VoiceStory.cs" Link="HollowKnight/VoiceStory.cs" />
+    <Compile Include="../hollow-knight-patches/src/voices/VoiceLurker.cs" Link="HollowKnight/VoiceLurker.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceMenus.cs" Link="HollowKnight/VoiceMenus.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceShops.cs" Link="HollowKnight/VoiceShops.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceSaveData.cs" Link="HollowKnight/VoiceSaveData.cs" />
