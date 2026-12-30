@@ -1415,6 +1415,8 @@ namespace DualSouls.Mods.HollowKnight
                 return "Choose a mod category.";
             if (_focusedRole == ButtonRole.Reset)
                 return "Restore every mod setting to its default.";
+            if (_focusedRole == ButtonRole.Voices)
+                return "Volume of the voices and what they are.";
             if (_focusedRole == ButtonRole.Back)
                 return "Return to Options.";
 
