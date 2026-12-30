@@ -13,7 +13,7 @@ public partial class HKDualScreen
     const string CommandHelp =
         "help | report | state | assists | fonts | hudfit | sprites <text> | gates <scene> | pdtests <scene> [text] | pd <field>... | " +
         "pause | mods | skins | skin <list|detail|row N|left N|right N|close> | tab <id> | tabart [dump|set <lo> <hi> <minKept>] | companion <0|1|config> | " +
-        "mods-list | mod <id> <value> | preset [pos <x> <y>|step N|save N|load N|tree] | collect [why <scene>] | mapsetup | mapdump | touch | " +
+        "mods-list | mod <id> <value> | preset [pos <x> <y>|step N|save N|load N|tree] | collect [why <scene>] | mapsetup | mapdump | touch | menutouch | " +
         "pdset <field> <value> | pdlist <field> <value>... | charm [list|equip <id>|give <id>...] | geo <amount> | delivery <list|give|hit [masks]|break|state> | " +
         "die | hit <damage> [hp] [near] | hurt <n> | hazard | fly <x> <y> | dash [hit|state] | travel <scene> <gate> | " +
         "inv [fsm|next <page>|send <event>|charms] | fsm <find <text>|show <object>|send <object>|set <object>|goto <object>> | " +
@@ -221,6 +221,7 @@ public partial class HKDualScreen
                 return "ok loading slot " + slot;
             }
             case "touch": return HollowKnightPatches.InventoryTouchInput.Describe() + "\n" + DsTouch.Describe();
+            case "menutouch": return DualSouls.Controllers.MenuTouchHandOver.Describe();
             case "newgame":
             {
                 // QA: a fresh Classic save in the given slot, through the game's own
