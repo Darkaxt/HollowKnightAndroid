@@ -200,9 +200,9 @@ namespace HollowKnightPatches.Lower
         {
             switch (n)
             {
-                case 23: return HollowKnightInnateCharms.IsBroken(pd, 23) ? "_BRK" : pd.fragileHealth_unbreakable ? "_G" : null;
-                case 24: return HollowKnightInnateCharms.IsBroken(pd, 24) ? "_BRK" : pd.fragileGreed_unbreakable ? "_G" : null;
-                case 25: return HollowKnightInnateCharms.IsBroken(pd, 25) ? "_BRK" : pd.fragileStrength_unbreakable ? "_G" : null;
+                case 23: return pd.fragileHealth_unbreakable ? "_G" : null;
+                case 24: return pd.fragileGreed_unbreakable ? "_G" : null;
+                case 25: return pd.fragileStrength_unbreakable ? "_G" : null;
                 case 36:
                     if (pd.royalCharmState == 1 || pd.royalCharmState == 2) return "_A";
                     if (pd.royalCharmState == 3) return "_B";
