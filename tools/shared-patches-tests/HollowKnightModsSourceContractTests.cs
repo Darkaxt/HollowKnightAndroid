@@ -166,6 +166,16 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
+    public void TheFirstTapAfterTheControllerCountsInBothGames()
+    {
+        // #228: the hand-over was written once without anything that starts it.
+        Assert.Contains("MenuTouchHandOver.Begin();", Source("ControllerRecovery.cs"), StringComparison.Ordinal);
+        Assert.Contains("GetField(MenuTouchGame.ControllerPressed,", Source("MenuTouchHandOver.cs"), StringComparison.Ordinal);
+        Assert.Contains("ControllerPressed = \"controllerPressed\";", Source("HkMenuTouch.cs"), StringComparison.Ordinal);
+        Assert.Contains("ControllerPressed = \"_controllerPressed\";", Source("SsMenuTouch.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void SilksongHidesTheMaskAboveALoweredMaximum()
     {
         // #175: the mark comes before the event that makes the masks compare.

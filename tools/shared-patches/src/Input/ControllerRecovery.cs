@@ -38,6 +38,7 @@ namespace DualSouls.Controllers
             var go = new GameObject("ControllerRecovery");
             DontDestroyOnLoad(go);
             _instance = go.AddComponent<ControllerRecovery>();
+            MenuTouchHandOver.Begin();
         }
 
         void OnEnable()

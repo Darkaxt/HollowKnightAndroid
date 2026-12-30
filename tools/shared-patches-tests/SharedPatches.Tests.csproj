@@ -35,6 +35,10 @@
     <Content Include="../hollow-knight-patches/src/mods/HollowKnightMainScreen.cs" Link="source-contracts/HollowKnightMainScreen.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/dualscreen/DualScreenV2.cs" Link="source-contracts/DualScreenV2.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/dualscreen/DualScreenV2.*.cs" Link="source-contracts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../shared-patches/src/Input/ControllerRecovery.cs" Link="source-contracts/ControllerRecovery.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../shared-patches/src/Input/MenuTouchHandOver.cs" Link="source-contracts/MenuTouchHandOver.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../hollow-knight-patches/src/dualsouls/HkMenuTouch.cs" Link="source-contracts/HkMenuTouch.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../silksong-patches/src/dualscreen/SsMenuTouch.cs" Link="source-contracts/SsMenuTouch.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/dualscreen/DsMapScreen.cs" Link="source-contracts/DsMapScreen.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/dualscreen/DsMapView.cs" Link="source-contracts/DsMapView.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/dualscreen/DsPresentation.cs" Link="source-contracts/DsPresentation.cs" CopyToOutputDirectory="PreserveNewest" />
