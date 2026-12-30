@@ -8,6 +8,18 @@ namespace DualSouls.Voices
     {
         readonly VoiceLineOrder _order = new VoiceLineOrder();
 
+        /// <summary>The line that has just been asked for, to tell it from others later.</summary>
+        internal static int LineNumber { get { return _current != null ? _current._order.Line : 0; } }
+
+        /// <summary>That very line still plays or is read: it has neither ended nor been replaced.</summary>
+        internal static bool IsCurrent(int line) { return _current != null && _current._order.IsCurrent(line); }
+
+        /// <summary>Stops that very line, and nothing when another one plays by now.</summary>
+        internal static void Stop(int line)
+        {
+            if (IsCurrent(line)) Stop();
+        }
+
         /// <summary>
         /// Plays recordings one after the other, until another line, Stop or a new scene.
         /// Parts that are not there are left out; false when none is.

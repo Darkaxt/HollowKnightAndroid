@@ -75,6 +75,27 @@ namespace SharedPatches.Tests
         }
 
         [Fact]
+        public void ALineIsKnownFromItsStartToItsEnd_AndNoOtherIsTakenForIt()
+        {
+            var player = new Player();
+            Assert.False(player.Order.IsCurrent(0));
+
+            // Replaced before it was heard: what plays now is not the thought any more.
+            player.Play("thought", VoiceEffect.Dream);
+            int thought = player.Order.Line;
+            Assert.True(player.Order.IsCurrent(thought));
+            player.Play("other", VoiceEffect.None);
+            Assert.False(player.Order.IsCurrent(thought));
+
+            // The same recording once more is another line as well.
+            player.Play("thought", VoiceEffect.Dream);
+            int again = player.Order.Line;
+            Assert.False(player.Order.IsCurrent(thought));
+            player.EndsByItself();
+            Assert.False(player.Order.IsCurrent(again));
+        }
+
+        [Fact]
         public void AnotherLine_TakesThePlaceOfThePartsToCome()
         {
             var player = new Player();

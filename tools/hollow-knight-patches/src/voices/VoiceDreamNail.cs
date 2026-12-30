@@ -23,7 +23,6 @@ namespace DualSouls.Voices
         const string KeyVariable = "Convo Title";
         const string SheetVariable = "Sheet";
         const string IdleState = "Idle";
-        const float StartLimit = 10f;
 
         static VoiceDreamNail _current;
 
@@ -32,11 +31,11 @@ namespace DualSouls.Voices
         GameObject _asked; // the enemy whose thought the box is about to choose
 
         // The enemy that speaks. It stays known until its line and its text are over.
-        bool _following, _speaking, _heard, _wasActive, _wasDead;
+        bool _following, _wasActive, _wasDead;
         GameObject _speaker;
         HealthManager _speakerHealth;
         string _shownKey;
-        float _startDeadline;
+        int _line; // its voice
 
         public static void Attach(GameObject voices)
         {
@@ -149,7 +148,7 @@ namespace DualSouls.Voices
             string recording = VoiceDreamNailLines.MaceRecording(key, RandomBelow);
             if (recording == null && enemy != null) recording = RecordingFor(enemy, key);
             // The thought before this one has lost its text, so its voice ends as well.
-            if (_following && _speaking) HollowKnightVoices.Stop();
+            HollowKnightVoices.Stop(_line);
             _following = false;
             if (recording != null) Speak(enemy, key, recording);
         }
@@ -179,9 +178,7 @@ namespace DualSouls.Voices
             _wasDead = _speakerHealth != null && _speakerHealth.isDead;
             _shownKey = shownKey;
             _following = speaker != null;
-            _speaking = true;
-            _heard = false;
-            _startDeadline = Time.unscaledTime + StartLimit;
+            _line = HollowKnightVoices.LineNumber;
             return true;
         }
 
@@ -200,11 +197,8 @@ namespace DualSouls.Voices
         void Update()
         {
             if (!_following) return;
-            if (HollowKnightVoices.IsHeard) _heard = true;
-            // Ended or replaced: what is heard from now on is not this enemy's.
-            else if (_heard || Time.unscaledTime > _startDeadline) _speaking = false;
             bool text = TextShown();
-            if (!_speaking && !text)
+            if (!text && !HollowKnightVoices.IsCurrent(_line))
             {
                 _following = false;
                 return;
@@ -213,7 +207,7 @@ namespace DualSouls.Voices
             if (!VoiceDreamNailLines.HasGone(exists, exists && _speaker.activeInHierarchy,
                 _speakerHealth != null && _speakerHealth.isDead, _wasActive, _wasDead)) return;
             _following = false;
-            if (_speaking) HollowKnightVoices.Stop();
+            HollowKnightVoices.Stop(_line);
             if (text) _box.SendEvent("CANCEL ENEMY DREAM");
         }
     }
