@@ -220,12 +220,23 @@ public sealed class VoiceMenusTests
     }
 
     [Fact]
-    public void FlowerDescriptionKeyCoversAllFourStates()
+    public void FlowerDescriptionKeyFollowsBrokenAndTheExtraFlower()
     {
         Assert.Equal("INV_DESC_FLOWER", VoiceMenus.FlowerDescriptionKey(false, false));
         Assert.Equal("INV_DESC_FLOWER_BROKEN", VoiceMenus.FlowerDescriptionKey(true, false));
         Assert.Equal("INV_DESC_FLOWER_QG", VoiceMenus.FlowerDescriptionKey(false, true));
         Assert.Equal("INV_DESC_FLOWER_BROKEN_QG", VoiceMenus.FlowerDescriptionKey(true, true));
+    }
+
+    [Fact]
+    public void LowerInventoryAsksForTheExtraFlowerAsTheGamesPageDoes()
+    {
+        string screen = System.IO.File.ReadAllText(System.IO.Path.Combine(
+            System.AppContext.BaseDirectory, "source-contracts", "HkInventoryScreen.cs"));
+        Assert.Contains("FlowerDescriptionSuffix(pd.xunFlowerBroken, pd.extraFlowerAppear)", screen);
+        // Also in the signature, or the page would keep the old text.
+        Assert.Contains("B(pd.extraFlowerAppear)", screen);
+        Assert.DoesNotContain("xunFlowerGiven", screen);
     }
 
     [Fact]

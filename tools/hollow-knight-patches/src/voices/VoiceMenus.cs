@@ -135,18 +135,18 @@ namespace DualSouls.Voices
         }
 
         /// <summary>
-        /// Resolves the INV_DESC_* suffix for the Delicate Flower, including both
-        /// Queen's Gardens grave replacement variants (_QG) once xunFlowerGiven is set.
+        /// Resolves the INV_DESC_* suffix for the Delicate Flower. The game's own page takes
+        /// the _QG texts by PlayerData.extraFlowerAppear; xunFlowerGiven changes nothing there.
         /// </summary>
-        public static string FlowerDescriptionSuffix(bool broken, bool fromGrave)
+        public static string FlowerDescriptionSuffix(bool broken, bool extraFlower)
         {
-            if (broken) return fromGrave ? "FLOWER_BROKEN_QG" : "FLOWER_BROKEN";
-            return fromGrave ? "FLOWER_QG" : "FLOWER";
+            if (broken) return extraFlower ? "FLOWER_BROKEN_QG" : "FLOWER_BROKEN";
+            return extraFlower ? "FLOWER_QG" : "FLOWER";
         }
 
-        public static string FlowerDescriptionKey(bool broken, bool fromGrave)
+        public static string FlowerDescriptionKey(bool broken, bool extraFlower)
         {
-            return "INV_DESC_" + FlowerDescriptionSuffix(broken, fromGrave);
+            return "INV_DESC_" + FlowerDescriptionSuffix(broken, extraFlower);
         }
 
         public void SetJournalNotesUnlocked(bool unlocked)

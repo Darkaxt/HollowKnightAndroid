@@ -549,7 +549,7 @@ namespace HollowKnightPatches.Lower
                 B(pd.hasDreamNail) << 18 | B(pd.dreamNailUpgraded) << 19 | B(pd.hasDreamGate) << 20 |
                 B(pd.hasCyclone) << 21 | B(pd.hasDashSlash) << 22 | B(pd.hasUpwardSlash) << 23 |
                 B(pd.hasGodfinder) << 24 | B(pd.foundTrinket1) << 25 | B(pd.foundTrinket2) << 26 |
-                B(pd.foundTrinket3) << 27 | B(pd.foundTrinket4) << 28 | B(pd.xunFlowerGiven) << 29;
+                B(pd.foundTrinket3) << 27 | B(pd.foundTrinket4) << 28 | B(pd.extraFlowerAppear) << 29;
             h = h * 31 + bits;
             h = h * 31 + Art.Version;
             h = h * 31 + Art.LiveSignature();
@@ -676,7 +676,7 @@ namespace HollowKnightPatches.Lower
             if (pd.hasLoveKey) Add(_secEquip, "lovekey", "LOVEKEY", Art.Name("Love Key"), null, "Love Key");
             if (pd.hasXunFlower)
                 Add(_secEquip, "flower",
-                    DualSouls.Voices.VoiceMenus.FlowerDescriptionSuffix(pd.xunFlowerBroken, pd.xunFlowerGiven),
+                    DualSouls.Voices.VoiceMenus.FlowerDescriptionSuffix(pd.xunFlowerBroken, pd.extraFlowerAppear),
                     Art.Name("Xun Flower"), null, "Delicate Flower",
                     pd.xunFlowerBroken ? "FLOWER_BROKEN" : "FLOWER");
             if (pd.hasGodfinder) Add(_secEquip, "godfinder", "GODFINDER", Art.Name("Godfinder"), null, "God Tuner");
