@@ -158,6 +158,38 @@ public sealed class NativeSkinMenuModelTests
         Assert.Equal("ENABLED", rotate.Rows[2].Value);
     }
 
+    [Fact]
+    public void EachRowAnswersPressLeftAndRightAsItsKindSays()
+    {
+        var model = new NativeSkinMenuModel(Snapshot("OFF", "ALL", null, Array.Empty<string>(),
+            new NativeSkinPackDescriptor("p0", "Pack 0", "A")), 3);
+
+        Assert.Equal((NativeSkinMutationKind.SetMode, "ON"), Asked(model.SubmitSelected()));
+        Assert.Equal((NativeSkinMutationKind.SetMode, "ON"), Asked(model.CycleSelected(1)));
+        Assert.Equal((NativeSkinMutationKind.SetMode, "ROTATE"), Asked(model.CycleSelected(-1)));
+        model.SelectRow(1);
+        Assert.Equal((NativeSkinMutationKind.SetSpriteScope, "CHARACTER"), Asked(model.SubmitSelected()));
+        Assert.Equal((NativeSkinMutationKind.SetSpriteScope, "CHARACTER_HUD"), Asked(model.CycleSelected(-1)));
+        model.SelectRow(2);
+        Assert.Equal((NativeSkinMutationKind.ConfirmPack, "p0"), Asked(model.SubmitSelected()));
+        Assert.Equal(NativeSkinMutationKind.None, model.CycleSelected(1).Kind);
+        model.SelectRow(3);
+        Assert.Equal(NativeSkinMutationKind.None, model.SubmitSelected().Kind);
+        Assert.Equal(NativeSkinMutationKind.None, model.CycleSelected(1).Kind);
+    }
+
+    [Fact]
+    public void OnlyBackCanBeUsedUntilTheLibraryIsRead()
+    {
+        var model = new NativeSkinMenuModel(Snapshot("OFF", "ALL", null, Array.Empty<string>()), 3);
+
+        Assert.Equal(new[] { true, true, false, true }, model.Rows.Select(row => NativeSkinMenuModel.CanUse(row, true)));
+        Assert.Equal(new[] { false, false, false, true }, model.Rows.Select(row => NativeSkinMenuModel.CanUse(row, false)));
+        Assert.Equal(new[] { 0, 1, 2, 3 }, model.VisibleRows.Select(model.IndexOf));
+    }
+
+    static (NativeSkinMutationKind, string) Asked(NativeSkinMutation mutation) => (mutation.Kind, mutation.Value);
+
     static NativeSkinMenuSnapshot Snapshot(
         string mode,
         string scope,

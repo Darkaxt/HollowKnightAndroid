@@ -73,7 +73,7 @@ public sealed class HollowKnightModsSourceContractTests
         string api = Source("HollowKnightGameTweakApi.cs");
         string companion = Source("HKDualScreen.cs");
         string lowerMap = Source("HkMapScreen.cs");
-        string nativeMenu = NativeSource("HollowKnightNativeModsMenu.cs");
+        string nativeMenu = NativeSource("HollowKnightNativeModsMenu.cs") + NativeSource("HollowKnightNativeModsMenu.Skins.cs");
 
         Assert.Contains("dev.silksong.launcher.skins.ui.SkinsActivity", hooks, StringComparison.Ordinal);
         Assert.Contains("player.SetBenchRespawn", hooks, StringComparison.Ordinal);

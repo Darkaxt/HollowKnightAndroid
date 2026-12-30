@@ -48,9 +48,9 @@ def generate(root, output):
     testroot = Path(__file__).resolve().parent
     template = testroot / 'NativeModsMenuNativeModel.cs'
     parts, identities = [], []
-    for profile, folder, filename in (
-        ('Hk', 'hollow-knight-patches', 'HollowKnightNativeModsMenu.cs'),
-        ('Ss', 'silksong-patches', 'SilksongNativeModsMenu.cs')):
+    for profile, folder, filenames in (
+        ('Hk', 'hollow-knight-patches', ('HollowKnightNativeModsMenu.cs', 'HollowKnightNativeModsMenu.Skins.cs')),
+        ('Ss', 'silksong-patches', ('SilksongNativeModsMenu.cs',))):
         model = template.read_text(encoding='utf-8').replace('NativeMenuFixture.PROFILE', 'NativeMenuFixture.' + profile)
         if profile == 'Hk':
             model = model.replace('// HK_MENU_GROUPS', 'public CanvasGroup title, controls, content;')
@@ -59,21 +59,24 @@ def generate(root, output):
             model = model.replace('// SS_SUBMIT_FIELD', 'public Events.UnityEvent OnSubmitPressed = new Events.UnityEvent();')
             model = model.replace('// SS_SUBMIT_INVOKE', 'OnSubmitPressed?.Invoke();')
         parts.append(model)
-        path = root / 'tools' / folder / 'src/mods' / filename
-        source = path.read_text(encoding='utf-8')
-        namespace = 'DualSouls.Mods.' + ('HollowKnight' if profile == 'Hk' else 'Silksong')
-        text = source.replace('#if UNITY_ANDROID && !UNITY_EDITOR', '').replace('#endif', '')
-        text = text.replace('using GlobalEnums;', 'using NativeMenuFixture.' + profile + '.Engine.GlobalEnums;')
-        text = text.replace('UnityEngine', 'NativeMenuFixture.' + profile + '.Engine')
-        text = text.replace('namespace ' + namespace, 'namespace NativeMenuFixture.' + profile + '.Engine')
-        if profile == 'Hk':
-            text = text.replace('using DualSouls.Voices;\n', '')
-            text = text.replace('global::HkStageHooks', 'global::NativeMenuFixture.Hk.Engine.HkStageHooks')
-        text = 'using ' + namespace + ';\n' + text
-        parts.append(text)
-        identities.append({'path': str(path), 'source_sha256': digest(path.read_bytes()),
-                           'classes': declarations(source), 'complete_production_source': True,
-                           'changes': ['preprocessor envelope', 'namespace/using qualification only']})
+        for filename in filenames:
+            path = root / 'tools' / folder / 'src/mods' / filename
+            if filename.endswith('.Skins.cs') and not path.exists():
+                continue  # Original replay: the page was still inside the menu.
+            source = path.read_text(encoding='utf-8')
+            namespace = 'DualSouls.Mods.' + ('HollowKnight' if profile == 'Hk' else 'Silksong')
+            text = source.replace('#if UNITY_ANDROID && !UNITY_EDITOR', '').replace('#endif', '')
+            text = text.replace('using GlobalEnums;', 'using NativeMenuFixture.' + profile + '.Engine.GlobalEnums;')
+            text = text.replace('UnityEngine', 'NativeMenuFixture.' + profile + '.Engine')
+            text = text.replace('namespace ' + namespace, 'namespace NativeMenuFixture.' + profile + '.Engine')
+            if profile == 'Hk':
+                text = text.replace('using DualSouls.Voices;\n', '')
+                text = text.replace('global::HkStageHooks', 'global::NativeMenuFixture.Hk.Engine.HkStageHooks')
+            text = 'using ' + namespace + ';\n' + text
+            parts.append(text)
+            identities.append({'path': str(path), 'source_sha256': digest(path.read_bytes()),
+                               'classes': declarations(source), 'complete_production_source': True,
+                               'changes': ['preprocessor envelope', 'namespace/using qualification only']})
     for relative in ('tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs',
                      'tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs'):
         path = root / relative

@@ -11,7 +11,7 @@ public sealed class NativeSkinsSourceContractTests
     [InlineData("SilksongNativeModsMenu.cs", "SilksongNativeModsMenu")]
     public void ExistingOptionsOwnerOwnsBothRoutes(string file, string owner)
     {
-        string source = Source(file);
+        string source = Menu(file);
 
         Assert.Contains("enum NativeMenuRoute { Mods, Skins }", source, StringComparison.Ordinal);
         Assert.Contains("NativeMenuRoute.Mods", source, StringComparison.Ordinal);
@@ -19,7 +19,7 @@ public sealed class NativeSkinsSourceContractTests
         Assert.Contains("\"MODS\"", source, StringComparison.Ordinal);
         Assert.Contains("\"SKINS\"", source, StringComparison.Ordinal);
         Assert.Contains("Open(NativeMenuRoute route)", source, StringComparison.Ordinal);
-        Assert.Equal(1, Count(source, "public sealed class " + owner + " : MonoBehaviour"));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(source, "public sealed (partial )?class " + owner + " : MonoBehaviour"));
     }
 
     [Theory]
@@ -29,7 +29,7 @@ public sealed class NativeSkinsSourceContractTests
     {
         // #23: Silksong's cloned labels kept Wrap at their frozen width, stacking "MOD"/"S"
         // and overlapping the Skins rows. Both games must also open and drive Skins by command.
-        string source = Source(file);
+        string source = Menu(file);
 
         Assert.Contains("horizontalOverflow = HorizontalWrapMode.Overflow", source, StringComparison.Ordinal);
         Assert.Contains("internal static string OpenForCommand(int route)", source, StringComparison.Ordinal);
@@ -45,7 +45,7 @@ public sealed class NativeSkinsSourceContractTests
         // #23 (2.0.15 device): a merely disabled clone of the Options MenuButtonList still ran
         // SetupActive inside ShowMenu over destroyed buttons, threw, and left UI input stopped
         // and the Skins/Mods open transition stuck.
-        string source = Source(file);
+        string source = Menu(file);
 
         Assert.Equal(2, Count(source, "if (oldList != null) UnityObject.Destroy(oldList);"));
         Assert.DoesNotContain("oldList.enabled = false", source, StringComparison.Ordinal);
@@ -56,7 +56,7 @@ public sealed class NativeSkinsSourceContractTests
     [InlineData("SilksongNativeModsMenu.cs")]
     public void SkinsRouteUsesBoundedProfileCheckedBridgeAndRefreshesAfterEveryMutation(string file)
     {
-        string source = Source(file);
+        string source = Menu(file);
 
         Assert.Contains("SkinLibraryRuntimeBridge", source, StringComparison.Ordinal);
         Assert.Contains("readMenuSnapshot", source, StringComparison.Ordinal);
@@ -78,7 +78,7 @@ public sealed class NativeSkinsSourceContractTests
     [InlineData("SilksongNativeModsMenu.cs")]
     public void SkinsRouteHasControllerPointerFocusAndNativeCancelSemantics(string file)
     {
-        string source = Source(file);
+        string source = Menu(file);
 
         Assert.Contains("MoveDirection.Left", source, StringComparison.Ordinal);
         Assert.Contains("MoveDirection.Right", source, StringComparison.Ordinal);
@@ -97,7 +97,7 @@ public sealed class NativeSkinsSourceContractTests
     [InlineData("SilksongNativeModsMenu.cs")]
     public void SkinsRouteReadsOnlyTheBoundedLatestObservationAndPresentsEvidenceState(string file)
     {
-        string source = Source(file);
+        string source = Menu(file);
 
         Assert.Equal(1, Count(source, "readMenuSnapshot"));
         Assert.Contains("if (_skinTransport.Due(Time.unscaledTime)) RefreshSkinMenu();", source, StringComparison.Ordinal);
@@ -105,13 +105,9 @@ public sealed class NativeSkinsSourceContractTests
         Assert.Contains("_skinTransport.Cancel();", source, StringComparison.Ordinal);
         Assert.Contains("WireSkinObservation", source, StringComparison.Ordinal);
         Assert.Contains("evidenceState", source, StringComparison.Ordinal);
-        Assert.Contains("TERMINAL", source, StringComparison.Ordinal);
         Assert.Contains("operationGeneration", source, StringComparison.Ordinal);
         Assert.Contains("resultingConfigSha256", source, StringComparison.Ordinal);
-        // The player-facing status is one short line: correlation hashes stay in native evidence.
-        Assert.Contains("\"LAST ROTATION · \" + wire.observation.status", source, StringComparison.Ordinal);
-        Assert.Contains("\"CHANGE SAVED · \"", source, StringComparison.Ordinal);
-        Assert.Contains("\"WAITING FOR GAME TO APPLY\"", source, StringComparison.Ordinal);
+        // The player-facing status is one short line (NativeSkinMenuTextTests): correlation hashes stay in native evidence.
         Assert.DoesNotContain("wire.observation.operationId", source, StringComparison.Ordinal);
         Assert.DoesNotContain("wire.operationId", source, StringComparison.Ordinal);
         Assert.DoesNotContain("outcomes", source, StringComparison.OrdinalIgnoreCase);
@@ -206,6 +202,13 @@ public sealed class NativeSkinsSourceContractTests
         for (int index = 0; (index = value.IndexOf(token, index, StringComparison.Ordinal)) >= 0;
              index += token.Length) count++;
         return count;
+    }
+
+    /// <summary>The menu with its Skins page, when that is a file of its own.</summary>
+    static string Menu(string name)
+    {
+        string page = name.Replace(".cs", ".Skins.cs");
+        return Source(name) + (File.Exists(Path.Combine(AppContext.BaseDirectory, "native-skin-contracts", page)) ? Source(page) : "");
     }
 
     static string Source(string name) =>

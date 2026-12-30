@@ -201,6 +201,28 @@ namespace DualSouls.Skins
             return new NativeSkinMutation(NativeSkinMutationKind.ConfirmPack, row.PackId, intent);
         }
 
+        /// <summary>What pressing the selected row asks for; nothing on BACK, which each menu closes itself.</summary>
+        public NativeSkinMutation SubmitSelected() =>
+            Selected.Kind == NativeSkinMenuRowKind.Mode ? CycleMode(1)
+                : Selected.Kind == NativeSkinMenuRowKind.Sprites ? CycleSprites(1) : ConfirmSelected();
+
+        /// <summary>What left (-1) or right (1) asks for; nothing on a row without a choice.</summary>
+        public NativeSkinMutation CycleSelected(int delta) =>
+            Selected.Kind == NativeSkinMenuRowKind.Mode ? CycleMode(delta)
+                : Selected.Kind == NativeSkinMenuRowKind.Sprites ? CycleSprites(delta)
+                    : new NativeSkinMutation(NativeSkinMutationKind.None, "");
+
+        /// <summary>Only BACK can be used while the library has not been read.</summary>
+        public static bool CanUse(NativeSkinMenuRow row, bool libraryRead) =>
+            row.IsActionable && (libraryRead || row.Kind == NativeSkinMenuRowKind.Back);
+
+        public int IndexOf(NativeSkinMenuRow row)
+        {
+            for (int index = 0; index < rows.Count; index++)
+                if (ReferenceEquals(rows[index], row)) return index;
+            return -1;
+        }
+
         int IndexOfKey(string key)
         {
             for (int index = 0; index < rows.Count; index++)
