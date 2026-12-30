@@ -520,6 +520,7 @@ namespace DualSouls.Voices
         void Update()
         {
             if (_scenePatcher != null && _scenePatcher.HasPending) _scenePatcher.Poll();
+            _runtime.Mute.DropExpired(Time.unscaledTime);
             Blend();
             bool hold = _appPaused || AudioListener.pause || GamePaused();
             _clock.Advance(Time.unscaledDeltaTime, hold);

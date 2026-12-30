@@ -72,6 +72,26 @@ public class VoiceAudioMuteTests
         Assert.Equal(1, freshPlayed);
     }
 
+    [Fact]
+    public void Held_sound_is_dropped_when_no_page_follows()
+    {
+        var mute = new VoiceAudioMute();
+        int older = 0, newer = 0;
+        mute.ShouldHoldBack("Conversation Control", new[] { "plaque_open" }, () => older++, () => true, 1f);
+        mute.ShouldHoldBack("Conversation Control", new[] { "Sly_talk" }, () => newer++, () => true, 3f);
+
+        mute.DropExpired(3.9f);
+        Assert.Equal(2, mute.HeldBackCount);
+        mute.DropExpired(4f);
+        Assert.Equal(1, mute.HeldBackCount);
+
+        // A dialogue that opens in time still gives its sound back.
+        mute.ResolveFirstPage(recordingPlayed: false, nowSeconds: 4.1f);
+        Assert.Equal(0, older);
+        Assert.Equal(1, newer);
+        Assert.Equal(0, mute.HeldBackCount);
+    }
+
     sealed class FakeSource
     {
         public string Clip = "Sly_talk";

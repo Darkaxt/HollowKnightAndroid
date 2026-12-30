@@ -98,15 +98,27 @@ namespace DualSouls.Voices
             PrependAction(fadeUp, new DelegateAction(() =>
             {
                 List<string> parts = VoiceScenes.ResolveDreamerPlaqueParts(HollowKnightVoices.Has);
-                if (parts.Count > 0) HollowKnightVoices.Play(parts[0], VoiceEffect.Arena, 0f);
+                PlaqueShown(parts.Count > 0 && HollowKnightVoices.Play(parts[0], VoiceEffect.Arena, 0f));
             }));
-            PrependAction(msgDown, new DelegateAction(() => HollowKnightVoices.Stop()));
+            PrependAction(msgDown, new DelegateAction(PlaqueClosed));
             if (updateMap != null)
             {
                 AppendAction(updateMap, new DelegateAction(() =>
                     HollowKnightVoices.Play(VoiceScenes.DreamerPlaqueMap, VoiceEffect.Arena, 0f)));
             }
             return Result(VoiceScenePatchOutcome.Patched, null);
+        }
+
+        // A plaque has no dialogue page to decide about the sounds held back for it.
+        void PlaqueShown(bool voiced)
+        {
+            _runtime.Mute.ResolveFirstPage(voiced, Time.unscaledTime);
+        }
+
+        void PlaqueClosed()
+        {
+            HollowKnightVoices.Stop();
+            _runtime.Mute.ClearHeldBack();
         }
 
         KeyValuePair<VoiceScenePatchOutcome, string> PatchFountainPlaque()
@@ -121,8 +133,8 @@ namespace DualSouls.Voices
             if (stop == null || fadeDown == null)
                 return Result(VoiceScenePatchOutcome.Skipped, "Fountain Inspect/Conversation Control:missing-state");
             PrependAction(stop, new DelegateAction(() =>
-                HollowKnightVoices.Play(VoiceScenes.FountainPlaqueRecording, VoiceEffect.Cliffs, 0f)));
-            PrependAction(fadeDown, new DelegateAction(() => HollowKnightVoices.Stop()));
+                PlaqueShown(HollowKnightVoices.Play(VoiceScenes.FountainPlaqueRecording, VoiceEffect.Cliffs, 0f))));
+            PrependAction(fadeDown, new DelegateAction(PlaqueClosed));
             if (updateMap != null)
             {
                 AppendAction(updateMap, new DelegateAction(() =>

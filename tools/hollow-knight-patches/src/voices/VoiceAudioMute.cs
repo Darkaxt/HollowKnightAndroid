@@ -233,6 +233,16 @@ namespace DualSouls.Voices
             _heldBack.Clear();
         }
 
+        /// <summary>
+        /// Not everything that holds a sound opens a dialogue page, so nothing may be left to
+        /// decide about it. At this age it would not be replayed any more.
+        /// </summary>
+        public void DropExpired(float nowSeconds)
+        {
+            for (int i = _heldBack.Count - 1; i >= 0; i--)
+                if (nowSeconds - _heldBack[i].HeldAtSeconds >= MaxHoldAgeSeconds) _heldBack.RemoveAt(i);
+        }
+
         public void ClearHeldBack()
         {
             _conversationSilent = false;
