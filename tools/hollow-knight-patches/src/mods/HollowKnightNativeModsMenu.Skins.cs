@@ -163,7 +163,11 @@ namespace DualSouls.Mods.HollowKnight
                 if (!int.TryParse(argument, out index) || index < 0 || index >= model.Rows.Count)
                     return "error row 0.." + (model.Rows.Count - 1);
                 model.SelectRow(index);
-                if (verb == "row") current.SubmitSelectedSkin();
+                if (verb == "row")
+                {
+                    if (model.Selected.Kind == NativeSkinMenuRowKind.Back) { current.Close(); return "ok closing"; }
+                    current.ApplySkinMutation(model.SubmitSelected());
+                }
                 else if (!current._skinSnapshotReady) return "error snapshot not ready";
                 else
                 {
