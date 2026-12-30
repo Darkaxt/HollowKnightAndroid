@@ -1186,11 +1186,20 @@ namespace DualSouls.Mods.Silksong
             if (result.Count > MaximumBenches) result.RemoveRange(MaximumBenches, result.Count - MaximumBenches);
             return result;
         }
+        // The list opens from the pause menu, and Silksong's respawn does not end a pause as Hollow Knight's
+        // does: the game stood still on arrival (#215). The first step of the toggle ends it at once.
+        static void EndPause(GameManager game)
+        {
+            if (game.GameState != GameState.PAUSED) return;
+            game.StartCoroutine(game.PauseGameToggle(false));
+            if (game.GameState == GameState.PAUSED) throw new InvalidOperationException("The game cannot end the pause right now.");
+        }
         public static void WarpToBench(string scene)
         {
             GameManager game = RequireGame(); int slot = BenchSlot(); EnsureBenches(slot); BenchRecord record;
             if (benchListSlot != slot) throw new InvalidOperationException("That list belongs to another profile.");
             if (string.IsNullOrEmpty(scene) || !benches.TryGetValue(scene, out record)) throw new InvalidOperationException("That bench has not been recorded for this profile.");
+            EndPause(game);
             // Before the first change: a journey that fails or is cut off has still used the tool.
             DualSouls.Saves.SaveMarks.ToolUsed("bench_teleport");
             game.playerData.SetBenchRespawn(record.marker, record.scene, record.type, true); game.ReadyForRespawn(false);

@@ -191,6 +191,13 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
+    public void SilksongEndsThePauseBeforeABenchJourney()
+    {
+        // #215: also before the save is marked, so that a refused journey changes nothing.
+        Assert.Matches(@"EndPause\(game\);\s+(//.*\s+)?DualSouls\.Saves\.SaveMarks\.ToolUsed\(""bench_teleport""\);", Source("SilksongGameplayFeatures.cs"));
+    }
+
+    [Fact]
     public void BothGamesKeepTheirBenchesPerSlot()
     {
         // #183. Silksong's part runs only in the game, so its source is held against Hollow Knight's.
