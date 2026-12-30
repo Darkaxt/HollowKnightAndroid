@@ -47,7 +47,8 @@ data class HollowKnightSourceReport(
     val schemaVersion: Int,
     val status: String,
     val sourceTreeSha256: String,
-    val identity: SourceIdentity,
+    /** Null when globalgamemanagers could not be read; a diagnostic says why. */
+    val identity: SourceIdentity?,
     val files: List<SourceReportFile>,
     val diagnostics: List<SourceReportDiagnostic>,
 )
@@ -107,7 +108,14 @@ class HollowKnightSourceValidator(
                 actualValue = "${report.schemaVersion}:${report.status}",
             )
         }
-        val identity = report.identity
+        val identity = report.identity ?: return report.diagnostics.firstOrNull().let { diagnostic ->
+            SourceValidationResult(
+                SourceValidationStatus.INCOMPLETE,
+                offendingPath = diagnostic?.relativePath,
+                offendingProperty = diagnostic?.code ?: "identity",
+                actualValue = diagnostic?.message,
+            )
+        }
         if (identity.platform !in profile.acceptedPlatforms) {
             return SourceValidationResult(
                 SourceValidationStatus.WINDOWS_SOURCE,

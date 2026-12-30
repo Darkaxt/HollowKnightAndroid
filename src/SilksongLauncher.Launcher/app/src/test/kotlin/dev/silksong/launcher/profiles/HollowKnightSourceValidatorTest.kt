@@ -174,6 +174,20 @@ class HollowKnightSourceValidatorTest {
     }
 
     @Test
+    fun unreadable_identity_is_incomplete_with_the_reason() {
+        val unreadable = report().copy(
+            identity = null,
+            diagnostics = listOf(SourceReportDiagnostic("SOURCE_IDENTITY_INVALID", "cut off", "globalgamemanagers")),
+        )
+
+        val result = validator(FakeReporter(unreadable)).validate(sourceRoot, manifest)
+
+        assertEquals(SourceValidationStatus.INCOMPLETE, result.status)
+        assertEquals("globalgamemanagers", result.offendingPath)
+        assertEquals("cut off", result.actualValue)
+    }
+
+    @Test
     fun changed_manifest_policy_without_a_new_hash_is_rejected() {
         val tampered = manifest.copy(
             requiredFiles = manifest.requiredFiles.map { file ->

@@ -1718,6 +1718,8 @@ class SetupActivity : Activity() {
                             PlayerImage.wrongBuildProblem(depot)?.let {
                                 throw java.io.IOException(it)
                             }
+                            SourceCheck.run(this@SetupActivity, profile, depot, out)
+                                .collect { setBusy(true, it.step, it.fraction, it.detail) }
                         }
 
                         BuildStage.ResolveToolchain -> {
