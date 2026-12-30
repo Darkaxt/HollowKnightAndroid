@@ -56,7 +56,6 @@ namespace DualSouls.Voices
         string _lastConversation;
         int _lastLogicalPage = -1;
         bool _paleCourtSheoPending;
-        int _request;
         int _opening; // the opening whose poem the line is, or 0
         bool _started, _held, _appPaused;
         VoiceEffect _effect = VoiceEffect.None;
@@ -504,27 +503,27 @@ namespace DualSouls.Voices
             _opening = opening;
             _voicePeak = _outputPeak = 0f;
             SetEffect(effect);
-            StartCoroutine(ReadAndPlay(++_request, recording, trim, opening));
+            StartCoroutine(ReadAndPlay(_order.Begin(), recording, trim, opening));
         }
 
-        IEnumerator ReadAndPlay(int request, Recording recording, float trim, int opening)
+        IEnumerator ReadAndPlay(int line, Recording recording, float trim, int opening)
         {
             float began = Time.realtimeSinceStartup;
             AssetBundleRequest load = recording.Bundle.LoadAssetAsync<AudioClip>(recording.Asset);
             yield return load;
             var clip = load.asset as AudioClip;
-            if (clip != null && request == _request)
+            if (clip != null && _order.IsCurrent(line))
             {
                 if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
-                while (clip.loadState == AudioDataLoadState.Loading && request == _request) yield return null;
+                while (clip.loadState == AudioDataLoadState.Loading && _order.IsCurrent(line)) yield return null;
             }
             if (opening != 0)
             {
-                while (request == _request && _scenes.OpeningPending) yield return null;
+                while (_order.IsCurrent(line) && _scenes.OpeningPending) yield return null;
                 // The opening went on without the poem: too late to say it.
-                if (request == _request && !_scenes.OpeningPlaying) End();
+                if (_order.IsCurrent(line) && !_scenes.OpeningPlaying) End();
             }
-            if (request != _request)
+            if (!_order.IsCurrent(line))
             {
                 // Replaced while it was read. The same line may have been asked for again.
                 if (clip != null && clip != _clip && !IsWanted(recording)) Resources.UnloadAsset(clip);
@@ -559,10 +558,9 @@ namespace DualSouls.Voices
 
         void End()
         {
-            _request++;
+            _order.End();
             LineStopped(false);
             _wanted = null;
-            _parts.Clear();
             if (_opening != 0) _scenes.CancelOpening(_opening);
             _opening = 0;
             _started = _held = false;
