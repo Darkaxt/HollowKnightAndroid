@@ -129,6 +129,34 @@ namespace SharedPatches.Tests
         }
 
         [Fact]
+        public void OpeningPoem_AppPausedBeforeItStarts_KeepsItsTwoSeconds()
+        {
+            var clock = new VoiceClock();
+            var scenes = new VoiceScenes();
+            int gen = scenes.OnOpeningBegin(Opening);
+            Assert.True(scenes.OnOpeningDelayElapsed(gen, Opening, clock.Now));
+            clock.Advance(0.5f, false);
+
+            // The pause and the resume come between two frames; the next frame lasts as long as the pause.
+            clock.Interrupted();
+            clock.Interrupted();
+            clock.Advance(600f, false);
+            Assert.True(scenes.ShouldHoldChainSequence(false, clock.Now));
+
+            // The game's own pause is seen every frame.
+            clock.Advance(300f, true);
+            Assert.True(scenes.ShouldHoldChainSequence(false, clock.Now));
+            clock.Advance(1f, false);
+            Assert.True(scenes.ShouldHoldChainSequence(true, clock.Now));
+
+            // A load that is really stuck still runs into the limit.
+            gen = scenes.OnOpeningBegin(Opening);
+            Assert.True(scenes.OnOpeningDelayElapsed(gen, Opening, clock.Now));
+            clock.Advance(2f, false);
+            Assert.False(scenes.ShouldHoldChainSequence(false, clock.Now));
+        }
+
+        [Fact]
         public void OpeningPoem_SceneChangeOrNewerOpeningCancelsTheWaitingPoem()
         {
             var scenes = new VoiceScenes();

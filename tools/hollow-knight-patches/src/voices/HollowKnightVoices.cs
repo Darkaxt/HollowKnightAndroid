@@ -21,7 +21,7 @@ namespace DualSouls.Voices
     /// are bundles in the "voices" folder, already converted by the launcher; a line
     /// is read from storage when it is needed and dropped when it ends.
     /// </summary>
-    public sealed class HollowKnightVoices : MonoBehaviour
+    public sealed partial class HollowKnightVoices : MonoBehaviour
     {
         const string ObjectName = "__HollowKnightVoices__";
         const string Folder = "voices";
@@ -43,6 +43,7 @@ namespace DualSouls.Voices
         readonly HollowKnightVoiceRuntime _runtime = new HollowKnightVoiceRuntime();
         readonly VoiceScenes _scenes = new VoiceScenes();
         readonly VoiceLoading _loading = new VoiceLoading();
+        readonly VoiceClock _clock = new VoiceClock();
 
         VoiceScenePatcher _scenePatcher;
         VoiceSettings _settings;
@@ -357,7 +358,7 @@ namespace DualSouls.Voices
         {
             yield return new WaitForSeconds(VoiceScenes.OpeningPoemDelaySeconds);
             string scene = SceneManager.GetActiveScene().name;
-            if (!_scenes.OnOpeningDelayElapsed(opening, scene, Time.unscaledTime)) _scenes.CancelOpening(opening);
+            if (!_scenes.OnOpeningDelayElapsed(opening, scene, _clock.Now)) _scenes.CancelOpening(opening);
         }
 
         internal static bool OpeningSequenceSkipping()
@@ -373,7 +374,7 @@ namespace DualSouls.Voices
             try
             {
                 bool poemHeard = _current._started && _current._opening != 0;
-                return _current._scenes.ShouldHoldChainSequence(poemHeard, Time.unscaledTime);
+                return _current._scenes.ShouldHoldChainSequence(poemHeard, _current._clock.Now);
             }
             catch (Exception e) { HookFailed(e); return false; }
         }
@@ -381,6 +382,7 @@ namespace DualSouls.Voices
         void OnApplicationPause(bool paused)
         {
             _appPaused = paused;
+            _clock.Interrupted();
             if (!paused && _settings != null && _settings.ReloadIfChanged() && _source != null)
                 _source.volume = Volume();
         }
@@ -519,8 +521,9 @@ namespace DualSouls.Voices
         {
             if (_scenePatcher != null && _scenePatcher.HasPending) _scenePatcher.Poll();
             Blend();
-            if (!_started) return;
             bool hold = _appPaused || AudioListener.pause || GamePaused();
+            _clock.Advance(Time.unscaledDeltaTime, hold);
+            if (!_started) return;
             if (hold != _held)
             {
                 _held = hold;
@@ -534,7 +537,8 @@ namespace DualSouls.Voices
 
         bool GamePaused()
         {
-            if (_game == null) _game = GameManager.instance;
+            // Asked every frame, also before there is one: "instance" logs an error then.
+            if (_game == null) _game = GameManager.UnsafeInstance;
             return _game != null && _game.IsGamePaused();
         }
 

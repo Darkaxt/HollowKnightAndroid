@@ -23,7 +23,10 @@ namespace DualSouls.Voices
         public const string OpeningSceneName = "Opening_Sequence";
         public const string OpeningPoemRecording = "RANDOM_POEM_STUFF_0";
         public const float OpeningPoemDelaySeconds = 1.164f;
-        /// <summary>How long the opening waits, after the poem's moment, for a poem that has not started.</summary>
+        /// <summary>
+        /// How long the opening waits, after the poem's moment, for a poem that has not started.
+        /// Counted on a VoiceClock: a pause is not waiting.
+        /// </summary>
         public const float OpeningPoemWaitSeconds = 2f;
 
         public const string ElderbugIntroKey = "ELDERBUG_INTRO_MAIN";
