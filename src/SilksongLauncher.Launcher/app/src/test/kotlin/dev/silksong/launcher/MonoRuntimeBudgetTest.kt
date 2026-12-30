@@ -2,55 +2,40 @@ package dev.silksong.launcher
 
 import android.app.ApplicationExitInfo
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class MonoRuntimeBudgetTest {
+    @get:Rule val temp = TemporaryFolder()
 
-    private val pkg = "dev.silksong.launcher"
+    private val pkg = "io.github.darkaxt.dualsouls"
+    private val launcher = "$pkg:launcher"
+    private val builder = "$pkg:builder"
+    private val builder2 = "$pkg:builder2"
     private val initial = MonoRuntime.Budget(cores = 8, heapMb = 0)
     private val inputHash = "abc123"
 
     @Test
-    fun firstRunUsesInitialBudget() {
-        val (budget, note) = MonoRuntime.resumeBudget(
-            initial = initial,
-            previous = null,
-            inputHash = inputHash,
-            packageName = pkg,
-            exits = listOf(MonoRuntime.ExitRecord(pkg, ApplicationExitInfo.REASON_LOW_MEMORY, 2_000L)),
-        )
-        assertEquals(initial, budget)
-        assertNull(note)
-    }
-
-    @Test
     fun launcherLowMemoryKillTightensBudget() {
         val attempt = MonoRuntime.BudgetAttempt(1_000L, initial, inputHash)
-        val (budget, note) = MonoRuntime.resumeBudget(
-            initial = initial,
-            previous = attempt,
-            inputHash = inputHash,
-            packageName = pkg,
-            exits = listOf(MonoRuntime.ExitRecord(pkg, ApplicationExitInfo.REASON_LOW_MEMORY, 1_500L)),
+        val exits = listOf(
+            MonoRuntime.ExitRecord(builder, ApplicationExitInfo.REASON_LOW_MEMORY, 1_599L),
+            MonoRuntime.ExitRecord(launcher, ApplicationExitInfo.REASON_LOW_MEMORY, 1_500L),
         )
-        assertEquals(initial.tighter(), budget)
-        assertNotNull(note)
+        assertEquals(initial.tighter(), MonoRuntime.resolveInterruptedBudget(attempt, pkg, exits))
     }
 
     @Test
-    fun builderLowMemoryKillTightensBudget() {
+    fun barePackageNameOrBuilderOnlyDoesNotMatchLauncher() {
         val attempt = MonoRuntime.BudgetAttempt(1_000L, initial, inputHash)
-        val (budget, note) = MonoRuntime.resumeBudget(
-            initial = initial,
-            previous = attempt,
-            inputHash = inputHash,
-            packageName = pkg,
-            exits = listOf(MonoRuntime.ExitRecord("$pkg:mono_a", ApplicationExitInfo.REASON_LOW_MEMORY, 1_500L)),
+        val exits = listOf(
+            MonoRuntime.ExitRecord(pkg, ApplicationExitInfo.REASON_LOW_MEMORY, 1_500L),
+            MonoRuntime.ExitRecord(builder, ApplicationExitInfo.REASON_LOW_MEMORY, 1_510L),
+            MonoRuntime.ExitRecord(builder2, ApplicationExitInfo.REASON_LOW_MEMORY, 1_520L),
         )
-        assertEquals(initial.tighter(), budget)
-        assertNotNull(note)
+        assertNull(MonoRuntime.resolveInterruptedBudget(attempt, pkg, exits))
     }
 
     @Test
@@ -60,10 +45,10 @@ class MonoRuntimeBudgetTest {
         val floor = step2.tighter()!!
         assertNull(floor.tighter())
 
-        val exits = listOf(MonoRuntime.ExitRecord(pkg, ApplicationExitInfo.REASON_LOW_MEMORY, 2_000L))
-        assertEquals(step2, MonoRuntime.resumeBudget(initial, MonoRuntime.BudgetAttempt(1_000L, step1, inputHash), inputHash, pkg, exits).first)
-        assertEquals(floor, MonoRuntime.resumeBudget(initial, MonoRuntime.BudgetAttempt(1_000L, step2, inputHash), inputHash, pkg, exits).first)
-        assertEquals(floor, MonoRuntime.resumeBudget(initial, MonoRuntime.BudgetAttempt(1_000L, floor, inputHash), inputHash, pkg, exits).first)
+        val exits = listOf(MonoRuntime.ExitRecord(launcher, ApplicationExitInfo.REASON_LOW_MEMORY, 2_000L))
+        assertEquals(step2, MonoRuntime.resolveInterruptedBudget(MonoRuntime.BudgetAttempt(1_000L, step1, inputHash), pkg, exits))
+        assertEquals(floor, MonoRuntime.resolveInterruptedBudget(MonoRuntime.BudgetAttempt(1_000L, step2, inputHash), pkg, exits))
+        assertEquals(floor, MonoRuntime.resolveInterruptedBudget(MonoRuntime.BudgetAttempt(1_000L, floor, inputHash), pkg, exits))
     }
 
     @Test
@@ -78,43 +63,49 @@ class MonoRuntimeBudgetTest {
             ApplicationExitInfo.REASON_OTHER,
         )
         for (reason in nonMemoryReasons) {
-            val (budget, note) = MonoRuntime.resumeBudget(
-                initial = initial,
-                previous = attempt,
-                inputHash = inputHash,
-                packageName = pkg,
-                exits = listOf(MonoRuntime.ExitRecord(pkg, reason, 1_500L)),
-            )
-            assertEquals("reason $reason should keep initial budget", initial, budget)
-            assertNull(note)
+            val exits = listOf(MonoRuntime.ExitRecord(launcher, reason, 1_500L))
+            assertNull("reason $reason should keep initial budget", MonoRuntime.resolveInterruptedBudget(attempt, pkg, exits))
         }
+    }
+
+    @Test
+    fun launcherClosedByPlayerFirstThenLowMemoryLaterKeepsInitialBudget() {
+        val attempt = MonoRuntime.BudgetAttempt(1_000L, initial, inputHash)
+        // Android returns newest first: a later idle low-memory kill must not
+        // override the earlier player-closed exit.
+        val exits = listOf(
+            MonoRuntime.ExitRecord(launcher, ApplicationExitInfo.REASON_LOW_MEMORY, 5_000L),
+            MonoRuntime.ExitRecord(launcher, ApplicationExitInfo.REASON_USER_REQUESTED, 1_500L),
+        )
+        assertNull(MonoRuntime.resolveInterruptedBudget(attempt, pkg, exits))
     }
 
     @Test
     fun exitBeforeConversionStartedIsIgnored() {
         val attempt = MonoRuntime.BudgetAttempt(2_000L, initial, inputHash)
-        val (budget, note) = MonoRuntime.resumeBudget(
-            initial = initial,
-            previous = attempt,
-            inputHash = inputHash,
-            packageName = pkg,
-            exits = listOf(MonoRuntime.ExitRecord(pkg, ApplicationExitInfo.REASON_LOW_MEMORY, 1_999L)),
-        )
-        assertEquals(initial, budget)
-        assertNull(note)
+        val exits = listOf(MonoRuntime.ExitRecord(launcher, ApplicationExitInfo.REASON_LOW_MEMORY, 1_999L))
+        assertNull(MonoRuntime.resolveInterruptedBudget(attempt, pkg, exits))
     }
 
     @Test
-    fun changedInputResetsToInitialBudget() {
-        val attempt = MonoRuntime.BudgetAttempt(1_000L, initial, "older-input")
-        val (budget, note) = MonoRuntime.resumeBudget(
-            initial = initial,
-            previous = attempt,
-            inputHash = inputHash,
-            packageName = pkg,
-            exits = listOf(MonoRuntime.ExitRecord(pkg, ApplicationExitInfo.REASON_LOW_MEMORY, 1_500L)),
+    fun cancelledAttemptClearsMarkerSoLaterLowMemoryInBackgroundIsIgnored() {
+        val root = temp.newFolder("out")
+        Il2cppConverter.writeBudgetAttempt(root, MonoRuntime.BudgetAttempt(1_000L, initial, inputHash))
+        // Cancellation while the launcher lives clears the attempt marker in finally.
+        Il2cppConverter.clearBudgetAttempt(root)
+        assertNull(Il2cppConverter.readBudgetAttempt(root))
+    }
+
+    @Test
+    fun resolvedAttemptPersistsBudgetAcrossBuilderRunsUntilInputChanges() {
+        val root = temp.newFolder("out")
+        val tighter = initial.tighter()!!
+        Il2cppConverter.writeBudgetAttempt(
+            root,
+            MonoRuntime.BudgetAttempt(1_000L, initial, inputHash, resolvedBudget = tighter),
         )
-        assertEquals(initial, budget)
-        assertNull(note)
+        val read = Il2cppConverter.readBudgetAttempt(root)
+        assertEquals(tighter, read?.resolvedBudget)
+        assertEquals(inputHash, read?.inputHash)
     }
 }

@@ -1540,6 +1540,7 @@ class SetupActivity : Activity() {
         // nobody is watching. This costs no permission.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         PortInterruption.begin(this, profile.displayName)
+        Il2cppConverter.resolveInterruptedBudget(this, out)
         scope.launch {
             try {
                 // ── Step 1: the game ──────────────────────────────────────

@@ -262,33 +262,31 @@ object MonoRuntime {
         val startedAt: Long,
         val budget: Budget,
         val inputHash: String,
+        val resolvedBudget: Budget? = null,
     )
 
     /**
-     * Picks the starting budget for an il2cpp conversion.
+     * Checks whether an interrupted il2cpp attempt ended because Android
+     * stopped the launcher process (`<package>:launcher`) for low memory.
      *
-     * Keeps [initial] unless [previous] belongs to this exact input ([inputHash])
-     * and Android recorded a [android.app.ApplicationExitInfo.REASON_LOW_MEMORY]
-     * exit of the launcher ([packageName]) or a builder process after
-     * [previous.startedAt]. In that case steps one level down from
-     * [previous.budget], staying at the floor when already there.
+     * Only the FIRST exit of the launcher process at or after
+     * [attempt.startedAt] counts: if that exit was not [android.app.ApplicationExitInfo.REASON_LOW_MEMORY],
+     * a later background low-memory kill of an idle launcher does not count.
+     * Returns the next tighter budget (staying at the floor when already there),
+     * or null when the full budget should be kept.
      */
-    internal fun resumeBudget(
-        initial: Budget,
-        previous: BudgetAttempt?,
-        inputHash: String,
+    internal fun resolveInterruptedBudget(
+        attempt: BudgetAttempt,
         packageName: String,
         exits: List<ExitRecord>,
-    ): Pair<Budget, String?> {
-        if (previous == null || previous.inputHash != inputHash) return initial to null
-        val lowMem = exits.firstOrNull { exit ->
-            exit.timestamp >= previous.startedAt &&
-                exit.reason == android.app.ApplicationExitInfo.REASON_LOW_MEMORY &&
-                (exit.processName == packageName || isBuilder(exit.processName, null))
-        } ?: return initial to null
-        val tighter = previous.budget.tighter() ?: previous.budget
-        val who = if (lowMem.processName == packageName) "launcher" else "builder"
-        return tighter to "previous conversion ended for low memory ($who); starting with $tighter"
+    ): Budget? {
+        val launcher = "$packageName:launcher"
+        val firstExit = exits
+            .filter { it.processName == launcher && it.timestamp >= attempt.startedAt }
+            .minByOrNull { it.timestamp }
+            ?: return null
+        if (firstExit.reason != android.app.ApplicationExitInfo.REASON_LOW_MEMORY) return null
+        return attempt.budget.tighter() ?: attempt.budget
     }
 
     internal fun recentExits(context: Context): List<ExitRecord> {
