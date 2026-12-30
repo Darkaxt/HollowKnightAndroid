@@ -46,6 +46,8 @@
     <Content Include="../hollow-knight-patches/src/lower/HkMapScreen.cs" Link="source-contracts/HkMapScreen.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/lower/HkCharmsScreen.cs" Link="source-contracts/HkCharmsScreen.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/mods/HollowKnightCheats.cs" Link="source-contracts/HollowKnightCheats.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../hollow-knight-patches/src/mods/HollowKnightExtraCheats.cs" Link="source-contracts/HollowKnightExtraCheats.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../silksong-patches/src/mods/SilksongExtraCheats.cs" Link="source-contracts/SilksongExtraCheats.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/voices/VoicePage.cs" Link="source-contracts/VoicePage.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/voices/VoicePageOptions.cs" Link="source-contracts/VoicePageOptions.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/lower/HkInventoryScreen.cs" Link="source-contracts/HkInventoryScreen.cs" CopyToOutputDirectory="PreserveNewest" />

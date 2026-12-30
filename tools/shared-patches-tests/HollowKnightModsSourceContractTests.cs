@@ -221,6 +221,13 @@ public sealed class HollowKnightModsSourceContractTests
             Assert.Matches(@"EndPause\(game\);\s+stateTransferPreparation\?\.Invoke\(\);\s+(//.*\s+)?DualSouls\.Saves\.SaveMarks\.ToolUsed\(""load_from_slot""\);", features);
             Assert.Matches(@"EndPause\(game\);\s+game\.BeginSceneTransition\(new StateSceneLoadInfo", features);
         }
+        // #253: same-room recall ends pause before Arrive, and cross-room recall arms arrival only after Transport succeeds.
+        foreach (string name in new[] { "HollowKnightExtraCheats.cs", "SilksongExtraCheats.cs" })
+        {
+            string extra = Source(name);
+            Assert.Matches(@"EndPause\(game\);\s+Arrive\(position\);", extra);
+            Assert.Matches(@"Transport\(target\.scene, position, null\);\s+_arriveScene = target\.scene;", extra);
+        }
     }
 
     [Fact]
