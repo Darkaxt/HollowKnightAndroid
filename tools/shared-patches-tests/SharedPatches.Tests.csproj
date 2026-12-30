@@ -25,6 +25,7 @@
     <Content Include="../../docs/superpowers/specs/data/silksong-skin-catalog-v1.txt" Link="docs/superpowers/specs/data/silksong-skin-catalog-v1.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs" Link="source-contracts/HollowKnightGameplayFeatures.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/mods/SilksongGameplayFeatures.cs" Link="source-contracts/SilksongGameplayFeatures.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../silksong-patches/src/mods/SilksongGameplayFeatures.Travel.cs" Link="source-contracts/SilksongGameplayFeatures.Travel.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs" Link="source-contracts/HollowKnightGameTweakApi.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/dualsouls/HkStageHooks.cs" Link="source-contracts/HkStageHooks.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/saves/HollowKnightSaveMarks.cs" Link="source-contracts/HollowKnightSaveMarks.cs" CopyToOutputDirectory="PreserveNewest" />

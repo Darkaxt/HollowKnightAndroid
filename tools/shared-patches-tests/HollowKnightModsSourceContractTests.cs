@@ -194,9 +194,9 @@ public sealed class HollowKnightModsSourceContractTests
     [Fact]
     public void BothGamesMarkTheSaveBeforeABenchJourneyOrALoadChangesTheGame()
     {
-        foreach (string name in new[] { "HkStageHooks.cs", "SilksongGameplayFeatures.cs" })
+        foreach (string name in new[] { "HkStageHooks.cs", "SilksongGameplayFeatures.Travel.cs" })
             Assert.Matches(@"SaveMarks\.ToolUsed\(""bench_teleport""\);\s+(game\.playerData|player)\.SetBenchRespawn\(", Source(name));
-        foreach (string name in new[] { "HollowKnightGameplayFeatures.cs", "SilksongGameplayFeatures.cs" })
+        foreach (string name in new[] { "HollowKnightGameplayFeatures.cs", "SilksongGameplayFeatures.Travel.cs" })
             Assert.Matches(@"SaveMarks\.ToolUsed\(""load_from_slot""\);\s+\S+ = DualSouls\.Saves\.LiveSave\.Fill\(", Source(name));
     }
 
@@ -213,9 +213,9 @@ public sealed class HollowKnightModsSourceContractTests
     public void BothGamesEndThePauseBeforeEveryJourneyFromTheMenu()
     {
         // #215: also before the save is marked, so that a refused journey changes nothing.
-        foreach (string name in new[] { "HkStageHooks.cs", "SilksongGameplayFeatures.cs" })
+        foreach (string name in new[] { "HkStageHooks.cs", "SilksongGameplayFeatures.Travel.cs" })
             Assert.Matches(@"EndPause\(game\);\s+(//.*\s+)?DualSouls\.Saves\.SaveMarks\.ToolUsed\(""bench_teleport""\);", Source(name));
-        foreach (string name in new[] { "HollowKnightGameplayFeatures.cs", "SilksongGameplayFeatures.cs" })
+        foreach (string name in new[] { "HollowKnightGameplayFeatures.cs", "SilksongGameplayFeatures.Travel.cs" })
         {
             string features = Source(name);
             Assert.Matches(@"EndPause\(game\);\s+stateTransferPreparation\?\.Invoke\(\);\s+(//.*\s+)?DualSouls\.Saves\.SaveMarks\.ToolUsed\(""load_from_slot""\);", features);
@@ -227,7 +227,7 @@ public sealed class HollowKnightModsSourceContractTests
     public void BothGamesKeepTheirBenchesPerSlot()
     {
         // #183. Silksong's part runs only in the game, so its source is held against Hollow Knight's.
-        foreach (var (file, game) in new[] { ("HkStageHooks.cs", "hollow-knight"), ("SilksongGameplayFeatures.cs", "silksong") })
+        foreach (var (file, game) in new[] { ("HkStageHooks.cs", "hollow-knight"), ("SilksongGameplayFeatures.Travel.cs", "silksong") })
         {
             string source = Source(file);
             Assert.Contains("\"" + game + "-profile-\" + ", source, StringComparison.Ordinal);

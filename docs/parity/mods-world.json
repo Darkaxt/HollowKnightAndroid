@@ -11,6 +11,7 @@
   "tools/hollow-knight-patches/src/mods/HollowKnightCharmCosts.cs",
   "tools/hollow-knight-patches/src/mods/HollowKnightNotches.cs",
   "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
+  "tools/silksong-patches/src/mods/SilksongGameplayFeatures.Travel.cs",
   "tools/mod-weaver/Builtin.cs",
   "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
   "tools/hollow-knight-patches/src/mods/HollowKnightExtraCheats.cs",
