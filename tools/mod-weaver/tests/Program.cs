@@ -43,6 +43,8 @@ internal static class Program
             ("builtin HK voices know the enemy behind a thought, a boss from its start and who is to die", VoiceDreamTests.AllFit),
             ("builtin HK voices skip thoughts or boss shouts alone", VoiceDreamTests.OneMisfitLeavesTheOther),
             ("builtin HK voices skip the sparing alone", VoiceDreamTests.AnotherDeathLeavesTheRest),
+            ("builtin HK voices show their achievements without touching the game's awarding", VoiceExtrasTests.EverythingFits),
+            ("builtin HK voices skip each menu extra alone", VoiceExtrasTests.OneMisfitLeavesTheOthers),
             ("builtin save marks are told of every save, in Hollow Knight", () => SaveMarksBuiltin(false)),
             ("builtin save marks are told of every save, in Silksong", () => SaveMarksBuiltin(true)),
             ("builtin save marks never stop a port", SaveMarksMisfit),

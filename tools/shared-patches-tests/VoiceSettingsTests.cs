@@ -40,6 +40,23 @@ public class VoiceSettingsTests : IDisposable
     }
 
     [Fact]
+    public void Menu_style_is_kept_and_an_unknown_one_is_no_choice()
+    {
+        string path = Path.Combine(_dir, "settings.txt");
+        var settings = new VoiceSettings(path);
+        Assert.Equal("", settings.MenuStyle);
+        Assert.True(settings.Save());
+        Assert.DoesNotContain("menu_style", File.ReadAllText(path));
+
+        settings.MenuStyle = VoiceExtraChoices.StyleGame;
+        Assert.True(settings.Save());
+        Assert.Equal(VoiceExtraChoices.StyleGame, new VoiceSettings(path).MenuStyle);
+
+        File.WriteAllText(path, "menu_style=other\n");
+        Assert.Equal("", new VoiceSettings(path).MenuStyle);
+    }
+
+    [Fact]
     public void Reload_if_changed_picks_up_external_edits()
     {
         string path = Path.Combine(_dir, "settings.txt");

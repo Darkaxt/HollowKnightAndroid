@@ -545,6 +545,7 @@ namespace DualSouls.Voices
             _source.time = from;
             _source.Play();
             _started = true;
+            VoiceAchievements.LineHeard(_wanted);
             _held = false;
             LineBegan(clip.length - from);
             _startSeconds = Time.realtimeSinceStartup - began;
@@ -766,7 +767,7 @@ namespace DualSouls.Voices
                 }
                 default:
                     return "error voice [on|off|state|stop|volume [0-10]|page [open|close|state]|scene [10|12|12 alt|13|14|15|16|abyss|" + StoryHelp +
-                        "|status]|list <text>|play <name>[|effect[|trim]]|extras [load|video|scene|close]]";
+                        "|status]|list <text>|play <name>[|effect[|trim]]|extras [style|title|credits|achievements]]";
             }
         }
 

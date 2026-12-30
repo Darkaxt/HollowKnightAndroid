@@ -18,6 +18,7 @@ namespace DualSouls.Voices
         public const string VolumeKey = "volume";
         public const string PageOpenedKey = "page_opened";
         public const string AutoScrollSpeedKey = "auto_scroll_speed";
+        public const string MenuStyleKey = "menu_style";
         public const int MinVolume = 0;
         public const int MaxVolume = 10;
         public const int DefaultVolume = 10;
@@ -37,6 +38,7 @@ namespace DualSouls.Voices
         bool _pageOpened;
         readonly bool[] _switches = new bool[SwitchKeys.Length];
         VoiceScrollSpeed _speed;
+        string _menuStyle = "";
         bool _fileKnown;
         DateTime _lastWriteUtc;
         long _lastLength;
@@ -66,6 +68,11 @@ namespace DualSouls.Voices
         /// <summary>The next page follows when the recording has ended.</summary>
         public bool AutoScroll { get { return _switches[AutoScrollAt]; } set { _switches[AutoScrollAt] = value; } }
         public VoiceScrollSpeed AutoScrollSpeed { get { return _speed; } set { _speed = value; } }
+        /// <summary>
+        /// VoiceExtraChoices.StyleOurs or StyleGame, empty before any choice. The game's own setting cannot
+        /// hold our style: with the voices off it would name one that is not there.
+        /// </summary>
+        public string MenuStyle { get { return _menuStyle; } set { _menuStyle = KnownStyle(value); } }
         public bool DreamNail { get { return _switches[DreamNailAt]; } set { _switches[DreamNailAt] = value; } }
         /// <summary>Counts only while DreamNail is off: with it on, the shouts play anyway.</summary>
         public bool BossShouts { get { return _switches[BossShoutsAt]; } set { _switches[BossShoutsAt] = value; } }
@@ -129,6 +136,12 @@ namespace DualSouls.Voices
             _pageOpened = false;
             SwitchDefaults.CopyTo(_switches, 0);
             _speed = VoiceScrollSpeed.Normal;
+            _menuStyle = "";
+        }
+
+        static string KnownStyle(string value)
+        {
+            return value == VoiceExtraChoices.StyleOurs || value == VoiceExtraChoices.StyleGame ? value : "";
         }
 
         public bool Load()
@@ -243,6 +256,11 @@ namespace DualSouls.Voices
                 _speed = speed < 0 ? VoiceScrollSpeed.Normal : (VoiceScrollSpeed)speed;
                 return;
             }
+            if (key == MenuStyleKey)
+            {
+                _menuStyle = KnownStyle(value);
+                return;
+            }
             int at = Array.IndexOf(SwitchKeys, key);
             if (at < 0) return;
             if (value == "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase)) _switches[at] = true;
@@ -258,6 +276,11 @@ namespace DualSouls.Voices
             {
                 isDefault = _speed == VoiceScrollSpeed.Normal;
                 return key + "=" + SpeedNames[(int)_speed];
+            }
+            if (key == MenuStyleKey)
+            {
+                isDefault = _menuStyle.Length == 0;
+                return key + "=" + _menuStyle;
             }
             int at = Array.IndexOf(SwitchKeys, key);
             if (at < 0) return null;
@@ -319,6 +342,7 @@ namespace DualSouls.Voices
                 sb.Append(PageOpenedKey).Append("=1\n");
             for (int i = 0; i < SwitchKeys.Length; i++) AppendNewOption(sb, written, SwitchKeys[i]);
             AppendNewOption(sb, written, AutoScrollSpeedKey);
+            AppendNewOption(sb, written, MenuStyleKey);
             return sb.ToString();
         }
 

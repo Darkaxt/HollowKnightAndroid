@@ -162,6 +162,8 @@ namespace DualSouls.Voices
             DontDestroyOnLoad(_stagingRoot);
             _note = gameObject.AddComponent<VoiceFirstTimeNote>();
             _note.enabled = false;
+            // On the voices' own object: it goes when they are switched off.
+            if (HollowKnightVoices.Active) gameObject.AddComponent<HollowKnightVoiceExtras>();
             SceneManager.activeSceneChanged += OnSceneChanged;
         }
 
@@ -189,6 +191,7 @@ namespace DualSouls.Voices
             }
             SyncUiManager(forceScan: false);
             UpdateFirstTimeNote();
+            FollowPrecepts();
 
             if (!_isOpen && !_transitioning && Time.unscaledTime < _suppressHiddenUntil &&
                 _voicesScreen != null && _voicesScreen.gameObject.activeSelf)
@@ -820,7 +823,7 @@ namespace DualSouls.Voices
             return "voice page: open=" + (_isOpen ? "true" : "false") +
                 (HollowKnightVoices.Unavailable ? " unavailable" : "") +
                 " volume=" + HollowKnightVoices.CurrentVolume +
-                " options=" + VoiceOptions.Describe(HollowKnightVoices.Settings, HollowKnightVoices.DampenAllowed) +
+                " options=" + VoiceOptions.Describe(HollowKnightVoices.Settings, HollowKnightVoices.DampenAllowed, Precepts) +
                 " pageOpened=" + (HollowKnightVoices.PageOpened ? "true" : "false") +
                 " entries=mods:" + (_modsVoicesSelectable != null ? "yes" : "no") +
                 ",audio:" + (_audioEntryRoot != null ? "yes" : "no") +
@@ -897,116 +900,6 @@ namespace DualSouls.Voices
             float w = Math.Min(Screen.width * 0.72f, 760f);
             float h = _style.fontSize * 2.4f;
             GUI.Box(new Rect((Screen.width - w) * 0.5f, Top + line * (h + Gap), w, h), text, _style);
-        }
-    }
-
-    sealed class VoicePageEntryDriver : MonoBehaviour,
-        ISubmitHandler, IPointerClickHandler, ICancelHandler
-    {
-        internal VoicePage Owner;
-        internal MenuButton Selectable;
-        internal Action OnOpen;
-        internal GameObject CancelTarget;
-        internal int Generation;
-
-        void ISubmitHandler.OnSubmit(BaseEventData eventData)
-        {
-            if (Selectable == null || !Selectable.interactable || Owner == null ||
-                !Owner.DriverIsCurrent(Generation) || OnOpen == null) return;
-            OnOpen();
-        }
-
-        void IPointerClickHandler.OnPointerClick(PointerEventData eventData)
-        {
-            ((ISubmitHandler)this).OnSubmit(eventData);
-        }
-
-        void ICancelHandler.OnCancel(BaseEventData eventData)
-        {
-            if (Selectable == null || !Selectable.interactable || Owner == null ||
-                !Owner.DriverIsCurrent(Generation) || CancelTarget == null) return;
-            Selectable.ForceDeselect();
-            ExecuteEvents.Execute(CancelTarget, eventData, ExecuteEvents.cancelHandler);
-        }
-    }
-
-    sealed class VoicePageRowDriver : MonoBehaviour,
-        ISelectHandler, IDeselectHandler, ICancelHandler
-    {
-        static readonly int ShowId = Animator.StringToHash("show");
-        static readonly int HideId = Animator.StringToHash("hide");
-
-        internal VoicePage Owner;
-        internal Selectable Selectable;
-        internal Animator LeftCursor;
-        internal Animator RightCursor;
-        internal int Generation;
-
-        void ISelectHandler.OnSelect(BaseEventData eventData)
-        {
-            TriggerCursor(LeftCursor, show: true);
-            TriggerCursor(RightCursor, show: true);
-            if (Owner != null) Owner.ShowVolumeHelp();
-        }
-
-        void IDeselectHandler.OnDeselect(BaseEventData eventData)
-        {
-            TriggerCursor(LeftCursor, show: false);
-            TriggerCursor(RightCursor, show: false);
-        }
-
-        void ICancelHandler.OnCancel(BaseEventData eventData)
-        {
-            if (Owner == null || !Owner.DriverIsCurrent(Generation)) return;
-            TriggerCursor(LeftCursor, show: false);
-            TriggerCursor(RightCursor, show: false);
-            MenuSelectable ms = Selectable as MenuSelectable;
-            if (ms != null) ms.ForceDeselect();
-            else if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
-            Owner.Close();
-            eventData.Use();
-        }
-
-        internal static void TriggerCursor(Animator cursor, bool show)
-        {
-            if (cursor == null) return;
-            cursor.ResetTrigger(show ? HideId : ShowId);
-            cursor.SetTrigger(show ? ShowId : HideId);
-        }
-    }
-
-    sealed class VoicePageBackDriver : MonoBehaviour,
-        ISelectHandler, ISubmitHandler, IPointerClickHandler, ICancelHandler
-    {
-        internal VoicePage Owner;
-        internal MenuButton Selectable;
-        internal int Generation;
-
-        void ISelectHandler.OnSelect(BaseEventData eventData)
-        {
-            if (Owner != null) Owner.ShowHelp(null);
-        }
-
-        void ISubmitHandler.OnSubmit(BaseEventData eventData)
-        {
-            if (Selectable == null || !Selectable.interactable || Owner == null ||
-                !Owner.DriverIsCurrent(Generation)) return;
-            Selectable.ForceDeselect();
-            Owner.Close();
-        }
-
-        void IPointerClickHandler.OnPointerClick(PointerEventData eventData)
-        {
-            ((ISubmitHandler)this).OnSubmit(eventData);
-        }
-
-        void ICancelHandler.OnCancel(BaseEventData eventData)
-        {
-            if (Selectable == null || !Selectable.interactable || Owner == null ||
-                !Owner.DriverIsCurrent(Generation)) return;
-            Selectable.ForceDeselect();
-            Owner.Close();
-            eventData.Use();
         }
     }
 }

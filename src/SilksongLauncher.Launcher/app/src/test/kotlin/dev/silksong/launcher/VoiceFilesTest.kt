@@ -58,10 +58,43 @@ class VoiceFilesTest {
     @Test fun `the menu extras are replaced as a whole and are no recordings`() {
         install("HKVocal.zip", "credits-0" to "scene", "bundle-1" to "mixer", "video-2" to "old video")
         assertEquals(setOf(Kind.MENU), install("HKVocal.zip", "credits-0" to "scene", "video-1" to "video"))
-        val extras = File(files.dir, "extras").listFiles()!!
+        val extras = File(files.dir, "extras").listFiles()!!.filter { it.name != "pictures.txt" }
         assertEquals(setOf("scene", "video"), extras.map { it.readText() }.toSet())
         assertTrue(extras.all { it.name.endsWith(".bundle") })
         assertFalse(files.hasRecordings)
+    }
+
+    private fun extra(name: String) = File(files.dir, "extras/$name")
+
+    @Test fun `the pictures come with the credits under the names they have in the mod`() {
+        install("HKVocal.zip", "credits-0" to "scene", "picture-Pale_Lurker_Flower_Idle.png" to "idle", "picture-Title.png" to "title")
+        assertEquals("idle", extra("Pale_Lurker_Flower_Idle.png").readText())
+        assertEquals("title", extra("Title.png").readText())
+        assertTrue(files.hasMenu)
+        assertEquals(14L, files.installed().single().bytes)
+        files.remove(files.installed())
+        assertFalse(File(files.dir, "extras").exists())
+    }
+
+    @Test fun `pictures without the credits and names that are none are left out`() {
+        assertEquals(emptySet<Kind>(), install("other.zip", "picture-Title.png" to "theirs"))
+        assertFalse(File(files.dir, "extras").exists())
+        install("HKVocal.zip", "credits-0" to "scene", "picture-..png" to "a", "picture-a b.png" to "b", "picture-a.exe" to "c")
+        assertEquals(1, files.installed().single().files.size)
+        // The mod had none: that is an answer, and nothing is fetched for it again.
+        assertTrue(files.hasMenu)
+        assertFalse(files.menuIsOld)
+    }
+
+    @Test fun `extras from before the pictures are old until they are replaced or left as they are`() {
+        extra("a.bundle").apply { parentFile!!.mkdirs() }.writeText("scene")
+        assertFalse(files.hasMenu)
+        assertTrue(files.menuIsOld)
+        files.leaveMenuOld()
+        assertFalse(files.hasMenu || files.menuIsOld)
+        assertEquals(listOf(Kind.MENU), files.installed().map { it.kind })
+        install("HKVocal.zip", "credits-0" to "scene")
+        assertTrue(files.hasMenu)
     }
 
     @Test fun `bundles of something else change nothing`() {

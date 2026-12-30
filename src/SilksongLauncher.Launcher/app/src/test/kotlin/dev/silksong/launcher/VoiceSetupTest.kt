@@ -292,6 +292,42 @@ class VoiceSetupTest {
         assertFalse(setup().hasWork())
     }
 
+    private fun installOldMenu() {
+        installOwn("recordings.bundle")
+        File(files.dir, "extras").mkdirs()
+        File(files.dir, "extras/converted-0-credits-0.bundle").writeText("old")
+    }
+
+    @Test fun `extras without the pictures are fetched again by themselves and only once`() {
+        installOldMenu()
+        assertFalse(setup().hasWork())
+        on = true
+        assertTrue(setup().hasWork())
+        assertEquals(State.Done(setOf(Kind.MENU)), play(asked = false))
+        assertEquals(listOf(Kind.MENU to 0L), asked.toList())
+        assertEquals("mine", File(files.dir, "recordings.bundle").readText())
+        assertTrue(files.hasMenu)
+        assertFalse(setup().hasWork())
+    }
+
+    @Test fun `without a connection the extras that are there stay and are tried again`() {
+        installOldMenu()
+        on = true
+        server = { _, _, _ -> code(404) }
+        assertEquals(State.Done(emptySet(), menuMissing = true), play(asked = false))
+        assertEquals("old", File(files.dir, "extras/converted-0-credits-0.bundle").readText())
+        assertTrue(setup().hasWork())
+    }
+
+    @Test fun `cancelled they do not come back by themselves but with the switch`() {
+        installOldMenu()
+        on = true
+        stopDuring(Kind.MENU, 5, byPlayer = true)
+        assertFalse(setup().hasWork())
+        assertEquals(State.Done(setOf(Kind.MENU)), play())
+        assertTrue(files.hasMenu)
+    }
+
     // ── cancelled or closed ────────────────────────────────────────────────
 
     @Test fun `a cancel ends a read that hangs and leaves nothing`() {
