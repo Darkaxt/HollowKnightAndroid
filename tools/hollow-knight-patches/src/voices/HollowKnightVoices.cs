@@ -409,6 +409,19 @@ namespace DualSouls.Voices
             catch (Exception e) { HookFailed(e); return false; }
         }
 
+        // The opening asks for its skip mode every frame between Update and here, and the input reads it
+        // in the next Update. So it counts only while we take it back, and comes back by itself.
+        void LateUpdate()
+        {
+            InputHandler input = InputHandler.Instance;
+            bool offered = input != null && input.skipMode == GlobalEnums.SkipPromptMode.SKIP_PROMPT;
+            if (!_scenes.HidesSkipPrompt(Settings.ScrollLock, offered)) return;
+            input.SetSkipMode(GlobalEnums.SkipPromptMode.NOT_SKIPPABLE);
+            // One that was on the screen when Scroll Lock was switched on.
+            GameManager game = GameManager.UnsafeInstance;
+            if (game != null && game.ui != null) game.ui.HideCutscenePrompt();
+        }
+
         internal static bool HoldChainSequence()
         {
             if (_current == null) return false;

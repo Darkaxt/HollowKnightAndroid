@@ -200,6 +200,47 @@ namespace SharedPatches.Tests
         }
 
         [Fact]
+        public void OpeningPoem_SkipPromptIsHiddenOnlyWhileTheSkipIsRefused()
+        {
+            var scenes = new VoiceScenes();
+            Assert.False(scenes.HidesSkipPrompt(true, true));
+            int gen = scenes.OnOpeningBegin(Opening);
+            Assert.True(scenes.HidesSkipPrompt(true, true));
+            Assert.False(scenes.HidesSkipPrompt(false, true));
+            // Nothing to hide: the game is still loading, or offers no skip itself.
+            Assert.False(scenes.HidesSkipPrompt(true, false));
+
+            // Scroll Lock changed in the middle of the poem, both ways.
+            Assert.True(scenes.OnOpeningDelayElapsed(gen, Opening, 1f));
+            Assert.True(scenes.ShouldHoldChainSequence(true, 1.5f));
+            Assert.True(scenes.HidesSkipPrompt(true, true));
+            Assert.False(scenes.HidesSkipPrompt(false, true));
+            Assert.True(scenes.HidesSkipPrompt(true, true));
+            Assert.True(scenes.OnOpeningSkip(true, null));
+
+            // Heard to the end: the rest of the opening is the game's.
+            Assert.False(scenes.ShouldHoldChainSequence(false, 30f));
+            Assert.False(scenes.HidesSkipPrompt(true, true));
+            Assert.False(scenes.OnOpeningSkip(true, null));
+        }
+
+        [Fact]
+        public void OpeningPoem_WithoutARecordingOrPastItsWait_ShowsTheSkipPrompt()
+        {
+            var scenes = new VoiceScenes();
+            int gen = scenes.OnOpeningBegin(Opening);
+            scenes.CancelOpening(gen);
+            Assert.False(scenes.HidesSkipPrompt(true, true));
+
+            gen = scenes.OnOpeningBegin(Opening);
+            Assert.True(scenes.OnOpeningDelayElapsed(gen, Opening, 1f));
+            Assert.True(scenes.ShouldHoldChainSequence(false, 2.5f));
+            Assert.True(scenes.HidesSkipPrompt(true, true));
+            Assert.False(scenes.ShouldHoldChainSequence(false, 3f));
+            Assert.False(scenes.HidesSkipPrompt(true, true));
+        }
+
+        [Fact]
         public void Elderbug_ChoosesMainOrAltByPriorGreeting()
         {
             var scenes = new VoiceScenes();

@@ -68,6 +68,15 @@ namespace DualSouls.Voices
             return scrollLock && (_openingPending || _openingPlaying);
         }
 
+        /// <summary>
+        /// The game offers to skip now, but OnOpeningSkip would refuse it. The game's own notice that
+        /// it is still loading stays: it promises nothing.
+        /// </summary>
+        public bool HidesSkipPrompt(bool scrollLock, bool skipOffered)
+        {
+            return skipOffered && IsOpeningScrollLocked(scrollLock);
+        }
+
         public int OnOpeningBegin(string sceneName)
         {
             if (!string.Equals(sceneName, OpeningSceneName, StringComparison.Ordinal))
