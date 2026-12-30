@@ -312,6 +312,7 @@ namespace DualSouls.Voices
             VoiceMenusHost.Detach();
             SceneManager.activeSceneChanged -= SceneChanged;
             End();
+            _runtime.Undo();
             foreach (AssetBundle bundle in _bundles)
                 if (bundle != null) bundle.Unload(true);
             _bundles.Clear();

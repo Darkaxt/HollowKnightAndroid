@@ -24,6 +24,7 @@ namespace DualSouls.Voices
 
         PlayMakerFSM _dialogueFsm;
         bool _dialogueFsmPatched;
+        SetBoolValue _useStopReset;
         bool _replayingHeldBack;
 
         public VoiceAudioMute Mute { get { return _mute; } }
@@ -116,6 +117,7 @@ namespace DualSouls.Voices
             }
 
             target.Enabled = false;
+            _useStopReset = target;
             _dialogueFsmPatched = true;
             _skippedFsmEdits.Remove(DialogueFsmName + "/" + EndConversationState);
         }
@@ -251,11 +253,20 @@ namespace DualSouls.Voices
                 src => src.Play());
         }
 
+        /// <summary>The dialogue box belongs to the game's camera object and stays, with our changes to it.</summary>
         public void ResetScene()
         {
             _mute.ClearHeldBack();
             UnmuteTrackedSources();
             _trackedSources.Clear();
+        }
+
+        /// <summary>Leaves the game as it is without voices, also in the middle of a conversation.</summary>
+        public void Undo()
+        {
+            ResetScene();
+            if (_useStopReset != null) _useStopReset.Enabled = true;
+            _useStopReset = null;
             _dialogueFsm = null;
             _dialogueFsmPatched = false;
         }
