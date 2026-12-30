@@ -226,6 +226,14 @@ namespace SharedPatches.Tests
             List<string> parts = VoiceScenes.ResolveDreamerPlaqueParts(present.Contains);
             Assert.Single(parts);
             Assert.Equal("DREAMERS_INSPECT_RG1", parts[0]);
+
+            // All parts of the plaque, in order; the map prompt (6) is a line of its own.
+            present = new HashSet<string>
+            {
+                "DREAMERS_INSPECT_RG6", "DREAMERS_INSPECT_RG5", "DREAMERS_INSPECT_RG2", "DREAMERS_INSPECT_RG1",
+            };
+            Assert.Equal(new[] { "DREAMERS_INSPECT_RG1", "DREAMERS_INSPECT_RG2", "DREAMERS_INSPECT_RG5" },
+                VoiceScenes.ResolveDreamerPlaqueParts(present.Contains));
         }
 
         [Fact]

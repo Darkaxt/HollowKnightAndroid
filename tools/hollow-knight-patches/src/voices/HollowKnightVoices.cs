@@ -480,7 +480,7 @@ namespace DualSouls.Voices
             {
                 Debug.LogError("[HK voices] cannot read the recording " + _wanted);
                 if (clip != null) Resources.UnloadAsset(clip);
-                End();
+                LineOver();
                 yield break;
             }
             _clip = clip;
@@ -505,6 +505,7 @@ namespace DualSouls.Voices
         {
             _request++;
             _wanted = null;
+            _parts.Clear();
             if (_opening != 0) _scenes.CancelOpening(_opening);
             _opening = 0;
             _started = _held = false;
@@ -532,7 +533,7 @@ namespace DualSouls.Voices
             }
             if (_held) return;
             _source.volume = Volume();
-            if (!_source.isPlaying) { End(); return; }
+            if (!_source.isPlaying) { LineOver(); return; }
             if (_measuring) Measure();
         }
 

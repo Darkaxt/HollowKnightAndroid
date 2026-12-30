@@ -98,7 +98,7 @@ namespace DualSouls.Voices
             PrependAction(fadeUp, new DelegateAction(() =>
             {
                 List<string> parts = VoiceScenes.ResolveDreamerPlaqueParts(HollowKnightVoices.Has);
-                PlaqueShown(parts.Count > 0 && HollowKnightVoices.Play(parts[0], VoiceEffect.Arena, 0f));
+                PlaqueShown(HollowKnightVoices.PlayParts(parts, VoiceEffect.Arena));
             }));
             PrependAction(msgDown, new DelegateAction(PlaqueClosed));
             if (updateMap != null)
