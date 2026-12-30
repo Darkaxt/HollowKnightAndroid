@@ -12,7 +12,8 @@
 // Art still comes from the game: the inventory prefab's own components carry
 // every sprite as a serialized field (InvNailSprite.level1-5,
 // InvItemDisplay.activeSprite, InvVesselFragments.*Sprite) and the spell /
-// heart-piece / relic renderers hold theirs. Those are found once under
+// heart-piece / relic renderers hold theirs; what the pane's machines would put
+// on an item is read from the machines (HkItemArt). Those are found once under
 // GameManager.inventoryFSM's GameObject and cached; until then a cell shows the
 // grid's neutral placeholder.
 //
@@ -22,7 +23,11 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
+using ActionData = HutongGames.PlayMaker.ActionData;
+using FsmObject = HutongGames.PlayMaker.FsmObject;
+using FsmState = HutongGames.PlayMaker.FsmState;
 
 namespace HollowKnightPatches.Lower
 {
@@ -96,6 +101,7 @@ namespace HollowKnightPatches.Lower
             // GameObject name -> live InvItemDisplay so state-dependent art (Xun Flower, Dash Cloak) tracks PlayerData.
             public static readonly Dictionary<string, InvItemDisplay> ByDisplay = new Dictionary<string, InvItemDisplay>(32);
             public static InvVesselFragments Vessel;
+            static GodfinderInvIcon _tuner;
 
             // Renderers whose sprite the game's FSMs change with progress (spell
             // level, heart pieces). Read on every poll; no allocation.
@@ -114,7 +120,7 @@ namespace HollowKnightPatches.Lower
                 "Dash Cloak", "Mantis Claw", "Super Dash", "Double Jump", "Acid Armour", "Lantern",
                 "Kings Brand", "Tram Pass", "City Key", "Store Key", "White Key",
                 "Love Key", "Xun Flower", "Simple Key", "Ore", "Rancid Egg",
-                "Trinket1", "Trinket2", "Trinket3", "Trinket4", "Geo", "Godfinder",
+                "Trinket1", "Trinket2", "Trinket3", "Trinket4", "Geo", "Godfinder", "Dream Nail",
             };
 
             public static bool Ready { get { return _root != null; } }
@@ -138,7 +144,7 @@ namespace HollowKnightPatches.Lower
                 _root = null;
                 for (int i = 0; i < Nail.Length; i++) Nail[i] = null;
                 ByBool.Clear(); ByName.Clear(); ByDisplay.Clear(); ByFsm.Clear(); Vessel = null;
-                _missingMapArt = null;
+                Missing.Clear(); _tuner = null;
                 Fireball = Quake = Scream = Focus = HeartPieces = null;
                 DreamNail = DreamGate = null;
                 GeoIcon = EssenceIcon = null;
@@ -164,6 +170,7 @@ namespace HollowKnightPatches.Lower
                 }
 
                 Vessel = root.GetComponentInChildren<InvVesselFragments>(true);
+                _tuner = root.GetComponentInChildren<GodfinderInvIcon>(true);
 
                 // Named objects are looked up inside the Inventory pane ("Inv")
                 // when it exists, so a same-named object in another pane cannot
@@ -273,74 +280,148 @@ namespace HollowKnightPatches.Lower
                 h = h * 31 + Id(Live(Focus));
                 h = h * 31 + Id(Live(HeartPieces));
                 h = h * 31 + Id(Live(DreamNail));
+                // A skin can repaint these at any time.
+                foreach (var art in ByFsm.Values) h = h * 31 + Id(art.Read());
                 return h;
             }
 
             static int Id(Sprite s) { return s != null ? s.GetInstanceID() : 0; }
 
             /// <summary>
-            /// The map entry has no art of its own: the object holds a placeholder (the
-            /// Delicate Flower, #74), and the pane's own FSM sets the map, the quill or
-            /// both on it. Read from that FSM's actions, which skins repaint too.
+            /// A picture one of the pane's machines sets on an item (HkItemArt). The object's
+            /// own renderer has it only after the game's page was opened, and the map's holds
+            /// a placeholder (the Delicate Flower, #74).
             /// </summary>
-            public static Sprite MapQuill(bool map, bool quill)
+            public static Sprite Machine(string path)
             {
-                string state = map && quill ? "Map and Quill" : quill ? "Quill" : "Map";
-                Sprite s;
-                if (ByFsm.TryGetValue(state, out s) && s != null) return s;
-                s = FsmSprite("Equipment", "Build Equipment List", state);
-                if (s != null) ByFsm[state] = s;
-                _missingMapArt = s == null ? state : null;
-                return s ?? HkSprites.Find("inv_item_map_quill_combined");
+                if (path == null) return null;
+                FsmArt art;
+                if (!ByFsm.TryGetValue(path, out art))
+                {
+                    art = Find(path);
+                    if (art == null) { Missing.Add(path); return null; }
+                    ByFsm[path] = art;
+                }
+                return art.Read();
             }
 
-            static string _missingMapArt;
-            static float _nextMapArtTry;
+            /// <summary>What the game would put on the God Tuner now (GodfinderInvIcon.OnEnable).</summary>
+            public static Sprite GodTuner(PlayerData pd)
+            {
+                Sprite s = null;
+                try
+                {
+                    if (_tuner != null)
+                        switch (HkItemArt.GodTuner(pd.bossRushMode, pd.unlockedNewBossStatue, AllBossesUnlocked))
+                        {
+                            case HkItemArt.Tuner.AllBosses: s = _tuner.allBossesSprite; break;
+                            case HkItemArt.Tuner.NewBoss: s = _tuner.newBossSprite; break;
+                            default: s = _tuner.normalSprite; break;
+                        }
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning("[HkInventory] god tuner art: " + e.Message);
+                    _tuner = null;
+                }
+                return s != null ? s : Name("Godfinder");
+            }
+
+            static readonly Func<bool> AllBossesUnlocked = () =>
+            {
+                foreach (var boss in _tuner.bosses)
+                    if (!boss.IsUnlocked(BossSceneCheckSource.Godfinder)) return false;
+                foreach (var boss in _tuner.extraBosses)
+                    if (!boss.IsUnlocked()) return false;
+                return true;
+            };
+
+            public static int TunerSignature(PlayerData pd) { return pd.hasGodfinder ? Id(GodTuner(pd)) : 0; }
+
+            static readonly Dictionary<string, FsmArt> ByFsm = new Dictionary<string, FsmArt>(8);
+            static readonly HashSet<string> Missing = new HashSet<string>();
+            static float _nextMachineTry;
 
             /// <summary>
-            /// The pane's FSM can be ready later than this page. Until it is, look again
-            /// now and then; the new version makes the page redraw with the real art.
+            /// Looks again now and then for what was not found; the new version makes the
+            /// page redraw with the real art.
             /// </summary>
-            public static void RetryMapQuill()
+            public static void RetryMachines()
             {
-                if (_missingMapArt == null || Time.unscaledTime < _nextMapArtTry) return;
-                _nextMapArtTry = Time.unscaledTime + 2f;
-                var s = FsmSprite("Equipment", "Build Equipment List", _missingMapArt);
-                if (s == null) return;
-                ByFsm[_missingMapArt] = s;
-                _missingMapArt = null;
-                Version++;
+                if (Missing.Count == 0 || Time.unscaledTime < _nextMachineTry) return;
+                _nextMachineTry = Time.unscaledTime + 2f;
+                foreach (string path in new List<string>(Missing))
+                {
+                    var art = Find(path);
+                    if (art == null) continue;
+                    ByFsm[path] = art;
+                    Missing.Remove(path);
+                    Version++;
+                }
             }
 
-            static readonly Dictionary<string, Sprite> ByFsm = new Dictionary<string, Sprite>(4);
-
-            static Sprite FsmSprite(string owner, string fsmName, string stateName)
+            static FsmArt Find(string path)
             {
                 if (_root == null) return null;
                 try
                 {
+                    string[] parts = path.Split('>');
                     foreach (var fsm in _root.GetComponentsInChildren<PlayMakerFSM>(true))
                     {
-                        if (fsm == null || fsm.name != owner || fsm.FsmName != fsmName) continue;
-                        // States and actions exist only once the game has initialised the pane's FSM.
-                        if (fsm.Fsm == null || !fsm.Fsm.Initialized) continue;
-                        var state = Array.Find(fsm.Fsm.States, x => x != null && x.Name == stateName);
-                        if (state == null || !state.ActionsLoaded) continue;
-                        foreach (var action in state.Actions)
+                        if (fsm == null || fsm.name != parts[0] || fsm.FsmName != parts[1] || fsm.Fsm == null) continue;
+                        var state = Array.Find(fsm.Fsm.States, x => x != null && x.Name == parts[2]);
+                        if (state == null) continue;
+                        var art = new FsmArt(state);
+                        if (art.Read() != null) return art;
+                    }
+                }
+                catch (Exception e) { Debug.LogWarning("[HkInventory] " + path + " art: " + e.Message); }
+                return null;
+            }
+
+            /// <summary>The holder of a state's sprite. Read each time: a skin replaces the sprite in it.</summary>
+            sealed class FsmArt
+            {
+                static readonly FieldInfo Stored =
+                    typeof(ActionData).GetField("fsmObjectParams", BindingFlags.Instance | BindingFlags.NonPublic);
+
+                readonly FsmState _state;
+                FsmObject _holder;
+                bool _fromActions;
+
+                public FsmArt(FsmState state) { _state = state; }
+
+                public Sprite Read()
+                {
+                    if (_holder == null || !_fromActions && _state.ActionsLoaded) Bind();
+                    var s = _holder != null ? _holder.Value as Sprite : null;
+                    return s != null ? s : null;
+                }
+
+                // The pane is inactive until the game's page is first opened. Until then its
+                // machines have no actions, only the stored values these are made from; asking
+                // for the actions would create them too early.
+                void Bind()
+                {
+                    _fromActions = _state.ActionsLoaded;
+                    if (!_fromActions)
+                    {
+                        var stored = Stored != null ? Stored.GetValue(_state.ActionData) as List<FsmObject> : null;
+                        if (stored != null) _holder = stored.Find(x => x != null && x.Value is Sprite);
+                        return;
+                    }
+                    foreach (var action in _state.Actions)
+                    {
+                        if (action == null) continue;
+                        foreach (var field in action.GetType().GetFields())
                         {
-                            if (action == null) continue;
-                            foreach (var field in action.GetType().GetFields())
-                            {
-                                object value = field.GetValue(action);
-                                var wrapper = value as HutongGames.PlayMaker.FsmObject;
-                                var sprite = (wrapper != null ? wrapper.Value : value) as Sprite;
-                                if (sprite != null) return sprite;
-                            }
+                            var holder = field.GetValue(action) as FsmObject;
+                            if (holder == null || !(holder.Value is Sprite)) continue;
+                            _holder = holder;
+                            return;
                         }
                     }
                 }
-                catch (Exception e) { Debug.LogWarning("[HkInventory] " + stateName + " art: " + e.Message); }
-                return null;
             }
 
             public static Sprite Bool(string key)
@@ -507,7 +588,7 @@ namespace HollowKnightPatches.Lower
             }
 
             Art.Ensure();
-            Art.RetryMapQuill();
+            Art.RetryMachines();
             var pd = PlayerData.instance;
             if (pd == null) return;
 
@@ -563,6 +644,7 @@ namespace HollowKnightPatches.Lower
             h = h * 31 + bits;
             h = h * 31 + Art.Version;
             h = h * 31 + Art.LiveSignature();
+            h = h * 31 + Art.TunerSignature(pd);
             return h;
         }
 
@@ -595,6 +677,11 @@ namespace HollowKnightPatches.Lower
 
         static string Count(int n) { return n > 0 ? n.ToString() : null; }
 
+        static Sprite SpellArt(string item, int level, SpriteRenderer live)
+        {
+            return Art.Machine(HkItemArt.Spell(item, level)) ?? Art.Live(live);
+        }
+
         void Collect(PlayerData pd)
         {
             _itemDescKeys.Clear();
@@ -609,15 +696,15 @@ namespace HollowKnightPatches.Lower
             var ring = _kit.Ring;
             if (pd.fireballLevel > 0)
                 ring.Add(Make("fireball", pd.fireballLevel >= 2 ? "SPELL_FIREBALL2" : "SPELL_FIREBALL1",
-                    Art.Live(Art.Fireball), null, pd.fireballLevel >= 2 ? "Shade Soul" : "Vengeful Spirit",
+                    SpellArt("Spell Fireball", pd.fireballLevel, Art.Fireball), null, pd.fireballLevel >= 2 ? "Shade Soul" : "Vengeful Spirit",
                     pd.fireballLevel >= 2 ? "SPELL_FIREBALL1" : null));
             if (pd.quakeLevel > 0)
                 ring.Add(Make("quake", pd.quakeLevel >= 2 ? "SPELL_QUAKE2" : "SPELL_QUAKE1",
-                    Art.Live(Art.Quake), null, pd.quakeLevel >= 2 ? "Descending Dark" : "Desolate Dive",
+                    SpellArt("Spell Quake", pd.quakeLevel, Art.Quake), null, pd.quakeLevel >= 2 ? "Descending Dark" : "Desolate Dive",
                     pd.quakeLevel >= 2 ? "SPELL_QUAKE1" : null));
             if (pd.screamLevel > 0)
                 ring.Add(Make("scream", pd.screamLevel >= 2 ? "SPELL_SCREAM2" : "SPELL_SCREAM1",
-                    Art.Live(Art.Scream), null, pd.screamLevel >= 2 ? "Abyss Shriek" : "Howling Wraiths",
+                    SpellArt("Spell Scream", pd.screamLevel, Art.Scream), null, pd.screamLevel >= 2 ? "Abyss Shriek" : "Howling Wraiths",
                     pd.screamLevel >= 2 ? "SPELL_SCREAM1" : null));
             if (pd.hasCyclone) ring.Add(Make("art_cyclone", "ART_CYCLONE", Art.Bool("hasCyclone"), null, "Cyclone Slash"));
             if (pd.hasDashSlash) ring.Add(Make("art_dash", "ART_DASH", Art.Bool("hasDashSlash"), null, "Dash Slash"));
@@ -626,8 +713,7 @@ namespace HollowKnightPatches.Lower
             Sprite dn = null;
             if (pd.hasDreamNail)
             {
-                dn = pd.dreamNailUpgraded ? Art.Bool("dreamNailUpgraded") : null;
-                if (dn == null) dn = Art.Bool("hasDreamNail") ?? Art.Bool("dreamNail") ?? Art.Live(Art.DreamNail);
+                dn = Art.Name("Dream Nail", pd) ?? Art.Live(Art.DreamNail);
                 ring.Add(Make("dreamnail", pd.dreamNailUpgraded ? "DREAMNAIL_B" : "DREAMNAIL_A", dn,
                     null, "Dream Nail", pd.dreamNailUpgraded ? "DREAMNAIL_A" : null));
             }
@@ -664,7 +750,7 @@ namespace HollowKnightPatches.Lower
             // with its gates (old HKDualScreen.Bottom.Inventory EQUIP_ORDER).
             if (pd.hasDash || pd.hasShadowDash)
             {
-                Sprite s = pd.hasShadowDash ? Art.Bool("hasShadowDash") : null;
+                Sprite s = Art.Machine(HkItemArt.Cloak(pd.hasShadowDash));
                 Add(_secEquip, "dash", pd.hasShadowDash ? "SHADOWDASH" : "DASH", s ?? Art.Name("Dash Cloak", pd),
                     null, pd.hasShadowDash ? "Shade Cloak" : "Mothwing Cloak", pd.hasShadowDash ? "DASH" : null);
             }
@@ -675,7 +761,7 @@ namespace HollowKnightPatches.Lower
             if (pd.hasLantern) Add(_secEquip, "lantern", "LANTERN", Art.Name("Lantern"), null, "Lumafly Lantern");
             if (pd.hasMap || pd.hasQuill)
                 Add(_secEquip, "mapquill", pd.hasMap && pd.hasQuill ? "MAPQUILL" : pd.hasQuill ? "QUILL" : "MAP",
-                    Art.MapQuill(pd.hasMap, pd.hasQuill), null, "Map and Quill", "MAPQUILL");
+                    Art.Machine(HkItemArt.MapQuill(pd.hasMap, pd.hasQuill)) ?? HkSprites.Find("inv_item_map_quill_combined"), null, "Map and Quill", "MAPQUILL");
             if (pd.hasKingsBrand) Add(_secEquip, "kingsbrand", "KINGSBRAND", Art.Name("Kings Brand"), null, "King's Brand");
             if (pd.hasTramPass) Add(_secEquip, "trampass", "TRAM_PASS", Art.Name("Tram Pass"), null, "Tram Pass");
             if (pd.hasCityKey) Add(_secEquip, "citykey", "CITYKEY", Art.Name("City Key"), null, "City Crest");
@@ -689,7 +775,7 @@ namespace HollowKnightPatches.Lower
                     DualSouls.Voices.VoiceMenus.FlowerDescriptionSuffix(pd.xunFlowerBroken, pd.extraFlowerAppear),
                     Art.Name("Xun Flower", pd), null, "Delicate Flower",
                     pd.xunFlowerBroken ? "FLOWER_BROKEN" : "FLOWER");
-            if (pd.hasGodfinder) Add(_secEquip, "godfinder", "GODFINDER", Art.Name("Godfinder"), null, "God Tuner");
+            if (pd.hasGodfinder) Add(_secEquip, "godfinder", "GODFINDER", Art.GodTuner(pd), null, "God Tuner");
             if (pd.hasDreamGate) Add(_secEquip, "dreamgate", "DREAMGATE", Art.Bool("hasDreamGate") ?? Art.Live(Art.DreamGate), null, "Dreamgate");
 
             if (pd.simpleKeys > 0) Add(_secItems, "simplekey", "SIMPLEKEY", Art.Name("Simple Key"), Count(pd.simpleKeys), "Simple Key");
