@@ -25,7 +25,8 @@ namespace DualSouls.Voices
         const string Music = "CREDITAUDIO";
         const float MusicDelay = 2.5f;
         const float LoadingLimit = 10f;
-        const float AskedLimit = 10f;
+        // Long enough for the menu to fade and a slow load; after it the entry can be used again.
+        const float AskedLimit = 20f;
         // One long frame, such as after loading, does not skip a card.
         const float LongestFrame = 0.1f;
 
