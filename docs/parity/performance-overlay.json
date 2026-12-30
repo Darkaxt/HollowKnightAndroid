@@ -1,0 +1,80 @@
+{
+ "id": "performance-overlay",
+ "name": "Performance overlay",
+ "sources": [
+  "tools/shared-patches/src/Port/PerfOverlay.cs",
+  "tools/shared-patches/src/Port/ProfilerTopMarkers.cs",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
+  "tools/hollow-knight-patches/entrypoints.json",
+  "tools/silksong-patches/entrypoints.json",
+  "tools/shared-patches/src/Port/PortSettings.cs"
+ ],
+ "checks": [
+  {
+   "id": "minimal",
+   "name": "Minimal shows the frame rate",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "only the frame rate (119) stood in the top right corner of the title",
+     "scope": "34ca57da9c57d498"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "only the frame rate (119) stood in the top right corner during the intro, on the title and in Bone Bottom",
+     "scope": "34ca57da9c57d498"
+    }
+   },
+   "still_holds": {
+    "digest": "42486709e297bbda02d129a194ddc476867fecfa2ed65c6315097938ddc75937",
+    "reason": "Hollow Knight's settings file got one line for the voices, found by its name like the others; the rest is the launcher's part of the voices."
+   }
+  },
+  {
+   "id": "detailed",
+   "name": "Detailed shows the timings",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "in King's Pass the overlay listed FPS 119, main, render and GPU times, draw calls, triangles, CPU, GPU clock, RAM and battery",
+     "scope": "5d2218a3b5db0750"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "in Bone Bottom the overlay listed FPS 111, main, render and GPU times, draw calls, triangles, CPU, GPU clock, RAM and battery",
+     "scope": "5d2218a3b5db0750"
+    }
+   },
+   "still_holds": {
+    "digest": "42486709e297bbda02d129a194ddc476867fecfa2ed65c6315097938ddc75937",
+    "reason": "Hollow Knight's settings file got one line for the voices, found by its name like the others; the rest is the launcher's part of the voices."
+   }
+  },
+  {
+   "id": "off",
+   "name": "Off shows nothing",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "no overlay on the title and in King's Pass",
+     "scope": "4ce84e329006f9b6"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "no overlay on the title and in Bone Bottom",
+     "scope": "4ce84e329006f9b6"
+    }
+   },
+   "still_holds": {
+    "digest": "42486709e297bbda02d129a194ddc476867fecfa2ed65c6315097938ddc75937",
+    "reason": "Hollow Knight's settings file got one line for the voices, found by its name like the others; the rest is the launcher's part of the voices."
+   }
+  }
+ ]
+}

@@ -1,0 +1,121 @@
+{
+ "id": "save-marks",
+ "name": "Saves that tools were used in are remembered",
+ "sources": [
+  "tools/shared-patches/src/Saves/SaveMarks.cs",
+  "tools/shared-patches/src/Port/SaveMarksHost.cs",
+  "tools/hollow-knight-patches/src/saves/*.cs",
+  "tools/silksong-patches/src/saves/*.cs",
+  "tools/mod-weaver/Builtin.Saves.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs",
+  "tools/shared-patches/src/Mods/TweakController.cs",
+  "tools/shared-patches/src/Mods/TweakContracts.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs",
+  "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SaveSyncFiles.kt",
+  "tools/mod-weaver/Program.cs",
+  "tools/shared-patches/src/Mods/TweakSession.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
+  "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightTweakAdapter.cs",
+  "tools/silksong-patches/src/mods/SilksongTweakAdapter.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
+  "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
+  "tools/shared-patches/src/DsFrame/DsCommandFile.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/mod-weaver/Builtin.cs",
+  "tools/hollow-knight-patches/entrypoints.json",
+  "tools/silksong-patches/entrypoints.json"
+ ],
+ "checks": [
+  {
+   "id": "clean",
+   "name": "A save played without tools is clean",
+   "verified": {
+    "hollow-knight": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.5.12620",
+     "seen": "a new game played without tools was saved with the mark \"clean\"",
+     "scope": "88ecc231ddb75ffb"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "a new game played with every Mods row at its default was saved with the mark \"clean\"",
+     "scope": "88ecc231ddb75ffb"
+    }
+   }
+  },
+  {
+   "id": "marked",
+   "name": "One played with a tool or a changing test command is marked, and stays so",
+   "verified": {
+    "hollow-knight": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.5.12620",
+     "seen": "a save played with tools was marked, also after an app restart",
+     "scope": "7b167cba306b2f07"
+    },
+    "silksong": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.1.33502",
+     "seen": "a save played with tools was marked, also after an app restart",
+     "scope": "7b167cba306b2f07"
+    }
+   }
+  },
+  {
+   "id": "new-game",
+   "name": "newgame starts one in a free slot, and refuses a slot that holds a save, which stays as it was",
+   "commands": [
+    "newgame"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "newgame 3 was refused as that slot holds a save, which loaded afterwards; newgame 4 began a game in the free slot",
+     "scope": "2f288c89ea09d2b7"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "newgame refused slot 1 with its save, which loaded afterwards as it was, and had started it in a free slot before",
+     "scope": "2f288c89ea09d2b7"
+    }
+   },
+   "still_holds": {
+    "digest": "ec1c2aee6587446586b4c0d0842b00234ca13963ade3fa7f7cc98eaba6239df0",
+    "reason": "Whether a slot is free or holds a save is judged as before. New is that the start of a new game also forgets the benches of the old one, which cannot stop the game from starting."
+   }
+  },
+  {
+   "id": "load",
+   "name": "load opens the save of a slot from the title, and refuses an empty slot",
+   "commands": [
+    "load"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "At the title \"load 4\" was refused with \"slot 4 is empty\", and \"load 1\" opened that save in King's Pass.",
+     "scope": "1ce888ac79e52fa7"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "At the title \"load 4\" was refused with \"slot 4 is empty\", and \"load 1\" opened that save on its bench.",
+     "scope": "1ce888ac79e52fa7"
+    }
+   },
+   "still_holds": {
+    "digest": "ec1c2aee6587446586b4c0d0842b00234ca13963ade3fa7f7cc98eaba6239df0",
+    "reason": "Whether a slot is free or holds a save is judged as before. New is that the start of a new game also forgets the benches of the old one, which cannot stop the game from starting."
+   }
+  }
+ ]
+}

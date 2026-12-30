@@ -1,0 +1,137 @@
+{
+ "id": "touch-inventory",
+ "name": "Touch in the inventory on the main screen",
+ "sources": [
+  "tools/hollow-knight-patches/src/InventoryTouchInput.cs",
+  "tools/silksong-patches/src/InventoryTouchInput.cs",
+  "tools/shared-patches/src/Input/TwoTap.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs"
+ ],
+ "checks": [
+  {
+   "id": "select",
+   "name": "The first tap on an item only selects it, also when the game had selected it already",
+   "commands": [
+    "touch"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "the first tap on Mask Shards, selected already, only selected it, as did one on the Nail",
+     "scope": "1ade43c16beb78c3"
+    },
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "A tap on the Everbloom in the inventory moved the cursor to it and showed its name and text.",
+     "scope": "1ade43c16beb78c3"
+    }
+   },
+   "still_holds": {
+    "digest": "e405de7db7583ad2ee87405f6deb54208a75c11f9fc0d7e98180a41a3c0b8280",
+    "reason": "The touch code of the main screen only asks for the game manager in a way that logs no error while there is none; how a tap or a drag is judged did not change. The rest is the lower screen, the Mods rows and the test commands."
+   }
+  },
+  {
+   "id": "confirm",
+   "name": "The second tap on it confirms",
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "the second tap on Mask Shards confirmed it",
+     "scope": "bda2dd5520d21690"
+    },
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "A first tap on the Curveclaw selected it and a second tap equipped it in the red socket, read back with the crest command.",
+     "scope": "bda2dd5520d21690"
+    }
+   },
+   "still_holds": {
+    "digest": "e405de7db7583ad2ee87405f6deb54208a75c11f9fc0d7e98180a41a3c0b8280",
+    "reason": "The touch code of the main screen only asks for the game manager in a way that logs no error while there is none; how a tap or a drag is judged did not change. The rest is the lower screen, the Mods rows and the test commands."
+   }
+  },
+  {
+   "id": "pages",
+   "name": "A tap on a tab, or on Hollow Knight's arrows and page names, turns the page",
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "taps on both arrows and on both page names turned the page each time",
+     "scope": "6b658134141de05d"
+    },
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "Taps on the page icons at the top opened the Crest page and then the Map page.",
+     "scope": "6b658134141de05d"
+    }
+   },
+   "still_holds": {
+    "digest": "e405de7db7583ad2ee87405f6deb54208a75c11f9fc0d7e98180a41a3c0b8280",
+    "reason": "The touch code of the main screen only asks for the game manager in a way that logs no error while there is none; how a tap or a drag is judged did not change. The rest is the lower screen, the Mods rows and the test commands."
+   }
+  },
+  {
+   "id": "map-zoom",
+   "name": "Two taps on an area in Hollow Knight, one in Silksong as it has no highlight there, open its map",
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "the first tap chose the City of Tears, the second opened its map",
+     "scope": "adae11f00a4e4162"
+    },
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "A tap on an area of the inventory's map zoomed in, and the pad's B zoomed out again.",
+     "scope": "adae11f00a4e4162"
+    }
+   },
+   "still_holds": {
+    "digest": "e405de7db7583ad2ee87405f6deb54208a75c11f9fc0d7e98180a41a3c0b8280",
+    "reason": "The touch code of the main screen only asks for the game manager in a way that logs no error while there is none; how a tap or a drag is judged did not change. The rest is the lower screen, the Mods rows and the test commands."
+   }
+  },
+  {
+   "id": "map-drag",
+   "name": "A drag moves the opened map and is never a tap",
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "a drag moved the opened map and nothing was chosen",
+     "scope": "2638abfe493e4649"
+    },
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "A swipe over the zoomed map moved it by the same distance as the finger.",
+     "scope": "2638abfe493e4649"
+    }
+   },
+   "still_holds": {
+    "digest": "e405de7db7583ad2ee87405f6deb54208a75c11f9fc0d7e98180a41a3c0b8280",
+    "reason": "The touch code of the main screen only asks for the game manager in a way that logs no error while there is none; how a tap or a drag is judged did not change. The rest is the lower screen, the Mods rows and the test commands."
+   }
+  },
+  {
+   "id": "journal-row",
+   "name": "A tap on a row of the journal scrolls to it",
+   "only_in": "hollow-knight",
+   "reason": "Silksong's journal is a grid whose entries are selected like every other item, which the select check covers.",
+   "looked_at": "InventoryItemManager and the journal pane in Assembly-CSharp of Silksong 1.1.33502",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "e33b221d72db510d"
+   }
+  }
+ ]
+}

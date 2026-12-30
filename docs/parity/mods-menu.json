@@ -1,0 +1,68 @@
+{
+ "id": "mods-menu",
+ "name": "The Mods menu",
+ "sources": [
+  "tools/shared-patches/src/Mods/Tweak*.cs",
+  "tools/shared-patches/src/Mods/PendingTweakTeardown.cs",
+  "tools/shared-patches/src/Mods/*TweakStore.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
+  "tools/silksong-patches/src/mods/SilksongNativeModsMenu.cs",
+  "tools/silksong-patches/src/mods/SilksongNativeMenuLifecycle.cs",
+  "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
+  "tools/shared-patches/src/Input/TwoTap.cs",
+  "tools/shared-patches/src/Input/TapLatch.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightTweakAdapter.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs",
+  "tools/silksong-patches/src/mods/SilksongTweakAdapter.cs",
+  "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs"
+ ],
+ "checks": [
+  {
+   "id": "opens",
+   "name": "Opens from the title and from pause, with pad and touch",
+   "commands": [
+    "mods"
+   ],
+   "verified": {}
+  },
+  {
+   "id": "stored",
+   "name": "Values are kept over a restart",
+   "commands": [
+    "mod",
+    "mods-list"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "run speed +50% was still set after the game was stopped, started again and the save loaded",
+     "scope": "1fee22b46b8de940"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "run speed +50% was still set after the game was stopped, started again and the save loaded",
+     "scope": "1fee22b46b8de940"
+    }
+   },
+   "still_holds": {
+    "digest": "886080993836fff445f3cfe97bb4233b4b53f911b3a179a0024be92551df9d21",
+    "reason": "The same code writes and reads the same file. New around it are save marks, the cursor and a VOICES button, which keeps nothing in that file."
+   }
+  },
+  {
+   "id": "reset",
+   "name": "Reset and leaving a save put the game's own values back",
+   "verified": {}
+  }
+ ]
+}

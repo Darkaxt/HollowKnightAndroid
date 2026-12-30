@@ -1,0 +1,81 @@
+{
+ "id": "game-files",
+ "name": "Getting the game",
+ "sources": [
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Depot*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Gog*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SetupActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/assets/profiles/*",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Steam*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/TokenStore.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/PortInterruption.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/BuildReset.kt"
+ ],
+ "checks": [
+  {
+   "id": "folder",
+   "name": "From a folder with the Windows or Linux files",
+   "verified": {
+    "hollow-knight": {
+     "commit": "4e92d061cf1f22a5809467fe9909604df041827e",
+     "game": "1.5.12620",
+     "seen": "the game was ported from a supplied folder, which was only read, and reached its title screen",
+     "scope": "edb26c0e59a2b9d6"
+    },
+    "silksong": {
+     "commit": "4e92d061cf1f22a5809467fe9909604df041827e",
+     "game": "1.0.29980",
+     "seen": "the game was ported from a supplied folder, which was only read, and reached its title screen",
+     "scope": "edb26c0e59a2b9d6"
+    }
+   }
+  },
+  {
+   "id": "steam",
+   "name": "Download from Steam",
+   "verified": {
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "the app downloaded the game from Steam with the player's own sign-in, and the port was made from these files",
+     "scope": "b7c6d316f9a5a36b"
+    },
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "the app downloaded the game from Steam with the player's own sign-in, and the port was made from these files",
+     "scope": "b7c6d316f9a5a36b"
+    }
+   }
+  },
+  {
+   "id": "gog-download",
+   "name": "Download from GOG",
+   "verified": {}
+  },
+  {
+   "id": "gog-installer",
+   "name": "From GOG's offline installer",
+   "verified": {
+    "silksong": {
+     "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+     "game": "1.1.33502",
+     "seen": "in the launcher's tests with a stand-in for the installer, only the game's files were unpacked from it, an interrupted unpacking redid only what was missing or short, and the installer of the other game was refused by name",
+     "scope": "e345a0d765176980"
+    },
+    "hollow-knight": {
+     "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+     "game": "1.5.12620",
+     "seen": "in the launcher's tests with a stand-in for the installer, the game's files were unpacked from it, and an installer without this game's own folder was refused with that reason",
+     "scope": "e345a0d765176980"
+    }
+   }
+  },
+  {
+   "id": "wrong-version",
+   "name": "A version that does not fit is refused with the reason",
+   "verified": {}
+  }
+ ]
+}

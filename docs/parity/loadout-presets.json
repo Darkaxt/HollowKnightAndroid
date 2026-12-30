@@ -1,0 +1,60 @@
+{
+ "id": "loadout-presets",
+ "name": "Presets for charms or tools",
+ "sources": [
+  "tools/hollow-knight-patches/src/lower/HkCharmPresets.cs",
+  "tools/hollow-knight-patches/src/lower/HkNativeCharmPresets.cs",
+  "tools/silksong-patches/src/dualscreen/DsLoadoutPresets.cs",
+  "tools/silksong-patches/src/dualscreen/SsNativeLoadoutPresets.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+  "tools/hollow-knight-patches/src/lower/HkCharmsScreen.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
+  "tools/silksong-patches/src/dualscreen/DsLoadoutActions.cs",
+  "tools/silksong-patches/src/dualscreen/DsLoadoutScreen.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightMainScreen.cs",
+  "tools/shared-patches/src/Mods/FrameSteps.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightModsRuntime.cs",
+  "tools/silksong-patches/src/mods/SilksongModsRuntime.cs"
+ ],
+ "checks": [
+  {
+   "id": "lower",
+   "name": "Store and use one on the lower page",
+   "commands": [
+    "preset=save",
+    "preset=load"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "presets 1 and 2 each brought their own tools back; away from a bench it said Rest at a bench",
+     "scope": "ba2214751af7bbf2"
+    }
+   }
+  },
+  {
+   "id": "native",
+   "name": "And in the game's own pane",
+   "commands": [
+    "preset",
+    "preset=pos",
+    "preset=step",
+    "preset=tree"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "0af9a70ff4f6acf689f8cb0f411c25d72051df9e",
+     "game": "1.5.12620",
+     "seen": "the selector stood beside the notches in the game's own Charms pane; switching worked with EQUIP ANYWHERE and was refused away from a bench",
+     "scope": "1a63d7bd86042a55"
+    }
+   }
+  }
+ ]
+}

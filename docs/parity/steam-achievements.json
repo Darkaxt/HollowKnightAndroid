@@ -1,0 +1,39 @@
+{
+ "id": "steam-achievements",
+ "name": "Achievements unlock on Steam",
+ "sources": [
+  "tools/shared-patches/src/Saves/*.cs",
+  "tools/hollow-knight-patches/src/saves/*.cs",
+  "tools/silksong-patches/src/saves/*.cs",
+  "tools/mod-weaver/Builtin.Achievements.cs",
+  "tools/mod-weaver/Program.cs",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Achievement*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SteamAchievements.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SteamSession.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherActivity.kt"
+ ],
+ "checks": [
+  {
+   "id": "record",
+   "name": "Awards in play and at a rest are recorded; tools are not",
+   "verified": {}
+  },
+  {
+   "id": "list",
+   "name": "Achievements on the account show as unlocked",
+   "verified": {}
+  },
+  {
+   "id": "read-only",
+   "name": "The read-only run names what the account has",
+   "verified": {}
+  },
+  {
+   "id": "send",
+   "name": "A clean award reaches Steam",
+   "verified": {}
+  }
+ ]
+}

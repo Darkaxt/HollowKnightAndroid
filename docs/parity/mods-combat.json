@@ -1,0 +1,568 @@
+{
+ "id": "mods-combat",
+ "name": "Mods: combat, assists and encounters",
+ "sources": [
+  "tools/hollow-knight-patches/src/mods/HollowKnightTweakAdapter.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs",
+  "tools/silksong-patches/src/mods/SilksongTweakAdapter.cs",
+  "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightCharmCosts.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightNotches.cs",
+  "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
+  "tools/mod-weaver/Builtin.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightExtraCheats.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightItemPicker.cs",
+  "tools/silksong-patches/src/mods/SilksongCheats.cs",
+  "tools/silksong-patches/src/mods/SilksongExtraCheats.cs",
+  "tools/silksong-patches/src/mods/SilksongItemPickers.cs",
+  "tools/shared-patches/src/Mods/CombatOverlay.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightEasyDeliveries.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
+  "tools/shared-patches/src/Mods/TweakController.cs",
+  "tools/shared-patches/src/Mods/TweakSession.cs",
+  "tools/shared-patches/src/Mods/TweakContracts.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
+  "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+  "tools/mod-weaver/Program.cs",
+  "tools/shared-patches/src/Mods/OneHitKills.cs",
+  "tools/shared-patches/src/Saves/LiveSave.cs"
+ ],
+ "checks": [
+  {
+   "id": "damage-taken-vanilla",
+   "name": "Damage taken: normal",
+   "rows": [
+    "damage_received=vanilla"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "a hit by the game's own TakeDamage took health 5 to 4",
+     "scope": "465ed23b3dac2d79"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "a real hit took health from 5 to 4",
+     "scope": "465ed23b3dac2d79"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "damage-taken-no-mask-loss",
+   "name": "Damage taken: keep masks: a hit costs none",
+   "rows": [
+    "damage_received=no_mask_loss"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the same hit left health at 4",
+     "scope": "3383891b9527315e"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "a real hit left health at 4",
+     "scope": "3383891b9527315e"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "damage-taken-prevent-death",
+   "name": "Damage taken: prevent death: the last mask stays",
+   "rows": [
+    "damage_received=prevent_death"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "health 2, hit to 1, two more hits and a spike hit left it at 1",
+     "scope": "ad347369eef09f8e"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "health went 2 to 1 and stayed at 1 through two more hits and spikes",
+     "scope": "ad347369eef09f8e"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "damage-taken-invincible",
+   "name": "Damage taken: invincible: hits do nothing",
+   "rows": [
+    "damage_received=invincible"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "a hit and a spike hit left health at 4",
+     "scope": "3f673712c0507ab8"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "a real hit and spikes both left health at 4",
+     "scope": "3f673712c0507ab8"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "nail-damage",
+   "name": "Nail damage / needle damage",
+   "rows": [
+    "nail_damage"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "x3 took 3 instead of 1 from a Mossmir with 200 health",
+     "scope": "e92ffdefb8e7fbb4"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "on x3 the nail's damage in the game rose from 5 to 15, and back to 5 on x1",
+     "scope": "e92ffdefb8e7fbb4"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "Damage is multiplied as before; ONE-HIT KILLS, asked after it by a shared rule, changes nothing while off. Save states, save marks, voices and achievements do not touch a hit."
+   }
+  },
+  {
+   "id": "damage-cap",
+   "name": "Damage cap",
+   "rows": [
+    "damage_cap"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "A hit of 2 masks took health from 5 to 3 with the row off and from 5 to 4 with it on.",
+     "scope": "ae73388e065cb13b"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "A hit of 2 masks took health from 5 to 3 with the row off and from 5 to 4 with it on.",
+     "scope": "ae73388e065cb13b"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "one-hit-kills",
+   "name": "One-hit kills: off, or regular enemies while bosses keep their health",
+   "rows": [
+    "one_hit_kills=off",
+    "one_hit_kills=on"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "With \"on\" an enemy set to 199 health died of a damage-1 hit, and one set to 200 only lost 1; with \"off\" both lost 1.",
+     "scope": "573a9a79a7a8b941"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "With \"on\" an enemy set to 199 health died of a damage-1 hit, and one set to 200 only lost 1; with \"off\" both lost 1.",
+     "scope": "573a9a79a7a8b941"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The rule for ONE-HIT KILLS is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices and the award of achievements."
+   }
+  },
+  {
+   "id": "one-hit-kills-bosses",
+   "name": "One-hit kills: bosses too",
+   "rows": [
+    "one_hit_kills=bosses_too"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "With \"bosses too\" enemies set to 200 and to 900 health died of one hit of damage 1.",
+     "scope": "33a7b245242317e3"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "With \"bosses too\" enemies set to 200 and to 900 health died of one hit of damage 1.",
+     "scope": "33a7b245242317e3"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The rule for ONE-HIT KILLS is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices and the award of achievements."
+   }
+  },
+  {
+   "id": "quick-attacks",
+   "name": "Quick attacks",
+   "rows": [
+    "quick_attacks"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "The time between two strokes was 0.41 s with the row off, 0.01 s with it on, and 0.41 s after switching it off again.",
+     "scope": "0005c3e38a1b49da"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "The time between two strokes was 0.41 s with the row off, 0.01 s with it on, and 0.41 s after switching it off again.",
+     "scope": "0005c3e38a1b49da"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "all-damage",
+   "name": "All damage",
+   "rows": [
+    "all_damage"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "x5 took 5 instead of 1 from the same enemy",
+     "scope": "2459f7daa57ab85c"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "x5 took 5 instead of 1 from a Climber with 200 health",
+     "scope": "2459f7daa57ab85c"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "Damage is multiplied as before; ONE-HIT KILLS, asked after it by a shared rule, changes nothing while off. Save states, save marks, voices and achievements do not touch a hit."
+   }
+  },
+  {
+   "id": "health-regen",
+   "name": "Health regeneration",
+   "rows": [
+    "health_regen"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "on fast, health rose from 2 to 5 within 14 seconds",
+     "scope": "30c9b0d165790dd2"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "on fast, health rose from 2 to 5 within 12 seconds",
+     "scope": "30c9b0d165790dd2"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "dash-invincibility",
+   "name": "Dash invincibility",
+   "rows": [
+    "dash_invincibility"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "Without the Shade Cloak a hit during the dash took health from 5 to 4 with the row off and left it at 5 with it on.",
+     "scope": "612512ca5c3edea2"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "A hit during the dash took health from 5 to 4 with the row off and left it at 4 with it on.",
+     "scope": "612512ca5c3edea2"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "no-hazard-damage",
+   "name": "No hazard damage",
+   "rows": [
+    "no_hazard_damage"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "on, spikes left health at 3; off, they took it to 2",
+     "scope": "bdbd9464bd8a9bb0"
+    },
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "Spikes took health from 4 to 3 with the row off and left it at 3 with it on; the Knight was put back both times.",
+     "scope": "bdbd9464bd8a9bb0"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "easy-deliveries",
+   "name": "Easy deliveries",
+   "rows": [
+    "easy_deliveries"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "off, a hit took the rasher from 98 to 97 and a break took them all; on, a hit and a break left 97",
+     "scope": "e12a10de74490f61"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "on, a real hit and travelling kept the Delicate Flower; off, travelling broke it",
+     "scope": "e12a10de74490f61"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "health-bars",
+   "name": "Enemy health bars",
+   "rows": [
+    "health_bars"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "on, a bar stood over a Bone Flyer with 20 health; off, there was none after the next hit",
+     "scope": "9022a45390a65e51"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "an enemy with 40 health showed a small bar above it after a hit, and none with the row off",
+     "scope": "9022a45390a65e51"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "boss-health-bars",
+   "name": "Boss health bars",
+   "rows": [
+    "boss_health_bars"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "an enemy raised to 200 health showed the large bar with its name and 199/200; off, none",
+     "scope": "ed2f4f111f361383"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "an enemy raised to 200 health showed the large bar with its name and 199/200",
+     "scope": "ed2f4f111f361383"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "damage-numbers",
+   "name": "Damage numbers",
+   "rows": [
+    "damage_numbers"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "on, -1 rose from the enemy that was hit; off, no number at the next hit",
+     "scope": "60fd58924beb7dda"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "a hit of 7 showed -7 beside the enemy, and nothing with the row off",
+     "scope": "60fd58924beb7dda"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "boss-retry",
+   "name": "Boss retry",
+   "rows": [
+    "boss_retry"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "with the row on and an enemy of 400 health in Crossroads_07 the test command die brought the hero back to life in Crossroads_07 at the place where the row had stored the state, not at the bench",
+     "scope": "88220ab6bc36dcdb"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "with the row on and an enemy of 400 health hit in Bone_02, a death brought Hornet back in Bone_02 and not at the bench in Bone Bottom",
+     "scope": "88220ab6bc36dcdb"
+    }
+   },
+   "still_holds": {
+    "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
+    "reason": "Storing and loading the state of the boss fight is the same code as in this build. New is only that a load notes the save as made with a tool before it starts, instead of afterwards."
+   }
+  },
+  {
+   "id": "rebirth-in-scene",
+   "name": "Rebirth in scene",
+   "rows": [
+    "rebirth_in_scene"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "died in Bone_02 with the last bench in Bone Bottom; after the respawn Hornet was back at the entrance of Bone_02, rebirths=1",
+     "scope": "cab42a2c4320061a"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "after a death in Crossroads_07 the Knight was back in that room by its left entrance; off, at the start of King's Pass",
+     "scope": "cab42a2c4320061a"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "unlimited-resource",
+   "name": "Unlimited Soul / unlimited Silk",
+   "rows": [
+    "unlimited_soul|unlimited_silk"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "silk went from 0 to 9 of 9 when switched on",
+     "scope": "9510caa99afe079a"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "Soul went from 0 to 99 within a second and stayed there",
+     "scope": "9510caa99afe079a"
+    }
+   },
+   "still_holds": {
+    "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "needolin-silk-regen",
+   "name": "Needolin Silk regeneration",
+   "rows": [
+    "needolin_silk_regen"
+   ],
+   "only_in": "silksong",
+   "reason": "Hollow Knight has no instrument that is played and could refill Soul.",
+   "looked_at": "HeroController and PlayerData, which know no such item in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "74298f38e7ea3bd9"
+   }
+  },
+  {
+   "id": "flea-games",
+   "name": "Lower targets for the Flea Festival",
+   "rows": [
+    "flea_games"
+   ],
+   "only_in": "silksong",
+   "reason": "Hollow Knight has no festival or other contest that is won by a score.",
+   "looked_at": "PlayerData, which has no score, record or target in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "a2e9df7f8d8c3088"
+   }
+  }
+ ]
+}

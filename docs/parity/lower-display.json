@@ -1,0 +1,139 @@
+{
+ "id": "lower-display",
+ "name": "The lower display",
+ "sources": [
+  "tools/shared-patches/src/DualScreen/*.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.DirectDisplay.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Util.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKLayout.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+  "tools/silksong-patches/src/dualscreen/DsTestCard.cs",
+  "tools/silksong-patches/src/dualscreen/DsProbe.cs",
+  "tools/depot-to-apk/shell/*.java",
+  "src/SilksongLauncher.Launcher/app/src/main/cpp/*",
+  "tools/shared-patches/src/Port/PortSettings.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/hollow-knight-patches/src/lower/HkShellPolicy.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Bottom.Layering.cs",
+  "tools/silksong-patches/src/dualscreen/DsHudLifecycle.cs",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
+  "tools/shared-patches/src/DsFrame/*.cs",
+  "tools/shared-patches/src/Port/ShaderWarmup.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkMainScreenFixes.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightMainScreen.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkHeroLight.cs"
+ ],
+ "checks": [
+  {
+   "id": "shows",
+   "name": "The lower screen shows the pages, and nothing when the setting is off",
+   "verified": {
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "with Dual screen on the lower screen showed the title art and in play the pages; with it off Android's own launcher stood there and nothing of the game",
+     "scope": "58d85ad96e85c9b8"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "with Dual screen on the lower screen showed the title art and in play the pages; with it off Android's own launcher stood there and nothing of the game",
+     "scope": "58d85ad96e85c9b8"
+    }
+   },
+   "still_holds": {
+    "digest": "7009af5b05a85166105ed0904d2b9b05039c7060229fdc3d3cd5495d59049206",
+    "reason": "Changed since: the Crest page, the Mods and Skins pages, skins after a death, masks, save marks, voices and replies of commands. None decides what the lower screen shows when."
+   }
+  },
+  {
+   "id": "pause",
+   "name": "Pausing shows the logo alone, and the page is back afterwards",
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the game's logo alone while paused, the map page afterwards",
+     "scope": "1a122d498fc0e81a"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "paused, the lower screen showed the logo alone, and the map page was back afterwards",
+     "scope": "1a122d498fc0e81a"
+    }
+   },
+   "still_holds": {
+    "digest": "7009af5b05a85166105ed0904d2b9b05039c7060229fdc3d3cd5495d59049206",
+    "reason": "The question whether the game is paused only moved to a place both screens read. The logo is the same; save marks, voices, rows and commands do not reach it."
+   }
+  },
+  {
+   "id": "return",
+   "name": "It comes back after another app was in front",
+   "verified": {
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "after going to the home screen and back, 10 times at the title and 10 times in play, the lower screen came back each time and took a tap; also after the display was off",
+     "scope": "17979a11b234f15f"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "after going to the home screen and back, 10 times at the title and 10 times in play, the lower screen came back each time and took a tap; also after the display was off",
+     "scope": "17979a11b234f15f"
+    }
+   },
+   "still_holds": {
+    "digest": "7009af5b05a85166105ed0904d2b9b05039c7060229fdc3d3cd5495d59049206",
+    "reason": "Changed since: the Crest page, the Mods and Skins pages, skins after a death, masks, save marks, voices and replies of commands. None decides what the lower screen shows when."
+   }
+  },
+  {
+   "id": "direct-present",
+   "name": "Direct present on and off, at the display's rate",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "with Direct present off and on the log named the setting, and both ran at 119 frames a second with none over 25 ms",
+     "scope": "63e509ffc4c27d88"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "with Direct present off and on the log named the setting, and both ran at 119 frames a second with none over 25 ms",
+     "scope": "63e509ffc4c27d88"
+    }
+   },
+   "still_holds": {
+    "digest": "7009af5b05a85166105ed0904d2b9b05039c7060229fdc3d3cd5495d59049206",
+    "reason": "Frames go to the display as before. The lower screen now waits for a steady surface, which is over before play; voices, save marks, rows and commands do not pace frames."
+   }
+  },
+  {
+   "id": "rooms",
+   "name": "It survives room changes, deaths and going back to the title",
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "rooms, eight deaths and the title kept the lower screen",
+     "scope": "105ae881e29b5f9b"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "it stayed right through room changes, five deaths and a start from the title",
+     "scope": "105ae881e29b5f9b"
+    }
+   }
+  }
+ ]
+}

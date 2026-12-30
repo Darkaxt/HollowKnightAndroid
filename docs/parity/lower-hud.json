@@ -1,0 +1,99 @@
+{
+ "id": "lower-hud",
+ "name": "The health display on the lower screen",
+ "sources": [
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Bottom.*.cs",
+  "tools/silksong-patches/src/dualscreen/DsHud*.cs",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+  "tools/shared-patches/src/Port/PortSettings.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
+  "tools/hollow-knight-patches/src/lower/HkShellPolicy.cs",
+  "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+  "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
+  "tools/silksong-patches/src/dualscreen/DsGameData.cs",
+  "tools/shared-patches/src/DualScreen/DirectDisplayPresentation.cs"
+ ],
+ "checks": [
+  {
+   "id": "live",
+   "name": "Health, Soul or Silk, and Geo or Rosaries follow the game",
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "masks, silk and the red tool on the lower screen followed hits, healing, binding and the tool worn",
+     "scope": "213de668d304576b"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "masks, Soul and 1057 Geo matched the game",
+     "scope": "213de668d304576b"
+    }
+   },
+   "still_holds": {
+    "digest": "1488a0b75f0e7d1e9291e2e7d43c8aa8e9e75b053815f9b16d8d0d4f4d66c24f",
+    "reason": "The health display is still the game's own, drawn on the screens by the same code and setting. What changed is the start of the lower screen, where the inventory's state is read, and how a Mods row or a test command tells the game of a lost or added mask."
+   }
+  },
+  {
+   "id": "top-off",
+   "name": "'Show health HUD on top screen' off: only on the lower screen",
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "the health display was on the lower screen only",
+     "scope": "852fc302dc5ff55a"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "with the setting off, masks, spool and tool icons stood on the lower screen only and the upper screen had no health display",
+     "scope": "852fc302dc5ff55a"
+    }
+   },
+   "still_holds": {
+    "digest": "de3bce6f70ef21001a3b49937a19e6cafbd94c4207f3d02551e551fafa2382f2",
+    "reason": "The game's own health display is drawn by the same code and setting. Changed since: the lower screen's start, how rows and commands report masks, save marks and voices."
+   }
+  },
+  {
+   "id": "top-on",
+   "name": "On: on both screens",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "with \"Show health HUD on top screen\" on and Dual screen on, the health row stood on the upper and on the lower screen at the same time",
+     "scope": "575602aacba2e16a"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "with \"Show health HUD on top screen\" on and Dual screen on, the health row stood on the upper and on the lower screen at the same time",
+     "scope": "575602aacba2e16a"
+    }
+   },
+   "still_holds": {
+    "digest": "de3bce6f70ef21001a3b49937a19e6cafbd94c4207f3d02551e551fafa2382f2",
+    "reason": "The game's own health display is drawn by the same code and setting. Changed since: the lower screen's start, how rows and commands report masks, save marks and voices."
+   }
+  },
+  {
+   "id": "dialogue",
+   "name": "Dialogue and tablets hide it as the game does",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "while Tiso spoke in Dirtmouth the lower screen showed the dialogue in place of the health display and pages, and both came back after the last line",
+     "scope": "8179f1147cac3de0"
+    }
+   }
+  }
+ ]
+}

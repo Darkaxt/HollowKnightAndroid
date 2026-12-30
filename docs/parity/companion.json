@@ -1,0 +1,99 @@
+{
+ "id": "companion",
+ "name": "L3 and R3 together switch the lower pages off and on",
+ "sources": [
+  "tools/shared-patches/src/DsFrame/DsCompanion.cs",
+  "tools/shared-patches/src/DsFrame/DsShell.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands.cs",
+  "tools/bepinex-shim/src/bepinex/ModMenu.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
+  "tools/shared-patches/src/DsFrame/DsConfig.cs",
+  "tools/shared-patches/src/DsFrame/DsInput.cs",
+  "tools/bepinex-shim/*Chainloader.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs"
+ ],
+ "checks": [
+  {
+   "id": "off",
+   "name": "Off leaves only the health display",
+   "commands": [
+    "companion=0"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "switched off the lower screen kept only the health display, also after quick changes between off and on",
+     "scope": "d0751dd90a6d6abf"
+    },
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "switched off the lower screen kept only the health display, also after quick changes between off and on",
+     "scope": "d0751dd90a6d6abf"
+    }
+   },
+   "still_holds": {
+    "digest": "b8bbe3cae0e38cc636e7b25bd5b0db137c91b797c41c9acfe568839b878ec1a2",
+    "reason": "Changed since: the Crest page, the Mods and Skins pages, skins after a death, masks, save marks, voices and replies of commands. None decides what the lower screen shows when."
+   }
+  },
+  {
+   "id": "on",
+   "name": "On brings the selected page back",
+   "commands": [
+    "companion=1",
+    "companion=config"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "switched on the page was back on the lower screen and took a tap, also after quick changes between off and on",
+     "scope": "6df69e69bea2cbc9"
+    },
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "switched on the page was back on the lower screen and took a tap, also after quick changes between off and on",
+     "scope": "6df69e69bea2cbc9"
+    }
+   },
+   "still_holds": {
+    "digest": "b8bbe3cae0e38cc636e7b25bd5b0db137c91b797c41c9acfe568839b878ec1a2",
+    "reason": "Changed since: the Crest page, the Mods and Skins pages, skins after a death, masks, save marks, voices and replies of commands. None decides what the lower screen shows when."
+   }
+  },
+  {
+   "id": "held",
+   "name": "Holding both switches once",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "holding both sticks for 1.5 seconds switched the lower pages off once, and holding them again switched them on once",
+     "scope": "5f6175177db7a747"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "holding both sticks for 1.5 seconds switched the lower pages off once with the health display left, and holding them again brought the map and the tabs back once",
+     "scope": "5f6175177db7a747"
+    }
+   },
+   "still_holds": {
+    "digest": "b8bbe3cae0e38cc636e7b25bd5b0db137c91b797c41c9acfe568839b878ec1a2",
+    "reason": "The sticks are read and timed as before; Hollow Knight's search for the pad also runs in a step of every frame. Save marks, voices, rows and commands do not read them."
+   }
+  },
+  {
+   "id": "plugin",
+   "name": "With a plugin that has a settings window the sticks open that window and leave the pages alone",
+   "verified": {}
+  }
+ ]
+}

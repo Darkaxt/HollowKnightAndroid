@@ -1,0 +1,41 @@
+{
+ "id": "diagnostics",
+ "name": "Diagnosis in the log",
+ "sources": [
+  "tools/shared-patches/src/Port/InputProbe.cs",
+  "tools/silksong-patches/src/TrapProbe.cs",
+  "tools/hollow-knight-patches/entrypoints.json",
+  "tools/silksong-patches/entrypoints.json"
+ ],
+ "checks": [
+  {
+   "id": "controller",
+   "name": "Reports of controller input",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "with the probe switched on by its file, the log named the active pad and each press and release of Start with its frame",
+     "scope": "f3cb33d7bec89d55"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "with the probe switched on by its file, the log named the active pad and each press and release of Start with its frame",
+     "scope": "f3cb33d7bec89d55"
+    }
+   }
+  },
+  {
+   "id": "traps",
+   "name": "Diagnosis of traps that stay out, off unless a file asks for it",
+   "only_in": "silksong",
+   "reason": "It examines BasicSpikes, the trap class of Silksong's Slab. Hollow Knight has no such class and no report of traps that stay out.",
+   "looked_at": "The list of classes in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+    "scope": "bac65735d0dc5485"
+   }
+  }
+ ]
+}

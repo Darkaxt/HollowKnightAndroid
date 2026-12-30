@@ -1,0 +1,69 @@
+{
+ "id": "page-inventory",
+ "name": "Lower page: inventory",
+ "sources": [
+  "tools/hollow-knight-patches/src/lower/HkInventoryScreen.cs",
+  "tools/hollow-knight-patches/src/lower/HkKnightPanel.cs",
+  "tools/silksong-patches/src/dualscreen/DsHornetPanel.cs",
+  "tools/silksong-patches/src/dualscreen/DsScreens.cs",
+  "tools/shared-patches/src/DsFrame/Ds[!CQ]*.cs",
+  "tools/shared-patches/src/DsFrame/DsCursor.cs",
+  "tools/shared-patches/src/DsFrame/DsConfig.cs",
+  "tools/shared-patches/src/DsFrame/IDsScreen.cs",
+  "tools/hollow-knight-patches/src/lower/HkSprites.cs",
+  "tools/silksong-patches/src/dualscreen/DsGameArt.cs",
+  "tools/silksong-patches/src/dualscreen/DsGameData.cs",
+  "tools/silksong-patches/src/dualscreen/DsCycle*.cs",
+  "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
+  "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs"
+ ],
+ "checks": [
+  {
+   "id": "items",
+   "name": "Everything owned, with counts and descriptions",
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "every collectable with counts, name and description",
+     "scope": "ccd0865e5ecc7421"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "abilities, keys, ore, eggs and relics with their counts, and the Shade Cloak's description",
+     "scope": "ccd0865e5ecc7421"
+    }
+   },
+   "still_holds": {
+    "digest": "6d73c041f03a95162ed6ad10f8000300a155358f4b30e055dde6b82067323cf6",
+    "reason": "These pages are the same. Changed since: the start of the lower screen, the Crest page, the Mods rows and the test commands with their help."
+   }
+  },
+  {
+   "id": "character",
+   "name": "The character's panel with its pieces",
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "needle, spool, rosaries and shards",
+     "scope": "dc7e33d32b2e2912"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "nail, mask and vessel pieces, spells, Nail Arts and Dream Nail",
+     "scope": "dc7e33d32b2e2912"
+    }
+   },
+   "still_holds": {
+    "digest": "6d73c041f03a95162ed6ad10f8000300a155358f4b30e055dde6b82067323cf6",
+    "reason": "These pages are the same. Changed since: the start of the lower screen, the Crest page, the Mods rows and the test commands with their help."
+   }
+  }
+ ]
+}

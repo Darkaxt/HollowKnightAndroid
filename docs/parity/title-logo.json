@@ -1,0 +1,37 @@
+{
+ "id": "title-logo",
+ "name": "The game's logo on the lower screen",
+ "sources": [
+  "tools/hollow-knight-patches/src/dualsouls/HkTitleLogoArt.cs",
+  "tools/silksong-patches/src/dualscreen/SsTitleLogoArt.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/shared-patches/src/DsFrame/DsLogoArt.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+  "tools/silksong-patches/src/dualscreen/DsHudLifecycle.cs"
+ ],
+ "checks": [
+  {
+   "id": "title",
+   "name": "At the title and on pause",
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the logo at the title and on pause",
+     "scope": "b1f81a7f30b6f38c"
+    },
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "At the title and on the profile screen the lower display showed the Hollow Knight logo with its ornaments, sharp and centred.",
+     "scope": "b1f81a7f30b6f38c"
+    }
+   },
+   "still_holds": {
+    "digest": "f0c38e27eb68033c6cea43fe075def8c3cad545a7557c19be3a8052169267255",
+    "reason": "The question whether the game is paused only moved to a place both screens read. The logo is the same; save marks, voices, rows and commands do not reach it."
+   }
+  }
+ ]
+}

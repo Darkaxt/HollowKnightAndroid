@@ -1,0 +1,386 @@
+{
+ "id": "mods-world",
+ "name": "Mods: world and saves",
+ "sources": [
+  "tools/hollow-knight-patches/src/mods/HollowKnightTweakAdapter.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs",
+  "tools/silksong-patches/src/mods/SilksongTweakAdapter.cs",
+  "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightCharmCosts.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightNotches.cs",
+  "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
+  "tools/mod-weaver/Builtin.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightExtraCheats.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightItemPicker.cs",
+  "tools/silksong-patches/src/mods/SilksongCheats.cs",
+  "tools/silksong-patches/src/mods/SilksongExtraCheats.cs",
+  "tools/silksong-patches/src/mods/SilksongItemPickers.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
+  "tools/shared-patches/src/Mods/TweakController.cs",
+  "tools/shared-patches/src/Mods/TweakSession.cs",
+  "tools/shared-patches/src/Mods/TweakContracts.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
+  "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+  "tools/mod-weaver/Program.cs",
+  "tools/shared-patches/src/Mods/TransitionTimer.cs",
+  "tools/shared-patches/src/Saves/LiveSave.cs",
+  "tools/mod-weaver/Builtin.Transitions.cs",
+  "tools/shared-patches/src/Mods/SpeedRule.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.cs",
+  "tools/silksong-patches/src/mods/SilksongNativeModsMenu.cs",
+  "tools/shared-patches/src/Saves/SaveMarks.cs",
+  "tools/hollow-knight-patches/src/saves/*.cs",
+  "tools/silksong-patches/src/saves/*.cs",
+  "tools/mod-weaver/Builtin.Saves.cs",
+  "tools/hollow-knight-patches/entrypoints.json",
+  "tools/silksong-patches/entrypoints.json",
+  "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightMainScreen.cs",
+  "tools/shared-patches/src/Mods/FrameSteps.cs"
+ ],
+ "checks": [
+  {
+   "id": "run-speed",
+   "name": "Run speed",
+   "rows": [
+    "run_speed"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "The hero covered 8.9 units in one second with the row off and 17.6 units with it at +100%, holding the same direction on the pad.",
+     "scope": "3045837af9af6a3c"
+    },
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "The hero covered 7.6 units in one second with the row off and 17.8 units with it at +100%, holding the same direction on the pad.",
+     "scope": "3045837af9af6a3c"
+    }
+   },
+   "still_holds": {
+    "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "fast-transitions",
+   "name": "Fast transitions",
+   "rows": [
+    "fast_transitions"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "the change from Moss Grotto to the Marrow took about 1.5 s with the row off and 1.05 s with it on, and at game speed x0.5 it took 2.5 s and 1.0 s",
+     "scope": "c46ba91e929616c1"
+    },
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "the change from King's Pass to Dirtmouth took about 2.0 s with the row off and 1.5 s with it on, and at game speed x0.5 it took 3.0 s and 1.5 s",
+     "scope": "c46ba91e929616c1"
+    }
+   },
+   "still_holds": {
+    "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+    "reason": "This row is the same. Changed since: masks, the Crest page, skins after a death, the menu, save states, save marks, voices and the award of achievements."
+   }
+  },
+  {
+   "id": "auto-map",
+   "name": "Auto map",
+   "rows": [
+    "auto_map"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "With the row on, two room changes added two rooms (mapped=2); with it off the count was 0 again.",
+     "scope": "082e4f841c900dd0"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "With the row on, two room changes added two rooms and one map; with it off nothing was added.",
+     "scope": "082e4f841c900dd0"
+    }
+   },
+   "still_holds": {
+    "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "innate-compass",
+   "name": "Innate compass",
+   "rows": [
+    "innate_compass"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "on, the Knight's place was on the map without the charm; off, it was not",
+     "scope": "e67d7f9361b8ddcd"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "without the Compass worn, no pin was on the lower map with the row off; with it on Hornet's pin was there, also after a page and a room change and on the game's own quick map",
+     "scope": "e67d7f9361b8ddcd"
+    }
+   },
+   "still_holds": {
+    "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "bench-teleport",
+   "name": "Bench teleport",
+   "rows": [
+    "bench_teleport"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+     "game": "1.5.12620",
+     "seen": "the list opened from the Mods menu by controller named King's Pass, and choosing it from Dirtmouth took the Knight there, also with Dual screen off",
+     "scope": "db818b5364d3157a"
+    },
+    "silksong": {
+     "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+     "game": "1.1.33502",
+     "seen": "the list opened from the Mods menu by controller named Bone Bottom, and choosing it from the Marrow took Hornet there, also with Dual screen off",
+     "scope": "db818b5364d3157a"
+    }
+   },
+   "still_holds": {
+    "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
+    "reason": "Since this build only the place of blue masks and the replies of two test commands changed, not the recorded benches or the journey."
+   }
+  },
+  {
+   "id": "secret-radar",
+   "name": "Secret radar",
+   "rows": [
+    "secret_radar"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "In Crossroads_07 the row on reported 2 marks and in King's Pass 7; off reported 0 in both.",
+     "scope": "1faae16b3860a9b1"
+    }
+   }
+  },
+  {
+   "id": "game-speed",
+   "name": "Game speed",
+   "rows": [
+    "game_speed"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.5.12620",
+     "seen": "one second of walking covered 8.96 units at normal speed and 17.76 at x2",
+     "scope": "b2741bb0c47603e8"
+    },
+    "silksong": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.1.33502",
+     "seen": "one second of walking covered 8.7 units at normal speed, 17.7 at x2 and 9.1 back at normal",
+     "scope": "b2741bb0c47603e8"
+    }
+   },
+   "still_holds": {
+    "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+    "reason": "Changed since: the voices with their button and a file beside a save state, save marks and the award of achievements. None of it sets the speed."
+   }
+  },
+  {
+   "id": "recall-slot",
+   "name": "Recall slot",
+   "rows": [
+    "recall_slot"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "slot 1 chosen and named by mark and recall",
+     "scope": "3a74e518ad2ffeb0"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "slot 1 chosen and used for the recall point",
+     "scope": "3a74e518ad2ffeb0"
+    }
+   },
+   "still_holds": {
+    "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "mark-recall",
+   "name": "Mark recall point",
+   "rows": [
+    "mark_recall"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "recall 1 marked in Tut_01",
+     "scope": "7ba09543a318b52c"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "recall 1 marked in Crossroads_01",
+     "scope": "7ba09543a318b52c"
+    }
+   },
+   "still_holds": {
+    "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "recall",
+   "name": "Recall",
+   "rows": [
+    "recall"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "recalled to slot 1 in this room",
+     "scope": "dfb524c45948f10d"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "returned to the marked place in this room after a dash",
+     "scope": "dfb524c45948f10d"
+    }
+   },
+   "still_holds": {
+    "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "state-slot",
+   "name": "Slot",
+   "rows": [
+    "state_slot"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "slot 2 was chosen, and saving, loading and deleting used it",
+     "scope": "f4d84795f1529b8c"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "slot 2 chosen, and used by saving, loading and deleting",
+     "scope": "f4d84795f1529b8c"
+    }
+   },
+   "still_holds": {
+    "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "save-to-slot",
+   "name": "Save to slot",
+   "rows": [
+    "save_to_slot"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.1.33502",
+     "seen": "stored in Bonetown with 5 white and 2 blue masks and 50 Rosaries; the save data had all of it again after loading",
+     "scope": "5e5b3f277117e5a2"
+    },
+    "hollow-knight": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.5.12620",
+     "seen": "stored on Dirtmouth's bench with 5 white and 2 blue masks and no Geo; the save data had all of it again after loading",
+     "scope": "5e5b3f277117e5a2"
+    }
+   },
+   "still_holds": {
+    "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
+    "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
+   }
+  },
+  {
+   "id": "load-from-slot",
+   "name": "Load from slot",
+   "rows": [
+    "load_from_slot"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "1017 rosaries went back to 1010",
+     "scope": "15075eccae45562c"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "1057 Geo went back to the stored 1050",
+     "scope": "15075eccae45562c"
+    }
+   }
+  },
+  {
+   "id": "delete-slot",
+   "name": "Delete slot",
+   "rows": [
+    "delete_slot"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "loading it afterwards was refused as empty",
+     "scope": "b0a99ea318aecc8d"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "deleted, and loading it afterwards was refused as empty",
+     "scope": "b0a99ea318aecc8d"
+    }
+   },
+   "still_holds": {
+    "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+    "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
+   }
+  }
+ ]
+}
