@@ -1517,45 +1517,17 @@ class SetupActivity : Activity() {
         }
         val tools = ToolchainFetcher.rootFor(this)
         val out = buildPaths.buildRoot
-        // A download goes to the app's own directory and never to a folder the
-        // user picked: the resume path deletes files it did not write (see
-        // DepotFetcher.dropUnwritten), which is only ever safe somewhere
-        // nothing else lives. A copy already on the device is built from the
-        // app's own directory too, and copied there first when it was chosen
-        // anywhere else -- or the copy that was interrupted is finished. An
-        // installer from GOG is unpacked into the app's own
-        // directory as well, and when one is chosen it is what the game is
-        // built from. One downloaded from GOG first is unpacked the same way.
-        val useGog = gog
-        val unpackFrom = if (download == null && !useGog) installerSource() else null
-        val unpackTo = if (unpackFrom != null || useGog) GogInstaller.target(this, profile) else null
-        val pendingCopy = if (unpackFrom == null && !useGog) DepotCopy.pending(this, profile) else null
-        val start = when {
-            download != null -> DepotLocation.downloadTarget(buildPaths)
-            unpackFrom != null || useGog -> unpackTo
-            pendingCopy != null -> pendingCopy.first
-            else -> depotDir
-        }
-        val staging = depotStagingDir
-        if (start == null || staging == null) {
-            say("No external storage to work in.")
-            return
-        }
-        if (download == null && !useGog && pendingCopy == null && unpackFrom == null && DepotFetcher.isInterrupted(start)) {
-            LauncherLog.log("depot: the download into $start did not finish, and there is no sign-in to finish it")
-            say("The download did not finish. Sign in to Steam to finish it.")
-            return
-        }
-        val copying = download == null && !useGog && unpackFrom == null && DepotCopy.isNeeded(this, profile, start)
-        val copyTo = if (copying) DepotCopy.target(this, profile, start) else null
-        if (copying && copyTo == null) {
-            say("No external storage to work in.")
-            return
+        val plan = when (val planned = SourcePreparation.plan(this, profile, buildPaths, download, gog)) {
+            is SourcePreparation.SourcePlan.Blocked -> {
+                say(planned.message)
+                return
+            }
+            is SourcePreparation.SourcePlan.Ready -> planned
         }
 
         // Two steps when the game is already in the app, three when it has to
         // be downloaded, copied or unpacked there first.
-        stepCount = if (download != null || copying || unpackFrom != null || useGog) 3 else 2
+        stepCount = plan.stepCount
         val toolsStep = stepCount - 1
         val buildStep = toolsStep + 1
 
@@ -1563,99 +1535,29 @@ class SetupActivity : Activity() {
         setBusy(true, "", -1f, "")
         startElapsedClock()
         portFinished = false
-        LauncherLog.log("depot: $start, data: ${PlayerImage.depotData(start)}")
+        LauncherLog.log("depot: ${plan.start}, data: ${PlayerImage.depotData(plan.start)}")
         // Nothing survives the process being reclaimed, and a screen that
         // sleeps is the most likely way for that to happen during a build
         // nobody is watching. This costs no permission.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         PortInterruption.begin(this, profile.displayName)
         scope.launch {
-            var depot: File = start
             try {
-                // Profile builds are assembled in a separate staging generation.
-                // Keep the current immutable generation launchable until publish
-                // atomically selects the verified replacement -- unless the
-                // game's files it reads are replaced below, which retires it.
-                //
-                // Before anything is touched. An install that reads its folder
-                // in place is copied at its next build, and one without the
-                // room for that must be told so while its build is still
-                // whole -- not after it has been taken apart.
-                if (copyTo != null && pendingCopy == null) {
-                    setBusy(true, "checking free space", -1f, "")
-                    val problem = withContext(Dispatchers.IO) {
-                        DepotCopy.problem(this@SetupActivity, profile, depot, Il2cppConverter.sourcesBytes(out))
-                    }
-                    if (problem != null) {
-                        LauncherLog.log("copy: refused before starting: $problem")
-                        throw java.io.IOException(problem)
-                    }
-                }
-                if (unpackFrom != null) {
-                    setBusy(true, "checking the installer and free space", -1f, "")
-                    val problem = withContext(Dispatchers.IO) {
-                        GogInstaller.problem(this@SetupActivity, profile, unpackFrom, Il2cppConverter.sourcesBytes(out))
-                    }
-                    if (problem != null) {
-                        LauncherLog.log("gog: refused before starting: $problem")
-                        throw java.io.IOException(problem)
-                    }
-                }
                 // ── Step 1: the game ──────────────────────────────────────
-                if (download != null && !DepotFetcher.isPresent(profile, depot)) {
-                    setStep(1, "Downloading game files from Steam")
-                    DepotFetcher.download(profile, download, depot, staging).collect { event ->
-                        when (event) {
-                            is DepotFetcher.Event.Progress ->
-                                setBusy(true, "", event.fraction, "${event.bytes / 1024 / 1024} MB")
-                            is DepotFetcher.Event.Status ->
-                                setBusy(true, "", -1f, event.message)
-                            DepotFetcher.Event.Done -> Unit
-                        }
-                    }
-                    // New game files, quite possibly a new version: nothing
-                    // built from the previous ones still counts.
-                    withContext(Dispatchers.IO) { BuildReset.clearGameDerived(out) }
-                }
-                if (copyTo != null) {
-                    setStep(1, "Copying the game files into the app")
-                    // First, not after: nothing built from the old files
-                    // counts once the copy is in, and the generated C++ is
-                    // 1.4 GB the copy can use. The free-space check counted it.
-                    withContext(Dispatchers.IO) { BuildReset.clearGameDerived(out) }
-                    DepotCopy.run(this@SetupActivity, buildPaths, depot)
-                        .collect { setBusy(true, it.step, it.fraction, it.detail) }
-                    depot = copyTo
-                }
-                var unpacking = unpackFrom
-                if (useGog) {
-                    setStep(1, "Downloading the game from GOG")
-                    GogFetcher.download(this@SetupActivity, profile)
-                        .collect { setBusy(true, it.step, it.fraction, it.detail) }
-                    val installer = withContext(Dispatchers.IO) { GogFetcher.downloaded(this@SetupActivity, profile) }
-                        ?: throw java.io.IOException("the download from GOG left no installer behind")
-                    val uri = Uri.fromFile(installer)
-                    // From here it is an installer like one the user picked,
-                    // and remembered as one: a port stopped after this point
-                    // unpacks it without downloading anything again.
-                    withContext(Dispatchers.IO) { GogInstaller.choose(this@SetupActivity, profile, uri) }
-                    readyToPortGog = false
-                    setBusy(true, "checking the installer and free space", -1f, "")
-                    val problem = withContext(Dispatchers.IO) {
-                        GogInstaller.problem(this@SetupActivity, profile, uri, Il2cppConverter.sourcesBytes(out))
-                    }
-                    if (problem != null) {
-                        LauncherLog.log("gog: refused before unpacking: $problem")
-                        throw java.io.IOException(problem)
-                    }
-                    unpacking = uri
-                }
-                if (unpacking != null) {
-                    setStep(1, "Unpacking the GOG installer")
-                    // First, for the same reasons as the copy above.
-                    withContext(Dispatchers.IO) { BuildReset.clearGameDerived(out) }
-                    GogInstaller.unpack(this@SetupActivity, profile, unpacking)
-                        .collect { setBusy(true, it.step, it.fraction, it.detail) }
+                val depot = when (
+                    val prepared = SourcePreparation.prepare(
+                        context = this@SetupActivity,
+                        profile = profile,
+                        buildPaths = buildPaths,
+                        plan = plan,
+                        out = out,
+                        onStep = ::setStep,
+                        onProgress = { sub, fraction, note -> setBusy(true, sub, fraction, note) },
+                        onGogChosen = { readyToPortGog = false },
+                    )
+                ) {
+                    is SourcePreparation.PreparedSource.Ready -> prepared.depot
+                    is SourcePreparation.PreparedSource.Failed -> throw prepared.cause
                 }
 
                 // Which engine follows the game: the Unity version in its
