@@ -95,7 +95,9 @@ namespace HollowKnightPatches.Lower
             }
             catch (Exception e) { Debug.LogWarning("[HkCharms] active preset not saved: " + e.Message); }
             if (!Exists(to)) return Save(to);
-            return Load(to, true);
+            string result;
+            Load(to, true, out result);
+            return result;
         }
 
         public static bool Exists(int preset)
@@ -115,20 +117,21 @@ namespace HollowKnightPatches.Lower
             return "Preset " + preset + " saved (" + pd.equippedCharms.Count + " charms)";
         }
 
-        public static string Load(int preset) { return Load(preset, false); }
+        /// <summary>QA: equips a preset; false when it was refused or not put on whole.</summary>
+        public static bool Load(int preset, out string result) { return Load(preset, false, out result); }
 
-        static string Load(int preset, bool inPane)
+        static bool Load(int preset, bool inPane, out string result)
         {
             var pd = PlayerData.instance;
             var gm = GameManager.UnsafeInstance;
             var hero = HeroController.UnsafeInstance;
-            if (!HollowKnightMainScreen.InGame || pd == null || gm == null || hero == null || pd.equippedCharms == null) return "Load a save first";
-            if (!ReferenceEquals(gm.playerData, pd)) return "Unavailable";
-            string reason = inPane ? null : BlockReason(pd);
-            if (reason != null) return reason;
-            if (preset < 1 || preset > Count) return "No such preset";
+            if (!HollowKnightMainScreen.InGame || pd == null || gm == null || hero == null || pd.equippedCharms == null) { result = "Load a save first"; return false; }
+            if (!ReferenceEquals(gm.playerData, pd)) { result = "Unavailable"; return false; }
+            result = inPane ? null : BlockReason(pd);
+            if (result != null) return false;
+            if (preset < 1 || preset > Count) { result = "No such preset"; return false; }
             string path = PathFor(Slot(pd), preset);
-            if (!File.Exists(path)) return "Preset " + preset + " is empty";
+            if (!File.Exists(path)) { result = "Preset " + preset + " is empty"; return false; }
 
             var wanted = new List<int>();
             foreach (string part in File.ReadAllText(path).Split(','))
@@ -138,7 +141,8 @@ namespace HollowKnightPatches.Lower
             }
 
             int skipped = 0;
-            bool writes = false;
+            bool writes = false, whole = false;
+            DualSouls.Saves.SaveMarks.EquipmentChanges();
             try
             {
                 HollowKnightInnateCharms.ReleaseAll(pd);   // chosen by the true costs
@@ -159,13 +163,16 @@ namespace HollowKnightPatches.Lower
                     writes = true;
                 }
                 gm.RefreshOvercharm();
+                whole = true;
             }
             catch (Exception e)
             {
                 Debug.LogWarning("[HkCharms] preset " + (writes ? "partially applied: " : "rejected: ") + e.Message);
             }
             if (writes) TellTheGame(pd, hero);
-            return "Preset " + preset + " loaded" + (skipped > 0 ? ", " + skipped + " skipped" : "");
+            result = !whole ? "Preset " + preset + " could not be loaded"
+                : "Preset " + preset + " loaded" + (skipped > 0 ? ", " + skipped + " skipped" : "");
+            return whole;
         }
 
         static void TellTheGame(PlayerData pd, HeroController hero)

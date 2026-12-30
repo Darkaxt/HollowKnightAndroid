@@ -65,6 +65,7 @@ namespace DualSouls.Mods.Silksong
                 y = position.y,
                 z = position.z,
                 poisonHealth = hero.PoisonHealthCount,
+                blueMasks = SilksongHealthRow.BlueMaskOrder(game.playerData),
                 saveJson = saveJson,
             };
             string json = JsonUtility.ToJson(envelope);
@@ -118,6 +119,7 @@ namespace DualSouls.Mods.Silksong
                 Position = new Vector3(envelope.x, envelope.y, envelope.z),
                 NewData = true,
                 PoisonHealth = envelope.poisonHealth,
+                BlueMasks = envelope.blueMasks,
                 Completed = completed,
             });
         }

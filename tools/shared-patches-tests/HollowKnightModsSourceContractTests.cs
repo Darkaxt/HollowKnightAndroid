@@ -173,6 +173,36 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
+    public void AMaskAboveTheMaximumStaysOutOfTheRowInBothGames()
+    {
+        // #270: it hides itself only after a pause, so the redraw must not switch it on before.
+        Assert.Contains("ShowOwnPicture(machine, data.maxHealth);", Source("HollowKnightHealthRow.cs"), StringComparison.Ordinal);
+        Assert.Contains("SetPicture(mask, number == null || number.Value <= maximum);", Source("HollowKnightHealthRow.cs"), StringComparison.Ordinal);
+        Assert.Contains("ShowOwnPicture(mask, data.CurrentMaxHealth);", Source("SilksongHealthRow.cs"), StringComparison.Ordinal);
+        Assert.Contains("picture.enabled = number == null || number.Value <= maximum;", Source("SilksongHealthRow.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SilksongKeepsTheOrderOfTheBlueMasksInAState()
+    {
+        // #269
+        string travel = Source("SilksongGameplayFeatures.Travel.cs");
+        Assert.Contains("blueMasks = SilksongHealthRow.BlueMaskOrder(game.playerData),", travel, StringComparison.Ordinal);
+        Assert.Contains("BlueMasks = envelope.blueMasks,", travel, StringComparison.Ordinal);
+        Assert.Contains("Redraw(GameManager.instance, hero, BlueMasks, PoisonHealth)", Source("SilksongGameplayFeatures.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BothGamesTellWhenAPresetBeginsToChangeTheEquipment()
+    {
+        // #264: after the last refusal, before the first change; and a refusal is no "ok".
+        Assert.Matches(@"is empty""; return false; \}(?s:.*)SaveMarks\.EquipmentChanges\(\);\s+try\s+\{\s+HollowKnightInnateCharms\.ReleaseAll\(pd\);", Source("HkCharmPresets.cs"));
+        Assert.Matches(@"cannot be chosen""; return false; \}(?s:.*)SaveMarks\.EquipmentChanges\(\);\s+try\s+\{\s+if \(pd\.CurrentCrestID != data\.crest\)", Source("DsLoadoutPresets.cs"));
+        foreach (string name in new[] { "HKDualScreen.Commands.cs", "DualScreenV2.Commands.cs" })
+            Assert.Matches(@"Presets\.Load\(n, out said\) \? ""ok "" : ""error ""\) \+ said;", Source(name));
+    }
+
+    [Fact]
     public void TheFirstTapAfterTheControllerCountsInBothGames()
     {
         // #228: the hand-over was written once without anything that starts it.

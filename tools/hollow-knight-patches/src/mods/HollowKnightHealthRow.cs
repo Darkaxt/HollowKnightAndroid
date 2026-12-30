@@ -15,16 +15,19 @@ namespace DualSouls.Mods.HollowKnight
             if (data == null || cameras == null || cameras.hudCanvas == null) return;
             PlayMakerFSM[] machines = cameras.hudCanvas.GetComponentsInChildren<PlayMakerFSM>(true);
             foreach (PlayMakerFSM machine in machines)
-                if (machine.FsmName == "health_display") ShowOwnPicture(machine.transform);
+                if (machine.FsmName == "health_display") ShowOwnPicture(machine, data.maxHealth);
             // Each white mask compares itself with the health and the maximum again, as after a charm.
             PlayMakerFSM.BroadcastEvent("CHARM INDICATOR CHECK");
             ReplaceBlueMasks(data, machines);
         }
 
         // A mask that comes back empty only plays its clip: it expects the full picture to be off already.
-        static void ShowOwnPicture(Transform mask)
+        // One above the maximum stays out of the row: it only hides itself after a pause, and was seen until then (#270).
+        static void ShowOwnPicture(PlayMakerFSM machine, int maximum)
         {
-            SetPicture(mask, true);
+            Transform mask = machine.transform;
+            var number = machine.FsmVariables.FindFsmInt("Health Number");
+            SetPicture(mask, number == null || number.Value <= maximum);
             SetPicture(mask.Find("Idle"), false);
             SetPicture(mask.Find("Idle Hive"), false);
         }

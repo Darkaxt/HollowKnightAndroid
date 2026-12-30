@@ -48,6 +48,8 @@ namespace DualSouls.Saves
             Changes,
             /// <summary>Checks a lot first and often changes nothing.</summary>
             ChangesWhenOk,
+            /// <summary>Tells through <see cref="EquipmentChanges"/> when it begins, as it can also succeed in part.</summary>
+            ChangesWhenBegun,
         }
 
         /// <summary>
@@ -66,6 +68,7 @@ namespace DualSouls.Saves
                 "voice extras credits ending",
             },
             new[] { "crest equip", "charm equip" },
+            new[] { "preset load" },
             new[] { "dash state" });
 
         static readonly object Gate = new object();
@@ -84,6 +87,8 @@ namespace DualSouls.Saves
         static bool _sharedTooled, _sharedUnknown;
         // Tools at work: what changes meanwhile is their doing, also in the main menu.
         static int _running;
+        // A command of the kind ChangesWhenBegun is at work.
+        static bool _awaitsBeginning;
         static readonly HashSet<string> Pending = new HashSet<string>(StringComparer.Ordinal);
         static int _cleanLines;
         static string _file;
@@ -178,10 +183,22 @@ namespace DualSouls.Saves
             Effect effect = EffectOf(line);
             if (effect == Effect.None) return run(line);
             if (effect == Effect.Changes) ToolUsed("test command");
-            string reply = While("test command", () => run(line));
+            string reply;
+            lock (Gate) _awaitsBeginning = effect == Effect.ChangesWhenBegun;
+            try { reply = While("test command", () => run(line)); }
+            finally { lock (Gate) _awaitsBeginning = false; }
             if (effect == Effect.ChangesWhenOk && reply != null && reply.StartsWith("ok", StringComparison.Ordinal))
                 ToolUsed("test command");
             return reply;
+        }
+
+        /// <summary>
+        /// A preset is about to change what is worn, with every reason to refuse it behind it. By a test command
+        /// that marks the save; by the player in the game's own pages it does not.
+        /// </summary>
+        public static void EquipmentChanges()
+        {
+            lock (Gate) if (_awaitsBeginning) UsedNow();
         }
 
         static Effect EffectOf(string line)
@@ -197,11 +214,12 @@ namespace DualSouls.Saves
             return effect;
         }
 
-        static Dictionary<string, Effect> EffectsOf(string[] changing, string[] changingWhenOk, string[] reporting)
+        static Dictionary<string, Effect> EffectsOf(string[] changing, string[] changingWhenOk, string[] changingWhenBegun, string[] reporting)
         {
             var effects = new Dictionary<string, Effect>(StringComparer.Ordinal);
             foreach (string words in changing) effects.Add(words, Effect.Changes);
             foreach (string words in changingWhenOk) effects.Add(words, Effect.ChangesWhenOk);
+            foreach (string words in changingWhenBegun) effects.Add(words, Effect.ChangesWhenBegun);
             foreach (string words in reporting) effects.Add(words, Effect.None);
             return effects;
         }

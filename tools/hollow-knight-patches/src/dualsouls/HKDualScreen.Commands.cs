@@ -130,7 +130,11 @@ public partial class HKDualScreen
                 int n;
                 if (a.Length < 3 || !int.TryParse(a[2], out n)) return "error preset [pos x y | step N | save N | load N]";
                 if (a[1] == "save") return "ok " + HollowKnightPatches.Lower.HkCharmPresets.Save(n);
-                if (a[1] == "load") return "ok " + HollowKnightPatches.Lower.HkCharmPresets.Load(n);
+                if (a[1] == "load")
+                {
+                    string said;
+                    return (HollowKnightPatches.Lower.HkCharmPresets.Load(n, out said) ? "ok " : "error ") + said;
+                }
                 return "error preset [pos x y | step N | save N | load N]";
             }
             case "assists": return HollowKnightGameplayFeatures.DeathReport() + "\n" + HollowKnightCheats.AssistReport();

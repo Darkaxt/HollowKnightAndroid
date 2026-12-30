@@ -469,6 +469,41 @@ public sealed class SaveMarksTests : IDisposable
         Assert.Equal(expected, State(Write(1, line)));
     }
 
+    // #264: a preset marks from its first change on, whatever comes of it.
+    [Theory]
+    [InlineData("preset load 1", true, "ok Preset 1 loaded", "marked")]
+    [InlineData("PRESET load 1", true, "error Preset 1 could not be loaded", "marked")]
+    [InlineData("preset load 1", false, "error Preset 1 is empty", "clean")]
+    [InlineData("preset load 1", false, "error Rest at a bench", "clean")]
+    [InlineData("preset save 1", false, "ok Preset 1 saved (3 tools)", "clean")]
+    [InlineData("preset", false, "preset built=True active=1", "clean")]
+    public void A_preset_loaded_by_command_marks_once_it_changes_the_equipment(string line, bool begins, string reply, string expected)
+    {
+        _slot = 1;
+        byte[] during = null;
+        Assert.Equal(reply, SaveMarks.RunCommand(line, _ =>
+        {
+            Assert.Equal("clean", State(Write(1, "checked")));
+            if (begins) SaveMarks.EquipmentChanges();
+            during = Write(1, "during");
+            return reply;
+        }));
+        Assert.Equal(expected, State(during));
+        Assert.Equal(expected, State(Write(1, "after")));
+    }
+
+    [Fact]
+    public void A_preset_chosen_in_the_pages_marks_nothing_also_after_a_command()
+    {
+        _slot = 1;
+        SaveMarks.EquipmentChanges();
+        SaveMarks.RunCommand("preset load 1", _ => "error Preset 1 is empty");
+        SaveMarks.EquipmentChanges();
+        Assert.Throws<IOException>(() => SaveMarks.RunCommand("preset load 1", _ => throw new IOException("unreadable")));
+        SaveMarks.EquipmentChanges();
+        Assert.Equal("clean", State(Write(1, "played")));
+    }
+
     // #257: during it, and after it for what the game only saves later, such as at the end of the credits.
     [Theory]
     [InlineData("voice scene 48 next", "marked")]
