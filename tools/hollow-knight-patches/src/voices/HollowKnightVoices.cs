@@ -53,7 +53,7 @@ namespace DualSouls.Voices
         int _lastLogicalPage = -1;
         bool _paleCourtSheoPending;
         int _request;
-        bool _started, _held, _appPaused, _skipIntro;
+        bool _started, _held, _appPaused;
         VoiceEffect _effect = VoiceEffect.None;
         VoiceReverb _from, _now, _to;
         float _blend = 1f;
@@ -270,7 +270,6 @@ namespace DualSouls.Voices
         {
             if (_current != null) { Destroy(gameObject); return; }
             _current = this;
-            _skipIntro = PortSettings.GetBool("skip_intro", false);
             _settings = new VoiceSettings(Path.Combine(Path.Combine(Application.persistentDataPath, Folder), VoiceSettings.FileName));
             _scenePatcher = new VoiceScenePatcher(_scenes, _runtime);
             VoicePage.EnsureAttached(gameObject);
@@ -315,7 +314,7 @@ namespace DualSouls.Voices
             try
             {
                 string scene = SceneManager.GetActiveScene().name;
-                int gen = _current._scenes.OnOpeningBegin(scene, _current._skipIntro);
+                int gen = _current._scenes.OnOpeningBegin(scene);
                 if (gen > 0) _current.StartCoroutine(_current.PlayOpeningPoemDelayed(gen));
             }
             catch (Exception e) { HookFailed(e); }
@@ -325,7 +324,7 @@ namespace DualSouls.Voices
         {
             yield return new WaitForSeconds(VoiceScenes.OpeningPoemDelaySeconds);
             string scene = SceneManager.GetActiveScene().name;
-            if (_scenes.OnOpeningDelayElapsed(generation, scene, _skipIntro))
+            if (_scenes.OnOpeningDelayElapsed(generation, scene))
                 Play(VoiceScenes.OpeningPoemRecording, VoiceRooms.ForScene(scene), 0f);
         }
 
@@ -339,7 +338,7 @@ namespace DualSouls.Voices
         internal static bool HoldChainSequence()
         {
             if (_current == null) return false;
-            try { return _current._scenes.ShouldHoldChainSequence(IsPlaying, _current._skipIntro); }
+            try { return _current._scenes.ShouldHoldChainSequence(IsPlaying); }
             catch (Exception e) { HookFailed(e); return false; }
         }
 

@@ -18,37 +18,62 @@ namespace SharedPatches.Tests
         public void OpeningPoem_HoldsChainSequenceUntilPoemEnds()
         {
             var scenes = new VoiceScenes();
-            int gen = scenes.OnOpeningBegin("Opening_Sequence", false);
+            int gen = scenes.OnOpeningBegin("Opening_Sequence");
             Assert.True(gen > 0);
-            Assert.True(scenes.ShouldHoldChainSequence(false, false));
+            Assert.True(scenes.ShouldHoldChainSequence(false));
 
-            Assert.True(scenes.OnOpeningDelayElapsed(gen, "Opening_Sequence", false));
-            Assert.True(scenes.ShouldHoldChainSequence(true, false));
-            Assert.False(scenes.ShouldHoldChainSequence(false, false));
+            Assert.True(scenes.OnOpeningDelayElapsed(gen, "Opening_Sequence"));
+            Assert.True(scenes.ShouldHoldChainSequence(true));
+            Assert.False(scenes.ShouldHoldChainSequence(false));
         }
 
         [Fact]
         public void OpeningPoem_SkipCancelsPendingAndStopsVoice()
         {
             var scenes = new VoiceScenes();
-            int gen = scenes.OnOpeningBegin("Opening_Sequence", false);
+            int gen = scenes.OnOpeningBegin("Opening_Sequence");
             Assert.True(gen > 0);
 
             bool stopped = false;
             Assert.False(scenes.OnOpeningSkip(() => stopped = true));
             Assert.True(stopped);
-            Assert.False(scenes.OnOpeningDelayElapsed(gen, "Opening_Sequence", false));
-            Assert.False(scenes.ShouldHoldChainSequence(true, false));
+            Assert.False(scenes.OnOpeningDelayElapsed(gen, "Opening_Sequence"));
+            Assert.False(scenes.ShouldHoldChainSequence(true));
         }
 
         [Fact]
-        public void OpeningPoem_IntroSkipperLeavesNothingPlayingOrWaiting()
+        public void OpeningPoem_StartsAndHoldsTheSequence_AndASkipStopsBoth()
         {
             var scenes = new VoiceScenes();
-            Assert.Equal(0, scenes.OnOpeningBegin("Opening_Sequence", true));
-            Assert.False(scenes.ShouldHoldChainSequence(true, true));
-            Assert.False(scenes.OpeningPending);
+            int gen = scenes.OnOpeningBegin("Opening_Sequence");
+            Assert.True(scenes.OpeningPending);
+            Assert.True(scenes.OnOpeningDelayElapsed(gen, "Opening_Sequence"));
+            Assert.True(scenes.OpeningPlaying);
+            Assert.True(scenes.ShouldHoldChainSequence(true));
+
+            bool stopped = false;
+            Assert.False(scenes.OnOpeningSkip(() => stopped = true));
+            Assert.True(stopped);
             Assert.False(scenes.OpeningPlaying);
+            Assert.False(scenes.ShouldHoldChainSequence(true));
+        }
+
+        [Fact]
+        public void OpeningPoem_SceneChangeOrNewerOpeningCancelsTheWaitingPoem()
+        {
+            var scenes = new VoiceScenes();
+            Assert.Equal(0, scenes.OnOpeningBegin("Tutorial_01"));
+
+            int left = scenes.OnOpeningBegin("Opening_Sequence");
+            Assert.False(scenes.OnOpeningDelayElapsed(left, "Tutorial_01"));
+            scenes.ResetScene();
+            Assert.False(scenes.OnOpeningDelayElapsed(left, "Opening_Sequence"));
+            Assert.False(scenes.ShouldHoldChainSequence(true));
+
+            int older = scenes.OnOpeningBegin("Opening_Sequence");
+            int newer = scenes.OnOpeningBegin("Opening_Sequence");
+            Assert.False(scenes.OnOpeningDelayElapsed(older, "Opening_Sequence"));
+            Assert.True(scenes.OnOpeningDelayElapsed(newer, "Opening_Sequence"));
         }
 
         [Fact]

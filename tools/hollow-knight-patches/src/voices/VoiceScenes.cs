@@ -60,9 +60,9 @@ namespace DualSouls.Voices
             return false;
         }
 
-        public int OnOpeningBegin(string sceneName, bool skipIntroOnStartup)
+        public int OnOpeningBegin(string sceneName)
         {
-            if (skipIntroOnStartup || !string.Equals(sceneName, OpeningSceneName, StringComparison.Ordinal))
+            if (!string.Equals(sceneName, OpeningSceneName, StringComparison.Ordinal))
             {
                 CancelOpening();
                 return 0;
@@ -74,10 +74,10 @@ namespace DualSouls.Voices
             return _openingGeneration;
         }
 
-        public bool OnOpeningDelayElapsed(int generation, string sceneName, bool skipIntroOnStartup)
+        public bool OnOpeningDelayElapsed(int generation, string sceneName)
         {
             if (generation != _openingGeneration || !_openingPending || _openingSkipped ||
-                skipIntroOnStartup || !string.Equals(sceneName, OpeningSceneName, StringComparison.Ordinal))
+                !string.Equals(sceneName, OpeningSceneName, StringComparison.Ordinal))
             {
                 return false;
             }
@@ -94,9 +94,9 @@ namespace DualSouls.Voices
             return false;
         }
 
-        public bool ShouldHoldChainSequence(bool voiceStillPlaying, bool skipIntroOnStartup)
+        public bool ShouldHoldChainSequence(bool voiceStillPlaying)
         {
-            if (skipIntroOnStartup || _openingSkipped)
+            if (_openingSkipped)
             {
                 CancelOpening();
                 return false;
