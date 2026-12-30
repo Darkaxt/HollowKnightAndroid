@@ -139,7 +139,7 @@ namespace DualSouls.Skins.Silksong.Runtime
         internal bool DeathTargetsAvailable(HeroController hero, GameManager manager) => !disposed &&
             hero != null && manager != null && heroOwners != null && hudOwners != null &&
             ReferenceEquals(heroOwners.Hero, hero) && ReferenceEquals(ownerManager, manager) &&
-            collectionOwnerStamp != null && ownerRefresh.VisualCurrent;
+            collectionOwnerStamp != null && ownerRefresh.TargetsReady;
 
         public SilksongSkinRuntime()
         {

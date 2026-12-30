@@ -96,6 +96,7 @@ public static class DsGameArt
         _toolTween = null; _nextTweenSearch = 0f;
         System.Array.Clear(_toolRings, 0, _toolRings.Length); _nextRingSearch = 0f;
         _lockedSocket = null; _nextLockedSearch = 0f;
+        _nextSymbolSearch = 0f;
         _journalFrames = default(JournalFrames);
         _journalRule = default(JournalRule);
         _journalLocked = null; _nextJournalSearch = 0f;
@@ -247,18 +248,21 @@ public static class DsGameArt
     /// own, which is why there is nothing separate to look up for it.
     /// </summary>
     static readonly Dictionary<int, Sprite> _slotSymbols = new Dictionary<int, Sprite>();
-    static bool _slotSymbolsSearched;
+    static float _nextSymbolSearch;
 
     public static Sprite CrestSlotSymbol(ToolItemType type)
     {
         Sprite found;
         if (_slotSymbols.TryGetValue((int)type, out found) && found != null) return found;
-        if (_slotSymbolsSearched && _slotSymbols.Count > 0) return null;
+        // One search finds every type that is loaded. A type still missing is
+        // looked for again, but no more often than this.
+        if (Time.unscaledTime < _nextSymbolSearch) return null;
+        _nextSymbolSearch = Time.unscaledTime + 2f;
 
         try
         {
             var field = typeof(InventoryToolCrestSlot).GetField("slotTypeSprite", Priv);
-            if (field == null) { _slotSymbolsSearched = true; return null; }
+            if (field == null) { _nextSymbolSearch = float.PositiveInfinity; return null; }
 
             var slots = Resources.FindObjectsOfTypeAll<InventoryToolCrestSlot>();
             for (int i = 0; i < slots.Length; i++)
@@ -278,11 +282,9 @@ public static class DsGameArt
                               SafeType(slot) + ")");
                 }
             }
-            if (_slotSymbols.Count > 0) _slotSymbolsSearched = true;
         }
         catch (System.Exception e)
         {
-            _slotSymbolsSearched = true;
             Debug.LogWarning("[DualScreen] crest slot symbols unavailable: " + e.Message);
         }
 

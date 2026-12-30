@@ -1353,22 +1353,30 @@ namespace DualSouls.Mods.Silksong
             if (current._nativeOpen) return "error a Mods/Skins menu is already open";
             GameObject entry = route == 0 ? binding.ModsEntryRoot : binding.SkinsEntryRoot;
             if (entry == null) return "error entry not bound";
-            if (entry.activeInHierarchy) { current.OpenEntry(route); return "ok"; }
+            bool shown = entry.activeInHierarchy;
+            if (shown && OptionsSettled(binding.Ui)) { current.OpenEntry(route); return "ok"; }
             // The entries live on the Options screen; go there the way a player would.
-            binding.Ui.UIGoToOptionsMenu();
+            if (!shown) binding.Ui.UIGoToOptionsMenu();
             current.StartCoroutine(current.OpenWhenEntryShown(entry, route, current._bindingGeneration));
             return "ok via options";
+        }
+
+        // While Options is still being shown the game has yet to place its own cursor there. A page opened
+        // before that is left with the cursor on a hidden Options entry, out of the controller's reach (#159).
+        static bool OptionsSettled(UIManager ui)
+        {
+            return ui.menuState == MainMenuState.OPTIONS_MENU && !ui.IsFadingMenu;
         }
 
         IEnumerator OpenWhenEntryShown(GameObject entry, int route, int generation)
         {
             float until = Time.unscaledTime + 5f;
             while (Time.unscaledTime < until && generation == _bindingGeneration && entry != null &&
-                   (!entry.activeInHierarchy || _lifecycle.Transitioning))
+                   (!entry.activeInHierarchy || _lifecycle.Transitioning || !OptionsSettled(_ui)))
                 yield return null;
-            if (generation != _bindingGeneration || entry == null || !entry.activeInHierarchy)
+            if (generation != _bindingGeneration || entry == null || !entry.activeInHierarchy || !OptionsSettled(_ui))
             {
-                Debug.LogWarning("[Silksong Mods] command open: entry never became visible");
+                Debug.LogWarning("[Silksong Mods] command open: the Options page never settled");
                 yield break;
             }
             OpenEntry(route);
@@ -1546,6 +1554,7 @@ namespace DualSouls.Mods.Silksong
         {
             bool inFlightRead = false;
             bool confirming = _skinMutationInFlight;
+            bool opening = !_skinSessionLoaded;
             _skinSnapshotReady = false;
             try
             {
@@ -1612,6 +1621,12 @@ namespace DualSouls.Mods.Silksong
             {
                 if (!_skinSnapshotReady && _skinMenu != null && BindingIsAlive()) {
                     if (!inFlightRead) _skinMenu.SelectRow(_skinMenu.Rows.Count - 1);
+                    PaintSkins();
+                    if (_nativeOpen && _openRoute == NativeMenuRoute.Skins) FocusSkin();
+                }
+                else if (opening && _skinSnapshotReady && BindingIsAlive()) {
+                    // Only BACK could hold the cursor while the list was loading (#159).
+                    _skinMenu.SelectRow(0);
                     PaintSkins();
                     if (_nativeOpen && _openRoute == NativeMenuRoute.Skins) FocusSkin();
                 }

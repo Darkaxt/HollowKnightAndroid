@@ -390,6 +390,8 @@ namespace NativeMenuFixture.PROFILE.Engine
         public static UIManager instance;
         public Canvas UICanvas; public MenuScreen optionsMenuScreen;
         public GlobalEnums.UIState uiState = GlobalEnums.UIState.PAUSED;
+        public GlobalEnums.MainMenuState menuState = GlobalEnums.MainMenuState.PAUSE_MENU;
+        public bool IsFadingMenu { get; set; }
         public IEnumerator HideMenu(MenuScreen menu) { World.Hit("HideMenu"); yield return null; if (menu != null) menu.gameObject.SetActive(false); }
         public IEnumerator ShowMenu(MenuScreen menu) { World.Hit("ShowMenu"); if (menu != null) menu.gameObject.SetActive(true); yield return null; menu?.defaultHighlight?.Select(); }
         public void UIGoToGameOptionsMenu() { World.NativeGameActions++; }
@@ -473,6 +475,7 @@ namespace NativeMenuFixture.PROFILE.Engine.GlobalEnums
 {
     public enum GameState { INACTIVE, MAIN_MENU, LOADING, PLAYING }
     public enum UIState { PAUSED, PLAYING, MAIN_MENU, MAIN_MENU_HOME }
+    public enum MainMenuState { OPTIONS_MENU, PAUSE_MENU }
     public enum CancelAction { DoNothing, LeaveOptionsMenu, GoToPauseMenu }
 }
 namespace NativeMenuFixture.PROFILE.Engine.Events

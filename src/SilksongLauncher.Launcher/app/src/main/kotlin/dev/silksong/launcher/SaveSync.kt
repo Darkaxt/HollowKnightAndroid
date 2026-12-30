@@ -166,7 +166,9 @@ class SaveSync(
         private val withheld = sortedMapOf<Int, Withheld>()
         private var asked = false
         private var cancelled = false
-        private var refused = false
+
+        /** What the player kept from going up because the cloud was not looked at before playing. */
+        private val refused = mutableSetOf<Item>()
 
         /** An upload by hand of what the slots share, from a device without a save. It says nothing about the slots. */
         private var sharedOnly = false
@@ -198,7 +200,7 @@ class SaveSync(
                 val got = receive()
                 val sent = send()
                 val deleted = if (up) offerDeletions() else 0
-                if (failed == 0 && !cancelled && !refused && !sharedOnly) record.unchecked = false
+                if (failed == 0 && !cancelled && refused.isEmpty() && !sharedOnly) record.unchecked = false
                 record.save()
                 val waiting = notUploaded()
                 log("Cloud saves: $got down, $sent up, $deleted deleted, $failed failed, $waiting not uploaded, withheld $withheld")
@@ -215,8 +217,9 @@ class SaveSync(
         private fun notUploaded(): Int = items.count {
             // A download only leaves out a newer save of the cloud when the player kept the one here.
             val differs = it.step == Step.UPLOAD || it.step == Step.GONE_THERE || (!up && it.step == Step.DOWNLOAD)
-            it.local != null && differs && !SaveName.isCopy(it.name) &&
-                it !in handled && it !in conflicts && it.slot !in withheld
+            // A refused save counts by itself: its conflict can be settled, or only a copy of its slot withheld.
+            it.local != null && !SaveName.isCopy(it.name) &&
+                (it in refused || differs && it !in handled && it !in conflicts && it.slot !in withheld)
         }
 
         private fun leave(item: Item, why: String) {
@@ -352,8 +355,8 @@ class SaveSync(
             if (!up || manual || !record.unchecked || uploads.isEmpty()) return
             asked = true
             if (ask.uploadUnchecked(uploads.map { it.slot }.distinct().sorted())) return
+            refused += uploads
             uploads.clear()
-            refused = true
         }
 
         private suspend fun askAboutVersions() {

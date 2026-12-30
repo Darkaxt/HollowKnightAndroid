@@ -169,6 +169,7 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
         {
             _nextRefresh = Time.unscaledTime + 1f;
             Refresh(force: false);
+            FillMissingMarks();
         }
         _grid.Tick();
         _tween.Tick(dt);
@@ -270,6 +271,7 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
             try { art = crest != null ? crest.CrestSprite : null; } catch { }
             if (art != null)
             {
+                _crestImage.enabled = true;
                 _crestImage.sprite = art;
                 _crestImage.useSpriteMesh = true;
                 _crestImage.preserveAspect = true;
@@ -281,9 +283,10 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
             }
             else
             {
-                _crestImage.sprite = DsTheme.White;
-                _crestImage.useSpriteMesh = false;
-                _crestImage.color = DsTheme.Locked;
+                // A crest without art (e.g. story crests) draws nothing, as the
+                // game's own InventoryToolCrest leaves its SpriteRenderer empty.
+                _crestImage.sprite = null;
+                _crestImage.enabled = false;
             }
         }
     }
@@ -597,17 +600,7 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
         // found, since no field holds it. Until the atlas answers, the socket
         // draws nothing and the lookup retries -- the same as every other piece
         // of borrowed art here.
-        if (locked)
-        {
-            var glyph = DsGameArt.LockedSocketSymbol();
-            var mark = DsWidgets.Icon(holder, "locked", glyph, LockedGrey);
-            mark.preserveAspect = true;
-            if (glyph != null)
-                DsWidgets.FitInk(mark, glyph, size * LockedSymbol, size * LockedSymbol);
-            mark.color = LockedGrey;
-
-            return mark;
-        }
+        if (locked) return DrawMark(holder, size, LockedGrey, type, true);
 
         Sprite held = null;
         try { held = tool != null ? tool.InventorySpriteBase : null; } catch { }
@@ -618,19 +611,7 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
         // circle drawn around it reads as a socket that is somehow filled with
         // emptiness. Larger, too, because it is now the whole of what is there
         // rather than a mark inside a frame.
-        if (held == null)
-        {
-            var symbol = DsGameArt.CrestSlotSymbol(type);
-            var mark = DsWidgets.Icon(holder, "symbol", symbol, ringColour);
-            mark.preserveAspect = true;
-            if (symbol != null)
-                DsWidgets.FitInk(mark, symbol, size * EmptySymbol, size * EmptySymbol);
-            else
-                DsWidgets.Stretch(mark.rectTransform, size * (1f - EmptySymbol) * 0.5f);
-            mark.color = ringColour;
-
-            return mark;
-        }
+        if (held == null) return DrawMark(holder, size, ringColour, type, false);
 
         // Round, because the game's slots are round and a square frame around a
         // round icon reads as a different kind of thing. The ring's colour says
@@ -648,6 +629,57 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
         img.color = Color.white;
 
         return img;
+    }
+
+    struct SocketMark
+    {
+        public Image Image;
+        public float Size;
+        public Color Colour;
+        public ToolItemType Type;
+        public bool Locked;
+    }
+
+    /// <summary>Marks drawn before their glyph was loaded, on the page and on the picker's cards.</summary>
+    static readonly List<SocketMark> _missingMarks = new List<SocketMark>();
+
+    static Image DrawMark(RectTransform holder, float size, Color colour, ToolItemType type, bool locked)
+    {
+        var image = DsWidgets.Icon(holder, locked ? "locked" : "symbol", null, colour);
+        var mark = new SocketMark { Image = image, Size = size, Colour = colour, Type = type, Locked = locked };
+        if (!FillMark(mark))
+        {
+            image.enabled = false;
+            _missingMarks.Add(mark);
+        }
+        return image;
+    }
+
+    static bool FillMark(SocketMark mark)
+    {
+        var glyph = mark.Locked ? DsGameArt.LockedSocketSymbol() : DsGameArt.CrestSlotSymbol(mark.Type);
+        if (glyph == null) return false;
+        float fit = mark.Size * (mark.Locked ? LockedSymbol : EmptySymbol);
+        DsWidgets.FitInk(mark.Image, glyph, fit, fit);
+        mark.Image.color = mark.Colour;
+        mark.Image.enabled = true;
+        return true;
+    }
+
+    /// <summary>
+    /// Fills in glyphs that loaded after the page was drawn. In place, because
+    /// a rebuild would take the cursor off the socket the player is on. The
+    /// searches keep their own pace in DsGameArt.
+    /// </summary>
+    static void FillMissingMarks()
+    {
+        for (int i = _missingMarks.Count - 1; i >= 0; i--)
+        {
+            var image = _missingMarks[i].Image;
+            // A closed picker keeps its cards; nobody sees what they lack.
+            if (image != null && (!image.gameObject.activeInHierarchy || !FillMark(_missingMarks[i]))) continue;
+            _missingMarks.RemoveAt(i);
+        }
     }
 
     /// <summary>
@@ -932,7 +964,16 @@ public partial class DsLoadoutScreen : IDsScreen, IDsActionBar
 
     static string DsText(TeamCherry.Localization.LocalisedString s)
     {
-        try { return s.ToString(); } catch { return ""; }
+        try
+        {
+            // LocalisedString.ToString() returns "!!Sheet/Key!!" when empty or missing.
+            if (!s.Exists) return "";
+            string text = s.ToString();
+            if (string.IsNullOrWhiteSpace(text)) return "";
+            if (text.Length >= 4 && text.StartsWith("!!") && text.EndsWith("!!")) return "";
+            return text;
+        }
+        catch { return ""; }
     }
     // ── crest picker ────────────────────────────────────────────────────────
     //
