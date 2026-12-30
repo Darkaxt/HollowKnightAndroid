@@ -375,7 +375,11 @@ public partial class DualScreenV2
                 int n;
                 if (a.Length < 3 || !int.TryParse(a[2], out n)) return "error preset [pos x y | step N | save N | load N]";
                 if (a[1] == "save") return "ok " + DsLoadoutPresets.Save(n);
-                if (a[1] == "load") return "ok " + DsLoadoutPresets.Load(n);
+                if (a[1] == "load")
+                {
+                    string said;
+                    return (DsLoadoutPresets.Load(n, out said) ? "ok " : "error ") + said;
+                }
                 return "error preset [pos x y | step N | save N | load N]";
             }
             case "assists": return SilksongGameplayFeatures.DeathReport() + "\n" + SilksongCheats.AssistReport();

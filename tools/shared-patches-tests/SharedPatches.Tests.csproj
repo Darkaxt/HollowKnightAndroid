@@ -57,6 +57,8 @@
     <Content Include="../hollow-knight-patches/src/voices/VoiceExtrasHooks.cs" Link="source-contracts/VoiceExtrasHooks.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/mods/SilksongCheats.cs" Link="source-contracts/SilksongCheats.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/dualscreen/DsLoadoutScreen.cs" Link="source-contracts/DsLoadoutScreen.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../silksong-patches/src/dualscreen/DsLoadoutPresets.cs" Link="source-contracts/DsLoadoutPresets.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../hollow-knight-patches/src/lower/HkCharmPresets.cs" Link="source-contracts/HkCharmPresets.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/mods/SilksongHealthRow.cs" Link="source-contracts/SilksongHealthRow.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/mods/HollowKnightHealthRow.cs" Link="source-contracts/HollowKnightHealthRow.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.cs" Link="native-skin-contracts/HollowKnightNativeModsMenu.cs" CopyToOutputDirectory="PreserveNewest" />

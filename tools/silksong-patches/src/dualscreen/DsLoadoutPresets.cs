@@ -156,12 +156,11 @@ public static class DsLoadoutPresets
         return "Preset " + preset + " saved (" + tools + " tools)";
     }
 
-    public static string Load(int preset)
+    /// <summary>QA: equips a preset; false when it was refused or not put on whole.</summary>
+    public static bool Load(int preset, out string result)
     {
-        string result;
         bool changed;
-        TryLoad(preset, out result, out changed);
-        return result;
+        return TryLoad(preset, out result, out changed);
     }
 
     /// <summary>
@@ -190,6 +189,7 @@ public static class DsLoadoutPresets
 
         int skipped = 0;
         changed = true;
+        DualSouls.Saves.SaveMarks.EquipmentChanges();
         try
         {
             if (pd.CurrentCrestID != data.crest) ToolItemManager.SetEquippedCrest(data.crest);
