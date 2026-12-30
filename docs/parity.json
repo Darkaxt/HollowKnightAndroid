@@ -4143,6 +4143,22 @@
        "game": "1.5.12620",
        "seen": "Vengeful Spirit, Desolate Dive and Howling Wraiths each went from level 0 to 1",
        "scope": "361cdf752796c411"
+      },
+      "silksong": {
+       "commit": "a1cb8b06c580b48617ffc9c57ecc23b399a4737d",
+       "game": "1.0.29980",
+       "seen": "NEXT TOOL chose Silkspear, a silk skill, as the first of 65 tools, and UNLOCK TOOL changed it from locked to unlocked",
+       "scope": "361cdf752796c411"
+      }
+     },
+     "still_holds": {
+      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+      "reason": "Silksong's picker and unlock row are the same file as when they were seen, and the rows of the three spells did not change in Hollow Knight. The game unlocks a tool in the same way in 1.0.29980 and 1.1.33502: the saved entry and the message that the equipment changed are the same; the newer one only refreshes its list of items afterwards and tells the listeners from a copy of their list.",
+      "games": {
+       "silksong": [
+        "1.0.29980",
+        "1.1.33502"
+       ]
       }
      }
     },
@@ -4258,8 +4274,12 @@
       "ability_needolin"
      ],
      "only_in": "silksong",
-     "reason": "Hollow Knight has no ability of this kind that could be granted.",
-     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "reason": "Hollow Knight has no instrument to play. Its nearest ability is the Dream Nail, which has a row of its own there.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "7488bb03442afe84"
+     }
     },
     {
      "id": "ability-clawline",
@@ -4282,8 +4302,12 @@
       "ability_super_jump"
      ],
      "only_in": "silksong",
-     "reason": "Hollow Knight has no ability of this kind that could be granted.",
-     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620"
+     "reason": "Hollow Knight has no charged jump upwards. Its nearest ability is the Crystal Heart, a charged flight to the side, which has a row of its own there.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "b672128a2268548a"
+     }
     },
     {
      "id": "ability-crystal-heart",
@@ -4292,8 +4316,12 @@
       "ability_crystal_heart"
      ],
      "only_in": "hollow-knight",
-     "reason": "Silksong has no ability of this kind that could be granted.",
-     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502"
+     "reason": "Silksong has no charged flight to the side. Its nearest ability is Silk Soar, a charged jump upwards, which has a row of its own there.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "3e6410656bf5f273"
+     }
     },
     {
      "id": "ability-shade-cloak",
@@ -4330,8 +4358,12 @@
       "ability_dream_nail"
      ],
      "only_in": "hollow-knight",
-     "reason": "Silksong has no ability of this kind that could be granted.",
-     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502"
+     "reason": "Silksong has no Dream Nail. Its nearest ability is the Needolin, which has a row of its own there.",
+     "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "187b1ff8281d62c2"
+     }
     }
    ]
   },
@@ -4510,7 +4542,11 @@
      ],
      "only_in": "hollow-knight",
      "reason": "The recordings are of Hollow Knight's own lines. No recordings of Silksong's dialogue have been released that a player could bring.",
-     "looked_at": "The web, Nexus and Thunderstore on 28 December 2026, when Silksong 1.1.33502 was current: only wishes, and a sequel idea of the same team that is on hold"
+     "looked_at": "The web, Nexus and Thunderstore on 28 December 2026, when Silksong 1.1.33502 was current: only wishes, and a sequel idea of the same team that is on hold",
+     "reviewed": {
+      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "scope": "1754b191678115b7"
+     }
     }
    ]
   },
@@ -4672,12 +4708,38 @@
     {
      "id": "conflict",
      "name": "A question when both sides changed, and after a skipped check",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.5.12620",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a save changed on both sides was replaced on neither until the question was answered, and either answer won; after a failed or skipped look at the cloud the upload asked first each time",
+       "scope": "bcc0cfb2adbd42f4"
+      },
+      "silksong": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.1.33502",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a save changed on both sides was replaced on neither until the question was answered, and either answer won; after a failed or skipped look at the cloud the upload asked first each time",
+       "scope": "bcc0cfb2adbd42f4"
+      }
+     }
     },
     {
      "id": "marked",
      "name": "A marked or unknown save never goes up by itself",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.5.12620",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a marked save stayed on the device and went up only by hand after a yes; an unknown one stayed until the question about tools was answered; a clean save in another slot still went up",
+       "scope": "370051f4cb3168f5"
+      },
+      "silksong": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.1.33502",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a marked save stayed on the device and went up only by hand after a yes; an unknown one stayed until the question about tools was answered; a clean save in another slot still went up",
+       "scope": "370051f4cb3168f5"
+      }
+     }
     },
     {
      "id": "restore-points",
@@ -4693,12 +4755,38 @@
     {
      "id": "kept",
      "name": "A replaced save is kept and can be brought back",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.5.12620",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a save replaced by an upload or a download was kept, five for each slot and side, and a kept one was put back into the save folder while the one it replaced was kept too",
+       "scope": "f6e32188a76a63d1"
+      },
+      "silksong": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.1.33502",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a save replaced by an upload or a download was kept, five for each slot and side, and a kept one was put back into the save folder while the one it replaced was kept too",
+       "scope": "f6e32188a76a63d1"
+      }
+     }
     },
     {
      "id": "deleted",
      "name": "Nothing is deleted in the cloud without asking",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.5.12620",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a cleared slot left the cloud only after a yes and was kept first; a no was remembered, and nothing was deleted when the copy could not be kept or the whole folder was empty",
+       "scope": "2fd699b523c7c934"
+      },
+      "silksong": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.1.33502",
+       "seen": "in the launcher's tests with a stand-in for the cloud, a cleared slot left the cloud only after a yes and was kept first; a no was remembered, and nothing was deleted when the copy could not be kept or the whole folder was empty",
+       "scope": "2fd699b523c7c934"
+      }
+     }
     }
    ]
   },
@@ -4773,16 +4861,35 @@
     {
      "id": "folder",
      "name": "From a folder with the Windows or Linux files",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "4e92d061cf1f22a5809467fe9909604df041827e",
+       "game": "1.5.12620",
+       "seen": "the game was ported from a supplied folder, which was only read, and reached its title screen",
+       "scope": "edb26c0e59a2b9d6"
+      },
+      "silksong": {
+       "commit": "4e92d061cf1f22a5809467fe9909604df041827e",
+       "game": "1.0.29980",
+       "seen": "the game was ported from a supplied folder, which was only read, and reached its title screen",
+       "scope": "edb26c0e59a2b9d6"
+      }
+     }
     },
     {
      "id": "steam",
      "name": "Download from Steam",
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.1.33502",
-       "seen": "the files downloaded from Steam ported and ran",
+       "seen": "the app downloaded the game from Steam with the player's own sign-in, and the port was made from these files",
+       "scope": "b7c6d316f9a5a36b"
+      },
+      "hollow-knight": {
+       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "game": "1.5.12620",
+       "seen": "the app downloaded the game from Steam with the player's own sign-in, and the port was made from these files",
        "scope": "b7c6d316f9a5a36b"
       }
      }
@@ -4795,7 +4902,20 @@
     {
      "id": "gog-installer",
      "name": "From GOG's offline installer",
-     "verified": {}
+     "verified": {
+      "silksong": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.1.33502",
+       "seen": "in the launcher's tests with a stand-in for the installer, only the game's files were unpacked from it, an interrupted unpacking redid only what was missing or short, and the installer of the other game was refused by name",
+       "scope": "e345a0d765176980"
+      },
+      "hollow-knight": {
+       "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+       "game": "1.5.12620",
+       "seen": "in the launcher's tests with a stand-in for the installer, the game's files were unpacked from it, and an installer without this game's own folder was refused with that reason",
+       "scope": "e345a0d765176980"
+      }
+     }
     },
     {
      "id": "wrong-version",
@@ -4840,17 +4960,21 @@
      "name": "A port from the files to a running game",
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.1.33502",
-       "seen": "1.1.33502 ported from the Steam files in 23m 35s and ran",
+       "seen": "the files that the app had downloaded from Steam were ported on the device, and the game ran",
        "scope": "8cc6b2b0361686ee"
       },
       "hollow-knight": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "c639475169c592b484434463865412ef13b0425f",
        "game": "1.5.12620",
-       "seen": "The game ported from the folder on the device in 10 minutes 59 seconds with this build and reached the title screen and gameplay.",
+       "seen": "the files that the app had downloaded from Steam were ported on the device, and the game ran",
        "scope": "8cc6b2b0361686ee"
       }
+     },
+     "still_holds": {
+      "digest": "ad5e8d47d0e25950f15c41bd5efbb444a9e584ae6ee17b38b5cf3f81025d20a2",
+      "reason": "Only the cloud saves changed since: what an upload reports, and that an empty cloud is named as such. Nothing of the port is in that change."
      }
     },
     {
@@ -4863,9 +4987,15 @@
      "name": "After an update of the app only what changed is built",
      "verified": {
       "hollow-knight": {
-       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
        "game": "1.5.12620",
-       "seen": "After installing the new app over the old one, only the changed parts were built again and Hollow Knight finished in 10 minutes 49 seconds without a new conversion of the game files.",
+       "seen": "after the new app was installed the card said Update needed, and Resume build had the game ready in 7 minutes 16 seconds; it started six times out of six",
+       "scope": "7637026d23138e2e"
+      },
+      "silksong": {
+       "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+       "game": "1.1.33502",
+       "seen": "after the new app was installed the card said Update needed, and Resume build had the game ready in 7 minutes 21 seconds, where its first port had taken 23 minutes 35 seconds; it started six times out of six",
        "scope": "7637026d23138e2e"
       }
      }
@@ -5070,9 +5200,15 @@
      "name": "It installs over the last release, and both ported games start",
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
        "game": "1.1.33502",
-       "seen": "installed over the previous build, the ported game started",
+       "seen": "installed over the previous build the app kept the sign-in and all settings; after Resume build the game started six times out of six",
+       "scope": "b521355f97cff545"
+      },
+      "hollow-knight": {
+       "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+       "game": "1.5.12620",
+       "seen": "installed over the previous build the app kept the sign-in and all settings; after Resume build the game started six times out of six",
        "scope": "b521355f97cff545"
       }
      }
