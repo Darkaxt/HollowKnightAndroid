@@ -213,7 +213,7 @@ public static class SsNativeLoadoutPresets
         Step(1);
     }
 
-    static string Step(int d)
+    static bool Step(int d)
     {
         int c = DsLoadoutPresets.Count;
         int from = DsLoadoutPresets.Active;
@@ -231,7 +231,7 @@ public static class SsNativeLoadoutPresets
         }
         RefreshPane();
         ShowActive(true);
-        return _last;
+        return switched;
     }
 
     /// <summary>Re-read crest and tools from PlayerData, as the pane does when it is built.</summary>
@@ -262,7 +262,7 @@ public static class SsNativeLoadoutPresets
         {
             int d;
             if (!int.TryParse(a[2], out d)) return "error preset step N";
-            Step(d);
+            if (!Step(d)) return "error " + _last;
         }
         if (_btn == null) return "preset built=False active=" + DsLoadoutPresets.Active;
         if (a.Length >= 2 && a[1] == "tree")

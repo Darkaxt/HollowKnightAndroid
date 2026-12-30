@@ -38,6 +38,13 @@ namespace HollowKnightPatches.Lower
             if (gm == null || pd == null || HeroController.UnsafeInstance == null) return "Unavailable";
             if (gm.gameState != GlobalEnums.GameState.PLAYING || gm.IsInSceneTransition) return "Unavailable";
             if (gm.inventoryFSM != null && gm.inventoryFSM.ActiveStateName != "Closed") return "Close the inventory";
+            return PaneBlockReason(pd);
+        }
+
+        /// <summary>The part the game's own pane checks before it switches; a test command that switches there has to ask.</summary>
+        public static string PaneBlockReason(PlayerData pd)
+        {
+            if (pd == null) return "Unavailable";
             if (BossSequenceController.BoundCharms) return "Charms are bound";
             if (!pd.atBench && !DualSouls.Mods.HollowKnight.HollowKnightGameplayFeatures.EquipAnywhereActive) return RestAtBench;
             return null;
@@ -78,8 +85,9 @@ namespace HollowKnightPatches.Lower
         /// keep the current charms in the active preset, then equip <paramref name="to"/>.
         /// A preset never used before starts as a copy of the current charms.
         /// </summary>
-        public static string SwitchTo(int to)
+        public static string SwitchTo(int to, out bool switched)
         {
+            switched = false;
             var pd = PlayerData.instance;
             if (!HollowKnightMainScreen.InGame || pd == null || pd.equippedCharms == null) return "Load a save first";
             if (to < 1 || to > Count) return "No such preset";
@@ -94,9 +102,13 @@ namespace HollowKnightPatches.Lower
                 File.WriteAllText(path, to.ToString());
             }
             catch (Exception e) { Debug.LogWarning("[HkCharms] active preset not saved: " + e.Message); }
-            if (!Exists(to)) return Save(to);
+            if (!Exists(to))
+            {
+                switched = true;
+                return Save(to);
+            }
             string result;
-            Load(to, true, out result);
+            switched = Load(to, true, out result);
             return result;
         }
 

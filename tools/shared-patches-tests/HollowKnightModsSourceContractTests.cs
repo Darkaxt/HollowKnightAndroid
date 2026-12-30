@@ -200,6 +200,9 @@ public sealed class HollowKnightModsSourceContractTests
         Assert.Matches(@"cannot be chosen""; return false; \}(?s:.*)SaveMarks\.EquipmentChanges\(\);\s+try\s+\{\s+if \(pd\.CurrentCrestID != data\.crest\)", Source("DsLoadoutPresets.cs"));
         foreach (string name in new[] { "HKDualScreen.Commands.cs", "DualScreenV2.Commands.cs" })
             Assert.Matches(@"Presets\.Load\(n, out said\) \? ""ok "" : ""error ""\) \+ said;", Source(name));
+        // A refused step too. Hollow Knight's pane asks for the bench itself, so there the command has to.
+        Assert.Matches(@"said = HkCharmPresets\.PaneBlockReason\(PlayerData\.instance\);\s+if \(said != null \|\| !Step\(s, out said\)\) return ""error "" \+ said;", Source("HkNativeCharmPresets.cs"));
+        Assert.Contains("if (!Step(d)) return \"error \" + _last;", Source("SsNativeLoadoutPresets.cs"), StringComparison.Ordinal);
     }
 
     [Fact]

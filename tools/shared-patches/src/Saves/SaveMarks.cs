@@ -68,7 +68,7 @@ namespace DualSouls.Saves
                 "voice extras credits ending",
             },
             new[] { "crest equip", "charm equip" },
-            new[] { "preset load" },
+            new[] { "preset load", "preset step" },
             new[] { "dash state" });
 
         static readonly object Gate = new object();
