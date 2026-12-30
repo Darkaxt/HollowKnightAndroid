@@ -44,7 +44,8 @@ The workflow also refuses a commit whose build number (the number of commits) is
 ### Game versions
 
 - Hollow Knight: only 1.5.12620 has a profile. Other builds fail in bundle surgery with `FILE_HASH_MISMATCH`.
-- Silksong: 1.0.29980 is the build we test. Another build still ports when its Unity version has a registered engine. `BridgeSilksongNormalDeath` (skin rotation on death) must reproduce known bytes on 1.0.29980; on any other `Assembly-CSharp.dll` it is injected when the shape of `HeroController.Die` still matches, and otherwise skipped with a `WARNING` in the launcher log. If the mods woven afterwards break it, the game is staged again without it. An optional feature must never stop a port.
+- Silksong: 1.1.33502 is the build we test; 1.0.29980 still ports and is compiled and woven for every release. Another build still ports when its Unity version has a registered engine. `BridgeSilksongNormalDeath` (skin rotation on death) must reproduce known bytes on 1.0.29980; on any other `Assembly-CSharp.dll` it is injected when the shape of `HeroController.Die` still matches, and otherwise skipped with a `WARNING` in the launcher log. If the mods woven afterwards break it, the game is staged again without it. An optional feature must never stop a port.
+- `docs/parity.json` names the version of each game that evidence is about. What was seen in an earlier version of the game is entered with `--game-version` and counts only with `still-holds --earlier-game`, whose reason says that the row's code and the game's methods it uses are the same in both versions.
 - Fully supporting a new Silksong version means updating the pins in that step, the engine registry, `SilksongProfile` and the skin catalog. `tools/ci/compile_receipt.py` and `tools/silksong-patches/check.ps1` pin the SHA-256 of `BridgeSilksongNormalDeath.cs`: update both after every edit to it.
 
 ## The in-game command channel
@@ -77,7 +78,7 @@ Useful details:
 - Test with disposable saves. The commands change whichever save is loaded and protect no slot, so never run them on a save someone wants to keep. Commands that change a save also mark it as played with tools, and a marked save is not uploaded by itself. Hollow Knight saves are in the files root (`user2*`), Silksong's in `files/default`. Hollow Knight only writes a save at a bench or on quitting, so a force-stopped session looks like a lost save.
 - First run: choose the language, then confirm. Plain key events are ignored on that screen; tap it.
 - Injected key presses are often too short for the games' menus. Use `adb shell input keyevent --longpress`.
-- `input tap` cannot make a real touch on the lower screen or a two-finger one. Write the events to its touch device with `sendevent`; an interrupted two-finger touch and Back right after a lower touch are worth repeating after every touch or display change.
+- `input -d <display id> tap` touches the lower screen; `input tap` without a display reaches only the upper one. For two fingers, write the events to the touch device with `sendevent`; an interrupted two-finger touch and Back right after a lower touch are worth repeating after every touch or display change.
 - Silksong's opening scene refuses to pause until Hornet's first Bind. `travel Tut_01 right1` gets past it.
 - Folder picker: the storage root and Download itself cannot be selected, only folders inside them. Scroll the target up before tapping, because the "Use this folder" bar covers the bottom of the list.
 - `adb push` cannot create folders under `Android/data`: push to shared storage, then copy with `adb shell cp`.
