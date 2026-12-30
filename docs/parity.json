@@ -42,8 +42,8 @@
       }
      },
      "still_holds": {
-      "digest": "5a42ebad923992adc26c09ca8550cf53369d286b9e87bbbc4e6742c4f213c5bb",
-      "reason": "Only the cloud saves changed since: what an upload or a download reports and which files it holds back. The settings page, the start of the game, its log and the sign-in are not in that change."
+      "digest": "f8f5445649500926e6bd5483d38b40a584b346aaf4df00e5ba5f305ccb799c64",
+      "reason": "Changed since: cloud saves, voices and achievements. The switches are stored and written for the game as before, and the list of achievements, written after them, cannot stop a start."
      }
     }
    ]
@@ -141,6 +141,10 @@
        "seen": "only the frame rate (119) stood in the top right corner during the intro, on the title and in Bone Bottom",
        "scope": "34ca57da9c57d498"
       }
+     },
+     "still_holds": {
+      "digest": "42486709e297bbda02d129a194ddc476867fecfa2ed65c6315097938ddc75937",
+      "reason": "Hollow Knight's settings file got one line for the voices, found by its name like the others; the rest is the launcher's part of the voices."
      }
     },
     {
@@ -159,6 +163,10 @@
        "seen": "in Bone Bottom the overlay listed FPS 111, main, render and GPU times, draw calls, triangles, CPU, GPU clock, RAM and battery",
        "scope": "5d2218a3b5db0750"
       }
+     },
+     "still_holds": {
+      "digest": "42486709e297bbda02d129a194ddc476867fecfa2ed65c6315097938ddc75937",
+      "reason": "Hollow Knight's settings file got one line for the voices, found by its name like the others; the rest is the launcher's part of the voices."
      }
     },
     {
@@ -177,6 +185,10 @@
        "seen": "no overlay on the title and in Bone Bottom",
        "scope": "4ce84e329006f9b6"
       }
+     },
+     "still_holds": {
+      "digest": "42486709e297bbda02d129a194ddc476867fecfa2ed65c6315097938ddc75937",
+      "reason": "Hollow Knight's settings file got one line for the voices, found by its name like the others; the rest is the launcher's part of the voices."
      }
     }
    ]
@@ -208,6 +220,10 @@
        "seen": "on a main screen set to 1620x1080 the title and Bone Bottom filled the whole picture without bars",
        "scope": "e48a611830cf93e9"
       }
+     },
+     "still_holds": {
+      "digest": "24cec11b41fe61c9c5182ab5eaba1de06fc0e1dd7eb80531aa964b9cce107e78",
+      "reason": "Hollow Knight's settings file got one line for the voices, found by its name like the others; the rest is the launcher's part of the voices."
      }
     },
     {
@@ -226,6 +242,10 @@
        "seen": "on a main screen set to 1620x1080 the title and Bone Bottom kept 16:9 with black bars above and below",
        "scope": "6e113504573aa7fd"
       }
+     },
+     "still_holds": {
+      "digest": "24cec11b41fe61c9c5182ab5eaba1de06fc0e1dd7eb80531aa964b9cce107e78",
+      "reason": "Hollow Knight's settings file got one line for the voices, found by its name like the others; the rest is the launcher's part of the voices."
      }
     }
    ]
@@ -329,8 +349,8 @@
       }
      },
      "still_holds": {
-      "digest": "e7d70ca6adc422dc2bc4a55c888ba0ccfd5d74d365d137b66f87fc4f54700c14",
-      "reason": "The code that prepares the shaders is the same as in the build it was seen in. What changed is when the lower screen counts as ready, the lower pages and the test commands."
+      "digest": "cff1f4f5405283bc84948d8b83d1260adf04311b97d57caf414b3e505d679143",
+      "reason": "Changed since: the start of the lower screen, its pages, the test commands and the voices, which are off as delivered. None of them prepares shaders."
      }
     }
    ]
@@ -664,7 +684,7 @@
      "reason": "Silksong's journal is a grid whose entries are selected like every other item, which the select check covers.",
      "looked_at": "InventoryItemManager and the journal pane in Assembly-CSharp of Silksong 1.1.33502",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "e33b221d72db510d"
      }
     }
@@ -719,8 +739,8 @@
       }
      },
      "still_holds": {
-      "digest": "95526434a99a306a98676a33925c31f4d85eafd21033120ad980f676664495e9",
-      "reason": "Since these builds only the empty sockets of the Crest page, the cursor of the Mods and Skins pages, the choice of a skin after a death, blue masks and the replies of two test commands changed. When the lower screen appears, goes and comes back is decided as before."
+      "digest": "7009af5b05a85166105ed0904d2b9b05039c7060229fdc3d3cd5495d59049206",
+      "reason": "Changed since: the Crest page, the Mods and Skins pages, skins after a death, masks, save marks, voices and replies of commands. None decides what the lower screen shows when."
      }
     },
     {
@@ -741,8 +761,8 @@
       }
      },
      "still_holds": {
-      "digest": "95526434a99a306a98676a33925c31f4d85eafd21033120ad980f676664495e9",
-      "reason": "Whether the game is paused is asked with the same condition, which only moved to a place both screens read. What the lower screen shows then, and the logo, did not change; a new surface matters only when the app itself was left."
+      "digest": "7009af5b05a85166105ed0904d2b9b05039c7060229fdc3d3cd5495d59049206",
+      "reason": "The question whether the game is paused only moved to a place both screens read. The logo is the same; save marks, voices, rows and commands do not reach it."
      }
     },
     {
@@ -763,8 +783,8 @@
       }
      },
      "still_holds": {
-      "digest": "95526434a99a306a98676a33925c31f4d85eafd21033120ad980f676664495e9",
-      "reason": "Since these builds only the empty sockets of the Crest page, the cursor of the Mods and Skins pages, the choice of a skin after a death, blue masks and the replies of two test commands changed. When the lower screen appears, goes and comes back is decided as before."
+      "digest": "7009af5b05a85166105ed0904d2b9b05039c7060229fdc3d3cd5495d59049206",
+      "reason": "Changed since: the Crest page, the Mods and Skins pages, skins after a death, masks, save marks, voices and replies of commands. None decides what the lower screen shows when."
      }
     },
     {
@@ -785,8 +805,8 @@
       }
      },
      "still_holds": {
-      "digest": "95526434a99a306a98676a33925c31f4d85eafd21033120ad980f676664495e9",
-      "reason": "How frames are handed to the display did not change. The lower screen now waits until its surface stays the same before it draws, which is over before play and does not pace the frames."
+      "digest": "7009af5b05a85166105ed0904d2b9b05039c7060229fdc3d3cd5495d59049206",
+      "reason": "Frames go to the display as before. The lower screen now waits for a steady surface, which is over before play; voices, save marks, rows and commands do not pace frames."
      }
     },
     {
@@ -849,8 +869,8 @@
       }
      },
      "still_holds": {
-      "digest": "db1d81374bd7b9ec765934b39be8b78e3e490db66272f1698f9294080440bd56",
-      "reason": "Since these builds only the empty sockets of the Crest page, the cursor of the Mods and Skins pages, the choice of a skin after a death, blue masks and the replies of two test commands changed. When the lower screen appears, goes and comes back is decided as before."
+      "digest": "b8bbe3cae0e38cc636e7b25bd5b0db137c91b797c41c9acfe568839b878ec1a2",
+      "reason": "Changed since: the Crest page, the Mods and Skins pages, skins after a death, masks, save marks, voices and replies of commands. None decides what the lower screen shows when."
      }
     },
     {
@@ -875,8 +895,8 @@
       }
      },
      "still_holds": {
-      "digest": "db1d81374bd7b9ec765934b39be8b78e3e490db66272f1698f9294080440bd56",
-      "reason": "Since these builds only the empty sockets of the Crest page, the cursor of the Mods and Skins pages, the choice of a skin after a death, blue masks and the replies of two test commands changed. When the lower screen appears, goes and comes back is decided as before."
+      "digest": "b8bbe3cae0e38cc636e7b25bd5b0db137c91b797c41c9acfe568839b878ec1a2",
+      "reason": "Changed since: the Crest page, the Mods and Skins pages, skins after a death, masks, save marks, voices and replies of commands. None decides what the lower screen shows when."
      }
     },
     {
@@ -897,8 +917,8 @@
       }
      },
      "still_holds": {
-      "digest": "db1d81374bd7b9ec765934b39be8b78e3e490db66272f1698f9294080440bd56",
-      "reason": "The two sticks are read and timed as before. In Hollow Knight the search for the pad moved to a step that runs every frame as well; the rest is the start of the lower screen, the Mods rows and the test commands."
+      "digest": "b8bbe3cae0e38cc636e7b25bd5b0db137c91b797c41c9acfe568839b878ec1a2",
+      "reason": "The sticks are read and timed as before; Hollow Knight's search for the pad also runs in a step of every frame. Save marks, voices, rows and commands do not read them."
      }
     },
     {
@@ -933,15 +953,15 @@
      "name": "A tap on a tab slides to its page",
      "verified": {
       "hollow-knight": {
-       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.5.12620",
-       "seen": "a tap on the first tab of the lower screen went from the charms to the inventory page",
+       "seen": "after a walk through a door, a tap on the Charms tab opened the Charms page",
        "scope": "8a276007b955ca6f"
       },
       "silksong": {
-       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.1.33502",
-       "seen": "a tap on the first tab of the lower screen went from the Crest page to the inventory page",
+       "seen": "after a walk through a door, a tap on the Crest tab opened the Crest page",
        "scope": "8a276007b955ca6f"
       }
      },
@@ -990,8 +1010,8 @@
       }
      },
      "still_holds": {
-      "digest": "6ce8743e5bcb13fc7af9f759a3c74ca86b688237fe651d0593260a84dc7facb1",
-      "reason": "The type and the way it is fitted did not change. Texts only went away: Hollow Knight's button that said to rest at a bench, and in Silksong the placeholders of crests without a name."
+      "digest": "5e063120efca98fc37d98180c6d15ee63b9a35eaff48284d3e6bbfc07e5db9b5",
+      "reason": "The type and its fitting are the same. Texts only went away: the button that said to rest, and names of unnamed crests. Voices, save marks and commands add none there."
      }
     }
    ]
@@ -1055,8 +1075,8 @@
       }
      },
      "still_holds": {
-      "digest": "1488a0b75f0e7d1e9291e2e7d43c8aa8e9e75b053815f9b16d8d0d4f4d66c24f",
-      "reason": "The health display is still the game's own, drawn on the screens by the same code and setting. What changed is the start of the lower screen, where the inventory's state is read, and how a Mods row or a test command tells the game of a lost or added mask."
+      "digest": "de3bce6f70ef21001a3b49937a19e6cafbd94c4207f3d02551e551fafa2382f2",
+      "reason": "The game's own health display is drawn by the same code and setting. Changed since: the lower screen's start, how rows and commands report masks, save marks and voices."
      }
     },
     {
@@ -1077,8 +1097,8 @@
       }
      },
      "still_holds": {
-      "digest": "1488a0b75f0e7d1e9291e2e7d43c8aa8e9e75b053815f9b16d8d0d4f4d66c24f",
-      "reason": "The health display is still the game's own, drawn on the screens by the same code and setting. What changed is the start of the lower screen, where the inventory's state is read, and how a Mods row or a test command tells the game of a lost or added mask."
+      "digest": "de3bce6f70ef21001a3b49937a19e6cafbd94c4207f3d02551e551fafa2382f2",
+      "reason": "The game's own health display is drawn by the same code and setting. Changed since: the lower screen's start, how rows and commands report masks, save marks and voices."
      }
     },
     {
@@ -1126,8 +1146,8 @@
       }
      },
      "still_holds": {
-      "digest": "725db886fd998c7779481ae639b4da92afde8e0c06e35d88472a47d27fd0fa8b",
-      "reason": "Whether the game is paused is asked with the same condition, which only moved to a place both screens read. What the lower screen shows then, and the logo, did not change; a new surface matters only when the app itself was left."
+      "digest": "f0c38e27eb68033c6cea43fe075def8c3cad545a7557c19be3a8052169267255",
+      "reason": "The question whether the game is paused only moved to a place both screens read. The logo is the same; save marks, voices, rows and commands do not reach it."
      }
     }
    ]
@@ -1173,8 +1193,8 @@
       }
      },
      "still_holds": {
-      "digest": "3d360d94cc2b7bb6318967abea1482a8f063914bd2564690974de41a6b172ebe",
-      "reason": "The code of these pages did not change. What changed around them is the start of the lower screen, the Crest page, the Mods rows and the test commands."
+      "digest": "6d73c041f03a95162ed6ad10f8000300a155358f4b30e055dde6b82067323cf6",
+      "reason": "These pages are the same. Changed since: the start of the lower screen, the Crest page, the Mods rows and the test commands with their help."
      }
     },
     {
@@ -1195,8 +1215,8 @@
       }
      },
      "still_holds": {
-      "digest": "3d360d94cc2b7bb6318967abea1482a8f063914bd2564690974de41a6b172ebe",
-      "reason": "The code of these pages did not change. What changed around them is the start of the lower screen, the Crest page, the Mods rows and the test commands."
+      "digest": "6d73c041f03a95162ed6ad10f8000300a155358f4b30e055dde6b82067323cf6",
+      "reason": "These pages are the same. Changed since: the start of the lower screen, the Crest page, the Mods rows and the test commands with their help."
      }
     }
    ]
@@ -1232,11 +1252,21 @@
      "name": "Equip and unequip",
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.1.33502",
-       "seen": "Straight Pin put on and taken off, shown in its slot",
+       "seen": "on Bonetown's bench, EQUIP by touch put Threefold Pin in its slot, and UNEQUIP emptied it",
+       "scope": "cd2c332947e80106"
+      },
+      "hollow-knight": {
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+       "game": "1.5.12620",
+       "seen": "on the bench, EQUIP and UNEQUIP by touch put Wayward Compass on and took it off, notches 1, 2 and 1 of 3",
        "scope": "cd2c332947e80106"
       }
+     },
+     "still_holds": {
+      "digest": "c8b777b385331a0ccf66990632ed3bf4582309fb379a0c8f075da44afbde3d90",
+      "reason": "Changed since: a file for the voices beside a save state, the save marks and the help of the commands. None of it puts something on or takes it off."
      }
     },
     {
@@ -1268,7 +1298,7 @@
      "reason": "Hollow Knight has one loadout of charms and no crests that could be changed or locked.",
      "looked_at": "PlayerData and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "eba2d87b5d1a9683"
      }
     },
@@ -1279,7 +1309,7 @@
      "reason": "Charms have notches, a number, and no sockets of their own to unlock. Notches come from the item picker and the game.",
      "looked_at": "PlayerData.charmSlots in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "4670f647472480a7"
      }
     },
@@ -1290,7 +1320,7 @@
      "reason": "No charm in Hollow Knight has a second item that goes into it.",
      "looked_at": "PlayerData and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "fa57aa94be170a96"
      }
     }
@@ -1395,8 +1425,8 @@
       }
      },
      "still_holds": {
-      "digest": "34584f713f543eb297e69753be4642bb200ff45ddbb3d673d50ae215ef21dc68",
-      "reason": "The code of these pages did not change. What changed around them is the start of the lower screen, the Crest page, the Mods rows and the test commands."
+      "digest": "ae101c4ed0787cfd8cf46e946f8a5a3eab165f7128b46943a364162b0b8a1c16",
+      "reason": "These pages are the same. Changed since: the start of the lower screen, the Crest page, the Mods rows and the test commands with their help."
      }
     }
    ]
@@ -1440,8 +1470,8 @@
       }
      },
      "still_holds": {
-      "digest": "34584f713f543eb297e69753be4642bb200ff45ddbb3d673d50ae215ef21dc68",
-      "reason": "The code of these pages did not change. What changed around them is the start of the lower screen, the Crest page, the Mods rows and the test commands."
+      "digest": "ae101c4ed0787cfd8cf46e946f8a5a3eab165f7128b46943a364162b0b8a1c16",
+      "reason": "These pages are the same. Changed since: the start of the lower screen, the Crest page, the Mods rows and the test commands with their help."
      }
     },
     {
@@ -1462,8 +1492,8 @@
       }
      },
      "still_holds": {
-      "digest": "34584f713f543eb297e69753be4642bb200ff45ddbb3d673d50ae215ef21dc68",
-      "reason": "The code of these pages did not change. What changed around them is the start of the lower screen, the Crest page, the Mods rows and the test commands."
+      "digest": "ae101c4ed0787cfd8cf46e946f8a5a3eab165f7128b46943a364162b0b8a1c16",
+      "reason": "These pages are the same. Changed since: the start of the lower screen, the Crest page, the Mods rows and the test commands with their help."
      }
     }
    ]
@@ -1532,8 +1562,8 @@
       }
      },
      "still_holds": {
-      "digest": "ba85e569020d88054932c1ce956b29cbaba3f5aefe36b94f6e5082d8148879bf",
-      "reason": "Placing and removing a marker is the same code. Only a tap outside the marker mode, which could pretend to travel to a bench, no longer does anything in Hollow Knight."
+      "digest": "6d07f63165997a1e8b067e52f0a2eb898fa691a99237ce1727d16b5a5a9a6858",
+      "reason": "Placing and removing is the same code. Only a tap outside the marker mode no longer pretends to travel in Hollow Knight. Voices, save marks and save states do not reach the map."
      }
     },
     {
@@ -1554,8 +1584,8 @@
       }
      },
      "still_holds": {
-      "digest": "ba85e569020d88054932c1ce956b29cbaba3f5aefe36b94f6e5082d8148879bf",
-      "reason": "The full map is drawn and refreshed by the same code. The collectible pins are still set once a second, now by a step of the main screen instead of the lower map."
+      "digest": "6d07f63165997a1e8b067e52f0a2eb898fa691a99237ce1727d16b5a5a9a6858",
+      "reason": "The full map is drawn and refreshed by the same code; its pins are now set by a step of the main screen, still once a second. Voices, save marks and save states do not reach it."
      }
     }
    ]
@@ -1610,8 +1640,8 @@
       }
      },
      "still_holds": {
-      "digest": "fab0aa6ad7cecb5b14cbd2851da12c1602d908002623fdb74d1753a3ac36fc75",
-      "reason": "The table of places and the counting did not change. Only the step that sets the pins on the map is called from another place."
+      "digest": "ea5cc62634d05aea5e7503d76d73e4aef8e989409d9f7531cdc866692e0aaccf",
+      "reason": "The table of places and the counting are the same; only the step that sets the pins is called from elsewhere. Voices, save marks and save states count no places."
      }
     }
    ]
@@ -1673,8 +1703,8 @@
       }
      },
      "still_holds": {
-      "digest": "08944c0b9a1f79180abec4c4bcc42a067227d2d5e54a0697e1c741f2a451c84b",
-      "reason": "The values are written to and read from the same file by the same code. New around it are the marks for saves and the cursor of the page."
+      "digest": "886080993836fff445f3cfe97bb4233b4b53f911b3a179a0024be92551df9d21",
+      "reason": "The same code writes and reads the same file. New around it are save marks, the cursor and a VOICES button, which keeps nothing in that file."
      }
     },
     {
@@ -1753,8 +1783,8 @@
       }
      },
      "still_holds": {
-      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
-      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
+      "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -1778,8 +1808,8 @@
       }
      },
      "still_holds": {
-      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
-      "reason": "Since this build only blue masks, the replies of two test commands, the Crest page, the choice of a skin after a death and the cursor of the Mods and Skins pages changed. The room change and its speed, the maps and EQUIP ANYWHERE did not."
+      "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+      "reason": "This row is the same. Changed since: masks, the Crest page, skins after a death, the menu, save states, save marks, voices and the award of achievements."
      }
     },
     {
@@ -1803,8 +1833,8 @@
       }
      },
      "still_holds": {
-      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
-      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
+      "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -1828,8 +1858,8 @@
       }
      },
      "still_holds": {
-      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
-      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
+      "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -1880,17 +1910,21 @@
      ],
      "verified": {
       "hollow-knight": {
-       "commit": "c639475169c592b484434463865412ef13b0425f",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.5.12620",
-       "seen": "without FAST TRANSITIONS the same room change took about 3.0 s at x0.5, 2.0 s at normal speed and 1.5 to 1.9 s at x2",
+       "seen": "one second of walking covered 8.96 units at normal speed and 17.76 at x2",
        "scope": "b2741bb0c47603e8"
       },
       "silksong": {
-       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.1.33502",
-       "seen": "x2 and x0_5 were taken during play, and after vanilla the frame report was the usual 111.8 fps with a median of 8.3 ms.",
+       "seen": "one second of walking covered 8.7 units at normal speed, 17.7 at x2 and 9.1 back at normal",
        "scope": "b2741bb0c47603e8"
       }
+     },
+     "still_holds": {
+      "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+      "reason": "Changed since: the voices with their button and a file beside a save state, save marks and the award of achievements. None of it sets the speed."
      }
     },
     {
@@ -1914,8 +1948,8 @@
       }
      },
      "still_holds": {
-      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
-      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
+      "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -1939,8 +1973,8 @@
       }
      },
      "still_holds": {
-      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
-      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
+      "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -1964,8 +1998,8 @@
       }
      },
      "still_holds": {
-      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
-      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
+      "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -1989,8 +2023,8 @@
       }
      },
      "still_holds": {
-      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
-      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
+      "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2001,15 +2035,15 @@
      ],
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.1.33502",
-       "seen": "saved with 1010 rosaries",
+       "seen": "stored in Bonetown with 5 white and 2 blue masks and 50 Rosaries; the save data had all of it again after loading",
        "scope": "5e5b3f277117e5a2"
       },
       "hollow-knight": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.5.12620",
-       "seen": "stored with 1050 Geo",
+       "seen": "stored on Dirtmouth's bench with 5 white and 2 blue masks and no Geo; the save data had all of it again after loading",
        "scope": "5e5b3f277117e5a2"
       }
      },
@@ -2060,8 +2094,8 @@
       }
      },
      "still_holds": {
-      "digest": "e685c9a59feece84eb4e88033bfc2e7d38865d6be62d18146bfb45f38a0be10a",
-      "reason": "The code behind these rows did not change. What changed in the same files are the speed of room changes, the benches kept per save, loading a save state and the figures for the test commands."
+      "digest": "3ba75b446dad38e751ec805fdb3c5785ec452428019257a313d73d5ebf120b32",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches per save, loading a save state, save marks, voices, the award of achievements and commands."
      }
     }
    ]
@@ -2124,8 +2158,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2149,8 +2183,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2174,8 +2208,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2199,8 +2233,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2224,8 +2258,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "The damage of a hit is multiplied as before. ONE-HIT KILLS is asked after that by a rule both games share now, and gives the damage back unchanged while it is off."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "Damage is multiplied as before; ONE-HIT KILLS, asked after it by a shared rule, changes nothing while off. Save states, save marks, voices and achievements do not touch a hit."
      }
     },
     {
@@ -2249,8 +2283,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2275,8 +2309,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "The rule for ONE-HIT KILLS is the same as in the build it was seen in. What changed since are the speed of room changes, the benches, blue masks and the save marks."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The rule for ONE-HIT KILLS is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices and the award of achievements."
      }
     },
     {
@@ -2300,8 +2334,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "The rule for ONE-HIT KILLS is the same as in the build it was seen in. What changed since are the speed of room changes, the benches, blue masks and the save marks."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The rule for ONE-HIT KILLS is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices and the award of achievements."
      }
     },
     {
@@ -2325,8 +2359,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2350,8 +2384,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "The damage of a hit is multiplied as before. ONE-HIT KILLS is asked after that by a rule both games share now, and gives the damage back unchanged while it is off."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "Damage is multiplied as before; ONE-HIT KILLS, asked after it by a shared rule, changes nothing while off. Save states, save marks, voices and achievements do not touch a hit."
      }
     },
     {
@@ -2375,8 +2409,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2400,8 +2434,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2425,8 +2459,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2450,8 +2484,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2475,8 +2509,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2500,8 +2534,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2525,8 +2559,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2575,8 +2609,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2600,8 +2634,8 @@
       }
      },
      "still_holds": {
-      "digest": "8d6a067dfac39c8cd63fdab30a9acf48af2d95f283e4f462bd0911275460a1a5",
-      "reason": "What a row does to a hit on the hero, to healing, Soul or Silk, bars, numbers, deliveries or the place after a death did not change. What changed in the same files are the speed of room changes, the benches, blue masks and the figures for the test commands."
+      "digest": "2311defa3d7780708ff1f8298eac7bd42ff2a544c1bd72aa5874534b9e68ea1a",
+      "reason": "The code of this row is the same. Changed since: room-change speed, benches, blue masks, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -2614,7 +2648,7 @@
      "reason": "Hollow Knight has no instrument that is played and could refill Soul.",
      "looked_at": "HeroController and PlayerData, which know no such item in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "74298f38e7ea3bd9"
      }
     },
@@ -2628,7 +2662,7 @@
      "reason": "Hollow Knight has no festival or other contest that is won by a score.",
      "looked_at": "PlayerData, which has no score, record or target in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "a2e9df7f8d8c3088"
      }
     }
@@ -2695,8 +2729,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "Since this build only blue masks, the replies of two test commands, the Crest page, the choice of a skin after a death and the cursor of the Mods and Skins pages changed. The room change and its speed, the maps and EQUIP ANYWHERE did not."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "This row is the same. Changed since: masks, the Crest page, skins after a death, the menu, save states, save marks, voices and the award of achievements."
      }
     },
     {
@@ -2707,9 +2741,9 @@
      ],
      "verified": {
       "hollow-knight": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.5.12620",
-       "seen": "on free, the cost went from 3 to 0, and back to 3 on normal",
+       "seen": "Gathering Swarm took 1 of 3 notches, none on free and 1 again on normal, also after an app restart",
        "scope": "63be8dad1c509708"
       }
      }
@@ -2735,8 +2769,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -2751,7 +2785,7 @@
      "reason": "Charms are worn and have no uses that run out or could be refilled.",
      "looked_at": "PlayerData, where a charm is owned, equipped or broken in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "f9aaa1c6d057c538"
      }
     },
@@ -2776,8 +2810,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -2801,8 +2835,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -2826,8 +2860,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -2851,8 +2885,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -2876,8 +2910,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -2901,8 +2935,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -2926,8 +2960,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -2951,8 +2985,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -2976,8 +3010,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -3001,8 +3035,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -3026,8 +3060,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -3051,8 +3085,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -3076,8 +3110,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -3113,8 +3147,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -3138,8 +3172,8 @@
       }
      },
      "still_holds": {
-      "digest": "42ecfcd4b824b5def72b6f0590600e61beb6d992b445a1b3eb2fb494b37e18da",
-      "reason": "What makes a charm or tool count as worn, its cost and the slots did not change. In Hollow Knight the question whether the game's own Charms page is in front is asked with the same rule from another place; the rest is other rows, the lower screen and the test commands."
+      "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+      "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
      }
     },
     {
@@ -3152,7 +3186,7 @@
      "reason": "It makes enemies drop more Shell Shards. Hollow Knight has one currency, Geo, whose charm is Fragile Greed, a row in both.",
      "looked_at": "PlayerData.geo, the only currency, and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "1a2682528774c6c6"
      }
     },
@@ -3166,7 +3200,7 @@
      "reason": "It lets Hornet cling to walls without sliding. No charm of Hollow Knight changes the slide on a wall.",
      "looked_at": "Every reader of equippedCharm in HeroController, none of which is about walls in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "ef233c7f971d9ba2"
      }
     }
@@ -3234,8 +3268,8 @@
       }
      },
      "still_holds": {
-      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
-      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
+      "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+      "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -3259,8 +3293,8 @@
       }
      },
      "still_holds": {
-      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
-      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
+      "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+      "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -3299,8 +3333,8 @@
       }
      },
      "still_holds": {
-      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
-      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
+      "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+      "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -3339,8 +3373,8 @@
       }
      },
      "still_holds": {
-      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
-      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
+      "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+      "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -3376,9 +3410,9 @@
      ],
      "verified": {
       "hollow-knight": {
-       "commit": "b39f0fd5bc8f95281aaf33e95c1e6728e46e126e",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.5.12620",
-       "seen": "a strong rumble of the room, forced for the test, ended as soon as the row was on and new ones stayed away; the Knight's own Focus rumble still played, and with the row off everything was as before",
+       "seen": "a strong rumble started for the test in Mines_37 ended with the row on, and a new one stayed away; off, it was back. Read from the game's state, not seen as movement",
        "scope": "6395a2fd2981f221"
       }
      }
@@ -3404,8 +3438,8 @@
       }
      },
      "still_holds": {
-      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
-      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
+      "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+      "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -3429,8 +3463,8 @@
       }
      },
      "still_holds": {
-      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
-      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
+      "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+      "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -3454,8 +3488,8 @@
       }
      },
      "still_holds": {
-      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
-      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
+      "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+      "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -3487,15 +3521,15 @@
      ],
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.1.33502",
-       "seen": "the maximum went from 5 to 6 masks, in the save and on the display",
+       "seen": "5 white and 2 blue masks became 6 and 2 on both displays, and from 4 and 2 the row was right again at 5 and 2",
        "scope": "2ff22cf6829ab2c5"
       },
       "hollow-knight": {
-       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.5.12620",
-       "seen": "The command raised health and maximum from 4 to 5, and the lower mask row showed the fifth mask at once.",
+       "seen": "5 white and 2 blue masks became 6 and 2, and 4 and 2 became 5 and 2, none covered, on both displays; with Joni's Blessing nothing changed",
        "scope": "2ff22cf6829ab2c5"
       }
      }
@@ -3514,9 +3548,9 @@
        "scope": "03b427dcb8ca9740"
       },
       "hollow-knight": {
-       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.5.12620",
-       "seen": "The command lowered health and maximum from 5 to 4, and the lower mask row lost its fifth mask at once.",
+       "seen": "6 white and 2 blue masks became 5 and 2, then 4 and 2, without a gap, on both displays; with Joni's Blessing nothing changed",
        "scope": "03b427dcb8ca9740"
       }
      }
@@ -3542,8 +3576,8 @@
       }
      },
      "still_holds": {
-      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
-      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
+      "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+      "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -3567,8 +3601,8 @@
       }
      },
      "still_holds": {
-      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
-      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
+      "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+      "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -3592,8 +3626,8 @@
       }
      },
      "still_holds": {
-      "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
-      "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
+      "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+      "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
      }
     },
     {
@@ -3606,7 +3640,7 @@
      "reason": "Hollow Knight has one currency, Geo, which has its own row.",
      "looked_at": "PlayerData.geo, the only currency in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "c1ed7042fecbc6a9"
      }
     },
@@ -3620,7 +3654,7 @@
      "reason": "Hollow Knight has no cold that builds up and slows the Knight.",
      "looked_at": "HeroController, which has no frost state in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "d090d032b3f10373"
      }
     }
@@ -3675,8 +3709,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
      }
     },
     {
@@ -3700,8 +3734,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
      }
     },
     {
@@ -3725,8 +3759,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
      }
     },
     {
@@ -3750,8 +3784,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "Since this build only blue masks, the replies of two test commands, the Crest page, the choice of a skin after a death and the cursor of the Mods and Skins pages changed. The room change and its speed, the maps and EQUIP ANYWHERE did not."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "This row is the same. Changed since: masks, the Crest page, skins after a death, the menu, save states, save marks, voices and the award of achievements."
      }
     },
     {
@@ -3775,8 +3809,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
      }
     },
     {
@@ -3800,8 +3834,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
      }
     },
     {
@@ -3825,8 +3859,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
      }
     },
     {
@@ -3850,8 +3884,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
      }
     },
     {
@@ -3875,8 +3909,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
      }
     },
     {
@@ -3900,8 +3934,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
      }
     },
     {
@@ -3925,8 +3959,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
      }
     },
     {
@@ -3950,8 +3984,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
      }
     },
     {
@@ -4125,8 +4159,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
      }
     },
     {
@@ -4152,8 +4186,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "Silksong's picker and unlock row are the same file as when they were seen, and the rows of the three spells did not change in Hollow Knight. The game unlocks a tool in the same way in 1.0.29980 and 1.1.33502: the saved entry and the message that the equipment changed are the same; the newer one only refreshes its list of items afterwards and tells the listeners from a copy of their list.",
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "Silksong's picker and unlock row and Hollow Knight's three rows are the same. Unlocking saves the same entry and sends the same message in 1.0.29980 and 1.1.33502. Save marks, voices and achievements do not reach it.",
       "games": {
        "silksong": [
         "1.0.29980",
@@ -4183,8 +4217,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
      }
     },
     {
@@ -4208,8 +4242,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
      }
     },
     {
@@ -4235,8 +4269,8 @@
       }
      },
      "still_holds": {
-      "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
-      "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+      "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+      "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
      }
     },
     {
@@ -4249,7 +4283,7 @@
      "reason": "Hollow Knight has no crests. What it has of slots, the charm notches, is in its item picker.",
      "looked_at": "PlayerData and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "1a377b0017fb34ff"
      }
     },
@@ -4263,7 +4297,7 @@
      "reason": "Hollow Knight has no ability of this kind that could be granted.",
      "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "36fcaa7b73948a54"
      }
     },
@@ -4277,7 +4311,7 @@
      "reason": "Hollow Knight has no instrument to play. Its nearest ability is the Dream Nail, which has a row of its own there.",
      "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "7488bb03442afe84"
      }
     },
@@ -4291,7 +4325,7 @@
      "reason": "Hollow Knight has no ability of this kind that could be granted.",
      "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "d56e899e39e5e184"
      }
     },
@@ -4305,7 +4339,7 @@
      "reason": "Hollow Knight has no charged jump upwards. Its nearest ability is the Crystal Heart, a charged flight to the side, which has a row of its own there.",
      "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "b672128a2268548a"
      }
     },
@@ -4319,7 +4353,7 @@
      "reason": "Silksong has no charged flight to the side. Its nearest ability is Silk Soar, a charged jump upwards, which has a row of its own there.",
      "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "3e6410656bf5f273"
      }
     },
@@ -4333,7 +4367,7 @@
      "reason": "Silksong has no ability of this kind that could be granted.",
      "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "ed1933e96ccba3bd"
      }
     },
@@ -4347,7 +4381,7 @@
      "reason": "Silksong has no ability of this kind that could be granted.",
      "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "e3dcafb723a94312"
      }
     },
@@ -4361,7 +4395,7 @@
      "reason": "Silksong has no Dream Nail. Its nearest ability is the Needolin, which has a row of its own there.",
      "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "187b1ff8281d62c2"
      }
     }
@@ -4408,8 +4442,8 @@
       }
      },
      "still_holds": {
-      "digest": "6b1a9c3424832a051e571993769eabb585fced940e65916b2eb970bd43ff56a9",
-      "reason": "Importing a pack, putting its art on the hero, the choice per save and switching off did not change. In Silksong the choice after a death no longer waits for art that is not loaded; the cursor of the Skins page is the other change."
+      "digest": "aea470a3488941d31a22cd56cebe06be68b1aefee51e297fdd6d9c6685eb86da",
+      "reason": "Import, art, the choice per save and OFF are the same. Changed since: Silksong's choice after a death, the menu, save marks, voices and the converter's kinds of recordings."
      }
     },
     {
@@ -4439,8 +4473,8 @@
       }
      },
      "still_holds": {
-      "digest": "6b1a9c3424832a051e571993769eabb585fced940e65916b2eb970bd43ff56a9",
-      "reason": "Importing a pack, putting its art on the hero, the choice per save and switching off did not change. In Silksong the choice after a death no longer waits for art that is not loaded; the cursor of the Skins page is the other change."
+      "digest": "aea470a3488941d31a22cd56cebe06be68b1aefee51e297fdd6d9c6685eb86da",
+      "reason": "Import, art, the choice per save and OFF are the same. Changed since: Silksong's choice after a death, the menu, save marks, voices and the converter's kinds of recordings."
      }
     },
     {
@@ -4461,8 +4495,8 @@
       }
      },
      "still_holds": {
-      "digest": "6b1a9c3424832a051e571993769eabb585fced940e65916b2eb970bd43ff56a9",
-      "reason": "Importing a pack, putting its art on the hero, the choice per save and switching off did not change. In Silksong the choice after a death no longer waits for art that is not loaded; the cursor of the Skins page is the other change."
+      "digest": "aea470a3488941d31a22cd56cebe06be68b1aefee51e297fdd6d9c6685eb86da",
+      "reason": "Import, art, the choice per save and OFF are the same. Changed since: Silksong's choice after a death, the menu, save marks, voices and the converter's kinds of recordings."
      }
     },
     {
@@ -4483,8 +4517,8 @@
       }
      },
      "still_holds": {
-      "digest": "6b1a9c3424832a051e571993769eabb585fced940e65916b2eb970bd43ff56a9",
-      "reason": "Since this build only the place of blue masks and the replies of two test commands changed."
+      "digest": "aea470a3488941d31a22cd56cebe06be68b1aefee51e297fdd6d9c6685eb86da",
+      "reason": "Changed since: blue masks, replies of commands, save states, save marks and voices with their converter. None of it chooses or draws a skin."
      }
     },
     {
@@ -4505,8 +4539,8 @@
       }
      },
      "still_holds": {
-      "digest": "6b1a9c3424832a051e571993769eabb585fced940e65916b2eb970bd43ff56a9",
-      "reason": "Importing a pack, putting its art on the hero, the choice per save and switching off did not change. In Silksong the choice after a death no longer waits for art that is not loaded; the cursor of the Skins page is the other change."
+      "digest": "aea470a3488941d31a22cd56cebe06be68b1aefee51e297fdd6d9c6685eb86da",
+      "reason": "Import, art, the choice per save and OFF are the same. Changed since: Silksong's choice after a death, the menu, save marks, voices and the converter's kinds of recordings."
      }
     }
    ]
@@ -4550,7 +4584,11 @@
      ],
      "only_in": "hollow-knight",
      "reason": "The recordings are of Hollow Knight's own lines. No recordings of Silksong's dialogue have been released that the launcher could download.",
-     "looked_at": "The web, Nexus and Thunderstore on 28 December 2026, when Silksong 1.1.33502 was current: only wishes, and a sequel idea of the same team that is on hold"
+     "looked_at": "The web, Nexus and Thunderstore on 28 December 2026, when Silksong 1.1.33502 was current: only wishes, and a sequel idea of the same team that is on hold",
+     "reviewed": {
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+      "scope": "6985d87e5417ba9c"
+     }
     }
    ]
   },
@@ -4592,9 +4630,9 @@
      "name": "A save played without tools is clean",
      "verified": {
       "hollow-knight": {
-       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.5.12620",
-       "seen": "a new game played without tools and without changing test commands was saved with the mark \"clean\"",
+       "seen": "a new game played without tools was saved with the mark \"clean\"",
        "scope": "88ecc231ddb75ffb"
       },
       "silksong": {
@@ -4608,7 +4646,20 @@
     {
      "id": "marked",
      "name": "One played with a tool or a changing test command is marked, and stays so",
-     "verified": {}
+     "verified": {
+      "hollow-knight": {
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+       "game": "1.5.12620",
+       "seen": "a save played with tools was marked, also after an app restart",
+       "scope": "7b167cba306b2f07"
+      },
+      "silksong": {
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+       "game": "1.1.33502",
+       "seen": "a save played with tools was marked, also after an app restart",
+       "scope": "7b167cba306b2f07"
+      }
+     }
     },
     {
      "id": "new-game",
@@ -4790,7 +4841,7 @@
      "reason": "Hollow Knight writes no restore points: only its four saves and one copy of each per game version.",
      "looked_at": "GameManager and DesktopPlatform of Hollow Knight 1.5.12620, which have no restore point calls",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "07d1a278a04ec577"
      }
     },
@@ -5126,8 +5177,8 @@
       }
      },
      "still_holds": {
-      "digest": "32e955b9c304183ce61308b944586f6c3d8d1cc81c5ec5379275319d25a43ed1",
-      "reason": "Only the cloud saves changed since: what an upload or a download reports and which files it holds back. The settings page, the start of the game, its log and the sign-in are not in that change."
+      "digest": "100f5959e59e90563b410d9d769ff27e25a4df6d26cda866ea1b10f4d90a15d1",
+      "reason": "This part is the same. Changed since: cloud saves, the settings page, voices and the list of achievements, which is written before a start and cannot stop it."
      }
     },
     {
@@ -5175,8 +5226,8 @@
       }
      },
      "still_holds": {
-      "digest": "32e955b9c304183ce61308b944586f6c3d8d1cc81c5ec5379275319d25a43ed1",
-      "reason": "Only the cloud saves changed since: what an upload or a download reports and which files it holds back. The settings page, the start of the game, its log and the sign-in are not in that change."
+      "digest": "100f5959e59e90563b410d9d769ff27e25a4df6d26cda866ea1b10f4d90a15d1",
+      "reason": "This part is the same. Changed since: cloud saves, the settings page, voices and the list of achievements, which is written before a start and cannot stop it."
      }
     },
     {
@@ -5197,8 +5248,8 @@
       }
      },
      "still_holds": {
-      "digest": "32e955b9c304183ce61308b944586f6c3d8d1cc81c5ec5379275319d25a43ed1",
-      "reason": "Only the cloud saves changed since: what an upload or a download reports and which files it holds back. The settings page, the start of the game, its log and the sign-in are not in that change."
+      "digest": "100f5959e59e90563b410d9d769ff27e25a4df6d26cda866ea1b10f4d90a15d1",
+      "reason": "This part is the same. Changed since: cloud saves, the settings page, voices and the list of achievements, which is written before a start and cannot stop it."
      }
     }
    ]
@@ -5220,7 +5271,7 @@
      "reason": "That older app only ever ported Silksong, so there are no Hollow Knight files in its layout.",
      "looked_at": "The folders of the releases before profiles, with one unnamed game; Hollow Knight 1.5.12620 came with the profiles",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "4c2a3d32e926c4e4"
      }
     }
@@ -5350,8 +5401,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5375,8 +5426,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5400,8 +5451,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5425,8 +5476,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5450,8 +5501,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5475,8 +5526,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5500,8 +5551,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5525,8 +5576,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5551,8 +5602,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5576,8 +5627,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5601,8 +5652,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5626,8 +5677,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5651,8 +5702,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5676,8 +5727,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5688,15 +5739,15 @@
      ],
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.1.33502",
-       "seen": "1 mask and then 2 masks were taken, 5 to 4 to 2",
+       "seen": "\"hurt 1\" with 5 white and 2 blue masks left 5 and 1, on both displays",
        "scope": "8ea3b9401ca4e176"
       },
       "hollow-knight": {
-       "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.5.12620",
-       "seen": "\"hurt 1\" took one mask, health 5 to 4, and the game's own data agreed.",
+       "seen": "\"hurt 1\" with 5 white and 2 blue masks left 5 and 1, on both displays",
        "scope": "8ea3b9401ca4e176"
       }
      }
@@ -5722,8 +5773,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5747,8 +5798,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5772,8 +5823,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5784,15 +5835,15 @@
      ],
      "verified": {
       "silksong": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.1.33502",
-       "seen": "health was set to 2 and the next hit took it to 1",
+       "seen": "healthBlue 2 showed 5 white and 2 blue masks on both displays",
        "scope": "0a7e6243446af60c"
       },
       "hollow-knight": {
-       "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+       "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
        "game": "1.5.12620",
-       "seen": "set health, overcharmed and a broken charm, each read back",
+       "seen": "healthBlue 2 showed two blue masks on both displays",
        "scope": "0a7e6243446af60c"
       }
      }
@@ -5818,8 +5869,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5868,8 +5919,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5893,8 +5944,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5918,8 +5969,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5943,8 +5994,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5968,8 +6019,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -5993,8 +6044,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -6018,8 +6069,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -6044,8 +6095,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -6069,8 +6120,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -6094,8 +6145,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -6119,8 +6170,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -6145,8 +6196,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -6170,8 +6221,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -6195,8 +6246,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -6220,8 +6271,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -6245,8 +6296,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -6270,8 +6321,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -6295,8 +6346,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -6320,8 +6371,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     },
     {
@@ -6335,7 +6386,7 @@
      "reason": "It drives Silksong's instrument, and Hollow Knight has none.",
      "looked_at": "HeroController, which has no such region or state in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "0db5670e2e236581"
      }
     },
@@ -6349,7 +6400,7 @@
      "reason": "Hollow Knight has one currency, which geo adds.",
      "looked_at": "PlayerData.geo, the only currency in Assembly-CSharp of Hollow Knight 1.5.12620",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "5c187e766c4de21f"
      }
     },
@@ -6365,7 +6416,7 @@
      "reason": "Hollow Knight has no icons of its own for the pages, so ours are cut from its art. Silksong's panes bring theirs.",
      "looked_at": "InventoryPane.ListIcon in Assembly-CSharp of Silksong 1.1.33502",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "a6bca61c5c922388"
      }
     },
@@ -6379,7 +6430,7 @@
      "reason": "Hollow Knight's display is moved and measured as the game draws it. Silksong's is rendered from its own canvas at a known size.",
      "looked_at": "The HUD canvas in Assembly-CSharp of Silksong 1.1.33502",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "3bddc2aade0fc5f0"
      }
     },
@@ -6393,7 +6444,7 @@
      "reason": "It lists the copies of Hollow Knight's map objects that our lower map makes. In Silksong the map is rendered by cameras, and nothing is copied.",
      "looked_at": "GameMap in Assembly-CSharp of Silksong 1.1.33502",
      "reviewed": {
-      "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+      "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
       "scope": "e3ce2e927be83116"
      }
     },
@@ -6415,8 +6466,8 @@
       }
      },
      "still_holds": {
-      "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
-      "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+      "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+      "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
      }
     }
    ]
