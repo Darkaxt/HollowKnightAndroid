@@ -23,8 +23,9 @@ internal static partial class Builtin
 
     /// <summary>
     /// Weaves the optional voice hooks: dialogue pages, Language.Get, and the three
-    /// PlayMaker audio actions. Each hook is independent and optional: when a target
-    /// does not fit, it is skipped, noted, and the port continues.
+    /// PlayMaker audio actions. When a target does not fit, it is skipped, noted, and
+    /// the port continues. Without the dialogue pages nothing else is woven: the audio
+    /// hooks would hold the game's own sounds back for a page that never comes.
     /// </summary>
     static bool WeaveHollowKnightVoiceHooks(
         AssemblyDefinition game, AssemblyDefinition patches,
@@ -33,6 +34,7 @@ internal static partial class Builtin
         var hooks = patches.MainModule.GetType(HollowKnightVoiceHooks);
         var changed = false;
         changed |= WeaveVoiceDialogue(game, hooks, notes);
+        if (game.MainModule.GetType(HollowKnightVoiceGate) is null) return changed;
         changed |= WeaveVoiceAudioActions(game, hooks, notes);
         changed |= WeaveVoiceScenes(game, hooks, notes);
         changed |= WeaveVoiceLanguage(game, hooks, assemblies, resolver, notes);

@@ -32,6 +32,8 @@ namespace DualSouls.Voices
 
         struct Recording { public AssetBundle Bundle; public string Asset; }
 
+        const string UnavailableText = "voices unavailable: this game version does not fit";
+
         static HollowKnightVoices _current;
         static bool _hookFailed;
 
@@ -68,6 +70,9 @@ namespace DualSouls.Voices
         /// <summary>The voices are on and running. Every hook asks this first.</summary>
         public static bool Active { get { return _current != null; } }
 
+        /// <summary>Switched on, but this port has no dialogue hooks: only the Voices page is there, to say so.</summary>
+        internal static bool Unavailable { get; private set; }
+
         public static int CurrentVolume
         {
             get { return _current != null && _current._settings != null ? _current._settings.Volume : VoiceSettings.DefaultVolume; }
@@ -102,8 +107,17 @@ namespace DualSouls.Voices
 
         public static void EnsureStarted()
         {
-            if (_current != null || !PortSettings.GetBool(EnabledKey)) return;
-            StartNow();
+            if (_current != null || Unavailable || !PortSettings.GetBool(EnabledKey)) return;
+            if (HollowKnightVoiceHooks.Woven)
+            {
+                StartNow();
+                return;
+            }
+            Unavailable = true;
+            Debug.LogWarning("[HK voices] " + UnavailableText);
+            var page = new GameObject(ObjectName);
+            DontDestroyOnLoad(page);
+            VoicePage.EnsureAttached(page);
         }
 
         static void StartNow()
@@ -603,11 +617,14 @@ namespace DualSouls.Voices
             string argument = space < 0 ? "" : rest.Substring(space + 1).Trim();
             if (verb == "on")
             {
+                if (!HollowKnightVoiceHooks.Woven) return "error " + UnavailableText;
                 if (_current == null) StartNow();
                 return Describe();
             }
             if (verb == "" || verb == "state") return Describe();
             if (verb == "extras") return HollowKnightVoiceExtras.Command(argument.ToLowerInvariant());
+            if (verb == "page" && Unavailable) return VoicePage.Command(argument);
+            if (!HollowKnightVoiceHooks.Woven) return "error " + UnavailableText;
             if (_current == null) return "error voices are off";
             switch (verb)
             {
@@ -718,6 +735,7 @@ namespace DualSouls.Voices
         {
             HollowKnightVoices v = _current;
             string hooks = " hooks=" + HollowKnightVoiceHooks.Describe() + " pages=" + HollowKnightVoiceHooks.Pages;
+            if (!HollowKnightVoiceHooks.Woven) return UnavailableText + hooks;
             if (v == null) return "voices: off" + hooks;
             int settingVol = v._settings != null ? v._settings.Volume : VoiceSettings.DefaultVolume;
             var text = new StringBuilder("voices: ").Append(v._status).Append(" lines=").Append(v._recordings.Count)

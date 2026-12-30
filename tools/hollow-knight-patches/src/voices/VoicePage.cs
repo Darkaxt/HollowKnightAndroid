@@ -18,7 +18,8 @@ namespace DualSouls.Voices
     /// <summary>
     /// In-game Voices settings page (V2a / V2), reached from Mods > VOICES and
     /// Options > Audio > VOICES (both at title and while paused). Exists only while
-    /// HollowKnightVoices.Active is true and never modifies game audio volumes.
+    /// the voices are on and never modifies game audio volumes. In a port without
+    /// the dialogue hooks it has one line that says so instead of the settings.
     /// </summary>
     public sealed class VoicePage : MonoBehaviour
     {
@@ -33,6 +34,8 @@ namespace DualSouls.Voices
             typeof(MenuAudioSlider).GetField("textUI", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly FieldInfo IsFadingMenuField =
             typeof(UIManager).GetField("isFadingMenu", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        const string UnavailableLine = "Voices unavailable: this game version does not fit";
 
         static VoicePage _current;
 
@@ -78,16 +81,18 @@ namespace DualSouls.Voices
 
         public static bool IsOpen { get { return _current != null && (_current._isOpen || _current._transitioning); } }
 
+        static bool Wanted { get { return HollowKnightVoices.Active || HollowKnightVoices.Unavailable; } }
+
         internal static void EnsureAttached(GameObject host)
         {
-            if (!HollowKnightVoices.Active || host == null) return;
+            if (!Wanted || host == null) return;
             if (_current != null) return;
             _current = host.AddComponent<VoicePage>();
         }
 
         public static void RegisterModsMenu(MenuScreen modsScreen, Selectable voicesSelectable)
         {
-            if (!HollowKnightVoices.Active || _current == null || modsScreen == null) return;
+            if (!Wanted || _current == null || modsScreen == null) return;
             _current._modsScreen = modsScreen;
             _current._modsVoicesSelectable = voicesSelectable;
         }
@@ -104,7 +109,7 @@ namespace DualSouls.Voices
 
         public static void OpenFromMods(MenuScreen modsScreen, Selectable opener)
         {
-            if (!HollowKnightVoices.Active || _current == null) return;
+            if (!Wanted || _current == null) return;
             _current.SyncUiManager(forceScan: true);
             _current.Open(modsScreen, opener);
         }
@@ -121,7 +126,7 @@ namespace DualSouls.Voices
         public static string Command(string argument)
         {
             string verb = (argument ?? "").Trim().ToLowerInvariant();
-            if (!HollowKnightVoices.Active) return "error voices are off";
+            if (!Wanted) return "error voices are off";
             if (_current == null) return "error voice page unavailable";
             _current.SyncUiManager(forceScan: true);
             switch (verb)
@@ -182,7 +187,7 @@ namespace DualSouls.Voices
 
         void Update()
         {
-            if (!HollowKnightVoices.Active)
+            if (!Wanted)
             {
                 if (_note != null && _note.enabled) _note.enabled = false;
                 return;
@@ -213,7 +218,7 @@ namespace DualSouls.Voices
         void UpdateFirstTimeNote()
         {
             if (_note == null) return;
-            bool show = !HollowKnightVoices.PageOpened && _ui != null && MenuStateAllowsPage(_ui.uiState);
+            bool show = HollowKnightVoices.Active && !HollowKnightVoices.PageOpened && _ui != null && MenuStateAllowsPage(_ui.uiState);
             if (_note.enabled != show) _note.enabled = show;
         }
 
@@ -352,7 +357,11 @@ namespace DualSouls.Voices
                     DestroyImmediate(rowWrapper);
             }
 
-            if (sliderRowTemplate != null)
+            if (sliderRowTemplate != null && HollowKnightVoices.Unavailable)
+            {
+                ReplaceRowWithLine(sliderRowTemplate, UnavailableLine);
+            }
+            else if (sliderRowTemplate != null)
             {
                 var specs = new List<RowSpec>
                 {
@@ -396,6 +405,32 @@ namespace DualSouls.Voices
             DisableForeignDrivers(root);
             WirePageNavigation();
             _voicesScreen.defaultHighlight = _rows.Count > 0 ? _rows[0] : (Selectable)_pageBackButton;
+        }
+
+        // Looks like the row's own label, at the place of the row.
+        static void ReplaceRowWithLine(GameObject row, string line)
+        {
+            var holder = new GameObject("VoicesUnavailable", typeof(RectTransform));
+            holder.layer = row.layer;
+            holder.transform.SetParent(row.transform.parent, false);
+            RectTransform rect = (RectTransform)holder.transform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(960f, AudioRowFirstY);
+            rect.sizeDelta = new Vector2(1920f, AudioRowStep);
+
+            Text text = holder.AddComponent<Text>();
+            Text style = row.GetComponentInChildren<Text>(true);
+            if (style != null)
+            {
+                text.font = style.font;
+                text.fontSize = style.fontSize;
+                text.color = style.color;
+            }
+            text.alignment = TextAnchor.MiddleCenter;
+            text.raycastTarget = false;
+            text.text = line;
+            DestroyImmediate(row);
         }
 
         void ConfigureSliderRow(GameObject rowWrapper, RowSpec spec, int rowIndex)
@@ -774,6 +809,7 @@ namespace DualSouls.Voices
         string DescribeState()
         {
             return "voice page: open=" + (_isOpen ? "true" : "false") +
+                (HollowKnightVoices.Unavailable ? " unavailable" : "") +
                 " volume=" + HollowKnightVoices.CurrentVolume +
                 " pageOpened=" + (HollowKnightVoices.PageOpened ? "true" : "false") +
                 " entries=mods:" + (_modsVoicesSelectable != null ? "yes" : "no") +
