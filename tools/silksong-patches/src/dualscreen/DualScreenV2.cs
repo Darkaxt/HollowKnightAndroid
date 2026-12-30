@@ -269,7 +269,7 @@ public partial class DualScreenV2 : MonoBehaviour
 
         bool settled = !_everInGame || Time.unscaledTime - _idleSince >= IDLE_GRACE;
         _shell.SetIdle(!inGame && settled);
-        if (_input != null && !_shell.Paused && CompanionOn)
+        if (_input != null && !_shell.Paused && CompanionOn && !DialogueShown)
         {
             _input.Poll();
             DispatchGestures();
@@ -450,6 +450,7 @@ public partial class DualScreenV2 : MonoBehaviour
     {
         if (_releaseState == null || _releaseState.Completed) return;
         bool first = !_releaseState.ShutdownRequested;
+        DisposeDialogue();
         try { Display.onDisplaysUpdated -= OnDisplaysUpdated; } catch { }
         UnbindGameManager();
         _releaseState.RequestShutdown(() =>

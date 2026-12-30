@@ -256,6 +256,17 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
+    public void SilksongsDialogueStandsOnTheLowerScreenAsInHollowKnight()
+    {
+        // #217: no touch reaches the covered page, and every end of the display gives the box back.
+        string dialogue = Source("DualScreenV2.Dialogue.cs"), owner = Source("DualScreenV2.cs");
+        Assert.Contains("CompanionOn && !DialogueShown)", owner, StringComparison.Ordinal);
+        Assert.Matches(@"void Shutdown\(\)[\s\S]*?DisposeDialogue\(\);", owner);
+        Assert.Contains("if (!CanShowDialogue()) { ReleaseDialogue(); return; }", dialogue, StringComparison.Ordinal);
+        Assert.Contains("MoveDialogue(box, DsPresentation.CONTENT_LAYER, DsHudRouting.SourceLayer);", dialogue, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void DualScreenIsOnInBothGamesWithoutTheSetting()
     {
         // #200: the launcher starts the game even when it could not write the settings; its own default is on.
