@@ -134,6 +134,21 @@ namespace DualSouls.Voices
             return (notesUnlocked ? "NOTE_" : "DESC_") + convoName;
         }
 
+        /// <summary>
+        /// Resolves the INV_DESC_* suffix for the Delicate Flower, including both
+        /// Queen's Gardens grave replacement variants (_QG) once xunFlowerGiven is set.
+        /// </summary>
+        public static string FlowerDescriptionSuffix(bool broken, bool fromGrave)
+        {
+            if (broken) return fromGrave ? "FLOWER_BROKEN_QG" : "FLOWER_BROKEN";
+            return fromGrave ? "FLOWER_QG" : "FLOWER";
+        }
+
+        public static string FlowerDescriptionKey(bool broken, bool fromGrave)
+        {
+            return "INV_DESC_" + FlowerDescriptionSuffix(broken, fromGrave);
+        }
+
         public void SetJournalNotesUnlocked(bool unlocked)
         {
             _journalNotesUnlocked = unlocked;

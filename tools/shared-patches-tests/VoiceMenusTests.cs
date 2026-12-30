@@ -218,6 +218,15 @@ public sealed class VoiceMenusTests
     }
 
     [Fact]
+    public void FlowerDescriptionKeyCoversAllFourStates()
+    {
+        Assert.Equal("INV_DESC_FLOWER", VoiceMenus.FlowerDescriptionKey(false, false));
+        Assert.Equal("INV_DESC_FLOWER_BROKEN", VoiceMenus.FlowerDescriptionKey(true, false));
+        Assert.Equal("INV_DESC_FLOWER_QG", VoiceMenus.FlowerDescriptionKey(false, true));
+        Assert.Equal("INV_DESC_FLOWER_BROKEN_QG", VoiceMenus.FlowerDescriptionKey(true, true));
+    }
+
+    [Fact]
     public void QuickSwitchFromJournalToInventoryCancelsDelayedJournalLookup()
     {
         var menus = new VoiceMenus();
@@ -331,12 +340,13 @@ public sealed class VoiceMenusTests
     [Fact]
     public void AllReachableInventoryCharmAndShopStemsAreProducedExactly()
     {
-        // All 54 INV_DESC_* stems produced by HkInventoryScreen + BuildRecordingName.
+        // All 56 INV_DESC_* stems produced by HkInventoryScreen + BuildRecordingName.
         string[] invKeys =
         {
             "INV_DESC_ACIDARMOUR", "INV_DESC_ART_CYCLONE", "INV_DESC_ART_DASH", "INV_DESC_ART_UPPER",
             "INV_DESC_CITYKEY", "INV_DESC_DASH", "INV_DESC_DOUBLEJUMP", "INV_DESC_DREAMGATE",
             "INV_DESC_DREAMNAIL_A", "INV_DESC_DREAMNAIL_B", "INV_DESC_FLOWER", "INV_DESC_FLOWER_BROKEN",
+            "INV_DESC_FLOWER_BROKEN_QG", "INV_DESC_FLOWER_QG",
             "INV_DESC_GEO", "INV_DESC_GODFINDER", "INV_DESC_HEARTPIECE_0", "INV_DESC_HEARTPIECE_1",
             "INV_DESC_HEARTPIECE_2", "INV_DESC_HEARTPIECE_3", "INV_DESC_HEARTPIECE_ALL", "INV_DESC_KINGSBRAND",
             "INV_DESC_LANTERN", "INV_DESC_LOVEKEY", "INV_DESC_MAP", "INV_DESC_MAPQUILL",
