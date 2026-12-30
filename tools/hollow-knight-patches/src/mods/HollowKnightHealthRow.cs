@@ -35,11 +35,16 @@ namespace DualSouls.Mods.HollowKnight
             if (picture != null) picture.enabled = on;
         }
 
-        // The game's own redraw sets the number to what the charms give, so the masks are added one by one,
-        // as from a cocoon.
+        // Blue Health Control's UPDATE BLUE HEALTH rebuilds Joni's Blessing (and Hiveblood-Joni when charm 29
+        // is equipped) from joniHealthBlue and increments healthBlue for each one, while ADD BLUE HEALTH adds
+        // ordinary blue masks on top. Temporarily clamp joniHealthBlue to min(joniHealthBlue, wanted) and
+        // suppress charms 8/9 during UPDATE BLUE HEALTH so the exact loaded count and look are restored.
         static void ReplaceBlueMasks(PlayerData data, PlayMakerFSM[] machines)
         {
             int wanted = data.healthBlue;
+            int savedJoni = data.joniHealthBlue;
+            int joniToDraw = data.equippedCharm_27 && wanted > 0 ? System.Math.Min(savedJoni, wanted) : 0;
+            int extraBlue = wanted - joniToDraw;
             foreach (PlayMakerFSM machine in machines)
             {
                 if (machine.FsmName != "blue_health_display") continue;
@@ -49,15 +54,26 @@ namespace DualSouls.Mods.HollowKnight
                 machine.gameObject.SetActive(false);
                 Object.Destroy(machine.gameObject);
             }
+            bool charm8 = data.equippedCharm_8, charm9 = data.equippedCharm_9;
             data.healthBlue = 0;
             try
             {
-                // Rebuild Joni's Blessing (and Hiveblood-Joni) masks through the HUD's own charm path.
-                if (data.equippedCharm_27 && data.joniHealthBlue > 0)
+                if (joniToDraw > 0)
+                {
+                    data.equippedCharm_8 = false;
+                    data.equippedCharm_9 = false;
+                    data.joniHealthBlue = joniToDraw;
                     EventRegister.SendEvent("UPDATE BLUE HEALTH");
-                for (int mask = 0; mask < wanted; mask++) EventRegister.SendEvent("ADD BLUE HEALTH");
+                }
+                for (int mask = 0; mask < extraBlue; mask++) EventRegister.SendEvent("ADD BLUE HEALTH");
             }
-            finally { data.healthBlue = wanted; }
+            finally
+            {
+                data.equippedCharm_8 = charm8;
+                data.equippedCharm_9 = charm9;
+                data.joniHealthBlue = savedJoni;
+                data.healthBlue = wanted;
+            }
         }
     }
 }

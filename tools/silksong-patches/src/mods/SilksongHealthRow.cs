@@ -1,4 +1,5 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
+using System.Collections;
 using UnityEngine;
 
 namespace DualSouls.Mods.Silksong
@@ -20,7 +21,7 @@ namespace DualSouls.Mods.Silksong
             SilksongCheats.MarkSurplusMasks(data.CurrentMaxHealth);
             // Each white mask compares itself with the health and the maximum again, as after a tool change.
             SilksongCheats.TellMasks("CHARM INDICATOR CHECK");
-            ReplaceBlueMasks(game, hero, data);
+            ReplaceBlueMasks(game, data);
         }
 
         // A mask that comes back empty plays its breaking clip, or expects the full picture to be off already.
@@ -40,8 +41,10 @@ namespace DualSouls.Mods.Silksong
             if (part != null) part.gameObject.SetActive(false);
         }
 
-        // The game's own redraw sets the number to 0, so the masks are added through its queue, as from a cocoon.
-        static void ReplaceBlueMasks(GameManager game, HeroController hero, PlayerData data)
+        // Blue Health Control resets Is Poison in Idle and drains QueuedBlueHealth on ADD QUEUED BLUE HEALTH
+        // (and enters lifeblood state itself in Hit Max at 9+ masks). With PoisonPouchTool equipped, the game
+        // spawns poisoned masks via ADD PURPLE HEALTH, which waits one frame before returning to Idle.
+        static void ReplaceBlueMasks(GameManager game, PlayerData data)
         {
             int wanted = data.healthBlue;
             foreach (BlueHealth mask in Object.FindObjectsByType<BlueHealth>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -51,22 +54,23 @@ namespace DualSouls.Mods.Silksong
                 Object.Destroy(mask.gameObject);
             }
             data.healthBlue = 0;
-            game.QueuedBlueHealth = wanted;
             if (wanted <= 0) return;
-            EventRegister.SendEvent(EventRegisterEvents.AddQueuedBlueHealth);
-            if (wanted >= 9 && !hero.IsInLifebloodState) hero.QueueLifeBloodStateQuick();
             if (GlobalSettings.Gameplay.PoisonPouchTool != null && GlobalSettings.Gameplay.PoisonPouchTool.IsEquipped)
             {
-                foreach (BlueHealth mask in Object.FindObjectsByType<BlueHealth>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
-                {
-                    PlayMakerFSM fsm = mask.GetComponent<PlayMakerFSM>();
-                    if (fsm != null)
-                    {
-                        var isPoison = fsm.FsmVariables.FindFsmBool("Is Poison");
-                        if (isPoison != null) isPoison.Value = true;
-                    }
-                    mask.CheckPoison();
-                }
+                game.StartCoroutine(AddPurpleMasks(wanted));
+                return;
+            }
+            game.QueuedBlueHealth = wanted;
+            EventRegister.SendEvent(EventRegisterEvents.AddQueuedBlueHealth);
+        }
+
+        static IEnumerator AddPurpleMasks(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                EventRegister.SendEvent("ADD PURPLE HEALTH");
+                yield return null;
+                yield return null;
             }
         }
     }
