@@ -72,4 +72,38 @@ public sealed class HkItemArtTests
         // Also in the signature, or the page would keep the old picture.
         Assert.Contains("Art.TunerSignature(pd)", screen);
     }
+
+    // #268: a skin shows, and goes, without the page being built anew.
+    [Fact]
+    public void ASkinIsNoticedOnceWhenItComesChangesAndGoes()
+    {
+        var watch = new HkSkinWatch();
+        Assert.False(watch.Changed(0));   // no skin yet
+        foreach (int stamp in new[] { 1, 2, 3 })
+        {
+            Assert.True(watch.Changed(stamp));
+            Assert.False(watch.Changed(stamp));
+        }
+    }
+
+    [Theory]
+    [InlineData("HkInventoryScreen.cs", 2)]   // the pictures kept, and the page shown
+    [InlineData("HkCharmsScreen.cs", 2)]
+    [InlineData("HkTabGlyph.cs", 1)]
+    public void WhateverKeepsPicturesWatchesTheSkin(string file, int watches)
+    {
+        string source = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "source-contracts", file));
+        Assert.Equal(watches, source.Split(".Changed(HollowKnightSkinRuntime.SkinStamp)").Length - 1);
+    }
+
+    // The game's item component puts its own field on the object whenever the page opens.
+    [Theory]
+    [InlineData("Inventory/DSlash.png", "Art Uppercut")]
+    [InlineData("Inventory/CSlash.png", "Art Cyclone")]
+    [InlineData("Inventory/GSlash.png", "Art Dash")]
+    [InlineData("Inventory/DreamGate.png", "Dream Gate")]
+    public void SkinsReplaceTheFieldTheItemIsDrawnFrom(string picture, string item)
+    {
+        Assert.Equal(item + "|activeSprite", HollowKnightSkinTargets.InventoryObjects[picture]);
+    }
 }

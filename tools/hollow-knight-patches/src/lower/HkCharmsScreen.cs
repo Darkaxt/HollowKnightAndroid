@@ -25,6 +25,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using DualSouls.Mods.HollowKnight;
+using DualSouls.Skins.HollowKnight.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
 using TmpText = TMProOld.TextMeshProUGUI;
@@ -92,6 +93,7 @@ namespace HollowKnightPatches.Lower
 
         static Transform _artRoot;
         static float _artNextTry;
+        static readonly HkSkinWatch ArtSkin = new HkSkinWatch();
         static int _artVersion;
         static Sprite _blank, _brokenHeart, _brokenGreed, _brokenStrength, _white, _black;
         static int[] _order;   // grid position -> charm number
@@ -102,8 +104,11 @@ namespace HollowKnightPatches.Lower
             PlayMakerFSM fsm = null;
             try { fsm = gm != null ? gm.inventoryFSM : null; } catch { }
             Transform root = fsm != null ? fsm.transform : null;
-            if (root == null || (_artRoot != null && ReferenceEquals(root, _artRoot))) return;
-            if (Time.unscaledTime < _artNextTry) return;
+            if (root == null) return;
+            // A skin puts other sprites in the same places.
+            bool skin = ArtSkin.Changed(HollowKnightSkinRuntime.SkinStamp);
+            if (_artRoot != null && ReferenceEquals(root, _artRoot) && !skin) return;
+            if (!skin && Time.unscaledTime < _artNextTry) return;
             _artNextTry = Time.unscaledTime + 2f;
             try { HarvestArt(root); }
             catch (Exception e) { Debug.LogWarning("[HkCharms] art harvest: " + e.Message); }
@@ -113,6 +118,7 @@ namespace HollowKnightPatches.Lower
         {
             _blank = _brokenHeart = _brokenGreed = _brokenStrength = _white = _black = null;
             _order = null;
+            _artRoot = null;
 
             CharmDisplay display = null;
             var boards = root.GetComponentsInChildren<InvCharmBackboard>(true);
@@ -269,6 +275,7 @@ namespace HollowKnightPatches.Lower
         readonly bool[] _got = new bool[CharmCount + 1];
         readonly int[] _cost = new int[CharmCount + 1];
         int _signature = int.MinValue;
+        readonly HkSkinWatch _skin = new HkSkinWatch();
         float _nextPoll;
         string _lastSel;
         int _selNum;
@@ -369,7 +376,8 @@ namespace HollowKnightPatches.Lower
         public void Tick(float dt)
         {
             if (!_built) return;
-            if (Time.unscaledTime >= _nextPoll)
+            // At once: a skin that goes takes its sprites with it.
+            if (_skin.Changed(HollowKnightSkinRuntime.SkinStamp) || Time.unscaledTime >= _nextPoll)
             {
                 _nextPoll = Time.unscaledTime + PollSeconds;
                 Refresh(false);
@@ -496,6 +504,7 @@ namespace HollowKnightPatches.Lower
             h = h * 31 + (pd.fragileHealth_unbreakable ? 1 : 0) + (pd.fragileGreed_unbreakable ? 2 : 0) +
                 (pd.fragileStrength_unbreakable ? 4 : 0);
             h = h * 31 + _artVersion;
+            h = h * 31 + HollowKnightSkinRuntime.SkinStamp;   // the list's icons
             h = h * 31 + (CharmIconList.Instance != null ? 1 : 0);
             return h;
         }

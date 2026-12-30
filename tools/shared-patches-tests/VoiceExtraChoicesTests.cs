@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using System.Linq;
 using DualSouls.Voices;
 using Xunit;
@@ -23,6 +25,37 @@ public class VoiceExtraChoicesTests
     public void The_style_selects_itself_until_the_player_or_the_game_has_chosen(string choice, bool unlocked, bool ours)
     {
         Assert.Equal(ours, VoiceExtraChoices.SelectsOurStyle(choice, unlocked));
+    }
+
+    [Theory]
+    [InlineData("Menu_Title", true, true)]
+    [InlineData("Menu_Title", false, false)]   // still to come, through the hooks
+    [InlineData("Tutorial_01", true, false)]
+    [InlineData("Tutorial_01", false, false)]
+    public void Only_a_title_that_already_stands_is_asked_again(string scene, bool made, bool follows)
+    {
+        Assert.Equal(follows, VoiceExtraChoices.FollowsTitle(scene, made));
+    }
+
+    // #259
+    [Fact]
+    public void The_live_switch_repeats_the_games_own_steps_and_never_touches_its_list()
+    {
+        string code = Contract("VoiceLiveSwitch.cs"), style = Contract("VoiceMenuStyle.cs");
+        foreach (string step in new[] { "VoiceMenuStyle.OfferAgain();", "styles.LoadStyle(false, false);", "styles.UpdateTitle();", "list.PreInit();" })
+            Assert.Contains(step, code);
+        foreach (string word in new[] { "AwardAchievement", "achievementHandler", ".AchievementsList", "SharedData" })
+            Assert.DoesNotContain(word, code);
+        // The style is added to a title in one place only, so it cannot stand there twice.
+        Assert.Equal(2, style.Split("Add(styles)").Length);
+        Assert.Contains("if (!ReferenceEquals(_styles, styles))", style);
+        // Coming and going both renew the menu's line.
+        Assert.Equal(4, style.Split("RefreshOption()").Length);
+    }
+
+    static string Contract(string name)
+    {
+        return File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "source-contracts", name));
     }
 
     [Theory]

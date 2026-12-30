@@ -7,6 +7,7 @@
   "tools/hollow-knight-patches/src/lower/HkShellPolicy.cs",
   "tools/hollow-knight-patches/src/lower/HkSprites.cs",
   "tools/hollow-knight-patches/src/lower/HkTabGlyph.cs",
+  "tools/hollow-knight-patches/src/lower/HkSkinWatch.cs",
   "tools/silksong-patches/src/dualscreen/DsScreens.cs",
   "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
   "tools/silksong-patches/src/dualscreen/DsCycle*.cs",

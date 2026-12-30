@@ -355,6 +355,7 @@ namespace DualSouls.Voices
                 if (bundle != null) bundle.Unload(true);
             _bundles.Clear();
             _current = null;
+            HollowKnightVoiceExtras.VoicesWentOff();
         }
 
         void SceneChanged(Scene from, Scene to)

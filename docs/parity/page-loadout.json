@@ -3,6 +3,7 @@
  "name": "Lower page: charms in Hollow Knight, crest and tools in Silksong",
  "sources": [
   "tools/hollow-knight-patches/src/lower/HkCharmsScreen.cs",
+  "tools/hollow-knight-patches/src/lower/HkSkinWatch.cs",
   "tools/silksong-patches/src/dualscreen/DsLoadoutScreen.cs",
   "tools/silksong-patches/src/dualscreen/DsLoadoutActions.cs",
   "tools/silksong-patches/src/dualscreen/DsToolTween.cs",

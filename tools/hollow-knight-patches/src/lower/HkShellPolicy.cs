@@ -12,6 +12,9 @@ namespace HollowKnightPatches.Lower
             return companionOn && !popupAny && !(hudFaded && !paused);
         }
 
+        /// <summary>The Map page's surface: only for a map, and never without its texture.</summary>
+        public static bool MapPicture(bool mapWanted, bool hasTexture) { return mapWanted && hasTexture; }
+
         /// <summary>Idle (pages hidden, logo shown) once out of gameplay for the grace period.
         /// Before the first gameplay frame there is nothing to wait for.</summary>
         public static bool Idle(bool inGame, bool everInGame, float idleSince, float now, float grace)

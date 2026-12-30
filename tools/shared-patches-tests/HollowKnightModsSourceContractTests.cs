@@ -75,7 +75,8 @@ public sealed class HollowKnightModsSourceContractTests
         string lowerMap = Source("HkMapScreen.cs");
         string nativeMenu = NativeSource("HollowKnightNativeModsMenu.cs")
             + NativeSource("HollowKnightNativeModsMenu.Skins.cs")
-            + NativeSource("HollowKnightNativeModsMenu.Bench.cs");
+            + NativeSource("HollowKnightNativeModsMenu.Bench.cs")
+            + NativeSource("HollowKnightNativeModsMenu.Buttons.cs");
 
         Assert.Contains("dev.silksong.launcher.skins.ui.SkinsActivity", hooks, StringComparison.Ordinal);
         Assert.Contains("player.SetBenchRespawn", hooks, StringComparison.Ordinal);
@@ -330,6 +331,19 @@ public sealed class HollowKnightModsSourceContractTests
     {
         // #222: only a map drawn in this frame names the next one.
         Assert.Matches(@"_zoneName = _drawnName;\s+if \(!_view\.Drawing\) return;", Source("DsMapScreen.cs"));
+    }
+
+    [Fact]
+    public void TheHollowKnightMapFadesOutWithItsPicture()
+    {
+        // #266: a change of room hides the page while it is still seen.
+        string screen = Source("HkMapScreen.cs"), view = Source("HkMapView.cs");
+        Assert.DoesNotContain("_raw.texture = null", screen, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(screen, @"SetActive\(_raw,"));
+        int start = view.IndexOf("public void Hide()", StringComparison.Ordinal);
+        string hide = view.Substring(start, view.IndexOf("public void Dispose()", start, StringComparison.Ordinal) - start);
+        Assert.DoesNotContain("ReleaseTexture", hide, StringComparison.Ordinal);
+        Assert.Contains("_cam.enabled = false;", hide, StringComparison.Ordinal);
     }
 
     [Fact]

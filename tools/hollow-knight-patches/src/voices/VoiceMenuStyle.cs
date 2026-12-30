@@ -1,7 +1,10 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.Audio;
+using UnityEngine.UI;
 using UnityEngine.Video;
 
 namespace DualSouls.Voices
@@ -16,6 +19,9 @@ namespace DualSouls.Voices
     static class VoiceMenuStyle
     {
         internal const string DisplayName = "Reclaim Hallownest";
+
+        static readonly FieldInfo Places =
+            typeof(MenuStyleSetting).GetField("indexList", BindingFlags.Instance | BindingFlags.NonPublic);
 
         static MenuStyles _styles;
         static MenuStyles.MenuStyle _ours;
@@ -56,6 +62,32 @@ namespace DualSouls.Voices
                 Choose(VoiceExtraChoices.StyleOurs);
             }
             else if (unlocked) Choose(VoiceExtraChoices.StyleGame);
+            RefreshOption();
+        }
+
+        /// <summary>Back in the choice of a title that already has it; it stands there only once.</summary>
+        internal static void OfferAgain()
+        {
+            if (_styles == null || _ours == null) return;
+            _ours.enabled = true;
+            Problem = null;
+        }
+
+        /// <summary>
+        /// The menu's line only ever adds to its list of places, so after a change it would choose other
+        /// styles than it names. When it is on the screen it reads the styles again here, else when it opens.
+        /// </summary>
+        static void RefreshOption()
+        {
+            foreach (MenuStyleSetting option in Resources.FindObjectsOfTypeAll<MenuStyleSetting>())
+            {
+                var places = Places != null ? Places.GetValue(option) as List<int> : null;
+                if (places == null) continue;
+                places.Clear();
+                if (!option.isActiveAndEnabled) continue;
+                option.enabled = false;
+                option.enabled = true;
+            }
         }
 
         static void Choose(string style)
@@ -133,6 +165,7 @@ namespace DualSouls.Voices
             if (_styles == null || _ours == null) return;
             _ours.enabled = false;
             if (_styles.CurrentStyle == _index) _styles.SetStyle(_gameStyle, false, false);
+            RefreshOption();
         }
 
         internal static string Command(string verb)

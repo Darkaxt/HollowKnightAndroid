@@ -24,6 +24,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using DualSouls.Skins.HollowKnight.Runtime;
 using UnityEngine;
 using ActionData = HutongGames.PlayMaker.ActionData;
 using FsmObject = HutongGames.PlayMaker.FsmObject;
@@ -85,12 +86,14 @@ namespace HollowKnightPatches.Lower
         /// <summary>
         /// The inventory prefab's own sprites, found once under the inventory
         /// FSM's GameObject (_GameCameras/HudCamera/Inventory, GameManager.cs
-        /// 1783) and kept. Re-harvested only if that GameObject is replaced.
+        /// 1783) and kept. Re-harvested when that GameObject is replaced, and when
+        /// the skin changes: it puts other sprites in the same places.
         /// </summary>
         internal static class Art
         {
             static Transform _root;
             static float _nextTry;
+            static readonly HkSkinWatch Skin = new HkSkinWatch();
             public static int Version;
 
             public static readonly Sprite[] Nail = new Sprite[5];
@@ -132,8 +135,9 @@ namespace HollowKnightPatches.Lower
                 try { fsm = gm != null ? gm.inventoryFSM : null; } catch { }
                 Transform root = fsm != null ? fsm.transform : null;
                 if (root == null) { if (_root != null) Forget(); return; }
-                if (_root != null && ReferenceEquals(root, _root)) return;
-                if (Time.unscaledTime < _nextTry) return;
+                bool skin = Skin.Changed(HollowKnightSkinRuntime.SkinStamp);
+                if (_root != null && ReferenceEquals(root, _root) && !skin) return;
+                if (!skin && Time.unscaledTime < _nextTry) return;
                 _nextTry = Time.unscaledTime + 2f;
                 try { Harvest(root); }
                 catch (Exception e) { Debug.LogWarning("[HkInventory] art harvest: " + e.Message); }
@@ -294,7 +298,7 @@ namespace HollowKnightPatches.Lower
             /// </summary>
             public static Sprite Machine(string path)
             {
-                if (path == null) return null;
+                if (path == null || Missing.Contains(path)) return null;   // RetryMachines looks for those
                 FsmArt art;
                 if (!ByFsm.TryGetValue(path, out art))
                 {
@@ -443,7 +447,6 @@ namespace HollowKnightPatches.Lower
             }
         }
 
-        static float _tabNextTry;
         static Sprite _hudGeo;
 
         static Sprite HudGeoSprite()
@@ -462,12 +465,15 @@ namespace HollowKnightPatches.Lower
         /// <summary>The game's first nail sprite, or null until the inventory prefab is resident.</summary>
         public static Sprite TabArt()
         {
-            if (!Art.Ready && Time.unscaledTime >= _tabNextTry)
-            {
-                _tabNextTry = Time.unscaledTime + 1f;
-                Art.Ensure();
-            }
+            Art.Ensure();
             return Art.Nail[0];
+        }
+
+        /// <summary>The Map tab's picture, from where a skin replaces it.</summary>
+        public static Sprite MapTabArt()
+        {
+            Art.Ensure();
+            return Art.Machine(HkItemArt.MapQuill(true, true)) ?? HkSprites.Find("inv_item_map_quill_combined");
         }
 
         // ── Layout ──────────────────────────────────────────────────────────
@@ -484,6 +490,7 @@ namespace HollowKnightPatches.Lower
         readonly List<DsSection> _sections = new List<DsSection>(4);
         readonly DsSection _secEquip = new DsSection(null, DsTheme.InkDim);
         readonly DsSection _secItems = new DsSection(" ", DsTheme.InkDim);
+        readonly HkSkinWatch _skin = new HkSkinWatch();
         float _nextPoll;
         int _signature = int.MinValue;
         bool _built;
@@ -542,7 +549,8 @@ namespace HollowKnightPatches.Lower
         public void Tick(float dt)
         {
             if (!_built) return;
-            if (Time.unscaledTime >= _nextPoll)
+            // At once: a skin that goes takes its sprites with it.
+            if (_skin.Changed(HollowKnightSkinRuntime.SkinStamp) || Time.unscaledTime >= _nextPoll)
             {
                 _nextPoll = Time.unscaledTime + PollSeconds;
                 Refresh(false);

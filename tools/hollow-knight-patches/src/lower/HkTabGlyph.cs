@@ -19,6 +19,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using DualSouls.Skins.HollowKnight.Runtime;
 using UnityEngine;
 
 namespace HollowKnightPatches.Lower
@@ -33,11 +34,15 @@ namespace HollowKnightPatches.Lower
 
         static readonly Dictionary<Sprite, Sprite> Made = new Dictionary<Sprite, Sprite>();
 
+        static readonly HkSkinWatch Skin = new HkSkinWatch();
+
         public static Func<Sprite> Of(Func<Sprite> source)
         {
             return () =>
             {
                 var sprite = source();
+                // A skin can also repaint the texture under the same sprite.
+                if (Skin.Changed(HollowKnightSkinRuntime.SkinStamp)) Forget();
                 if (sprite == null) return null;
                 Sprite glyph;
                 if (!Made.TryGetValue(sprite, out glyph))
@@ -61,12 +66,22 @@ namespace HollowKnightPatches.Lower
                     !float.TryParse(a[4], NumberStyles.Float, CultureInfo.InvariantCulture, out kept))
                     return "error tabart set <lo> <hi> <minKept>";
                 CutLow = lo; CutHigh = hi; MinKept = kept;
-                foreach (var kv in Made)
-                    if (kv.Value != null && kv.Value != kv.Key) UnityEngine.Object.Destroy(kv.Value.texture);
-                Made.Clear();
+                Forget();
                 return "ok cut=" + CutLow + ".." + CutHigh + " minKept=" + MinKept;
             }
             return settings;
+        }
+
+        // The bar asks for all its glyphs in one go, so none stays on the screen without its texture.
+        static void Forget()
+        {
+            foreach (var kv in Made)
+            {
+                if (kv.Value == null || ReferenceEquals(kv.Value, kv.Key)) continue;
+                UnityEngine.Object.Destroy(kv.Value.texture);
+                UnityEngine.Object.Destroy(kv.Value);
+            }
+            Made.Clear();
         }
 
         static string Dump()
