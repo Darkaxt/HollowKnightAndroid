@@ -190,7 +190,8 @@ public sealed class VoiceMenusTests
 
         // Tap a voiced item, let it start playing, then tap an unvoiced item: prior item stops immediately.
         menus.Request(VoiceMenuSource.LowerInventory, "INV_DESC_DREAMNAIL_A", VoiceEffect.None, 2.0f, true, true, AllExist, null);
-        Assert.Equal(VoiceMenuActionKind.Play, menus.Tick(2.3f, true, true, null).Kind);
+        Assert.Equal(VoiceMenuActionKind.None, menus.Tick(2.25f, true, true, null).Kind);
+        Assert.Equal(VoiceMenuActionKind.Play, menus.Tick(2.35f, true, true, null).Kind);
         var stop = menus.Request(VoiceMenuSource.LowerInventory, "", VoiceEffect.None, 2.5f, true, true, AllExist, "INV_DESC_DREAMNAIL_A_0");
         Assert.Equal(VoiceMenuActionKind.Stop, stop.Kind);
         Assert.False(menus.HasPending);
@@ -242,12 +243,13 @@ public sealed class VoiceMenusTests
             menus.Request(VoiceMenuSource.Inventory, "INV_DESC_LANTERN", VoiceEffect.Cave, 2.1f, true, true, AllExist, null).Kind);
         Assert.False(menus.HasPendingJournalLookup);
 
-        // Even if the late lookup fires at 2.3 s, it is ignored and cannot replace the Inventory item.
-        Assert.False(menus.IsJournalLookupDue(2.3f));
+        // Even if the late lookup fires after 2.3 s, it is ignored and cannot replace the Inventory item.
+        Assert.False(menus.IsJournalLookupDue(2.35f));
         Assert.Equal(VoiceMenuActionKind.None,
-            menus.CompleteJournalLookup("DESC_CRAWLID", VoiceEffect.Cave, 2.3f, true, true, AllExist, null).Kind);
+            menus.CompleteJournalLookup("DESC_CRAWLID", VoiceEffect.Cave, 2.35f, true, true, AllExist, null).Kind);
 
-        var play = menus.Tick(2.4f, true, true, null);
+        Assert.Equal(VoiceMenuActionKind.None, menus.Tick(2.35f, true, true, null).Kind);
+        var play = menus.Tick(2.45f, true, true, null);
         Assert.Equal(VoiceMenuActionKind.Play, play.Kind);
         Assert.Equal("INV_DESC_LANTERN_0", play.Recording);
     }
@@ -268,14 +270,16 @@ public sealed class VoiceMenusTests
         Assert.False(menus.HasPending);
         Assert.True(menus.HasPendingJournalLookup);
 
-        // The old Inventory item does not fire at 2.3 s.
-        Assert.Equal(VoiceMenuActionKind.None, menus.Tick(2.3f, true, true, null).Kind);
+        // The old Inventory item does not fire after 2.3 s.
+        Assert.Equal(VoiceMenuActionKind.None, menus.Tick(2.35f, true, true, null).Kind);
 
-        // Lookup completes at 2.4 s and speaks the Journal entry after the normal selection delay (2.7 s).
-        Assert.True(menus.IsJournalLookupDue(2.4f));
+        // Lookup completes at 2.45 s and speaks the Journal entry after the normal selection delay (2.75 s).
+        Assert.False(menus.IsJournalLookupDue(2.35f));
+        Assert.True(menus.IsJournalLookupDue(2.45f));
         Assert.Equal(VoiceMenuActionKind.None,
-            menus.CompleteJournalLookup("DESC_CRAWLID", VoiceEffect.Cave, 2.4f, true, true, AllExist, null).Kind);
-        var play = menus.Tick(2.7f, true, true, null);
+            menus.CompleteJournalLookup("DESC_CRAWLID", VoiceEffect.Cave, 2.45f, true, true, AllExist, null).Kind);
+        Assert.Equal(VoiceMenuActionKind.None, menus.Tick(2.7f, true, true, null).Kind);
+        var play = menus.Tick(2.8f, true, true, null);
         Assert.Equal(VoiceMenuActionKind.Play, play.Kind);
         Assert.Equal("DESC_CRAWLID_0", play.Recording);
     }
@@ -310,7 +314,7 @@ public sealed class VoiceMenusTests
         shop.Request(VoiceMenuSource.Shop, "SHOP_DESC_LANTERN", VoiceEffect.Room, 0.0f, true, true, AllExist, null);
         shop.Request(VoiceMenuSource.Shop, "SHOP_DESC_QUILL", VoiceEffect.Room, 0.1f, true, true, AllExist, null);
 
-        Assert.Equal(VoiceMenuActionKind.None, shop.Tick(0.4f, true, true, null).Kind);
+        Assert.Equal(VoiceMenuActionKind.None, shop.Tick(0.45f, true, true, null).Kind);
         Assert.Equal(VoiceMenuActionKind.None, shop.Tick(0.95f, true, true, null).Kind);
         var shopPlay = shop.Tick(1.0f, true, true, null);
         Assert.Equal(VoiceMenuActionKind.Play, shopPlay.Kind);
@@ -322,7 +326,7 @@ public sealed class VoiceMenusTests
         inv.Request(VoiceMenuSource.Inventory, "INV_DESC_NAIL1", VoiceEffect.Cave, 0.0f, true, true, AllExist, null);
         inv.Request(VoiceMenuSource.Inventory, "INV_DESC_LANTERN", VoiceEffect.Cave, 0.1f, true, true, AllExist, null);
 
-        Assert.Equal(VoiceMenuActionKind.None, inv.Tick(0.4f, true, true, null).Kind);
+        Assert.Equal(VoiceMenuActionKind.None, inv.Tick(0.45f, true, true, null).Kind);
         Assert.Equal(VoiceMenuActionKind.None, inv.Tick(0.95f, true, true, null).Kind);
         var invPlay = inv.Tick(1.0f, true, true, null);
         Assert.Equal(VoiceMenuActionKind.Play, invPlay.Kind);
@@ -333,7 +337,9 @@ public sealed class VoiceMenusTests
         late.OnInventoryOpened(0.0f);
         late.Request(VoiceMenuSource.Inventory, "INV_DESC_NAIL1", VoiceEffect.Cave, 0.85f, true, true, AllExist, null);
         Assert.Equal(VoiceMenuActionKind.None, late.Tick(1.0f, true, true, null).Kind);
-        var latePlay = late.Tick(1.15f, true, true, null);
+        // Not at 1.15 s itself: 0.85f + 0.3f rounds to just above 1.15f.
+        Assert.Equal(VoiceMenuActionKind.None, late.Tick(1.1f, true, true, null).Kind);
+        var latePlay = late.Tick(1.2f, true, true, null);
         Assert.Equal(VoiceMenuActionKind.Play, latePlay.Kind);
         Assert.Equal("INV_DESC_NAIL1_0", latePlay.Recording);
     }
