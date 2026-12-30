@@ -368,6 +368,7 @@ namespace DualSouls.Voices
             VoiceMenusHost.OnSceneLoaded(to.name);
             VoiceSaveDataHost.EnsureLoadedForCurrentSlot();
             VoiceDreamNail.SceneChanged();
+            VoiceDreamNailHooks.Guard(() => VoiceLurkerNpc.SceneChanged(to));
             if (!VoicePrecepts.Playing || !VoicePreceptList.GoesOnIn(to.name)) End();
         }
 

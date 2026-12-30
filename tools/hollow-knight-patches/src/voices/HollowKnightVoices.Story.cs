@@ -6,7 +6,7 @@ namespace DualSouls.Voices
     /// <summary>The scenes of our own (V14, V15): when they are told, and the test commands for them.</summary>
     public sealed partial class HollowKnightVoices
     {
-        const string StoryHelp = "48 [next|reset]|50|51 [1-57]";
+        const string StoryHelp = "48 [next|reset]|49 [beat|talk|dream|flower|broken|reset]|50|51 [1-57]";
 
         /// <summary>
         /// Their texts are not the game's, so they need the language hook, and recordings that have them.
@@ -18,7 +18,8 @@ namespace DualSouls.Voices
 
         static string StoryStatus()
         {
-            return " grub=" + VoiceGrub.Told(Kept) + " precepts=" + VoicePrecepts.Playing;
+            return " grub=" + VoiceGrub.Told(Kept) + " lurker=" + (VoiceLurker.HasFlower(Kept) ? "flower" : "no") +
+                " precepts=" + VoicePrecepts.Playing;
         }
 
         static string Kept(string key) { return VoiceSaveDataHost.Store.Get(key); }
@@ -35,6 +36,9 @@ namespace DualSouls.Voices
                 case "48":
                 case "grub":
                     return GrubCommand(action);
+                case "49":
+                case "lurker":
+                    return VoiceLurkerNpc.Command(action);
                 case "50":
                 case "ordeal":
                 {
