@@ -115,9 +115,9 @@ namespace DualSouls.Voices
                     if (unbreakable) return "CHARM_DESC_" + charmNum + "_G";
                     return "CHARM_DESC_" + charmNum;
                 case 36:
-                    if (royalCharmState == 1) return "CHARM_DESC_36_A";
-                    if (royalCharmState == 2) return "CHARM_DESC_36_B";
-                    if (royalCharmState >= 3) return "CHARM_DESC_36_C";
+                    if (royalCharmState == 1 || royalCharmState == 2) return "CHARM_DESC_36_A";
+                    if (royalCharmState == 3) return "CHARM_DESC_36_B";
+                    if (royalCharmState >= 4) return "CHARM_DESC_36_C";
                     return "CHARM_DESC_36";
                 case 40:
                     if (grimmChildLevel == 5) return "CHARM_DESC_40_N";

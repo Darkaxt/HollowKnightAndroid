@@ -195,9 +195,8 @@ namespace HollowKnightPatches.Lower
 
         // ── Text ────────────────────────────────────────────────────────────
 
-        // Variant keys for the charms whose name changes with their state; each
-        // falls back to the plain CHARM_NAME_N / CHARM_DESC_N when absent.
-        static string VariantSuffix(int n, PlayerData pd)
+        // Variant suffix for charm names (CHARM_NAME_*); falls back to CHARM_NAME_N when absent.
+        static string NameVariantSuffix(int n, PlayerData pd)
         {
             switch (n)
             {
@@ -205,20 +204,34 @@ namespace HollowKnightPatches.Lower
                 case 24: return HollowKnightInnateCharms.IsBroken(pd, 24) ? "_BRK" : pd.fragileGreed_unbreakable ? "_G" : null;
                 case 25: return HollowKnightInnateCharms.IsBroken(pd, 25) ? "_BRK" : pd.fragileStrength_unbreakable ? "_G" : null;
                 case 36:
-                    switch (pd.royalCharmState)
-                    {
-                        case 1: return "_A";
-                        case 2: return "_B";
-                        case 3: return "_C";
-                        case 4: return "_D";
-                    }
+                    if (pd.royalCharmState == 1 || pd.royalCharmState == 2) return "_A";
+                    if (pd.royalCharmState == 3) return "_B";
+                    if (pd.royalCharmState >= 4) return "_C";
                     return null;
                 case 40: return pd.grimmChildLevel == 5 ? "_N" : null;
             }
             return null;
         }
 
-        internal static string CharmName(int n, PlayerData pd) { return CharmText("CHARM_NAME_", n, VariantSuffix(n, pd)); }
+        internal static string CharmName(int n, PlayerData pd) { return CharmText("CHARM_NAME_", n, NameVariantSuffix(n, pd)); }
+
+        // Single source of truth for charm description keys, shared by displayed text and speech.
+        static string CharmDescKey(int n, PlayerData pd)
+        {
+            bool broken = HollowKnightInnateCharms.IsBroken(pd, n);
+            bool unbreakable = (n == 23 && pd.fragileHealth_unbreakable) ||
+                               (n == 24 && pd.fragileGreed_unbreakable) ||
+                               (n == 25 && pd.fragileStrength_unbreakable);
+            return DualSouls.Voices.VoiceMenus.CharmDescriptionKey(
+                n, broken, unbreakable, pd.royalCharmState, pd.grimmChildLevel);
+        }
+
+        static string CharmDescText(int n, PlayerData pd)
+        {
+            string key = CharmDescKey(n, pd);
+            string v = HkInventoryScreen.Loc(key);
+            return v.Length > 0 ? v : HkInventoryScreen.Loc("CHARM_DESC_" + n);
+        }
 
         static string CharmText(string prefix, int n, string suffix)
         {
@@ -408,13 +421,8 @@ namespace HollowKnightPatches.Lower
         {
             var pd = PlayerData.instance;
             if (pd == null) return;
-            bool broken = HollowKnightInnateCharms.IsBroken(pd, n);
-            bool unbreakable = (n == 23 && pd.fragileHealth_unbreakable) ||
-                               (n == 24 && pd.fragileGreed_unbreakable) ||
-                               (n == 25 && pd.fragileStrength_unbreakable);
-            string descKey = DualSouls.Voices.VoiceMenus.CharmDescriptionKey(
-                n, broken, unbreakable, pd.royalCharmState, pd.grimmChildLevel);
-            DualSouls.Voices.VoiceMenusHost.OnLowerItemSelected(DualSouls.Voices.VoiceMenuSource.LowerCharms, descKey);
+            DualSouls.Voices.VoiceMenusHost.OnLowerItemSelected(
+                DualSouls.Voices.VoiceMenuSource.LowerCharms, CharmDescKey(n, pd));
         }
 
         static int KeyToNum(string key)
@@ -507,12 +515,11 @@ namespace HollowKnightPatches.Lower
                 bool on = equipped != null && equipped.Contains(n);
                 if (got)
                 {
-                    string suffix = VariantSuffix(n, pd);
                     _all.Items.Add(new DsItem
                     {
                         Key = _keys[n],
-                        Name = CharmText("CHARM_NAME_", n, suffix),
-                        Description = CharmText("CHARM_DESC_", n, suffix),
+                        Name = CharmName(n, pd),
+                        Description = CharmDescText(n, pd),
                         Icon = IconFor(n, pd),
                         Tint = on ? EquippedInGrid : Color.white,
                     });

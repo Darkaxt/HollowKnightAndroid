@@ -203,7 +203,8 @@ public sealed class VoiceMenusTests
         Assert.Equal("CHARM_DESC_23_G", VoiceMenus.CharmDescriptionKey(23, false, true, 0, 0));
         Assert.Equal("CHARM_DESC_23", VoiceMenus.CharmDescriptionKey(23, false, false, 0, 0));
         Assert.Equal("CHARM_DESC_36_A", VoiceMenus.CharmDescriptionKey(36, false, false, 1, 0));
-        Assert.Equal("CHARM_DESC_36_B", VoiceMenus.CharmDescriptionKey(36, false, false, 2, 0));
+        Assert.Equal("CHARM_DESC_36_A", VoiceMenus.CharmDescriptionKey(36, false, false, 2, 0));
+        Assert.Equal("CHARM_DESC_36_B", VoiceMenus.CharmDescriptionKey(36, false, false, 3, 0));
         Assert.Equal("CHARM_DESC_36_C", VoiceMenus.CharmDescriptionKey(36, false, false, 4, 0));
         Assert.Equal("CHARM_DESC_40_F", VoiceMenus.CharmDescriptionKey(40, false, false, 0, 4));
         Assert.Equal("CHARM_DESC_40_N", VoiceMenus.CharmDescriptionKey(40, false, false, 0, 5));
@@ -368,8 +369,9 @@ public sealed class VoiceMenusTests
             if (n == 36)
             {
                 Assert.Equal("charm_desc_36_a_0", VoiceMenus.BuildRecordingName(VoiceMenus.CharmDescriptionKey(36, false, false, 1, 0)).ToLowerInvariant());
-                Assert.Equal("charm_desc_36_b_0", VoiceMenus.BuildRecordingName(VoiceMenus.CharmDescriptionKey(36, false, false, 2, 0)).ToLowerInvariant());
-                Assert.Equal("charm_desc_36_c_0", VoiceMenus.BuildRecordingName(VoiceMenus.CharmDescriptionKey(36, false, false, 3, 0)).ToLowerInvariant());
+                Assert.Equal("charm_desc_36_a_0", VoiceMenus.BuildRecordingName(VoiceMenus.CharmDescriptionKey(36, false, false, 2, 0)).ToLowerInvariant());
+                Assert.Equal("charm_desc_36_b_0", VoiceMenus.BuildRecordingName(VoiceMenus.CharmDescriptionKey(36, false, false, 3, 0)).ToLowerInvariant());
+                Assert.Equal("charm_desc_36_c_0", VoiceMenus.BuildRecordingName(VoiceMenus.CharmDescriptionKey(36, false, false, 4, 0)).ToLowerInvariant());
             }
             else if (n == 40)
             {
