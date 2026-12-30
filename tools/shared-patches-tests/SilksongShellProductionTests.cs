@@ -2,6 +2,8 @@ using System.Collections;
 using SsShellContracts.Engine;
 using Xunit;
 using static SsShellContracts.FixtureAccess;
+using BindingFlags=System.Reflection.BindingFlags;
+using TmpText=SsShellContracts.Engine.TextMeshProUGUI;
 namespace SsShellContracts;
 
 [CollectionDefinition("SS production shell",DisableParallelization=true)]

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using DualSouls.Mods;
+using DualSouls.Saves;
 using DualSouls.Voices;
 using Xunit;
 

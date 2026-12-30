@@ -143,12 +143,16 @@ public sealed class HollowKnightModsSourceContractTests
         }
     }
 
+    // Silksong keeps loading a state and travelling in a second file of the same class.
+    static string GameplayFeatures(string game) => Source(game + "GameplayFeatures.cs")
+        + (game == "Silksong" ? Source("SilksongGameplayFeatures.Travel.cs") : "");
+
     [Fact]
     public void BothGamesChangeSpeedFromNormalRedrawTheMasksAndKeepTheLiveSave()
     {
         foreach (string name in new[] { "HollowKnight", "Silksong" })
         {
-            string cheats = Source(name + "Cheats.cs"), features = Source(name + "GameplayFeatures.cs");
+            string cheats = Source(name + "Cheats.cs"), features = GameplayFeatures(name);
             Assert.Matches(@"RestoreSpeed\(\);\s+MaintainSpeed\(\);", cheats);                               // #168
             Assert.Contains("delta > 0 ? \"MAX HP UP\" : \"CHARM INDICATOR CHECK\"", cheats, StringComparison.Ordinal);   // #163
             Assert.Contains("DualSouls.Saves.LiveSave.Fill(game.playerData,", features, StringComparison.Ordinal);       // #162
@@ -161,7 +165,7 @@ public sealed class HollowKnightModsSourceContractTests
         // #209: only a load replaces the save; a journey to a recall point keeps it, and the row with it.
         foreach (string name in new[] { "HollowKnight", "Silksong" })
         {
-            string features = Source(name + "GameplayFeatures.cs");
+            string features = GameplayFeatures(name);
             Assert.Contains("if (NewData) " + name + "HealthRow.Redraw(", features, StringComparison.Ordinal);
             Assert.Single(System.Text.RegularExpressions.Regex.Matches(features, @"NewData = true,"));
         }

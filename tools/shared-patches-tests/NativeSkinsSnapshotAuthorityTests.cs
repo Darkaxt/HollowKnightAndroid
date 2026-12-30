@@ -44,14 +44,27 @@ public sealed class NativeSkinsSnapshotAuthorityTests
     [InlineData(false)] [InlineData(true)]
     public void Valid_snapshot_still_dispatches_each_native_control(bool ss)
     {
-        var f = Open(ss);
+        var f = new NativeMenuFixture(ss); f.Bind();
         try {
+            SetSnapshot(f, JsonSerializer.Serialize(new {
+                ok = true, profileId = ss ? "silksong" : "hollow-knight", configSha256 = new string('a', 64),
+                mode = "OFF", spriteScope = "ALL", selectedPackId = "host-model-pack", eligiblePackIds = new[] { "host-model-pack" },
+                packs = new[] { new { id = "host-model-pack", name = "HOST MODEL PACK", author = "BOUNDARY FIXTURE" },
+                    new { id = "other-pack", name = "OTHER PACK", author = "BOUNDARY FIXTURE" } },
+                evidenceState = "TERMINAL", observation = new { status = "HOST_MODEL_ONLY", featureId = "SKIN-MODE", operationId = "x", operationGeneration = 1 } }));
+            f.Open(true);
             int before = MutationCalls(f);
-            foreach (NativeSkinMenuRowKind kind in new[] { NativeSkinMenuRowKind.Mode, NativeSkinMenuRowKind.Sprites, NativeSkinMenuRowKind.Skin }) {
-                dynamic button = Button(f, kind);
+            foreach (dynamic button in new[] { Button(f, NativeSkinMenuRowKind.Mode), Button(f, NativeSkinMenuRowKind.Sprites), SkinButton(f, "other-pack") }) {
+                int calls = MutationCalls(f);
                 Assert.True((bool)button.Selectable.interactable);
                 f.Static("World", "Submit", button.gameObject);
+                Assert.Equal(calls + 1, MutationCalls(f));
             }
+            Assert.Equal(before + 3, MutationCalls(f));
+            // The skin that is already selected leaves nothing to change (#249).
+            dynamic current = SkinButton(f, "host-model-pack");
+            Assert.True((bool)current.Selectable.interactable);
+            f.Static("World", "Submit", current.gameObject);
             Assert.Equal(before + 3, MutationCalls(f));
         }
         finally { Retire(f); }
@@ -252,6 +265,12 @@ public sealed class NativeSkinsSnapshotAuthorityTests
         var model = (NativeSkinMenuModel)f.Field("_skinMenu");
         return ((IEnumerable)f.Field("_skinButtons")).Cast<dynamic>()
             .Single(b => b.DataIndex >= 0 && model.Rows[(int)b.DataIndex].Kind == kind);
+    }
+    static dynamic SkinButton(NativeMenuFixture f, string packId)
+    {
+        var model = (NativeSkinMenuModel)f.Field("_skinMenu");
+        return ((IEnumerable)f.Field("_skinButtons")).Cast<dynamic>()
+            .Single(b => b.DataIndex >= 0 && model.Rows[(int)b.DataIndex].PackId == packId);
     }
     [Theory]
     [InlineData(false)] [InlineData(true)]

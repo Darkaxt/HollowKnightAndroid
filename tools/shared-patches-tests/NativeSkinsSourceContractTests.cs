@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using DualSouls.Skins;
 using Xunit;
 
 namespace SharedPatches.Tests;

@@ -616,6 +616,7 @@ namespace NativeMenuFixture.PROFILE.Engine.UI
         public string text { get => _text; set { World.Hit("text:" + value); _text = value; } }
         public int fontSize, resizeTextMinSize, resizeTextMaxSize;
         public bool resizeTextForBestFit;
+        public float lineSpacing = 1f;
         public HorizontalWrapMode horizontalOverflow;
         public VerticalWrapMode verticalOverflow;
         public TextAnchor alignment;
