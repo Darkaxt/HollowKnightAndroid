@@ -50,7 +50,7 @@ def generate(root, output):
     parts, identities = [], []
     for profile, folder, filenames in (
         ('Hk', 'hollow-knight-patches', ('HollowKnightNativeModsMenu.cs', 'HollowKnightNativeModsMenu.Skins.cs')),
-        ('Ss', 'silksong-patches', ('SilksongNativeModsMenu.cs',))):
+        ('Ss', 'silksong-patches', ('SilksongNativeModsMenu.cs', 'SilksongNativeModsMenu.Skins.cs'))):
         model = template.read_text(encoding='utf-8').replace('NativeMenuFixture.PROFILE', 'NativeMenuFixture.' + profile)
         if profile == 'Hk':
             model = model.replace('// HK_MENU_GROUPS', 'public CanvasGroup title, controls, content;')

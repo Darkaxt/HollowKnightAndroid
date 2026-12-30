@@ -52,6 +52,7 @@
     <Content Include="../hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.cs" Link="native-skin-contracts/HollowKnightNativeModsMenu.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.Skins.cs" Link="native-skin-contracts/HollowKnightNativeModsMenu.Skins.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/mods/SilksongNativeModsMenu.cs" Link="native-skin-contracts/SilksongNativeModsMenu.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../silksong-patches/src/mods/SilksongNativeModsMenu.Skins.cs" Link="native-skin-contracts/SilksongNativeModsMenu.Skins.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/mods/HollowKnightModsRuntime.cs" Link="native-skin-contracts/HollowKnightModsRuntime.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/mods/SilksongModsRuntime.cs" Link="native-skin-contracts/SilksongModsRuntime.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/skins/runtime/HollowKnightSkinLibrary.cs" Link="native-skin-contracts/HollowKnightSkinLibrary.cs" CopyToOutputDirectory="PreserveNewest" />

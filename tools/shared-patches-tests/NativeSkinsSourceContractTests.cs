@@ -19,7 +19,7 @@ public sealed class NativeSkinsSourceContractTests
         Assert.Contains("\"MODS\"", source, StringComparison.Ordinal);
         Assert.Contains("\"SKINS\"", source, StringComparison.Ordinal);
         Assert.Contains("Open(NativeMenuRoute route)", source, StringComparison.Ordinal);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(source, "public sealed (partial )?class " + owner + " : MonoBehaviour"));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(source, "public sealed partial class " + owner + " : MonoBehaviour"));
     }
 
     [Theory]
@@ -108,6 +108,8 @@ public sealed class NativeSkinsSourceContractTests
         Assert.Contains("operationGeneration", source, StringComparison.Ordinal);
         Assert.Contains("resultingConfigSha256", source, StringComparison.Ordinal);
         // The player-facing status is one short line (NativeSkinMenuTextTests): correlation hashes stay in native evidence.
+        Assert.Contains("NativeSkinMenuText.Evidence(wire.evidenceState,", source, StringComparison.Ordinal);
+        Assert.Contains("NativeSkinMenuText.ChangeResult(_skinMenu,", source, StringComparison.Ordinal);
         Assert.DoesNotContain("wire.observation.operationId", source, StringComparison.Ordinal);
         Assert.DoesNotContain("wire.operationId", source, StringComparison.Ordinal);
         Assert.DoesNotContain("outcomes", source, StringComparison.OrdinalIgnoreCase);
@@ -204,12 +206,8 @@ public sealed class NativeSkinsSourceContractTests
         return count;
     }
 
-    /// <summary>The menu with its Skins page, when that is a file of its own.</summary>
-    static string Menu(string name)
-    {
-        string page = name.Replace(".cs", ".Skins.cs");
-        return Source(name) + (File.Exists(Path.Combine(AppContext.BaseDirectory, "native-skin-contracts", page)) ? Source(page) : "");
-    }
+    /// <summary>The menu with its Skins page.</summary>
+    static string Menu(string name) => Source(name) + Source(name.Replace(".cs", ".Skins.cs"));
 
     static string Source(string name) =>
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "native-skin-contracts", name));
