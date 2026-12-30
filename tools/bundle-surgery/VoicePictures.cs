@@ -5,8 +5,9 @@ using System.Reflection.PortableExecutable;
 /// <summary>
 /// Takes the pictures out of the main mod of Hallownest Vocalized
 /// (https://github.com/Hallownest-Vocalized/Hallownest-Vocalized, MIT). They are
-/// PNG files among the resources of its assembly. The assembly comes from outside:
-/// its table of resources is read as data, and nothing in it is loaded or run.
+/// among the resources of its assembly, all named .png, although some are JPEG files;
+/// the game reads both by their content. The assembly comes from outside: its table of
+/// resources is read as data, and nothing in it is loaded or run.
 /// </summary>
 internal static class VoicePictures
 {
@@ -24,9 +25,11 @@ internal static class VoicePictures
     /// <summary>
     /// Writes them as picture-&lt;name&gt;.png and says how many there were. A file without any, or
     /// one that cannot be read as an assembly, gives none: the recordings do not depend on them.
+    /// What is named like a picture of the mod and left out is said, on stderr by default.
     /// </summary>
-    internal static int Write(Stream source, string outputFolder)
+    internal static int Write(Stream source, string outputFolder, TextWriter? report = null)
     {
+        report ??= Console.Error;
         int written = 0;
         try
         {
@@ -41,11 +44,16 @@ internal static class VoicePictures
             foreach (var handle in metadata.ManifestResources)
             {
                 var resource = metadata.GetManifestResource(handle);
-                // Anything else lies in another file.
-                if (!resource.Implementation.IsNil) continue;
-                if (PlainName(metadata.GetString(resource.Name)) is not { } name) continue;
-                if (Read(source, start + resource.Offset, end) is not { } picture) continue;
-                if (++written > Most) throw new InvalidDataException("too many pictures");
+                string full = metadata.GetString(resource.Name);
+                if (!full.StartsWith(Prefix, StringComparison.Ordinal) || !full.EndsWith(Ending, StringComparison.Ordinal)) continue;
+                // With an implementation it lies in another file.
+                if (!resource.Implementation.IsNil || PlainName(full) is not { } name ||
+                    Read(source, start + resource.Offset, end) is not { } picture)
+                {
+                    report.WriteLine("  ! picture left out: " + Printable(full));
+                    continue;
+                }
+                if (++written > Most) throw new InvalidDataException("too many, left out from " + Printable(full) + " on");
                 Directory.CreateDirectory(outputFolder);
                 File.WriteAllBytes(Path.Combine(outputFolder, "picture-" + name + Ending), picture);
             }
@@ -53,7 +61,7 @@ internal static class VoicePictures
         catch (Exception e) when (e is BadImageFormatException or InvalidDataException or EndOfStreamException
             or OverflowException or ArgumentException or InvalidOperationException)
         {
-            Console.Error.WriteLine("  ! pictures: " + e.Message);
+            report.WriteLine("  ! pictures: " + e.Message);
             return Math.Min(written, Most);
         }
         return written;
@@ -67,6 +75,10 @@ internal static class VoicePictures
         string name = resource[Prefix.Length..^Ending.Length];
         return name.Length <= LongestName && name.All(letter => char.IsAsciiLetterOrDigit(letter) || letter == '_') ? name : null;
     }
+
+    // The name comes from outside too: one line, and not a long one.
+    private static string Printable(string name) =>
+        string.Concat(name.Take(Prefix.Length + LongestName).Select(letter => letter is >= ' ' and <= '~' ? letter : '?'));
 
     // Four bytes of length, then the file itself. The length is checked before anything is set aside for it.
     private static byte[]? Read(Stream source, long at, long end)
@@ -82,10 +94,41 @@ internal static class VoicePictures
         return IsPicture(picture) ? picture : null;
     }
 
-    private static bool IsPicture(byte[] file)
+    private static bool IsPicture(byte[] file) => IsPng(file) || IsJpeg(file);
+
+    private static bool IsPng(byte[] file)
     {
         if (!file.AsSpan(0, Signature.Length).SequenceEqual(Signature) || !file.AsSpan(12, 4).SequenceEqual("IHDR"u8)) return false;
         uint width = BinaryPrimitives.ReadUInt32BigEndian(file.AsSpan(16)), height = BinaryPrimitives.ReadUInt32BigEndian(file.AsSpan(20));
         return width is > 0 and <= LongestSide && height is > 0 and <= LongestSide;
+    }
+
+    // Goes from segment to segment up to the one that says how large the picture is. Exif comes before it and
+    // can hold a small picture of its own, so its content is stepped over and never searched.
+    private static bool IsJpeg(byte[] file)
+    {
+        if (file[0] != 0xFF || file[1] != 0xD8) return false;
+        int at = 2;
+        while (at < file.Length && file[at] == 0xFF)
+        {
+            // A marker may have more than one FF in front of it.
+            while (at < file.Length && file[at] == 0xFF) at++;
+            // Its number, and two bytes of length that count themselves.
+            if (at > file.Length - 3) return false;
+            byte marker = file[at++];
+            // Without a length, or the start of the data: no size came before it.
+            if (marker is 0x00 or 0x01 or (>= 0xD0 and <= 0xDA)) return false;
+            int length = BinaryPrimitives.ReadUInt16BigEndian(file.AsSpan(at));
+            if (length < 2 || length > file.Length - at) return false;
+            // SOF0 to SOF2, baseline to progressive. The other kinds are hardly ever used.
+            if (marker is >= 0xC0 and <= 0xC2)
+            {
+                if (length < 8) return false;
+                int height = BinaryPrimitives.ReadUInt16BigEndian(file.AsSpan(at + 3)), width = BinaryPrimitives.ReadUInt16BigEndian(file.AsSpan(at + 5));
+                return width is > 0 and <= LongestSide && height is > 0 and <= LongestSide;
+            }
+            at += length;
+        }
+        return false;
     }
 }

@@ -4,10 +4,11 @@ using Xunit;
 
 namespace BundleSurgery.Tests;
 
-/// <summary>The main mod's pictures lie as PNG files among the resources of its assembly.</summary>
+/// <summary>The main mod's pictures lie as PNG and JPEG files among the resources of its assembly.</summary>
 public sealed class VoicePicturesTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("pictures").FullName;
+    private readonly StringWriter _said = new();
     private string Output => Path.Combine(_folder, "out");
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
@@ -40,6 +41,69 @@ public sealed class VoicePicturesTests : IDisposable
         Assert.Equal("picture-f.png", Assert.Single(Written()));
     }
 
+    // #265: Distain.png of the mod is a JPEG file.
+    [Theory]
+    [InlineData(0xC0)]
+    [InlineData(0xC1)]
+    [InlineData(0xC2)]
+    public void A_jpeg_under_a_png_name_is_taken_as_it_is(int frame)
+    {
+        // Exif first, with a preview in it whose size must not count.
+        var picture = Jpeg(Segment(0xE1, [.. "Exif\0\0"u8, .. Jpeg(Frame(0xC0, 9000, 9000))]), Segment(0xDB, new byte[65]),
+            [0xFF, 0xFF], Frame(frame, VoicePictures.LongestSide, 512));
+        Assert.Equal(1, Write(("HKVocals.Resources.Distain.png", picture)));
+        Assert.Equal("picture-Distain.png", Assert.Single(Written()));
+        Assert.Equal(picture, File.ReadAllBytes(Path.Combine(Output, "picture-Distain.png")));
+        Assert.Equal("", _said.ToString());
+    }
+
+    [Fact]
+    public void A_jpeg_that_is_damaged_or_too_large_is_left_out()
+    {
+        var exif = Segment(0xE1, new byte[40]);
+        var frame = Frame(0xC0, 10, 10);
+        var whole = Jpeg(exif, frame);
+        // Cut short anywhere up to the last byte of the segment with the size.
+        for (int length = 0; length < 2 + exif.Length + frame.Length; length++) AssertLeftOut(whole[..length]);
+
+        AssertLeftOut(Jpeg(Frame(0xC0, VoicePictures.LongestSide + 1, 10)));
+        AssertLeftOut(Jpeg(Frame(0xC2, 10, VoicePictures.LongestSide + 1)));
+        AssertLeftOut(Jpeg(Frame(0xC0, 0, 10)));
+        AssertLeftOut(Jpeg(Frame(0xC0, 10, 0)));
+        // Lengths beyond the end, and shorter than the length itself.
+        AssertLeftOut(Jpeg([0xFF, 0xE1, 0xFF, 0xFF], frame));
+        AssertLeftOut(Jpeg([0xFF, 0xE1, 0, 0], frame));
+        AssertLeftOut(Jpeg([0xFF, 0xE1, 0, 1], frame));
+        AssertLeftOut(Jpeg([0xFF, 0xC0, 0, 7, 8, 0, 10, 0, 10]));
+        // No size before the data or the end, no marker where one belongs, and FF to the end.
+        AssertLeftOut(Jpeg(Segment(0xDA, new byte[10]), frame));
+        AssertLeftOut(Jpeg([0xFF, 0xD9], frame));
+        AssertLeftOut(Jpeg(exif, [0x12], frame));
+        AssertLeftOut([0xFF, 0xD8, .. Enumerable.Repeat((byte)0xFF, 60)]);
+        // Too large as a file.
+        AssertLeftOut([.. whole, .. new byte[VoicePictures.LargestFile]]);
+    }
+
+    [Fact]
+    public void What_is_left_out_is_named()
+    {
+        Assert.Equal(1, Write(
+            ("HKVocals.Resources.Good.png", Png(10, 10)), ("HKVocals.Resources.Bad.png", new byte[60]),
+            ("HKVocals.Resources.two words\n.png", Png(10, 10)), ("HKVocals.Resources.keys.json", new byte[60]),
+            ("Another.Mod.Title.png", new byte[60])));
+        Assert.Equal("  ! picture left out: HKVocals.Resources.Bad.png|  ! picture left out: HKVocals.Resources.two words?.png",
+            string.Join('|', Said()));
+    }
+
+    private void AssertLeftOut(byte[] picture)
+    {
+        _said.GetStringBuilder().Clear();
+        Assert.Equal(0, Write(("HKVocals.Resources.a.png", picture)));
+        Assert.Equal("  ! picture left out: HKVocals.Resources.a.png", Assert.Single(Said()));
+    }
+
+    private string[] Said() => _said.ToString().Split(_said.NewLine, StringSplitOptions.RemoveEmptyEntries);
+
     [Theory]
     [InlineData("HKVocals.Resources.icon.png", "icon")]
     [InlineData("HKVocals.Resources..png", null)]
@@ -65,6 +129,7 @@ public sealed class VoicePicturesTests : IDisposable
         var many = Enumerable.Range(0, VoicePictures.Most + 5).Select(i => ($"HKVocals.Resources.p{i}.png", Png(10, 10))).ToArray();
         Assert.Equal(VoicePictures.Most, Write(many));
         Assert.Equal(VoicePictures.Most, Written().Length);
+        Assert.Contains($"from HKVocals.Resources.p{VoicePictures.Most}.png on", Assert.Single(Said()));
     }
 
     [Fact]
@@ -97,7 +162,7 @@ public sealed class VoicePicturesTests : IDisposable
         var input = Path.Combine(_folder, "input.dll");
         File.WriteAllBytes(input, file);
         using var source = File.OpenRead(input);
-        return VoicePictures.Write(source, Output);
+        return VoicePictures.Write(source, Output, _said);
     }
 
     private static byte[] Assembly(params (string Name, byte[] Content)[] resources)
@@ -109,6 +174,15 @@ public sealed class VoicePicturesTests : IDisposable
         assembly.Write(file);
         return file.ToArray();
     }
+
+    // Only the segments, and some bytes where the data would be.
+    private static byte[] Jpeg(params byte[][] parts) => [0xFF, 0xD8, .. parts.SelectMany(part => part), .. new byte[20]];
+
+    private static byte[] Segment(int marker, byte[] content) =>
+        [0xFF, (byte)marker, (byte)((content.Length + 2) >> 8), (byte)(content.Length + 2), .. content];
+
+    private static byte[] Frame(int marker, int width, int height) =>
+        Segment(marker, [8, (byte)(height >> 8), (byte)height, (byte)(width >> 8), (byte)width, 1, 1, 0x11, 0]);
 
     // Only as much of a PNG as is looked at: signature, first chunk, size.
     private static byte[] Png(int width, int height)

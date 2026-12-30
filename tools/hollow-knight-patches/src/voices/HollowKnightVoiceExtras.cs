@@ -29,7 +29,7 @@ namespace DualSouls.Voices
 
         internal static string FolderPath { get { return Path.Combine(Application.persistentDataPath, Folder); } }
 
-        /// <summary>A PNG file of the extras as a sprite; null when it is not there or no picture.</summary>
+        /// <summary>A picture of the extras as a sprite, PNG or JPEG under a .png name; null when it is not there or no picture.</summary>
         internal static Sprite Picture(string name, float pixelsPerUnit)
         {
             Sprite sprite;
