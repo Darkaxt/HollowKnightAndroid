@@ -154,6 +154,13 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
+    public void SilksongHidesTheMaskAboveALoweredMaximum()
+    {
+        // #175: the mark comes before the event that makes the masks compare.
+        Assert.Matches(@"MarkSurplusMasks\(data\.CurrentMaxHealth\);\s+(//.*\s+)?TellMasks\(", Source("SilksongCheats.cs"));
+    }
+
+    [Fact]
     public void BothGamesMarkTheSaveBeforeABenchJourneyOrALoadChangesTheGame()
     {
         foreach (string name in new[] { "HkStageHooks.cs", "SilksongGameplayFeatures.cs" })

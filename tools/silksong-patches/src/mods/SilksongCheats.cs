@@ -495,6 +495,7 @@ namespace DualSouls.Mods.Silksong
                     data.AddToMaxHealth(delta);
                     // It fills the masks by itself, which the display does not see. The game's own refill does.
                     data.health = Math.Min(before, data.maxHealth);
+                    if (delta < 0) MarkSurplusMasks(data.CurrentMaxHealth);
                     // One mask appears, or the whole row is drawn anew, as in Hollow Knight (#163).
                     TellMasks(delta > 0 ? "MAX HP UP" : "CHARM INDICATOR CHECK");
                     MoveBlueMasks(data.maxHealth - places);
@@ -546,6 +547,19 @@ namespace DualSouls.Mods.Silksong
                 mask.enabled = true;
                 mask.SendEvent(what);
                 if (!awake && mask.ActiveStateName == before) mask.enabled = false;
+            }
+        }
+
+        // A mask above the maximum hides only when it knows that it was above it before. Otherwise it waits
+        // for a crest change that never comes, and stays in the row (#175).
+        static void MarkSurplusMasks(int maximum)
+        {
+            foreach (PlayMakerFSM mask in UnityEngine.Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None))
+            {
+                if (mask.FsmName != "health_display") continue;
+                var number = mask.FsmVariables.FindFsmInt("Health Number");
+                var over = mask.FsmVariables.FindFsmBool("Was Over Max");
+                if (number != null && over != null) over.Value = number.Value > maximum;
             }
         }
 
