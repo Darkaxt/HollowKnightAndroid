@@ -34,6 +34,7 @@
   "tools/mod-weaver/Builtin.Transitions.cs",
   "tools/shared-patches/src/Mods/SpeedRule.cs",
   "tools/hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.Bench.cs",
   "tools/silksong-patches/src/mods/SilksongNativeModsMenu.cs",
   "tools/shared-patches/src/Saves/SaveMarks.cs",
   "tools/hollow-knight-patches/src/saves/*.cs",
