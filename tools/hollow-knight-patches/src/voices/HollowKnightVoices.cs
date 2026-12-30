@@ -256,8 +256,8 @@ namespace DualSouls.Voices
                 _current._lastLogicalPage = -1;
                 _current._runtime.Mute.ClearHeldBack();
                 _current._runtime.UnmuteTrackedSources();
-                // A dialogue box also hides its text when it starts; the poem is not its page.
-                if (_current._opening == 0) Stop();
+                // A dialogue box also hides its text when it starts; the poem and the precepts are not its page.
+                if (_current._opening == 0 && !VoicePrecepts.Playing) Stop();
             }
             catch (Exception e) { HookFailed(e); }
         }
@@ -282,7 +282,7 @@ namespace DualSouls.Voices
                 {
                     _current._paleCourtSheoPending = true;
                 }
-                return VoiceDialogue.PatchText(key, value, HollowKnightVoiceRuntime.IsEnglish());
+                return VoiceStory.Text(key) ?? VoiceDialogue.PatchText(key, value, HollowKnightVoiceRuntime.IsEnglish());
             }
             catch (Exception e) { HookFailed(e); return value; }
         }
@@ -368,7 +368,7 @@ namespace DualSouls.Voices
             VoiceMenusHost.OnSceneLoaded(to.name);
             VoiceSaveDataHost.EnsureLoadedForCurrentSlot();
             VoiceDreamNail.SceneChanged();
-            End();
+            if (!VoicePrecepts.Playing || !VoicePreceptList.GoesOnIn(to.name)) End();
         }
 
         internal static void OpeningSequenceBegan()
@@ -578,7 +578,8 @@ namespace DualSouls.Voices
             if (_scenePatcher != null && _scenePatcher.HasPending) _scenePatcher.Poll();
             _runtime.Mute.DropExpired(Time.unscaledTime);
             Blend();
-            bool hold = _appPaused || AudioListener.pause || GamePaused();
+            // The precepts are started from the pause menu, and are to be heard there.
+            bool hold = _appPaused || AudioListener.pause || (GamePaused() && !VoicePrecepts.Playing);
             _lineElapsed += _clock.Advance(Time.unscaledDeltaTime, hold);
             _reading.Hold(ContinueHeld());
             DampenGame();
@@ -763,7 +764,8 @@ namespace DualSouls.Voices
                     return Play(parts[0].Trim(), effect, Mathf.Max(0f, trim)) ? "ok" : "error no recording " + parts[0];
                 }
                 default:
-                    return "error voice [on|off|state|stop|volume [0-10]|page [open|close|state]|scene [10|12|12 alt|13|14|15|16|abyss|status]|list <text>|play <name>[|effect[|trim]]|extras [load|video|scene|close]]";
+                    return "error voice [on|off|state|stop|volume [0-10]|page [open|close|state]|scene [10|12|12 alt|13|14|15|16|abyss|" + StoryHelp +
+                        "|status]|list <text>|play <name>[|effect[|trim]]|extras [load|video|scene|close]]";
             }
         }
 
@@ -774,8 +776,11 @@ namespace DualSouls.Voices
             {
                 string active = _current._scenePatcher != null ? _current._scenePatcher.ActiveSummary : "none";
                 string skipped = _current._scenePatcher != null ? _current._scenePatcher.SkippedSummary : "none";
-                return "scene active=" + active + " skipped=" + skipped + " woven=" + HollowKnightVoiceHooks.ScenesWoven;
+                return "scene active=" + active + " skipped=" + skipped + " woven=" + HollowKnightVoiceHooks.ScenesWoven +
+                    StoryStatus();
             }
+            string story = StoryCommand(arg);
+            if (story != null) return story;
             string recording;
             VoiceEffect effect = VoiceEffect.None;
             switch (arg)
@@ -820,7 +825,7 @@ namespace DualSouls.Voices
                     effect = VoiceEffect.Cave;
                     break;
                 default:
-                    return "error voice scene [10|12|12 alt|13|14|15|16|abyss|status]";
+                    return "error voice scene [10|12|12 alt|13|14|15|16|abyss|" + StoryHelp + "|status]";
             }
             return Play(recording, effect, 0f) ? "ok " + recording : "error no recording " + recording;
         }

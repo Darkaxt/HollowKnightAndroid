@@ -11,7 +11,8 @@ namespace DualSouls.Voices
     {
         readonly List<string> _parts = new List<string>();
         VoiceEffect _effect;
-        int _line, _series, _lastSeries;
+        int _line, _series;
+        static int _lastSeries; // whoever keeps a number may outlive this object
 
         /// <summary>The line that plays or is read, or the end after it.</summary>
         public int Line { get { return _line; } }

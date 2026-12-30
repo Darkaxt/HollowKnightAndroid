@@ -20,6 +20,8 @@ namespace DualSouls.Voices
             if (IsCurrent(line)) Stop();
         }
 
+        internal static bool InSeries(int series) { return _current != null && _current._order.InSeries(series); }
+
         /// <summary>
         /// Plays recordings one after the other, until another line, Stop or a new scene.
         /// Parts that are not there are left out; false when none is.
@@ -29,7 +31,8 @@ namespace DualSouls.Voices
             return StartSeries(names, effect) != 0;
         }
 
-        static int StartSeries(List<string> names, VoiceEffect effect)
+        /// <summary>The same, for telling later whether it is still these that play. 0 when none is there.</summary>
+        internal static int StartSeries(List<string> names, VoiceEffect effect)
         {
             return _current == null || names == null ? 0 : _current._order.PlayParts(names, effect, PlayPart);
         }
