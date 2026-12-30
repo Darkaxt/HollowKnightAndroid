@@ -1,0 +1,132 @@
+{
+ "id": "cloud-saves",
+ "name": "Cloud saves",
+ "sources": [
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Cloud*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SaveSync*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SaveDir.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogCloudStore.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SteamCloudClient.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/HollowKnightProfile.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/SilksongProfile.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/res/values/strings.xml",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogApi.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogAuth.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SteamSession.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/TokenStore.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/GameProfile.kt",
+  "tools/shared-patches/src/Saves/SaveMarks.cs",
+  "tools/shared-patches/src/Port/SaveMarksHost.cs",
+  "tools/hollow-knight-patches/src/saves/*.cs",
+  "tools/silksong-patches/src/saves/*.cs",
+  "tools/mod-weaver/Builtin.Saves.cs",
+  "tools/mod-weaver/Program.cs"
+ ],
+ "checks": [
+  {
+   "id": "steam-download",
+   "name": "Steam: the listing and a download",
+   "verified": {}
+  },
+  {
+   "id": "steam-upload",
+   "name": "Steam: an upload",
+   "verified": {}
+  },
+  {
+   "id": "gog-download",
+   "name": "GOG: the listing and a download",
+   "verified": {}
+  },
+  {
+   "id": "gog-upload",
+   "name": "GOG: an upload",
+   "verified": {}
+  },
+  {
+   "id": "conflict",
+   "name": "A question when both sides changed, and after a skipped check",
+   "verified": {
+    "hollow-knight": {
+     "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+     "game": "1.5.12620",
+     "seen": "in the launcher's tests with a stand-in for the cloud, a save changed on both sides was replaced on neither until the question was answered, and either answer won; after a failed or skipped look at the cloud the upload asked first each time",
+     "scope": "bcc0cfb2adbd42f4"
+    },
+    "silksong": {
+     "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+     "game": "1.1.33502",
+     "seen": "in the launcher's tests with a stand-in for the cloud, a save changed on both sides was replaced on neither until the question was answered, and either answer won; after a failed or skipped look at the cloud the upload asked first each time",
+     "scope": "bcc0cfb2adbd42f4"
+    }
+   }
+  },
+  {
+   "id": "marked",
+   "name": "A marked or unknown save never goes up by itself",
+   "verified": {
+    "hollow-knight": {
+     "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+     "game": "1.5.12620",
+     "seen": "in the launcher's tests with a stand-in for the cloud, a marked save stayed on the device and went up only by hand after a yes; an unknown one stayed until the question about tools was answered; a clean save in another slot still went up",
+     "scope": "370051f4cb3168f5"
+    },
+    "silksong": {
+     "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+     "game": "1.1.33502",
+     "seen": "in the launcher's tests with a stand-in for the cloud, a marked save stayed on the device and went up only by hand after a yes; an unknown one stayed until the question about tools was answered; a clean save in another slot still went up",
+     "scope": "370051f4cb3168f5"
+    }
+   }
+  },
+  {
+   "id": "restore-points",
+   "name": "Restore points go both ways and leave the cloud with their slot",
+   "only_in": "silksong",
+   "reason": "Hollow Knight writes no restore points: only its four saves and one copy of each per game version.",
+   "looked_at": "GameManager and DesktopPlatform of Hollow Knight 1.5.12620, which have no restore point calls",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "07d1a278a04ec577"
+   }
+  },
+  {
+   "id": "kept",
+   "name": "A replaced save is kept and can be brought back",
+   "verified": {
+    "hollow-knight": {
+     "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+     "game": "1.5.12620",
+     "seen": "in the launcher's tests with a stand-in for the cloud, a save replaced by an upload or a download was kept, five for each slot and side, and a kept one was put back into the save folder while the one it replaced was kept too",
+     "scope": "f6e32188a76a63d1"
+    },
+    "silksong": {
+     "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+     "game": "1.1.33502",
+     "seen": "in the launcher's tests with a stand-in for the cloud, a save replaced by an upload or a download was kept, five for each slot and side, and a kept one was put back into the save folder while the one it replaced was kept too",
+     "scope": "f6e32188a76a63d1"
+    }
+   }
+  },
+  {
+   "id": "deleted",
+   "name": "Nothing is deleted in the cloud without asking",
+   "verified": {
+    "hollow-knight": {
+     "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+     "game": "1.5.12620",
+     "seen": "in the launcher's tests with a stand-in for the cloud, a cleared slot left the cloud only after a yes and was kept first; a no was remembered, and nothing was deleted when the copy could not be kept or the whole folder was empty",
+     "scope": "2fd699b523c7c934"
+    },
+    "silksong": {
+     "commit": "ee386d7aff5aad0c13d9687aca86b0e64e85eb23",
+     "game": "1.1.33502",
+     "seen": "in the launcher's tests with a stand-in for the cloud, a cleared slot left the cloud only after a yes and was kept first; a no was remembered, and nothing was deleted when the copy could not be kept or the whole folder was empty",
+     "scope": "2fd699b523c7c934"
+    }
+   }
+  }
+ ]
+}

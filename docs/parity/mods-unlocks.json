@@ -1,0 +1,741 @@
+{
+ "id": "mods-unlocks",
+ "name": "Mods: abilities, unlocks, item picker and achievements",
+ "sources": [
+  "tools/hollow-knight-patches/src/mods/HollowKnightTweakAdapter.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs",
+  "tools/silksong-patches/src/mods/SilksongTweakAdapter.cs",
+  "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightExtraCheats.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightItemPicker.cs",
+  "tools/silksong-patches/src/mods/SilksongCheats.cs",
+  "tools/silksong-patches/src/mods/SilksongExtraCheats.cs",
+  "tools/silksong-patches/src/mods/SilksongItemPickers.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
+  "tools/shared-patches/src/Mods/TweakController.cs",
+  "tools/shared-patches/src/Mods/TweakSession.cs",
+  "tools/shared-patches/src/Mods/TweakContracts.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
+  "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+  "tools/mod-weaver/Builtin.cs",
+  "tools/mod-weaver/Program.cs"
+ ],
+ "checks": [
+  {
+   "id": "ability-double-jump",
+   "name": "Double jump",
+   "rows": [
+    "ability_double_jump"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "hasDoubleJump False to True",
+     "scope": "b7b227c0f038af71"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "hasDoubleJump went from off to on",
+     "scope": "b7b227c0f038af71"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
+   }
+  },
+  {
+   "id": "ability-dash",
+   "name": "Dash",
+   "rows": [
+    "ability_dash"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "hasDash False to True, and the hero dashed",
+     "scope": "0c4241de360950f3"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "hasDash went from off to on, and the Knight could dash afterwards",
+     "scope": "0c4241de360950f3"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
+   }
+  },
+  {
+   "id": "ability-wall-jump",
+   "name": "Wall jump",
+   "rows": [
+    "ability_wall_jump"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "hasWalljump False to True",
+     "scope": "33473d790871527d"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "hasWalljump went from off to on",
+     "scope": "33473d790871527d"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
+   }
+  },
+  {
+   "id": "unlock-maps",
+   "name": "Unlock all maps",
+   "rows": [
+    "unlock_maps"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "\"All maps unlocked\"; with AUTO MAP switched off and the save loaded again the map and the FULL MAP button were still there on the lower map",
+     "scope": "d017e4d5a5552016"
+    },
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "\"All maps unlocked\"; with AUTO MAP switched off and the save loaded again the maps and the FULL MAP button were still there on the lower map",
+     "scope": "d017e4d5a5552016"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "This row is the same. Changed since: masks, the Crest page, skins after a death, the menu, save states, save marks, voices and the award of achievements."
+   }
+  },
+  {
+   "id": "max-collectables",
+   "name": "Fill collectables",
+   "rows": [
+    "max_collectables"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "101 collectables filled, the lower inventory shows 99 of each",
+     "scope": "74a879c300ccd043"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "8 collectables filled, pale ore, rancid eggs and keys at 99",
+     "scope": "74a879c300ccd043"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
+   }
+  },
+  {
+   "id": "unlock-extra-modes",
+   "name": "Unlock extra modes",
+   "rows": [
+    "unlock_extra_modes"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the row reported that Steel Soul is unlocked",
+     "scope": "0cd5a4b7d0cf273e"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "Steel Soul and Godseeker reported unlocked",
+     "scope": "0cd5a4b7d0cf273e"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
+   }
+  },
+  {
+   "id": "picker-amount",
+   "name": "Picker amount",
+   "rows": [
+    "picker_amount"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "5 was used by take and add: 99 to 94 to 99 Craftmetal",
+     "scope": "3d190bce3ce642dd"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "with 5 chosen, taking lowered the journal count from 99 to 94",
+     "scope": "3d190bce3ce642dd"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
+   }
+  },
+  {
+   "id": "item-prev",
+   "name": "Previous item",
+   "rows": [
+    "item_prev"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "stepping back from the first item chose 161/161 Sea Criggle",
+     "scope": "bef972ce6a4ca0b4"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "moved to the last entry, Charm Notches, with 3 owned",
+     "scope": "bef972ce6a4ca0b4"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
+   }
+  },
+  {
+   "id": "item-next",
+   "name": "Next item",
+   "rows": [
+    "item_next"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the first step chose 1/161 Faydown Cloak, 1 owned",
+     "scope": "82fc53fa93ef511f"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "moved to Wanderer's Journal with its count of 99",
+     "scope": "82fc53fa93ef511f"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
+   }
+  },
+  {
+   "id": "item-add",
+   "name": "Add amount",
+   "rows": [
+    "item_add"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "Craftmetal went from 94 to 99 with an amount of 5",
+     "scope": "b9ee828821532e2d"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "added up to the limit of 99 and not beyond it",
+     "scope": "b9ee828821532e2d"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
+   }
+  },
+  {
+   "id": "item-take",
+   "name": "Take amount",
+   "rows": [
+    "item_take"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "Craftmetal went from 99 to 94 with an amount of 5",
+     "scope": "afb4de4586c94e65"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "Wanderer's Journal went from 99 to 94",
+     "scope": "afb4de4586c94e65"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
+   }
+  },
+  {
+   "id": "item-set",
+   "name": "Set to amount",
+   "rows": [
+    "item_set"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "Craftmetal went from 99 to 5 with an amount of 5",
+     "scope": "742b9c0980767b60"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "Wanderer's Journal went from 94 to the chosen 5",
+     "scope": "742b9c0980767b60"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
+   }
+  },
+  {
+   "id": "award-all-achievements",
+   "name": "Unlock all achievements",
+   "rows": [
+    "award_all_achievements"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the row reported 56/56 achievements unlocked",
+     "scope": "8638d311bc5193b0"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "63 of 63 achievements unlocked",
+     "scope": "8638d311bc5193b0"
+    }
+   },
+   "still_holds": {
+    "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+    "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+   }
+  },
+  {
+   "id": "reset-achievements",
+   "name": "Reset achievements",
+   "rows": [
+    "reset_achievements"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the row reported 0/56 achievements unlocked",
+     "scope": "090c21ff05723924"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "back to 0 of 63 achievements",
+     "scope": "090c21ff05723924"
+    }
+   },
+   "still_holds": {
+    "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+    "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+   }
+  },
+  {
+   "id": "achievement-prev",
+   "name": "Previous achievement",
+   "rows": [
+    "achievement_prev"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "stepping back from the first chose 56/56 Angler: locked",
+     "scope": "2c1b7a71a085e9c6"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "moved to the last one, Pure Completion",
+     "scope": "2c1b7a71a085e9c6"
+    }
+   },
+   "still_holds": {
+    "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+    "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+   }
+  },
+  {
+   "id": "achievement-next",
+   "name": "Next achievement",
+   "rows": [
+    "achievement_next"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the first step chose 1/56 Equipped: unlocked",
+     "scope": "afd5ac3fd3b84e6f"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "moved to the first one, Protected, shown as locked",
+     "scope": "afd5ac3fd3b84e6f"
+    }
+   },
+   "still_holds": {
+    "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+    "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+   }
+  },
+  {
+   "id": "achievement-award",
+   "name": "Unlock selected",
+   "rows": [
+    "achievement_award"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "Angler locked to unlocked",
+     "scope": "7f2fd7d04cb1363e"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "Pure Completion went from locked to unlocked",
+     "scope": "7f2fd7d04cb1363e"
+    }
+   },
+   "still_holds": {
+    "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+    "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+   }
+  },
+  {
+   "id": "achievement-popups",
+   "name": "Toggle achievement popups",
+   "rows": [
+    "achievement_popups"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "reported the popups off",
+     "scope": "62b5dad4a57dc0ed"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "With pop-ups off an awarded achievement showed nothing; with them on \"Arsenal\" appeared with its picture at the left edge.",
+     "scope": "62b5dad4a57dc0ed"
+    }
+   },
+   "still_holds": {
+    "digest": "f061913f0b6886eadc96ba7f2c1b817f88b4aa132a9f805efeae1c609ac74bf9",
+    "reason": "What these rows unlock, give or take did not change. In the same files the reply and the fields of UNLOCK ALL MAPS, the masks and the save marks changed; the marks only note that a tool was used."
+   }
+  },
+  {
+   "id": "nail-arts",
+   "name": "Nail Arts / Needle Strike",
+   "rows": [
+    "ability_nail_arts|ability_charge_attack"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "hasChargeSlash False to True",
+     "scope": "57dcc65c6a73d3d5"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "all three Nail Arts and hasNailArt went from off to on",
+     "scope": "57dcc65c6a73d3d5"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
+   }
+  },
+  {
+   "id": "spells",
+   "name": "Single spells / single silk skills, which are among the tools",
+   "rows": [
+    "ability_vengeful_spirit|tool_unlock",
+    "ability_desolate_dive|tool_unlock",
+    "ability_howling_wraiths|tool_unlock"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "Vengeful Spirit, Desolate Dive and Howling Wraiths each went from level 0 to 1",
+     "scope": "361cdf752796c411"
+    },
+    "silksong": {
+     "commit": "a1cb8b06c580b48617ffc9c57ecc23b399a4737d",
+     "game": "1.0.29980",
+     "seen": "NEXT TOOL chose Silkspear, a silk skill, as the first of 65 tools, and UNLOCK TOOL changed it from locked to unlocked",
+     "scope": "361cdf752796c411"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "Silksong's picker and unlock row and Hollow Knight's three rows are the same. Unlocking saves the same entry and sends the same message in 1.0.29980 and 1.1.33502. Save marks, voices and achievements do not reach it.",
+    "games": {
+     "silksong": [
+      "1.0.29980",
+      "1.1.33502"
+     ]
+    }
+   }
+  },
+  {
+   "id": "fast-travel",
+   "name": "Every Stag Station / Bellway and Ventrica",
+   "rows": [
+    "unlock_stags|unlock_fast_travel"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "18 stations unlocked, their fields False to True",
+     "scope": "356f3ee293f71eb6"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "11 Stag Stations open, Crossroads, Greenpath and City among them",
+     "scope": "356f3ee293f71eb6"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
+   }
+  },
+  {
+   "id": "all-charms",
+   "name": "Every charm / every tool",
+   "rows": [
+    "unlock_all_charms|unlock_all_tools"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "every tool unlocked; red, blue and yellow lists and the lower page show them",
+     "scope": "199e5c12f3fb52c2"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "39 charms added to the one owned, 40 of 40",
+     "scope": "199e5c12f3fb52c2"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
+   }
+  },
+  {
+   "id": "single-charm",
+   "name": "Pick and unlock one charm / one tool",
+   "rows": [
+    "charm_prev|tool_prev",
+    "charm_next|tool_next",
+    "charm_unlock|tool_unlock"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "next, previous and unlock: 70/70 Trextant locked, then unlocked",
+     "scope": "b1e581553c2c0436"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "next and previous moved the choice, and Grimmchild alone was added, 0 to 1 owned",
+     "scope": "b1e581553c2c0436"
+    }
+   },
+   "still_holds": {
+    "digest": "67138453ca93a5c82e828568598f8e1009d3869bfb41447a88a2744f1711ebae",
+    "reason": "What this row does is the same. Changed since: UNLOCK ALL MAPS, masks, save states, save marks, voices, commands and the award of achievements, which gives and takes no items."
+   }
+  },
+  {
+   "id": "all-crests",
+   "name": "Every crest and the extra slots",
+   "rows": [
+    "unlock_all_crests"
+   ],
+   "only_in": "silksong",
+   "reason": "Hollow Knight has no crests. What it has of slots, the charm notches, is in its item picker.",
+   "looked_at": "PlayerData and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "1a377b0017fb34ff"
+   }
+  },
+  {
+   "id": "ability-glide",
+   "name": "Glide",
+   "rows": [
+    "ability_glide"
+   ],
+   "only_in": "silksong",
+   "reason": "Hollow Knight has no ability of this kind that could be granted.",
+   "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "36fcaa7b73948a54"
+   }
+  },
+  {
+   "id": "ability-needolin",
+   "name": "Needolin",
+   "rows": [
+    "ability_needolin"
+   ],
+   "only_in": "silksong",
+   "reason": "Hollow Knight has no instrument to play. Its nearest ability is the Dream Nail, which has a row of its own there.",
+   "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "7488bb03442afe84"
+   }
+  },
+  {
+   "id": "ability-clawline",
+   "name": "Clawline",
+   "rows": [
+    "ability_clawline"
+   ],
+   "only_in": "silksong",
+   "reason": "Hollow Knight has no ability of this kind that could be granted.",
+   "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "d56e899e39e5e184"
+   }
+  },
+  {
+   "id": "ability-super-jump",
+   "name": "Silk soar",
+   "rows": [
+    "ability_super_jump"
+   ],
+   "only_in": "silksong",
+   "reason": "Hollow Knight has no charged jump upwards. Its nearest ability is the Crystal Heart, a charged flight to the side, which has a row of its own there.",
+   "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "b672128a2268548a"
+   }
+  },
+  {
+   "id": "ability-crystal-heart",
+   "name": "Crystal heart",
+   "rows": [
+    "ability_crystal_heart"
+   ],
+   "only_in": "hollow-knight",
+   "reason": "Silksong has no charged flight to the side. Its nearest ability is Silk Soar, a charged jump upwards, which has a row of its own there.",
+   "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "3e6410656bf5f273"
+   }
+  },
+  {
+   "id": "ability-shade-cloak",
+   "name": "Shade cloak",
+   "rows": [
+    "ability_shade_cloak"
+   ],
+   "only_in": "hollow-knight",
+   "reason": "Silksong has no ability of this kind that could be granted.",
+   "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "ed1933e96ccba3bd"
+   }
+  },
+  {
+   "id": "ability-ismas-tear",
+   "name": "Isma's tear",
+   "rows": [
+    "ability_ismas_tear"
+   ],
+   "only_in": "hollow-knight",
+   "reason": "Silksong has no ability of this kind that could be granted.",
+   "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "e3dcafb723a94312"
+   }
+  },
+  {
+   "id": "ability-dream-nail",
+   "name": "Dream nail",
+   "rows": [
+    "ability_dream_nail"
+   ],
+   "only_in": "hollow-knight",
+   "reason": "Silksong has no Dream Nail. Its nearest ability is the Needolin, which has a row of its own there.",
+   "looked_at": "The can and has flags of PlayerData in Assembly-CSharp of Silksong 1.1.33502",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "187b1ff8281d62c2"
+   }
+  }
+ ]
+}

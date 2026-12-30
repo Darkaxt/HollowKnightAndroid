@@ -1,0 +1,26 @@
+{
+ "id": "plugins",
+ "name": "BepInEx plugins of the player",
+ "sources": [
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Mod*.kt",
+  "tools/bepinex-shim/*",
+  "tools/mod-weaver/*",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SetupActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Il2cppConverter.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/PlayerImage.kt",
+  "tools/mod-weaver/Program.cs"
+ ],
+ "checks": [
+  {
+   "id": "import",
+   "name": "A plugin is imported and listed",
+   "verified": {}
+  },
+  {
+   "id": "runs",
+   "name": "It runs in the game",
+   "verified": {}
+  }
+ ]
+}

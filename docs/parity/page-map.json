@@ -1,0 +1,92 @@
+{
+ "id": "page-map",
+ "name": "Lower page: map",
+ "sources": [
+  "tools/hollow-knight-patches/src/lower/HkMapScreen.cs",
+  "tools/hollow-knight-patches/src/lower/HkMapView.cs",
+  "tools/silksong-patches/src/dualscreen/DsMap*.cs",
+  "tools/silksong-patches/src/dualscreen/DsMarkers.cs",
+  "tools/shared-patches/src/DsFrame/Ds[!CQ]*.cs",
+  "tools/shared-patches/src/DsFrame/DsCursor.cs",
+  "tools/shared-patches/src/DsFrame/DsConfig.cs",
+  "tools/shared-patches/src/DsFrame/IDsScreen.cs",
+  "tools/hollow-knight-patches/src/lower/HkSprites.cs",
+  "tools/silksong-patches/src/dualscreen/DsGameArt.cs",
+  "tools/silksong-patches/src/dualscreen/DsGameData.cs",
+  "tools/silksong-patches/src/dualscreen/DsCycle*.cs",
+  "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
+  "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
+  "tools/hollow-knight-patches/src/lower/HkKnightPanel.cs",
+  "tools/hollow-knight-patches/src/lower/HkCollectible*.cs",
+  "tools/shared-patches/src/Mods/Collectible*.cs",
+  "tools/silksong-patches/src/dualscreen/SsCollectible*.cs"
+ ],
+ "checks": [
+  {
+   "id": "view",
+   "name": "Zoom, drag, reset and following the player",
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the lower map drew the room, followed Hornet from Bone Bottom to The Marrow and marked where she died",
+     "scope": "3c93480af59b182b"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "the area map with the player's place, and the full map",
+     "scope": "3c93480af59b182b"
+    }
+   }
+  },
+  {
+   "id": "markers",
+   "name": "Place and remove markers",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "a tap on the lower map placed a blue marker and the spare count went from 6 to 5; a second tap on it removed it and the count was 6 again",
+     "scope": "2a826d764852feac"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "a tap on the lower map placed a gold marker and the spare count went from 9 to 8; a second tap on it removed it and the count was 9 again",
+     "scope": "2a826d764852feac"
+    }
+   },
+   "still_holds": {
+    "digest": "6d07f63165997a1e8b067e52f0a2eb898fa691a99237ce1727d16b5a5a9a6858",
+    "reason": "Placing and removing is the same code. Only a tap outside the marker mode no longer pretends to travel in Hollow Knight. Voices, save marks and save states do not reach the map."
+   }
+  },
+  {
+   "id": "full-map",
+   "name": "The full map, without dropped frames when it refreshes",
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "FULL MAP by touch showed the whole map with the zoom slider, and the frame report over that time had no frame over 25 ms (p95 16.6 ms).",
+     "scope": "e6e562a7ba2ed6c8"
+    },
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "FULL MAP on the lower display drew every mapped area with the AREA MAP button; the frame report of the session showed 118.8 fps, p99 10.1 ms and no frame over 25 ms.",
+     "scope": "e6e562a7ba2ed6c8"
+    }
+   },
+   "still_holds": {
+    "digest": "6d07f63165997a1e8b067e52f0a2eb898fa691a99237ce1727d16b5a5a9a6858",
+    "reason": "The full map is drawn and refreshed by the same code; its pins are now set by a step of the main screen, still once a second. Voices, save marks and save states do not reach it."
+   }
+  }
+ ]
+}

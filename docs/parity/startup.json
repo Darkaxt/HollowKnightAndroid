@@ -1,0 +1,44 @@
+{
+ "id": "startup",
+ "name": "Our code starts inside the game with the launcher's settings",
+ "sources": [
+  "tools/hollow-knight-patches/src/InjectionProbe.cs",
+  "tools/silksong-patches/src/InjectionProbe.cs",
+  "tools/shared-patches/src/Port/PortSettings.cs",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
+  "tools/hollow-knight-patches/entrypoints.json",
+  "tools/silksong-patches/entrypoints.json",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/ProfileSettingsStore.kt"
+ ],
+ "checks": [
+  {
+   "id": "startup-methods",
+   "name": "Every startup method runs, and the log says so",
+   "verified": {}
+  },
+  {
+   "id": "settings",
+   "name": "A setting changed in the launcher reaches the game at its next start",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "Skip intro, performance overlay, dual screen, health HUD on top, unlock aspect and direct present were changed in the launcher one after the other; the launcher log listed the new values at the next start and the game followed each of them",
+     "scope": "7ffc002fb460b421"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "Skip intro, performance overlay, dual screen, health HUD on top, unlock aspect and direct present were changed in the launcher one after the other; the launcher log listed the new values at the next start and the game followed each of them",
+     "scope": "7ffc002fb460b421"
+    }
+   },
+   "still_holds": {
+    "digest": "f8f5445649500926e6bd5483d38b40a584b346aaf4df00e5ba5f305ccb799c64",
+    "reason": "Changed since: cloud saves, voices and achievements. The switches are stored and written for the game as before, and the list of achievements, written after them, cannot stop a start."
+   }
+  }
+ ]
+}

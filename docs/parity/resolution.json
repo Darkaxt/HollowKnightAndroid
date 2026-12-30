@@ -1,0 +1,65 @@
+{
+ "id": "resolution",
+ "name": "Resolution and frame rate",
+ "sources": [
+  "tools/shared-patches/src/Port/ResolutionConfigurator.cs",
+  "tools/hollow-knight-patches/entrypoints.json",
+  "tools/silksong-patches/entrypoints.json"
+ ],
+ "checks": [
+  {
+   "id": "first-start",
+   "name": "A sensible resolution at the first start",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "at a start without a chosen resolution the game drew at the window's own 1920x1080, without bars",
+     "scope": "4b7d0565bc6d6f38"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "at a start without a chosen resolution the game drew at the window's own 1920x1080, without bars",
+     "scope": "4b7d0565bc6d6f38"
+    }
+   }
+  },
+  {
+   "id": "kept",
+   "name": "The resolution chosen in the game's options is there after a restart, and the other game keeps its own",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "960x540 chosen in the game's options was restored after the game was stopped and started again",
+     "scope": "ae70ee29761f1fae"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "960x540 chosen in the game's options was restored after the game was stopped and started again, while Hollow Knight kept its own setting",
+     "scope": "ae70ee29761f1fae"
+    }
+   }
+  },
+  {
+   "id": "frame-rate",
+   "name": "The frame cap is that of the display, not Android's 30",
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "target 120, and 118.7 frames a second in Crossroads_01 with none over 25 ms",
+     "scope": "e02bb9968c7c476c"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "the frame cap was 120, that of the display, and the report showed 113.6 frames a second",
+     "scope": "e02bb9968c7c476c"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,65 @@
+{
+ "id": "skip-intro",
+ "name": "Skip intro on startup",
+ "sources": [
+  "tools/shared-patches/src/Port/IntroSkipper.cs",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
+  "tools/hollow-knight-patches/entrypoints.json",
+  "tools/silksong-patches/entrypoints.json",
+  "tools/shared-patches/src/Port/PortSettings.cs",
+  "tools/shared-patches/src/DualScreen/SurfaceSettling.cs",
+  "tools/shared-patches/src/DualScreen/DirectDisplayPresentation.cs",
+  "tools/shared-patches/src/DualScreen/DirectDisplayHost.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+  "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/shared-patches/src/Port/ShaderWarmup.cs",
+  "tools/depot-to-apk/shell/SecondaryDisplay.java"
+ ],
+ "checks": [
+  {
+   "id": "on",
+   "name": "On: the title screen comes without the logos and videos",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "with the switch on the title menu stood there 5 seconds after Play, without the autosave notice or logo",
+     "scope": "2b005366dfac246e"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "with the switch on no logo and no notice came; the title menu stood there 10 seconds after Play",
+     "scope": "2b005366dfac246e"
+    }
+   },
+   "still_holds": {
+    "digest": "8ce9dd06fabca99fa51a81a5d83306a4c3dd62261b2b2760bf87d560699c23ab",
+    "reason": "The code that skips the intro did not change, and neither did the setting it reads. What changed is when the lower screen counts as ready, the lower pages and the test commands; none of them plays or skips the logos."
+   }
+  },
+  {
+   "id": "off",
+   "name": "Off: the logos and videos play",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "with the switch off the start showed black, the autosave notice at 10 seconds, its fade at 13 and the menu at 16 to 19 seconds",
+     "scope": "b74de4cceb834761"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "with the switch off the Team Cherry logo came at 4 to 7 seconds, the autosave notice at 10 to 14 and the title at 20 seconds",
+     "scope": "b74de4cceb834761"
+    }
+   },
+   "still_holds": {
+    "digest": "8ce9dd06fabca99fa51a81a5d83306a4c3dd62261b2b2760bf87d560699c23ab",
+    "reason": "The code that skips the intro did not change, and neither did the setting it reads. What changed is when the lower screen counts as ready, the lower pages and the test commands; none of them plays or skips the logos."
+   }
+  }
+ ]
+}

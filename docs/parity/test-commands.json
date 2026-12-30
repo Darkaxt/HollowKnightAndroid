@@ -1,0 +1,1159 @@
+{
+ "id": "test-commands",
+ "name": "The test commands",
+ "sources": [
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs",
+  "tools/shared-patches/src/DsFrame/DsCommandFile.cs",
+  "tools/shared-patches/src/DsFrame/DsQaReport.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightEasyDeliveries.cs",
+  "tools/hollow-knight-patches/src/lower/HkCharmPresets.cs",
+  "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs"
+ ],
+ "checks": [
+  {
+   "id": "report-help",
+   "name": "Report: help",
+   "commands": [
+    "help"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the list of commands",
+     "scope": "21c38f831993d317"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "listed every command",
+     "scope": "21c38f831993d317"
+    }
+   },
+   "still_holds": {
+    "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+    "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+   }
+  },
+  {
+   "id": "report-report",
+   "name": "Report: report",
+   "commands": [
+    "report"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "scene, player, rows, skins, frames and errors",
+     "scope": "336ea74fa3def232"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "version, scene, health display, frames and errors",
+     "scope": "336ea74fa3def232"
+    }
+   },
+   "still_holds": {
+    "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+    "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+   }
+  },
+  {
+   "id": "report-state",
+   "name": "Report: state",
+   "commands": [
+    "state"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "scene and state at the title, in the opening and in play",
+     "scope": "52f5c55f4cfc5630"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "scene, state, slot and menu",
+     "scope": "52f5c55f4cfc5630"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "report-assists",
+   "name": "Report: assists",
+   "commands": [
+    "assists"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "deaths, regeneration, cooldowns and position",
+     "scope": "0a996ce5e606c9d9"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "deaths, regeneration, dash, deliveries and always-active charms",
+     "scope": "0a996ce5e606c9d9"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "report-fonts",
+   "name": "Report: fonts",
+   "commands": [
+    "fonts"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "both typefaces of the game",
+     "scope": "facfd78366bbf28e"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "both of the game's fonts with their atlases",
+     "scope": "facfd78366bbf28e"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "report-sprites",
+   "name": "Report: sprites",
+   "commands": [
+    "sprites"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "93 sprites matching hud were listed by name",
+     "scope": "cd63bc00e0170258"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "nine HUD pictures found by name",
+     "scope": "cd63bc00e0170258"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "report-gates",
+   "name": "Report: gates",
+   "commands": [
+    "gates"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the entrances of Bonetown",
+     "scope": "a852494229a146bb"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "gates Town listed the room's gates left1, top1, right1, bot1 and the doors, and travel accepted them.",
+     "scope": "a852494229a146bb"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "report-pdtests",
+   "name": "Report: pdtests",
+   "commands": [
+    "pdtests"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "pdtests Bonetown listed the room's save-data tests with their current result, and none for a text that is not there.",
+     "scope": "bb04e9da79f00731"
+    },
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "pdtests Tutorial_01 listed the room's save-data tests with their fields and current values",
+     "scope": "bb04e9da79f00731"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "report-pd",
+   "name": "Report: pd",
+   "commands": [
+    "pd"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the fields asked for",
+     "scope": "a5869550dfa829d9"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "health, Geo, charms and abilities were read",
+     "scope": "a5869550dfa829d9"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "dash",
+   "name": "dash",
+   "commands": [
+    "dash"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "with the dash unlocked it answered dashing=True",
+     "scope": "49c42fd77cb61604"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "the Knight dashed when he could, and it was refused before Dash was owned",
+     "scope": "49c42fd77cb61604"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "dash-hit",
+   "name": "dash hit: one hit while the dash runs, and what it did",
+   "commands": [
+    "dash=hit",
+    "dash=state"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "\"dash hit\" followed by \"dash state\" reported the dash and the health before and after the hit, 5 to 4 without protection.",
+     "scope": "0a37ed92c891de3d"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "\"dash hit\" followed by \"dash state\" reported the dash and the health before and after the hit, 5 to 4 without protection.",
+     "scope": "0a37ed92c891de3d"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "die",
+   "name": "die",
+   "commands": [
+    "die"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "Hornet died by the game's own damage and came back at her respawn point",
+     "scope": "fc1813d0f5337b17"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "the Knight died and came back at his respawn point",
+     "scope": "fc1813d0f5337b17"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "fly",
+   "name": "fly",
+   "commands": [
+    "fly"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "fly 0 1 held the flight upwards, fly 0 0 released it",
+     "scope": "390bb32907dc0a22"
+    },
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "\"fly 0 1\" was taken and answered with the held direction.",
+     "scope": "390bb32907dc0a22"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "geo",
+   "name": "geo",
+   "commands": [
+    "geo"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "10 rosaries were added, 0 to 10, and later 7 more",
+     "scope": "bd748046bb9cf7a6"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "Geo went from 1050 to 1057",
+     "scope": "bd748046bb9cf7a6"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "hazard",
+   "name": "hazard",
+   "commands": [
+    "hazard"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "a spike hit took one mask",
+     "scope": "f20e7f5a2b254eac"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "a spike hit ran through the game and left health at 4 with invincible on",
+     "scope": "f20e7f5a2b254eac"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "hit",
+   "name": "hit",
+   "commands": [
+    "hit"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "an enemy lost the health asked for",
+     "scope": "63248066f77654b1"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "took 1 of 200 health from a Climber",
+     "scope": "63248066f77654b1"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "hurt",
+   "name": "hurt",
+   "commands": [
+    "hurt"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.1.33502",
+     "seen": "\"hurt 1\" with 5 white and 2 blue masks left 5 and 1, on both displays",
+     "scope": "8ea3b9401ca4e176"
+    },
+    "hollow-knight": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.5.12620",
+     "seen": "\"hurt 1\" with 5 white and 2 blue masks left 5 and 1, on both displays",
+     "scope": "8ea3b9401ca4e176"
+    }
+   }
+  },
+  {
+   "id": "mapsetup",
+   "name": "mapsetup",
+   "commands": [
+    "mapsetup"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "mapsetup rebuilt the map (ok SetupMap) and reported the quill and all-rooms flags.",
+     "scope": "26790f0a756533dd"
+    },
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "\"mapsetup\" drew the map again and reported that the save has no Quill.",
+     "scope": "26790f0a756533dd"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "pause",
+   "name": "pause",
+   "commands": [
+    "pause"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the pause menu opened, and the game went on at the second call",
+     "scope": "cecc64c61fc68623"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "paused and went on again",
+     "scope": "cecc64c61fc68623"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "pdlist",
+   "name": "pdlist",
+   "commands": [
+    "pdlist"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "\"pdlist scenesMapped Town\" added the room to the list, which then held 84 rooms.",
+     "scope": "80d2a4263ece190c"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "\"pdlist scenesMapped Bonetown\" found the room in the list already and reported 2 rooms.",
+     "scope": "80d2a4263ece190c"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "pdset",
+   "name": "pdset",
+   "commands": [
+    "pdset"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.1.33502",
+     "seen": "healthBlue 2 showed 5 white and 2 blue masks on both displays",
+     "scope": "0a7e6243446af60c"
+    },
+    "hollow-knight": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.5.12620",
+     "seen": "healthBlue 2 showed two blue masks on both displays",
+     "scope": "0a7e6243446af60c"
+    }
+   }
+  },
+  {
+   "id": "quit-menu",
+   "name": "quit-menu",
+   "commands": [
+    "quit-menu"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "quit-menu returned to the title screen (scene Menu_Title, state MAIN_MENU) and load 1 then loaded the save again.",
+     "scope": "09c6bfd4e4f9ffe5"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "\"quit-menu\" left the save, and the title menu was there nine seconds later.",
+     "scope": "09c6bfd4e4f9ffe5"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "save",
+   "name": "save",
+   "commands": [
+    "save"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the save of slot 1 was written while playing in Bonetown",
+     "scope": "04d9b1dfd1b6a397"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "wrote user1.dat with its version copy and backup",
+     "scope": "04d9b1dfd1b6a397"
+    }
+   },
+   "still_holds": {
+    "digest": "405ab3a36a3041d37db369a4597344b65f9461fac83119484a83675679b080d5",
+    "reason": "These commands do and answer what they did. The help lists the actions that were added since, some reports have more figures at their end, a hit can take more than one mask when a number is given, and the marks note which command changed a save."
+   }
+  },
+  {
+   "id": "tab",
+   "name": "tab",
+   "commands": [
+    "tab"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "inventory, loadout, journal and map came up, an unknown one was refused",
+     "scope": "6576dd3f3fe59043"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "went to journal, guide, map and charms, and an unknown name was refused",
+     "scope": "6576dd3f3fe59043"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "travel",
+   "name": "travel",
+   "commands": [
+    "travel"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "arrived in Tut_01 by right1 and in Bonetown by bot1",
+     "scope": "b443c302ff7d2683"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "from Tutorial_01 to Crossroads_01 through top1",
+     "scope": "b443c302ff7d2683"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "loadout-report",
+   "name": "charm / crest: what is worn, by the save",
+   "commands": [
+    "charm|crest"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "crest named the crest with its slots and every tool the game counts as worn, those of the always-active rows included",
+     "scope": "ce6c5418d8d47c66"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "notches and the worn charm with its cost",
+     "scope": "ce6c5418d8d47c66"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "inventory-page",
+   "name": "inv charms / inv tools: the game's own page as it is drawn, with the player's charms or tools",
+   "commands": [
+    "inv=charms|inv=tools"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "inv tools listed the game's own Crest page as drawn, with the seven sockets, their places and the tools in them.",
+     "scope": "657e3d1dfd89eeb3"
+    },
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "\"inv charms\" listed the page as drawn: front and active, 0 of 3 notches, nothing worn and all 40 charms with picture and colour.",
+     "scope": "657e3d1dfd89eeb3"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "loadout-list",
+   "name": "charm list / crest tools: what there is to wear",
+   "commands": [
+    "charm=list|crest=tools"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "red, blue and yellow tools",
+     "scope": "dcfc592d969918ce"
+    },
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "\"charm list\" named all 40 charms with cost and ownership and the notches 0 of 3.",
+     "scope": "dcfc592d969918ce"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "loadout-give",
+   "name": "charm give / crest unlock",
+   "commands": [
+    "charm=give|crest=unlock"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "\"charm give 5\" answered owned, and the save's gotCharm_5 was true.",
+     "scope": "d4dff6ffd7c4af13"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "crest unlock unlocked the Silk Spear, and the reply named it unlocked",
+     "scope": "d4dff6ffd7c4af13"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "loadout-equip",
+   "name": "charm equip / crest equip: put on and taken off",
+   "commands": [
+    "charm=equip|crest=equip"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "Straight Pin put on and taken off",
+     "scope": "dbac8c57d2532ee5"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "Grubsong was put on, 1 notch used, and the preset took it off",
+     "scope": "dbac8c57d2532ee5"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "delivery-report",
+   "name": "delivery list and state: what can be carried, and how it is",
+   "commands": [
+    "delivery=list",
+    "delivery=state"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the quests with their goods",
+     "scope": "089b9587b66c23b3"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "the Delicate Flower, and that it was not carried",
+     "scope": "089b9587b66c23b3"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "delivery-give",
+   "name": "delivery give: it is carried",
+   "commands": [
+    "delivery=give"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "8 Courier Supplies Gourmand were collected and carried",
+     "scope": "cac058b85554c653"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "the Delicate Flower was carried",
+     "scope": "cac058b85554c653"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "delivery-hit",
+   "name": "delivery hit: a hit by the game's own damage",
+   "commands": [
+    "delivery=hit"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "one mask taken by the game's own damage",
+     "scope": "5ae65d7f8f7e722e"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "a real hit took one mask",
+     "scope": "5ae65d7f8f7e722e"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "delivery-break",
+   "name": "delivery break: what travelling does to it",
+   "commands": [
+    "delivery=break"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "without Easy Deliveries what was carried was gone",
+     "scope": "1e6f80e7e7a0a386"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "it said what would break it, and broke it with Easy Deliveries off",
+     "scope": "1e6f80e7e7a0a386"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "inventory-report",
+   "name": "inv, inv fsm: the state of the inventory",
+   "commands": [
+    "inv",
+    "inv=fsm"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the state of the inventory and its machine",
+     "scope": "da7135eb8f8759f4"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "listed the state of the inventory and its transitions",
+     "scope": "da7135eb8f8759f4"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "inventory-next",
+   "name": "inv next: the page it opens on",
+   "commands": [
+    "inv=next"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "inv next Tools made the next opening of the inventory start on the Crest page.",
+     "scope": "b45acf38379f1941"
+    },
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "After \"inv next CHARMS\" and \"inv next JOURNAL\" the inventory opened on just those pages.",
+     "scope": "b45acf38379f1941"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "inventory-send",
+   "name": "inv send: an event for it",
+   "commands": [
+    "inv=send"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "the button event opened the inventory",
+     "scope": "08fafbdc562fc058"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "\"inv send BUTTON PRESSED\" reached the open inventory, which stayed on its page.",
+     "scope": "08fafbdc562fc058"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "fsm-find",
+   "name": "fsm find",
+   "commands": [
+    "fsm=find"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "Bench Control was found on the bench of Bonetown",
+     "scope": "e69c790d5ea04e36"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "found the twelve mask machines with their states",
+     "scope": "e69c790d5ea04e36"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "fsm-show",
+   "name": "fsm show",
+   "commands": [
+    "fsm=show"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the bench's machine with its state and variables",
+     "scope": "11b15c13f23a93f8"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "showed the states and variables of a mask's machine",
+     "scope": "11b15c13f23a93f8"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "fsm-send",
+   "name": "fsm send",
+   "commands": [
+    "fsm=send"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "UP PRESSED took the bench from Idle to Start Rest and set the respawn point",
+     "scope": "36343839fd4731f4"
+    },
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "\"fsm send Inventory|Inventory Control|MOVE PANE R\" moved the open inventory from the Journal to the Map.",
+     "scope": "36343839fd4731f4"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "fsm-set",
+   "name": "fsm set",
+   "commands": [
+    "fsm=set"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "fsm set changed \"At Map Prompt\" of the Knight's map machine from False to True and back, and fsm show confirmed both",
+     "scope": "a5781fe0a36a9b12"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "fsm set changed \"Photo Mode\" of Hornet's map machine from False to True and back, and fsm show confirmed it",
+     "scope": "a5781fe0a36a9b12"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "fsm-goto",
+   "name": "fsm goto",
+   "commands": [
+    "fsm=goto"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "fsm goto took the Knight's map machine from Inactive to \"No Inv\" and back, and fsm show confirmed the state",
+     "scope": "f8d5469e8382326a"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "fsm goto took Hornet's map machine from Inactive to \"Reset Timer\", as its reply said",
+     "scope": "f8d5469e8382326a"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  },
+  {
+   "id": "perform",
+   "name": "Play the Needolin",
+   "commands": [
+    "perform=on",
+    "perform=off"
+   ],
+   "only_in": "silksong",
+   "reason": "It drives Silksong's instrument, and Hollow Knight has none.",
+   "looked_at": "HeroController, which has no such region or state in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "0db5670e2e236581"
+   }
+  },
+  {
+   "id": "shards",
+   "name": "Add Shell Shards",
+   "commands": [
+    "shards"
+   ],
+   "only_in": "silksong",
+   "reason": "Hollow Knight has one currency, which geo adds.",
+   "looked_at": "PlayerData.geo, the only currency in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "5c187e766c4de21f"
+   }
+  },
+  {
+   "id": "tabart",
+   "name": "Tune how the tab icons are cut out",
+   "commands": [
+    "tabart",
+    "tabart=dump",
+    "tabart=set"
+   ],
+   "only_in": "hollow-knight",
+   "reason": "Hollow Knight has no icons of its own for the pages, so ours are cut from its art. Silksong's panes bring theirs.",
+   "looked_at": "InventoryPane.ListIcon in Assembly-CSharp of Silksong 1.1.33502",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "a6bca61c5c922388"
+   }
+  },
+  {
+   "id": "hudfit",
+   "name": "How the health display was measured",
+   "commands": [
+    "hudfit"
+   ],
+   "only_in": "hollow-knight",
+   "reason": "Hollow Knight's display is moved and measured as the game draws it. Silksong's is rendered from its own canvas at a known size.",
+   "looked_at": "The HUD canvas in Assembly-CSharp of Silksong 1.1.33502",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "3bddc2aade0fc5f0"
+   }
+  },
+  {
+   "id": "mapdump",
+   "name": "The rooms of the lower map",
+   "commands": [
+    "mapdump"
+   ],
+   "only_in": "hollow-knight",
+   "reason": "It lists the copies of Hollow Knight's map objects that our lower map makes. In Silksong the map is rendered by cameras, and nothing is copied.",
+   "looked_at": "GameMap in Assembly-CSharp of Silksong 1.1.33502",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "e3ce2e927be83116"
+   }
+  },
+  {
+   "id": "dual-screen-off",
+   "name": "The test commands answer with Dual screen switched off",
+   "verified": {
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "with Dual screen off the state, load, player data, pause, Mods, skins, preset and quit commands all answered; those of the lower pages said that there is no shell",
+     "scope": "e73658618ff4f94a"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "with Dual screen off the state, load, player data, pause, Mods, skins, crest, preset, collect and quit commands all answered; those of the lower pages said that there is no shell",
+     "scope": "e73658618ff4f94a"
+    }
+   },
+   "still_holds": {
+    "digest": "8324db6d862f82f764bb567da22beccfb9f407f13640d61441350056cd1e5fe2",
+    "reason": "The command does what it did. Changed since: the help, figures added to reports, hits of more masks, save marks, save states and voices, which are off as delivered."
+   }
+  }
+ ]
+}

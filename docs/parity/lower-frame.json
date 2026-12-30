@@ -1,0 +1,88 @@
+{
+ "id": "lower-frame",
+ "name": "The lower screen's frame",
+ "sources": [
+  "tools/shared-patches/src/DsFrame/*.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/hollow-knight-patches/src/lower/HkShellPolicy.cs",
+  "tools/hollow-knight-patches/src/lower/HkSprites.cs",
+  "tools/hollow-knight-patches/src/lower/HkTabGlyph.cs",
+  "tools/silksong-patches/src/dualscreen/DsScreens.cs",
+  "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
+  "tools/silksong-patches/src/dualscreen/DsCycle*.cs",
+  "tools/silksong-patches/src/dualscreen/DsGameArt.cs",
+  "tools/silksong-patches/src/dualscreen/DsGameData.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
+  "tools/silksong-patches/src/dualscreen/DsPresentation.cs"
+ ],
+ "checks": [
+  {
+   "id": "tabs",
+   "name": "A tap on a tab slides to its page",
+   "verified": {
+    "hollow-knight": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.5.12620",
+     "seen": "after a walk through a door, a tap on the Charms tab opened the Charms page",
+     "scope": "8a276007b955ca6f"
+    },
+    "silksong": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.1.33502",
+     "seen": "after a walk through a door, a tap on the Crest tab opened the Crest page",
+     "scope": "8a276007b955ca6f"
+    }
+   },
+   "still_holds": {
+    "digest": "6ce8743e5bcb13fc7af9f759a3c74ca86b688237fe651d0593260a84dc7facb1",
+    "reason": "The tab bar and the way a tap finds its tab did not change since. New is that the lower screen waits for a surface that stays the same, and starts again when it is replaced; the pad never went through either."
+   }
+  },
+  {
+   "id": "pad",
+   "name": "The controller stays with the game while the lower pages are shown; the pages answer touch only",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "the pad moved the Knight while the lower pages were shown, and a tap on a lower tab turned the page without moving him",
+     "scope": "2310b70804c1d1ac"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "the pad moved Hornet while the lower pages were shown, and a tap on a lower tab turned the page without moving her",
+     "scope": "2310b70804c1d1ac"
+    }
+   },
+   "still_holds": {
+    "digest": "6ce8743e5bcb13fc7af9f759a3c74ca86b688237fe651d0593260a84dc7facb1",
+    "reason": "The tab bar and the way a tap finds its tab did not change since. New is that the lower screen waits for a surface that stays the same, and starts again when it is replaced; the pad never went through either."
+   }
+  },
+  {
+   "id": "text",
+   "name": "Text in the game's own type fits its place",
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "names, descriptions, counts and buttons fitted their places on all five pages",
+     "scope": "10819d244273736d"
+    },
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "Titles, tool texts, buttons and the empty message on the Crest, Tasks, Journal, Inventory and Map pages fitted their places in the game's own type.",
+     "scope": "10819d244273736d"
+    }
+   },
+   "still_holds": {
+    "digest": "5e063120efca98fc37d98180c6d15ee63b9a35eaff48284d3e6bbfc07e5db9b5",
+    "reason": "The type and its fitting are the same. Texts only went away: the button that said to rest, and names of unnamed crests. Voices, save marks and commands add none there."
+   }
+  }
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "id": "page-journal",
+ "name": "Lower page: journal",
+ "sources": [
+  "tools/hollow-knight-patches/src/lower/HkJournalScreen.cs",
+  "tools/silksong-patches/src/dualscreen/DsJournalScreen.cs",
+  "tools/shared-patches/src/DsFrame/Ds[!CQ]*.cs",
+  "tools/shared-patches/src/DsFrame/DsCursor.cs",
+  "tools/shared-patches/src/DsFrame/DsConfig.cs",
+  "tools/shared-patches/src/DsFrame/IDsScreen.cs",
+  "tools/hollow-knight-patches/src/lower/HkSprites.cs",
+  "tools/silksong-patches/src/dualscreen/DsGameArt.cs",
+  "tools/silksong-patches/src/dualscreen/DsGameData.cs",
+  "tools/silksong-patches/src/dualscreen/DsCycle*.cs",
+  "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
+  "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs"
+ ],
+ "checks": [
+  {
+   "id": "entries",
+   "name": "Entries with picture, notes and counts",
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "Mossgrub with picture and how many are missing for the notes",
+     "scope": "7dc99c1cbf7d8756"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "Crawlid, Vengefly, Tiktik and Shade, with the Crawlid's picture and notes",
+     "scope": "7dc99c1cbf7d8756"
+    }
+   },
+   "still_holds": {
+    "digest": "ae101c4ed0787cfd8cf46e946f8a5a3eab165f7128b46943a364162b0b8a1c16",
+    "reason": "These pages are the same. Changed since: the start of the lower screen, the Crest page, the Mods rows and the test commands with their help."
+   }
+  },
+  {
+   "id": "empty",
+   "name": "A message when nothing is recorded",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "A new game in slot 2 showed \"No creatures recorded\" on the lower Journal page.",
+     "scope": "491f58bc32345190"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "a new game showed \"No creatures recorded\" on the lower Journal page",
+     "scope": "491f58bc32345190"
+    }
+   },
+   "still_holds": {
+    "digest": "ae101c4ed0787cfd8cf46e946f8a5a3eab165f7128b46943a364162b0b8a1c16",
+    "reason": "These pages are the same. Changed since: the start of the lower screen, the Crest page, the Mods rows and the test commands with their help."
+   }
+  }
+ ]
+}

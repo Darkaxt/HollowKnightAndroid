@@ -1,0 +1,53 @@
+{
+ "id": "sign-in",
+ "name": "Signing in",
+ "sources": [
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/CredentialsAuth.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/QrAuth.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/QrRenderer.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Login*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Steam*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/TokenStore.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogAuth.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogApi.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GogLoginActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/res/layout/activity_login.xml",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SetupActivity.kt"
+ ],
+ "checks": [
+  {
+   "id": "steam",
+   "name": "Steam: one sign-in for both games",
+   "verified": {
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "with one sign-in both games showed \"Signed into Steam\" and both reached their Steam Cloud",
+     "scope": "6383e5f95b6aee0a"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "with one sign-in both games showed \"Signed into Steam\" and both reached their Steam Cloud",
+     "scope": "6383e5f95b6aee0a"
+    }
+   },
+   "still_holds": {
+    "digest": "d27af63d24e49af2b2a9c4f304ef503f6f0964652f6b74b99d3be802eda61f7c",
+    "reason": "Only the cloud saves changed since: what an upload or a download reports and which files it holds back. The settings page, the start of the game, its log and the sign-in are not in that change."
+   }
+  },
+  {
+   "id": "gog",
+   "name": "GOG: one sign-in, and saves for both games",
+   "verified": {}
+  },
+  {
+   "id": "out",
+   "name": "Signing out forgets the account",
+   "verified": {}
+  }
+ ]
+}

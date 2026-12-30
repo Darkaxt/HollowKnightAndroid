@@ -1,0 +1,57 @@
+{
+ "id": "aspect-ratio",
+ "name": "Unlock aspect ratio",
+ "sources": [
+  "tools/shared-patches/src/Port/AspectGate.cs",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SettingsStore.kt",
+  "tools/hollow-knight-patches/entrypoints.json",
+  "tools/silksong-patches/entrypoints.json",
+  "tools/shared-patches/src/Port/PortSettings.cs"
+ ],
+ "checks": [
+  {
+   "id": "on",
+   "name": "On: the picture fills a screen that is not 16:9",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "on a main screen set to 1620x1080 the title and King's Pass filled the whole picture without bars",
+     "scope": "e48a611830cf93e9"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "on a main screen set to 1620x1080 the title and Bone Bottom filled the whole picture without bars",
+     "scope": "e48a611830cf93e9"
+    }
+   },
+   "still_holds": {
+    "digest": "24cec11b41fe61c9c5182ab5eaba1de06fc0e1dd7eb80531aa964b9cce107e78",
+    "reason": "Hollow Knight's settings file got one line for the voices, found by its name like the others; the rest is the launcher's part of the voices."
+   }
+  },
+  {
+   "id": "off",
+   "name": "Off, as delivered: the game keeps its own bars",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "on a main screen set to 1620x1080 the title and King's Pass kept 16:9 with black bars above and below",
+     "scope": "6e113504573aa7fd"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "on a main screen set to 1620x1080 the title and Bone Bottom kept 16:9 with black bars above and below",
+     "scope": "6e113504573aa7fd"
+    }
+   },
+   "still_holds": {
+    "digest": "24cec11b41fe61c9c5182ab5eaba1de06fc0e1dd7eb80531aa964b9cce107e78",
+    "reason": "Hollow Knight's settings file got one line for the voices, found by its name like the others; the rest is the launcher's part of the voices."
+   }
+  }
+ ]
+}

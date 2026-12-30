@@ -1,0 +1,454 @@
+{
+ "id": "mods-economy",
+ "name": "Mods: economy, presentation and player",
+ "sources": [
+  "tools/hollow-knight-patches/src/mods/HollowKnightTweakAdapter.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs",
+  "tools/silksong-patches/src/mods/SilksongTweakAdapter.cs",
+  "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightCharmCosts.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightNotches.cs",
+  "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
+  "tools/mod-weaver/Builtin.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightExtraCheats.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightItemPicker.cs",
+  "tools/silksong-patches/src/mods/SilksongCheats.cs",
+  "tools/silksong-patches/src/mods/SilksongExtraCheats.cs",
+  "tools/silksong-patches/src/mods/SilksongItemPickers.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightFlashPolicyCore.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightLifebloodFlashPolicy.cs",
+  "tools/shared-patches/src/Mods/DeathTally.cs",
+  "tools/shared-patches/src/Mods/DeathTintPalette.cs",
+  "tools/shared-patches/src/Mods/HeroTint.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
+  "tools/shared-patches/src/Mods/TweakController.cs",
+  "tools/shared-patches/src/Mods/TweakSession.cs",
+  "tools/shared-patches/src/Mods/TweakContracts.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
+  "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+  "tools/mod-weaver/Program.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightMainScreen.cs",
+  "tools/shared-patches/src/Mods/FrameSteps.cs"
+ ],
+ "checks": [
+  {
+   "id": "geo-magnet",
+   "name": "Geo magnet / rosary magnet",
+   "rows": [
+    "geo_magnet"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "with the row on the money of three enemies killed 2 to 16 units away came to the hero without a step: geo went from 1 to 7",
+     "scope": "df6e3d3799811a7b"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "with the row on the rosaries of a pilgrim killed 84 units away came to Hornet without a step, 34 to 38; with it off none came",
+     "scope": "df6e3d3799811a7b"
+    }
+   },
+   "still_holds": {
+    "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+    "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "keep-geo-on-death",
+   "name": "Keep geo on death / keep rosaries on death",
+   "rows": [
+    "keep_geo_on_death"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "on, 1010 rosaries were still there after a death; off, 1060 became 0",
+     "scope": "2c5ac77cc2ed8d9e"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "on, 30 Geo stayed after a death; off, they went to the shade",
+     "scope": "2c5ac77cc2ed8d9e"
+    }
+   },
+   "still_holds": {
+    "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+    "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "journal-one-kill",
+   "name": "Journal in one kill",
+   "rows": [
+    "journal_one_kill"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "with the row on, killing a single enemy brought its remaining count from 25 straight to 0 and its journal entry was complete",
+     "scope": "7693dd01b5263f66"
+    }
+   }
+  },
+  {
+   "id": "geo-multiplier",
+   "name": "Geo multiplier / rosary multiplier",
+   "rows": [
+    "geo_multiplier"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "a Climber gave 1 Geo at x1; at x5 the same enemy raised geo from 7 to 17, two coins of 5",
+     "scope": "d33b6c9652c1342a"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "enemies that give 4 rosaries at x1 gave 20 at x5",
+     "scope": "d33b6c9652c1342a"
+    }
+   },
+   "still_holds": {
+    "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+    "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "lifeblood-flash",
+   "name": "Lifeblood flash",
+   "rows": [
+    "lifeblood_flash"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "The strength of the flash read 1.0 at vanilla, 0.35 at soft and 0 at off, from the game's own flash colour.",
+     "scope": "08d34c96791303b0"
+    }
+   }
+  },
+  {
+   "id": "disable-vignette",
+   "name": "Disable vignette",
+   "rows": [
+    "disable_vignette"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "The vignette was drawn with the row off (vignette=True) and gone with it on (vignette=False), read from the game's own camera object.",
+     "scope": "58fe8b05ca9e6890"
+    },
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "The dark edge of the picture was there with the row off (vignette=True) and gone with it on (vignette=False), also visible in the screenshots.",
+     "scope": "58fe8b05ca9e6890"
+    }
+   },
+   "still_holds": {
+    "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+    "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "instant-dialogue",
+   "name": "Instant dialogue",
+   "rows": [
+    "instant_dialogue"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "Tiso's line in Dirtmouth typed out letter by letter over four pictures with the row off and stood there complete in the first picture with it on",
+     "scope": "06727f7e09c57b29"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "with the row off a shopkeeper's line typed out letter by letter; with it on the whole line stood there in the first picture",
+     "scope": "06727f7e09c57b29"
+    }
+   },
+   "still_holds": {
+    "digest": "331d14005baf9b427d7b92c2ed93fb69da287fe73a52ccb592f8a3a3b72b4887",
+    "reason": "The code behind these rows did not change. What changed in the same files are game speed and room changes, the masks of REFILL HEALTH and MAX HEALTH, UNLOCK ALL MAPS and the figures for the test commands."
+   }
+  },
+  {
+   "id": "disable-world-rumble",
+   "name": "Disable world rumble",
+   "rows": [
+    "disable_world_rumble"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.5.12620",
+     "seen": "a strong rumble started for the test in Mines_37 ended with the row on, and a new one stayed away; off, it was back. Read from the game's state, not seen as movement",
+     "scope": "6395a2fd2981f221"
+    }
+   }
+  },
+  {
+   "id": "infinite-air-jump",
+   "name": "Infinite air jump",
+   "rows": [
+    "infinite_air_jump"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "Repeated jump presses in the air rose 16.2 units with the row on and only 2.4 units with it off.",
+     "scope": "7e7b39603745b0f7"
+    },
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "Five jump presses in the air lifted the hero 12.8 units with the row on and she was already falling at 3.5 units with it off.",
+     "scope": "7e7b39603745b0f7"
+    }
+   },
+   "still_holds": {
+    "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+    "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "noclip",
+   "name": "Noclip flight",
+   "rows": [
+    "noclip"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "Hornet flew up from height 17.6 to 68.1 and went on normally after it was switched off",
+     "scope": "411ef543523cec81"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "With the row on, fly 0 1 moved the hero 30 units up through the ceiling; with it off the hero stayed below it.",
+     "scope": "411ef543523cec81"
+    }
+   },
+   "still_holds": {
+    "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+    "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "no-dash-cooldown",
+   "name": "No dash cooldown",
+   "rows": [
+    "no_dash_cooldown"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "Three dashes in a row went through with the row on and the dash cooldown read 0 each time; with it off the second dash waited for the cooldown.",
+     "scope": "3c5e1e96368147f4"
+    },
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "The dash cooldown read 0 with the row on and 0.425 seconds with it off, and two dashes in a row went through.",
+     "scope": "3c5e1e96368147f4"
+    }
+   },
+   "still_holds": {
+    "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+    "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "refill-health",
+   "name": "Refill health",
+   "rows": [
+    "refill_health"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "health went from 1 to 5 of 5 masks at once",
+     "scope": "73939b6100815218"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "health went from 1 back to 5 of 5",
+     "scope": "73939b6100815218"
+    }
+   }
+  },
+  {
+   "id": "max-health-up",
+   "name": "Max health +1",
+   "rows": [
+    "max_health_up"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.1.33502",
+     "seen": "5 white and 2 blue masks became 6 and 2 on both displays, and from 4 and 2 the row was right again at 5 and 2",
+     "scope": "2ff22cf6829ab2c5"
+    },
+    "hollow-knight": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.5.12620",
+     "seen": "5 white and 2 blue masks became 6 and 2, and 4 and 2 became 5 and 2, none covered, on both displays; with Joni's Blessing nothing changed",
+     "scope": "2ff22cf6829ab2c5"
+    }
+   }
+  },
+  {
+   "id": "max-health-down",
+   "name": "Max health -1",
+   "rows": [
+    "max_health_down"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the maximum went from 6 back to 5 masks",
+     "scope": "03b427dcb8ca9740"
+    },
+    "hollow-knight": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.5.12620",
+     "seen": "6 white and 2 blue masks became 5 and 2, then 4 and 2, without a gap, on both displays; with Joni's Blessing nothing changed",
+     "scope": "03b427dcb8ca9740"
+    }
+   }
+  },
+  {
+   "id": "hero-colour",
+   "name": "Hero colour",
+   "rows": [
+    "hero_colour"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "The hero, the masks and the Geo counter turned blue on the upper screen with the blue choice and returned to normal with it off.",
+     "scope": "2305d9e407cf922c"
+    },
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "The hero turned blue on the upper screen with the blue choice and returned to normal with it off.",
+     "scope": "2305d9e407cf922c"
+    }
+   },
+   "still_holds": {
+    "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+    "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "scene-colour",
+   "name": "Scene colour",
+   "rows": [
+    "scene_colour"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "With a blue hero colour chosen, switching scene colour on also turned the bell shrine in the room blue; off returned it to normal.",
+     "scope": "f1aee65e4a15313d"
+    },
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "with a red hero colour and the row on Elderbug turned red too; off, only the hero stayed red",
+     "scope": "f1aee65e4a15313d"
+    }
+   },
+   "still_holds": {
+    "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+    "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "add-money",
+   "name": "Add 1000 Geo / Rosaries",
+   "rows": [
+    "add_geo|add_rosaries"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "the player had 10 rosaries and then 1010",
+     "scope": "d55f5c8b0a5b4b0a"
+    },
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "Geo went from 0 to 1000",
+     "scope": "d55f5c8b0a5b4b0a"
+    }
+   },
+   "still_holds": {
+    "digest": "2da05fa2f9fdfb82d386a5ef58096bfc3527345207e7f2484eb9e59a6ab2a596",
+    "reason": "The code of this row is the same. Changed since: game speed, room changes, masks, UNLOCK ALL MAPS, save states, save marks, voices, the award of achievements and commands."
+   }
+  },
+  {
+   "id": "add-shards",
+   "name": "Add Shell Shards",
+   "rows": [
+    "add_shards"
+   ],
+   "only_in": "silksong",
+   "reason": "Hollow Knight has one currency, Geo, which has its own row.",
+   "looked_at": "PlayerData.geo, the only currency in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "c1ed7042fecbc6a9"
+   }
+  },
+  {
+   "id": "ignore-frost-slowdown",
+   "name": "Ignore frost",
+   "rows": [
+    "ignore_frost_slowdown"
+   ],
+   "only_in": "silksong",
+   "reason": "Hollow Knight has no cold that builds up and slows the Knight.",
+   "looked_at": "HeroController, which has no frost state in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "d090d032b3f10373"
+   }
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "id": "page-guide",
+ "name": "Lower page: guide in Hollow Knight, tasks in Silksong",
+ "sources": [
+  "tools/hollow-knight-patches/src/lower/HkGuideScreen.cs",
+  "tools/silksong-patches/src/dualscreen/DsTasksScreen.cs",
+  "tools/shared-patches/src/DsFrame/Ds[!CQ]*.cs",
+  "tools/shared-patches/src/DsFrame/DsCursor.cs",
+  "tools/shared-patches/src/DsFrame/DsConfig.cs",
+  "tools/shared-patches/src/DsFrame/IDsScreen.cs",
+  "tools/hollow-knight-patches/src/lower/HkSprites.cs",
+  "tools/silksong-patches/src/dualscreen/DsGameArt.cs",
+  "tools/silksong-patches/src/dualscreen/DsGameData.cs",
+  "tools/silksong-patches/src/dualscreen/DsCycle*.cs",
+  "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
+  "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs"
+ ],
+ "checks": [
+  {
+   "id": "list",
+   "name": "Its entries with their state, and a message when there are none",
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "without pins it said that no map pins were bought, with Map and Quill beside it",
+     "scope": "5afde5b0efbe01b6"
+    },
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "The Tasks page opened by touch and showed \"No tasks accepted\" for a save without tasks.",
+     "scope": "5afde5b0efbe01b6"
+    }
+   },
+   "still_holds": {
+    "digest": "ae101c4ed0787cfd8cf46e946f8a5a3eab165f7128b46943a364162b0b8a1c16",
+    "reason": "These pages are the same. Changed since: the start of the lower screen, the Crest page, the Mods rows and the test commands with their help."
+   }
+  }
+ ]
+}

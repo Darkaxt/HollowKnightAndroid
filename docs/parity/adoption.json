@@ -1,0 +1,23 @@
+{
+ "id": "adoption",
+ "name": "Settings and builds of versions before the two-game launcher",
+ "sources": [
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/LegacySilksongAdopter.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/ProfileBuildPaths.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/DepotFetcher.kt"
+ ],
+ "checks": [
+  {
+   "id": "adopted",
+   "name": "They are taken over",
+   "only_in": "silksong",
+   "reason": "That older app only ever ported Silksong, so there are no Hollow Knight files in its layout.",
+   "looked_at": "The folders of the releases before profiles, with one unnamed game; Hollow Knight 1.5.12620 came with the profiles",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "4c2a3d32e926c4e4"
+   }
+  }
+ ]
+}

@@ -1,0 +1,144 @@
+{
+ "id": "skins",
+ "name": "Skins",
+ "sources": [
+  "tools/shared-patches/src/skins/*.cs",
+  "tools/hollow-knight-patches/src/skins/*.cs",
+  "tools/silksong-patches/src/skins/*.cs",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/skins/*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/runtime/Skin*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/res/layout/activity_skins.xml",
+  "src/SilksongLauncher.Launcher/app/src/main/res/layout/item_skin_*.xml",
+  "src/SilksongLauncher.Launcher/app/src/main/res/drawable/skin_card_background.xml",
+  "tools/bundle-surgery/BridgeSilksongNormalDeath.cs",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SilksongDeathBridge.kt",
+  "tools/hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.cs",
+  "tools/silksong-patches/src/mods/SilksongNativeModsMenu.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightModsRuntime.cs",
+  "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs",
+  "tools/bundle-surgery/Program.cs"
+ ],
+ "checks": [
+  {
+   "id": "import",
+   "name": "A pack is imported and listed in the launcher",
+   "verified": {
+    "hollow-knight": {
+     "commit": "512d56eff30e39584b97c5f590f33d14ed9edbe3",
+     "game": "1.5.12620",
+     "seen": "a pack chosen on the launcher's Skins page was imported and listed there with its name and version as installed",
+     "scope": "a8fcf00658047bf8"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "two packs chosen on the launcher's Skins page were imported and listed there as installed",
+     "scope": "a8fcf00658047bf8"
+    }
+   },
+   "still_holds": {
+    "digest": "aea470a3488941d31a22cd56cebe06be68b1aefee51e297fdd6d9c6685eb86da",
+    "reason": "Import, art, the choice per save and OFF are the same. Changed since: Silksong's choice after a death, the menu, save marks, voices and the converter's kinds of recordings."
+   }
+  },
+  {
+   "id": "live",
+   "name": "Switching in the game changes the hero at once",
+   "commands": [
+    "skins",
+    "skin=list",
+    "skin=detail",
+    "skin=row",
+    "skin=left",
+    "skin=right",
+    "skin=close"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "512d56eff30e39584b97c5f590f33d14ed9edbe3",
+     "game": "1.5.12620",
+     "seen": "switching skins on during play gave the Knight the white and gold cloak of the chosen skin at once",
+     "scope": "07bd85847611bc91"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "switching skins on during play gave Hornet the white and grey art of the chosen skin at once",
+     "scope": "07bd85847611bc91"
+    }
+   },
+   "still_holds": {
+    "digest": "aea470a3488941d31a22cd56cebe06be68b1aefee51e297fdd6d9c6685eb86da",
+    "reason": "Import, art, the choice per save and OFF are the same. Changed since: Silksong's choice after a death, the menu, save marks, voices and the converter's kinds of recordings."
+   }
+  },
+  {
+   "id": "per-save",
+   "name": "Each save gets its last skin back",
+   "verified": {
+    "hollow-knight": {
+     "commit": "512d56eff30e39584b97c5f590f33d14ed9edbe3",
+     "game": "1.5.12620",
+     "seen": "a save with a skin on and one without were loaded in turn, and each had its own choice again",
+     "scope": "b94199c7eb0092cb"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "a save with a skin on and one without were loaded in turn, and each had its own choice again",
+     "scope": "b94199c7eb0092cb"
+    }
+   },
+   "still_holds": {
+    "digest": "aea470a3488941d31a22cd56cebe06be68b1aefee51e297fdd6d9c6685eb86da",
+    "reason": "Import, art, the choice per save and OFF are the same. Changed since: Silksong's choice after a death, the menu, save marks, voices and the converter's kinds of recordings."
+   }
+  },
+  {
+   "id": "on-death",
+   "name": "Random skin on death",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+     "game": "1.5.12620",
+     "seen": "with two skins enabled and random on death, the Knight had the other skin after each of three deaths, once he stood up from the bench",
+     "scope": "f7f3b57135681973"
+    },
+    "silksong": {
+     "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+     "game": "1.1.33502",
+     "seen": "with three skins enabled and random on death, Hornet had another skin after each of five deaths, once she stood up from the bench",
+     "scope": "f7f3b57135681973"
+    }
+   },
+   "still_holds": {
+    "digest": "aea470a3488941d31a22cd56cebe06be68b1aefee51e297fdd6d9c6685eb86da",
+    "reason": "Changed since: blue masks, replies of commands, save states, save marks and voices with their converter. None of it chooses or draws a skin."
+   }
+  },
+  {
+   "id": "off",
+   "name": "OFF brings the game's own art back",
+   "verified": {
+    "hollow-knight": {
+     "commit": "512d56eff30e39584b97c5f590f33d14ed9edbe3",
+     "game": "1.5.12620",
+     "seen": "switching skins off during play gave the Knight his dark cloak back at once",
+     "scope": "45a1ebf8ceb62f5d"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "switching skins off during play gave Hornet her red cloak back at once",
+     "scope": "45a1ebf8ceb62f5d"
+    }
+   },
+   "still_holds": {
+    "digest": "aea470a3488941d31a22cd56cebe06be68b1aefee51e297fdd6d9c6685eb86da",
+    "reason": "Import, art, the choice per save and OFF are the same. Changed since: Silksong's choice after a death, the menu, save marks, voices and the converter's kinds of recordings."
+   }
+  }
+ ]
+}

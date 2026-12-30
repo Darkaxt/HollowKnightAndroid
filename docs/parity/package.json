@@ -1,0 +1,36 @@
+{
+ "id": "package",
+ "name": "The app itself",
+ "sources": [
+  "tools/depot-to-apk/*",
+  "tools/docker/*",
+  "src/SilksongLauncher.Launcher/*.kts",
+  "src/SilksongLauncher.Launcher/gradle.properties",
+  "Directory.Build.props"
+ ],
+ "checks": [
+  {
+   "id": "installs",
+   "name": "It installs over the last release, and both ported games start",
+   "verified": {
+    "silksong": {
+     "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+     "game": "1.1.33502",
+     "seen": "installed over the previous build the app kept the sign-in and all settings; after Resume build the game started six times out of six",
+     "scope": "b521355f97cff545"
+    },
+    "hollow-knight": {
+     "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+     "game": "1.5.12620",
+     "seen": "installed over the previous build the app kept the sign-in and all settings; after Resume build the game started six times out of six",
+     "scope": "b521355f97cff545"
+    }
+   }
+  },
+  {
+   "id": "game-mode",
+   "name": "Both games run as a game in the lower and the main screen's window",
+   "verified": {}
+  }
+ ]
+}

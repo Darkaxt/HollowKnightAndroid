@@ -1,0 +1,40 @@
+{
+ "id": "shader-preparation",
+ "name": "Shaders are prepared after a room loads",
+ "sources": [
+  "tools/shared-patches/src/Port/ShaderWarmup.cs",
+  "tools/hollow-knight-patches/entrypoints.json",
+  "tools/silksong-patches/entrypoints.json",
+  "tools/shared-patches/src/DualScreen/SurfaceSettling.cs",
+  "tools/shared-patches/src/DualScreen/DirectDisplayPresentation.cs",
+  "tools/shared-patches/src/DualScreen/DirectDisplayHost.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+  "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/depot-to-apk/shell/SecondaryDisplay.java"
+ ],
+ "checks": [
+  {
+   "id": "runs",
+   "name": "Runs after a room loads without holding up the game",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "the shaders were prepared at the title (1561 ms) and in King's Pass (76 ms); after the next room change the report showed 118.6 frames a second with none over 25 ms",
+     "scope": "282d291bc5c25fa8"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "the shaders were prepared at the start, at the title (2774 ms) and in Bone Bottom (790 ms); after the next room change the report showed 118.6 frames a second with none over 25 ms",
+     "scope": "282d291bc5c25fa8"
+    }
+   },
+   "still_holds": {
+    "digest": "cff1f4f5405283bc84948d8b83d1260adf04311b97d57caf414b3e505d679143",
+    "reason": "Changed since: the start of the lower screen, its pages, the test commands and the voices, which are off as delivered. None of them prepares shaders."
+   }
+  }
+ ]
+}

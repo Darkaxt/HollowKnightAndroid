@@ -89,7 +89,7 @@ jobs:
             echo "- versionCode: \`$version_code\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Both games get the same features, or nothing is published. docs/parity.json
+      # Both games get the same features, or nothing is published. docs/parity/
       # holds what was seen of each feature and in which build, so a commit that changed
       # one of them since cannot be released. There is no input to skip
       # this; a dry run publishes nothing and only shows what is missing.
@@ -101,7 +101,7 @@ jobs:
           elif [[ "${{ inputs.dry_run }}" == "true" ]]; then
             echo "::warning::parity is not settled; a real run would refuse to publish."
           else
-            echo "::error::parity between the two games is not settled. See docs/parity.json and docs/MAINTAINING.md."
+            echo "::error::parity between the two games is not settled. See docs/parity/ and docs/MAINTAINING.md."
             exit 1
           fi
 

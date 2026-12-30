@@ -1,0 +1,95 @@
+{
+ "id": "porting",
+ "name": "Porting",
+ "sources": [
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SetupActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Il2cppConverter.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/PlayerImage.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/PackageCompiler.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/NativeBuild.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Mono*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Unity*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Toolchain*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/PortInterruption.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/BuildReset.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/BuildInstallation.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/ResetDialog.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/AssetDigest.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SilksongDeathBridge.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/build/*.kt",
+  "tools/bundle-surgery/*",
+  "tools/mod-weaver/*",
+  "tools/ondevice-il2cpp/*",
+  "tools/silksong-io/*",
+  "tools/*-patches/*.csproj",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Depot*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/*.kt",
+  "tools/mod-weaver/Program.cs",
+  "tools/bundle-surgery/Program.cs"
+ ],
+ "checks": [
+  {
+   "id": "port",
+   "name": "A port from the files to a running game",
+   "verified": {
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "the files that the app had downloaded from Steam were ported on the device, and the game ran",
+     "scope": "8cc6b2b0361686ee"
+    },
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "the files that the app had downloaded from Steam were ported on the device, and the game ran",
+     "scope": "8cc6b2b0361686ee"
+    }
+   },
+   "still_holds": {
+    "digest": "ad5e8d47d0e25950f15c41bd5efbb444a9e584ae6ee17b38b5cf3f81025d20a2",
+    "reason": "Only the cloud saves changed since: what an upload reports, and that an empty cloud is named as such. Nothing of the port is in that change."
+   }
+  },
+  {
+   "id": "resume",
+   "name": "An interrupted port goes on where it stopped",
+   "verified": {}
+  },
+  {
+   "id": "update",
+   "name": "After an update of the app only what changed is built",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+     "game": "1.5.12620",
+     "seen": "after the new app was installed the card said Update needed, and Resume build had the game ready in 7 minutes 16 seconds; it started six times out of six",
+     "scope": "7637026d23138e2e"
+    },
+    "silksong": {
+     "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+     "game": "1.1.33502",
+     "seen": "after the new app was installed the card said Update needed, and Resume build had the game ready in 7 minutes 21 seconds, where its first port had taken 23 minutes 35 seconds; it started six times out of six",
+     "scope": "7637026d23138e2e"
+    }
+   }
+  },
+  {
+   "id": "clear",
+   "name": "Clear build cache keeps the game playable",
+   "verified": {
+    "hollow-knight": {
+     "commit": "4e92d061cf1f22a5809467fe9909604df041827e",
+     "game": "1.5.12620",
+     "seen": "after Clear build cache the game still showed Ready and started, and the next rebuild downloaded the tools again",
+     "scope": "657693d0f9f491dc"
+    }
+   }
+  },
+  {
+   "id": "reset",
+   "name": "Reset, and changing the game files",
+   "verified": {}
+  }
+ ]
+}

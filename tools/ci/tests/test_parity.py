@@ -2,6 +2,7 @@ import copy
 import importlib.util
 import io
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -109,8 +110,9 @@ class TemporaryRepository(unittest.TestCase):
         found = self.found(record)
         self.assertTrue(any(expected in problem for problem in found), found)
 
-    def run_gate(self):
-        parity.save(self.root, self.record)
+    def run_gate(self, write=True):
+        if write:
+            parity.save(self.root, self.record)
         with mock.patch.object(parity, "ROOT", self.root), mock.patch("sys.stdout", io.StringIO()), \
                 mock.patch("sys.stderr", io.StringIO()):
             return parity.main(["check"])
@@ -127,8 +129,8 @@ class ParityCheckTest(TemporaryRepository):
     def test_a_record_that_cannot_be_read_stops_the_release(self):
         self.record["features"][0]["checks"][0]["verified"] = "yes"
         self.assertEqual(1, self.run_gate())
-        self.record = []
-        self.assertEqual(1, self.run_gate())
+        (self.root / parity.RECORD / "index.json").write_text("[]\n", encoding="utf-8")
+        self.assertEqual(1, self.run_gate(write=False))
 
     def test_a_later_commit_that_leaves_the_files_alone_keeps_the_evidence(self):
         self.put("README.md", "text\n")
@@ -470,6 +472,39 @@ class EnteringTest(TemporaryRepository):
         self.put(RUMBLE.format(HK), "class B { }\n")
         with self.assertRaises(SystemExit):
             parity.still_holds(self.root, "Only a comment in the file changed.", ["rumble/hits"])
+
+    def test_split_record_errors_and_selective_writes(self):
+        folder = self.root / parity.RECORD
+        crest_path = folder / "crest.json"
+        index_path = folder / "index.json"
+        old_time = (1_700_000_000, 1_700_000_000)
+        os.utime(crest_path, old_time)
+        os.utime(index_path, old_time)
+        self.put(RUMBLE.format(HK), "class B { }\n")
+        now = self.commit()
+        parity.enter_seen(self.root, HK, now, ["rumble/hits: Watched again after the change."])
+        self.assertEqual(old_time[0], int(crest_path.stat().st_mtime))
+        self.assertEqual(old_time[0], int(index_path.stat().st_mtime))
+
+        # Feature file missing from index.json
+        (folder / "orphan.json").write_text('{"id": "orphan"}\n', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "missing from .*index\\.json.*orphan"):
+            parity.load(self.root)
+        (folder / "orphan.json").unlink()
+
+        # Index entry without a feature file
+        crest_bytes = crest_path.read_bytes()
+        crest_path.unlink()
+        with self.assertRaisesRegex(ValueError, "without a feature file.*crest"):
+            parity.load(self.root)
+        crest_path.write_bytes(crest_bytes)
+
+        # Feature file whose id differs from its filename
+        wrong = json.loads(crest_bytes.decode("utf-8"))
+        wrong["id"] = "other"
+        crest_path.write_text(json.dumps(wrong), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "crest\\.json has id 'other', expected 'crest'"):
+            parity.load(self.root)
 
 
 class ParityOfThisRepositoryTest(unittest.TestCase):

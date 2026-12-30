@@ -1,0 +1,538 @@
+{
+ "id": "mods-loadout",
+ "name": "Mods: charms, crests and tools",
+ "sources": [
+  "tools/hollow-knight-patches/src/mods/HollowKnightTweakAdapter.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightGameTweakApi.cs",
+  "tools/silksong-patches/src/mods/SilksongTweakAdapter.cs",
+  "tools/silksong-patches/src/mods/SilksongGameTweakApi.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightCharmCosts.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightNotches.cs",
+  "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
+  "tools/mod-weaver/Builtin.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightCheats.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightExtraCheats.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightItemPicker.cs",
+  "tools/silksong-patches/src/mods/SilksongCheats.cs",
+  "tools/silksong-patches/src/mods/SilksongExtraCheats.cs",
+  "tools/silksong-patches/src/mods/SilksongItemPickers.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
+  "tools/shared-patches/src/Mods/TweakController.cs",
+  "tools/shared-patches/src/Mods/TweakSession.cs",
+  "tools/shared-patches/src/Mods/TweakContracts.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightMods*.cs",
+  "tools/silksong-patches/src/mods/SilksongModsRuntime.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+  "tools/hollow-knight-patches/src/lower/HkCharm*.cs",
+  "tools/hollow-knight-patches/src/lower/HkNativeCharmPresets.cs",
+  "tools/silksong-patches/src/dualscreen/DsLoadout*.cs",
+  "tools/silksong-patches/src/dualscreen/SsNativeLoadoutPresets.cs",
+  "tools/mod-weaver/Program.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightMainScreen.cs",
+  "tools/shared-patches/src/Mods/FrameSteps.cs"
+ ],
+ "checks": [
+  {
+   "id": "equip-anywhere",
+   "name": "Equip anywhere",
+   "rows": [
+    "equip_anywhere"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "away from a bench the lower Crest page had its CREST and EQUIP buttons with the row on and none with it off, and a stored preset brought its tool back with the row on",
+     "scope": "7711aa7cc2b98d84"
+    },
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "away from a bench with the row on, a stored preset, which is refused there otherwise, brought its charm back",
+     "scope": "7711aa7cc2b98d84"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "This row is the same. Changed since: masks, the Crest page, skins after a death, the menu, save states, save marks, voices and the award of achievements."
+   }
+  },
+  {
+   "id": "charm-costs",
+   "name": "Charm costs / tool costs",
+   "rows": [
+    "charm_costs"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.5.12620",
+     "seen": "Gathering Swarm took 1 of 3 notches, none on free and 1 again on normal, also after an app restart",
+     "scope": "63be8dad1c509708"
+    }
+   }
+  },
+  {
+   "id": "unlimited-notches",
+   "name": "Unlimited notches / unlimited tool slots",
+   "rows": [
+    "unlimited_notches"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "With the row on the crest had 13 sockets instead of 7 and the worn tools stayed; off brought back 7 with the same tools.",
+     "scope": "ec78ae83d9bf9da7"
+    },
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "The charm list showed 99 notches with the row on and the save's own 3 after switching it off.",
+     "scope": "ec78ae83d9bf9da7"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "tool-uses",
+   "name": "Infinite tool use, refill tools and the size of a tool's stock",
+   "rows": [
+    "infinite_tools",
+    "refill_tools",
+    "tool_storage"
+   ],
+   "only_in": "silksong",
+   "reason": "Charms are worn and have no uses that run out or could be refilled.",
+   "looked_at": "PlayerData, where a charm is owned, equipped or broken in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "f9aaa1c6d057c538"
+   }
+  },
+  {
+   "id": "active-steady-body",
+   "name": "Always active: Steady Body / Weighted Belt, no recoil from hits",
+   "rows": [
+    "active_steady_body|active_weighted_belt"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "its effect flag went on, its cost to 0, and it was not in the worn list",
+     "scope": "e2aa170b733138bc"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "with the row on the game counted Weighted Belt as worn although it was in no slot, and with it off no longer",
+     "scope": "e2aa170b733138bc"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "active-longnail",
+   "name": "Always active: Longnail / Longclaw, more reach",
+   "rows": [
+    "active_longnail|active_longclaw"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
+     "scope": "399a7b05a597052d"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "with the row on the game counted Longclaw as worn although it was in no slot, and with it off no longer",
+     "scope": "399a7b05a597052d"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "active-sprintmaster",
+   "name": "Always active: Sprintmaster / Silkspeed Anklets, faster on foot",
+   "rows": [
+    "active_sprintmaster|active_silkspeed_anklets"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "its effect flag went on, cost 1 to 0, not in the worn list; off, both were back",
+     "scope": "11c743e56ece014b"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "in a sprint of one second Hornet covered 27.9 units with Silkspeed Anklets always active, and 22.7 with the row off",
+     "scope": "11c743e56ece014b"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "active-dashmaster",
+   "name": "Always active: Dashmaster / Scuttlebrace, another dash",
+   "rows": [
+    "active_dashmaster|active_scuttlebrace"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
+     "scope": "a27aeff0a2b42499"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "with Scuttlebrace always active, down and dash made Hornet scuttle back 7 units; with the row off the same press dashed her forward",
+     "scope": "a27aeff0a2b42499"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "active-baldur-shell",
+   "name": "Always active: Baldur Shell / Warding Bell, protection while healing",
+   "rows": [
+    "active_baldur_shell|active_warding_bell"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
+     "scope": "74d52baa0fd700d5"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "with the row on the game counted Warding Bell as worn although it was in no slot, and with it off no longer",
+     "scope": "74d52baa0fd700d5"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "active-carefree-melody",
+   "name": "Always active: Carefree Melody / Magnetite Dice, a hit is sometimes blocked",
+   "rows": [
+    "active_carefree_melody|active_magnetite_dice"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "the block was reported on without wearing Grimmchild, and off again afterwards",
+     "scope": "537f56944468629d"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "with Magnetite Dice always active two of four spike hits took no mask; with the row off each one did",
+     "scope": "537f56944468629d"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "active-nailmasters-glory",
+   "name": "Always active: Nailmaster's Glory / Pin Badge, charged strokes are ready sooner",
+   "rows": [
+    "active_nailmasters_glory|active_pin_badge"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "its effect flag went on, cost 1 to 0, not in the worn list; off, both were back",
+     "scope": "539b04e6a58aaa78"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "with the row on the game counted Pin Badge as worn although it was in no slot, and with it off no longer",
+     "scope": "539b04e6a58aaa78"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "active-fragile-greed",
+   "name": "Always active: Fragile Greed / Thief's Mark, more money from enemies",
+   "rows": [
+    "active_fragile_greed|active_thiefs_mark"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
+     "scope": "96032adf2454c41a"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "with Thief's Mark always active a pilgrim left 5 rosaries, and 4 with the row off",
+     "scope": "96032adf2454c41a"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "active-fragile-strength",
+   "name": "Always active: Fragile Strength / Barbed Bracelet, stronger strokes",
+   "rows": [
+    "active_fragile_strength|active_barbed_bracelet"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "its effect flag went on without a cost, a broken one worked while on, and was broken again with its cost of 3 afterwards",
+     "scope": "bee04fb4a26cc355"
+    },
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "With Barbed Bracelet always active a hit cost two masks (5 to 3) as the worn tool does, and one mask with it off.",
+     "scope": "bee04fb4a26cc355"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "active-soul-catcher",
+   "name": "Always active: Soul Catcher / Weavelight, more of what heals",
+   "rows": [
+    "active_soul_catcher|active_weavelight"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
+     "scope": "6ed50117b61e01e3"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "with Weavelight always active the emptied silk went back to 1 within 6 seconds; with the row off it stayed at 0",
+     "scope": "6ed50117b61e01e3"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "active-quick-slash",
+   "name": "Always active: Quick Slash / Quick Sling, faster attacks",
+   "rows": [
+    "active_quick_slash|active_quick_sling"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "its effect flag went on, cost 3 to 0, not in the worn list; off, both were back",
+     "scope": "2abc07638bab5c70"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "with the row on the game counted Quick Sling as worn although it was in no slot, and with it off no longer",
+     "scope": "2abc07638bab5c70"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "active-dream-wielder",
+   "name": "Always active: Dream Wielder / Spider Strings, a better Dream Nail or Needolin",
+   "rows": [
+    "active_dream_wielder|active_spider_strings"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "its effect flag went on, cost 1 to 0, not in the worn list; off, both were back",
+     "scope": "4a7bb69e05b8307a"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "with the row on the game counted Spider Strings as worn although it was in no slot, and with it off no longer",
+     "scope": "4a7bb69e05b8307a"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "active-spell-twister",
+   "name": "Always active: Spell Twister / Shell Satchel, more spells or tools before running out",
+   "rows": [
+    "active_spell_twister|active_shell_satchel"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "its effect flag went on, cost 2 to 0, not in the worn list; off, both were back",
+     "scope": "e57173816c6d6d59"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "with the row on the game counted Shell Satchel as worn although it was in no slot, and with it off no longer",
+     "scope": "e57173816c6d6d59"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "choice-kept",
+   "name": "With always-active rows on, the game's own page, the lower page and the presets keep to what the player wears, and the innate compass is on the game's own map also right after that page",
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "with Steady Body and the compass always active the worn list stayed empty, a stored preset held 0 charms, and loading it took off only Grubsong",
+     "scope": "a8aeaea2c54bbe5d"
+    }
+   }
+  },
+  {
+   "id": "active-gathering-swarm",
+   "name": "Always active: Gathering Swarm (Geo Magnet) / Magnetite Brooch, money comes to you",
+   "rows": [
+    "geo_magnet|active_magnetite_brooch"
+   ],
+   "verified": {
+    "hollow-knight": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.5.12620",
+     "seen": "its effect flag went on, cost 1 to 0, not in the worn list; off, it was off again",
+     "scope": "81614ff4f32f9760"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "with the row on a rosary of a pilgrim killed 84 units away came to Hornet without a step; with it off none came",
+     "scope": "81614ff4f32f9760"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "active-keep-money",
+   "name": "Always active: Keep Geo on Death / Dead Bug's Purse, money kept after a death",
+   "rows": [
+    "keep_geo_on_death|active_dead_bugs_purse"
+   ],
+   "verified": {
+    "silksong": {
+     "commit": "7ff68c9c64af302e8b7cf4c0c905698bf7146782",
+     "game": "1.1.33502",
+     "seen": "With Dead Bug's Purse always active a death with 200 rosaries left 100, as the worn purse does; without it a death with 100 left none.",
+     "scope": "9ea085de9d083d14"
+    },
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "with the row off a death in Crossroads_07 took Geo from 50 to 0; with it on the 50 Geo stayed after a death",
+     "scope": "9ea085de9d083d14"
+    }
+   },
+   "still_holds": {
+    "digest": "37be6a06eeee790aa2e94fd6d549e29a42d7b867521dab4b1aab1e77fc74602a",
+    "reason": "What counts as worn, its cost and the slots are the same; only the question whether the Charms page is in front moved. Save states, save marks, voices and achievements do not reach them."
+   }
+  },
+  {
+   "id": "active-shard-pendant",
+   "name": "Always active: Shard Pendant",
+   "rows": [
+    "active_shard_pendant"
+   ],
+   "only_in": "silksong",
+   "reason": "It makes enemies drop more Shell Shards. Hollow Knight has one currency, Geo, whose charm is Fragile Greed, a row in both.",
+   "looked_at": "PlayerData.geo, the only currency, and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "1a2682528774c6c6"
+   }
+  },
+  {
+   "id": "active-ascendants-grip",
+   "name": "Always active: Ascendant's Grip",
+   "rows": [
+    "active_ascendants_grip"
+   ],
+   "only_in": "silksong",
+   "reason": "It lets Hornet cling to walls without sliding. No charm of Hollow Knight changes the slide on a wall.",
+   "looked_at": "Every reader of equippedCharm in HeroController, none of which is about walls in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "ef233c7f971d9ba2"
+   }
+  }
+ ]
+}

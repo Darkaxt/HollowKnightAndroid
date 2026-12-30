@@ -1,0 +1,56 @@
+{
+ "id": "collectibles",
+ "name": "Collectibles",
+ "sources": [
+  "tools/shared-patches/src/Mods/Collectible*.cs",
+  "tools/hollow-knight-patches/src/lower/HkCollectible*.cs",
+  "tools/silksong-patches/src/dualscreen/SsCollectible*.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",
+  "tools/hollow-knight-patches/src/lower/HkMapScreen.cs",
+  "tools/hollow-knight-patches/src/lower/HkMapView.cs",
+  "tools/silksong-patches/src/dualscreen/DsMap*.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightMainScreen.cs",
+  "tools/shared-patches/src/Mods/FrameSteps.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightModsRuntime.cs",
+  "tools/silksong-patches/src/mods/SilksongModsRuntime.cs"
+ ],
+ "checks": [
+  {
+   "id": "pins",
+   "name": "Pins on the map, gone when collected",
+   "commands": [
+    "collect",
+    "collect=why"
+   ],
+   "verified": {}
+  },
+  {
+   "id": "checklist",
+   "name": "The checklist and its counts",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "the report listed what is found of each kind: grubs 0 of 46, mask shards 0 of 11, vessel fragments 0 of 5, charms 23 of 23 and roots 0 of 15",
+     "scope": "700a808cbcdcae92"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "the report listed what is found of each kind: mask shards 0 of 16, spool fragments 0 of 13, tools 0 of 33, lockets 0 of 18, relics 0 of 19 and fleas 0 of 27",
+     "scope": "700a808cbcdcae92"
+    }
+   },
+   "still_holds": {
+    "digest": "ea5cc62634d05aea5e7503d76d73e4aef8e989409d9f7531cdc866692e0aaccf",
+    "reason": "The table of places and the counting are the same; only the step that sets the pins is called from elsewhere. Voices, save marks and save states count no places."
+   }
+  }
+ ]
+}

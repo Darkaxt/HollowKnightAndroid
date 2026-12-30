@@ -1,0 +1,110 @@
+{
+ "id": "controller",
+ "name": "Controller input",
+ "sources": [
+  "tools/shared-patches/src/Input/*.cs",
+  "tools/depot-to-apk/shell/*.java"
+ ],
+ "checks": [
+  {
+   "id": "short-taps",
+   "name": "A tap shorter than a frame counts, also on the d-pad",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "a tap of 4 ms on Start, shorter than a frame, paused the game, and one of 4 ms on the d-pad moved the cursor from Continue to Options",
+     "scope": "ff5324d19d9cbdfb"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "a tap of 4 ms on Start, shorter than a frame, paused the game, and one of 4 ms on the d-pad moved the cursor from Continue to Options",
+     "scope": "ff5324d19d9cbdfb"
+    }
+   },
+   "still_holds": {
+    "digest": "eb3419c053a3b22d1ef3fa3847be2d75089b678caa49a5b798c20d0ba70c7dc1",
+    "reason": "The one file that changed counts the surfaces of the lower screen and tells when one was replaced. The way of the pad's buttons and sticks to the game is not in it."
+   }
+  },
+  {
+   "id": "triggers",
+   "name": "A trigger's click counts as a full pull",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "only the click of the right trigger made the Knight dash, from 35.5 to 41.1",
+     "scope": "54f913d3b005818b"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "only the click of the right trigger made Hornet dash, from 2.3 to 6.1",
+     "scope": "54f913d3b005818b"
+    }
+   },
+   "still_holds": {
+    "digest": "eb3419c053a3b22d1ef3fa3847be2d75089b678caa49a5b798c20d0ba70c7dc1",
+    "reason": "The one file that changed counts the surfaces of the lower screen and tells when one was replaced. The way of the pad's buttons and sticks to the game is not in it."
+   }
+  },
+  {
+   "id": "order",
+   "name": "Events apply in the order they arrived",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "d-pad down and A only 30 ms later on the pause menu were taken in that order and opened Options, not Continue",
+     "scope": "f43d8ab697423d04"
+    }
+   }
+  },
+  {
+   "id": "pads",
+   "name": "Pause and inventory work on PlayStation and Xbox pads",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "on a virtual PlayStation pad and a virtual Xbox pad Start paused the game, and Share or View opened the inventory",
+     "scope": "f79cfec80f6c0848"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "on a virtual PlayStation pad and a virtual Xbox pad Start paused the game, and Share or View opened the inventory",
+     "scope": "f79cfec80f6c0848"
+    }
+   },
+   "still_holds": {
+    "digest": "eb3419c053a3b22d1ef3fa3847be2d75089b678caa49a5b798c20d0ba70c7dc1",
+    "reason": "The one file that changed counts the surfaces of the lower screen and tells when one was replaced. The way of the pad's buttons and sticks to the game is not in it."
+   }
+  },
+  {
+   "id": "reconnect",
+   "name": "A controller that comes back works without a restart",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "a pad that was removed and came back during play paused the game again without a restart",
+     "scope": "3d5469f6b09654b2"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "a pad that was removed and came back during play paused the game again without a restart",
+     "scope": "3d5469f6b09654b2"
+    }
+   },
+   "still_holds": {
+    "digest": "eb3419c053a3b22d1ef3fa3847be2d75089b678caa49a5b798c20d0ba70c7dc1",
+    "reason": "The one file that changed counts the surfaces of the lower screen and tells when one was replaced. The way of the pad's buttons and sticks to the game is not in it."
+   }
+  }
+ ]
+}

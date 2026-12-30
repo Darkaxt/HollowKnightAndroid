@@ -1,0 +1,105 @@
+{
+ "id": "page-loadout",
+ "name": "Lower page: charms in Hollow Knight, crest and tools in Silksong",
+ "sources": [
+  "tools/hollow-knight-patches/src/lower/HkCharmsScreen.cs",
+  "tools/silksong-patches/src/dualscreen/DsLoadoutScreen.cs",
+  "tools/silksong-patches/src/dualscreen/DsLoadoutActions.cs",
+  "tools/silksong-patches/src/dualscreen/DsToolTween.cs",
+  "tools/shared-patches/src/DsFrame/Ds[!CQ]*.cs",
+  "tools/shared-patches/src/DsFrame/DsCursor.cs",
+  "tools/shared-patches/src/DsFrame/DsConfig.cs",
+  "tools/shared-patches/src/DsFrame/IDsScreen.cs",
+  "tools/hollow-knight-patches/src/lower/HkSprites.cs",
+  "tools/silksong-patches/src/dualscreen/DsGameArt.cs",
+  "tools/silksong-patches/src/dualscreen/DsGameData.cs",
+  "tools/silksong-patches/src/dualscreen/DsCycle*.cs",
+  "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
+  "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
+  "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Shell.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
+  "tools/silksong-patches/src/dualscreen/SilksongFrameHost.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightInnateCharms.cs",
+  "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs"
+ ],
+ "checks": [
+  {
+   "id": "equip",
+   "name": "Equip and unequip",
+   "verified": {
+    "silksong": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.1.33502",
+     "seen": "on Bonetown's bench, EQUIP by touch put Threefold Pin in its slot, and UNEQUIP emptied it",
+     "scope": "cd2c332947e80106"
+    },
+    "hollow-knight": {
+     "commit": "957bd308ad939ecda8aec17233a6b407b7bad5be",
+     "game": "1.5.12620",
+     "seen": "on the bench, EQUIP and UNEQUIP by touch put Wayward Compass on and took it off, notches 1, 2 and 1 of 3",
+     "scope": "cd2c332947e80106"
+    }
+   },
+   "still_holds": {
+    "digest": "c8b777b385331a0ccf66990632ed3bf4582309fb379a0c8f075da44afbde3d90",
+    "reason": "Changed since: a file for the voices beside a save state, the save marks and the help of the commands. None of it puts something on or takes it off."
+   }
+  },
+  {
+   "id": "bench",
+   "name": "Only at a bench, unless EQUIP ANYWHERE is on",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+     "game": "1.5.12620",
+     "seen": "with EQUIP ANYWHERE off the lower Charms page had its UNEQUIP button while the Knight sat on the bench, and none after he stood up",
+     "scope": "f12d93d4f51bbe25"
+    },
+    "silksong": {
+     "commit": "b5002dfbe38e3a123091646b7088dceb4baca923",
+     "game": "1.1.33502",
+     "seen": "with EQUIP ANYWHERE off the lower Crest page had its CREST and UNEQUIP buttons while Hornet sat on the bench, and none after she stood up",
+     "scope": "f12d93d4f51bbe25"
+    }
+   },
+   "still_holds": {
+    "digest": "6b7296f16aa327f9b04ba18cf70a8e11ec8570951e396428c5d48681d948b48c",
+    "reason": "Since this build only the replies of two test commands and the place of blue masks changed. The rule for the bench and the buttons did not."
+   }
+  },
+  {
+   "id": "crest",
+   "name": "Change the crest, except one that the game locks (Cloakless, Cursed), and it says why",
+   "only_in": "silksong",
+   "reason": "Hollow Knight has one loadout of charms and no crests that could be changed or locked.",
+   "looked_at": "PlayerData and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "eba2d87b5d1a9683"
+   }
+  },
+  {
+   "id": "sockets",
+   "name": "Unlock a socket, and the crest makes room for the row of extra slots",
+   "only_in": "silksong",
+   "reason": "Charms have notches, a number, and no sockets of their own to unlock. Notches come from the item picker and the game.",
+   "looked_at": "PlayerData.charmSlots in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "4670f647472480a7"
+   }
+  },
+  {
+   "id": "lures",
+   "name": "Show and change the Linecaster's lure",
+   "only_in": "silksong",
+   "reason": "No charm in Hollow Knight has a second item that goes into it.",
+   "looked_at": "PlayerData and the charm classes in Assembly-CSharp of Hollow Knight 1.5.12620",
+   "reviewed": {
+    "commit": "52e67cbb6720b98f5613a3cf6feebd08d37c6bc6",
+    "scope": "fa57aa94be170a96"
+   }
+  }
+ ]
+}

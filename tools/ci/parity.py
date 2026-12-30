@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hollow Knight and Silksong must have the same features before anything is published.
 
-docs/parity.json lists every feature with the files that make it, and under "checks" each
+docs/parity/ lists every feature (one file per feature, plus index.json) with the files that make it, and under "checks" each
 behaviour that can work or fail on its own. A check is settled in one of two ways:
 
   * "verified": for each of the two games what was seen, the commit of the build it was seen
@@ -44,7 +44,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-RECORD = pathlib.PurePosixPath("docs/parity.json")
+RECORD = pathlib.PurePosixPath("docs/parity")
 GAMES = ("hollow-knight", "silksong")
 
 # Tracked files that never reach a player. Everything else has to be named by a feature.
@@ -475,11 +475,58 @@ def problems(root, record):
 
 
 def load(root):
-    return json.loads((root / RECORD).read_text(encoding="utf-8"))
+    folder = root / RECORD
+    index_path = folder / "index.json"
+    index = json.loads(index_path.read_text(encoding="utf-8"))
+    if not isinstance(index, dict):
+        raise ValueError(f"{RECORD}/index.json must be a JSON object")
+    fmt = index.get("format", 1)
+    if fmt != 1:
+        raise ValueError(f"{RECORD}/index.json has unsupported format: {fmt!r}")
+    order = index.get("features")
+    if not isinstance(order, list) or not all(isinstance(fid, str) and fid for fid in order):
+        raise ValueError(f"{RECORD}/index.json must list feature ids")
+    seen_ids = set()
+    for fid in order:
+        if fid in seen_ids:
+            raise ValueError(f"duplicate feature id in {RECORD}/index.json: {fid}")
+        seen_ids.add(fid)
+    present = {p.stem: p for p in sorted(folder.glob("*.json")) if p.name != "index.json"}
+    extra = sorted(present.keys() - seen_ids)
+    if extra:
+        raise ValueError(f"feature file(s) missing from {RECORD}/index.json: {', '.join(extra)}")
+    missing = [fid for fid in order if fid not in present]
+    if missing:
+        raise ValueError(f"index entry without a feature file in {RECORD}: {', '.join(missing)}")
+    features = []
+    for fid in order:
+        feature = json.loads(present[fid].read_text(encoding="utf-8"))
+        if not isinstance(feature, dict) or feature.get("id") != fid:
+            actual = feature.get("id") if isinstance(feature, dict) else type(feature).__name__
+            raise ValueError(f"{RECORD}/{fid}.json has id {actual!r}, expected {fid!r}")
+        features.append(feature)
+    return {"games": index["games"], "features": features}
+
+
+def _write_if_changed(path, data):
+    content = (json.dumps(data, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
+    if path.is_file() and path.read_bytes() == content:
+        return
+    path.write_bytes(content)
 
 
 def save(root, record):
-    (root / RECORD).write_bytes((json.dumps(record, indent=1, ensure_ascii=False) + "\n").encode("utf-8"))
+    folder = root / RECORD
+    folder.mkdir(parents=True, exist_ok=True)
+    features = record["features"]
+    order = [feature["id"] for feature in features]
+    _write_if_changed(folder / "index.json", {"format": 1, "games": record["games"], "features": order})
+    keep = set(order)
+    for feature in features:
+        _write_if_changed(folder / f"{feature['id']}.json", feature)
+    for existing in folder.glob("*.json"):
+        if existing.name != "index.json" and existing.stem not in keep:
+            existing.unlink()
 
 
 def find(record, name):

@@ -1,0 +1,47 @@
+{
+ "id": "vibration",
+ "name": "Controller vibration",
+ "sources": [
+  "tools/shared-patches/src/Port/AndroidRumble.cs",
+  "tools/hollow-knight-patches/entrypoints.json",
+  "tools/silksong-patches/entrypoints.json"
+ ],
+ "checks": [
+  {
+   "id": "vibrates",
+   "name": "Hits and actions vibrate the controller",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "Android's vibrator service listed vibrations of the game at the moments of its hits, 70 to 90 ms at amplitudes 0.60 and 0.70",
+     "scope": "a93acaa667f508d9"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "Android's vibrator service listed vibrations of 70 and 76 ms at the moments of two hits",
+     "scope": "a93acaa667f508d9"
+    }
+   }
+  },
+  {
+   "id": "option",
+   "name": "The game's own vibration option turns it off",
+   "verified": {
+    "hollow-knight": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.5.12620",
+     "seen": "with the game's Controller Vibration on, a spike hit made the controller vibrate twice; with it off the next spike hit made no vibration",
+     "scope": "6b7ae99add2bf4ea"
+    },
+    "silksong": {
+     "commit": "b4601995dfc680137d16380a23f3090811bc1543",
+     "game": "1.1.33502",
+     "seen": "with the game's Controller Vibration off a hit made no vibration; with it on the same hit made one of 91 ms",
+     "scope": "6b7ae99add2bf4ea"
+    }
+   }
+  }
+ ]
+}

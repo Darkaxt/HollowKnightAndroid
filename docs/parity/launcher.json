@@ -1,0 +1,116 @@
+{
+ "id": "launcher",
+ "name": "The launcher",
+ "sources": [
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LauncherLog.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LogActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/LowerDisplayLog.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/GameCardView.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Settings*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SilksongApp.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/runtime/[!S]*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/shortcuts/*.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/res/*",
+  "src/SilksongLauncher.Launcher/app/src/main/AndroidManifest.xml",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SetupActivity.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/CloudSaves.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/build/*.kt"
+ ],
+ "checks": [
+  {
+   "id": "cards",
+   "name": "Choosing a game, and Play",
+   "verified": {
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "a tap on the game's card marked it with a frame and put its name on the Play button",
+     "scope": "caccb6f5f066a99a"
+    },
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "a tap on the game's card marked it with a frame and put its name on the Play button",
+     "scope": "caccb6f5f066a99a"
+    }
+   },
+   "still_holds": {
+    "digest": "100f5959e59e90563b410d9d769ff27e25a4df6d26cda866ea1b10f4d90a15d1",
+    "reason": "This part is the same. Changed since: cloud saves, the settings page, voices and the list of achievements, which is written before a start and cannot stop it."
+   }
+  },
+  {
+   "id": "settings",
+   "name": "Every setting is there for the game",
+   "verified": {
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "the page listed all settings of the game, from cloud saves and skip intro to the lower screen, Direct present, reset and the build cache; the list is the same in both games",
+     "scope": "d3ae90fe1667023b"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "the page listed all settings of the game, from cloud saves and skip intro to the lower screen, Direct present, reset and the build cache; the list is the same in both games",
+     "scope": "d3ae90fe1667023b"
+    }
+   },
+   "still_holds": {
+    "digest": "32e955b9c304183ce61308b944586f6c3d8d1cc81c5ec5379275319d25a43ed1",
+    "reason": "Only the cloud saves changed since: what an upload or a download reports and which files it holds back. The settings page, the start of the game, its log and the sign-in are not in that change."
+   }
+  },
+  {
+   "id": "shortcut",
+   "name": "A shortcut on the home screen starts the game",
+   "verified": {}
+  },
+  {
+   "id": "auto-launch",
+   "name": "Start the game when the app opens",
+   "verified": {
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "with the setting on, opening the app from the home screen went straight into the game",
+     "scope": "482b923b28288ae7"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "with the setting on, opening the app from the home screen went straight into the game",
+     "scope": "482b923b28288ae7"
+    }
+   },
+   "still_holds": {
+    "digest": "100f5959e59e90563b410d9d769ff27e25a4df6d26cda866ea1b10f4d90a15d1",
+    "reason": "This part is the same. Changed since: cloud saves, the settings page, voices and the list of achievements, which is written before a start and cannot stop it."
+   }
+  },
+  {
+   "id": "log",
+   "name": "The log of the game",
+   "verified": {
+    "hollow-knight": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.5.12620",
+     "seen": "View logs showed the last session of the game, with Share, Save, Copy and Close",
+     "scope": "3fd0642ed779e1eb"
+    },
+    "silksong": {
+     "commit": "c639475169c592b484434463865412ef13b0425f",
+     "game": "1.1.33502",
+     "seen": "View logs showed the last session of the game, with Share, Save, Copy and Close",
+     "scope": "3fd0642ed779e1eb"
+    }
+   },
+   "still_holds": {
+    "digest": "100f5959e59e90563b410d9d769ff27e25a4df6d26cda866ea1b10f4d90a15d1",
+    "reason": "This part is the same. Changed since: cloud saves, the settings page, voices and the list of achievements, which is written before a start and cannot stop it."
+   }
+  }
+ ]
+}
