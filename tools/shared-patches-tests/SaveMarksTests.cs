@@ -469,6 +469,63 @@ public sealed class SaveMarksTests : IDisposable
         Assert.Equal(expected, State(Write(1, line)));
     }
 
+    // #257: during it, and after it for what the game only saves later, such as at the end of the credits.
+    [Theory]
+    [InlineData("voice scene 48 next", "marked")]
+    [InlineData("voice scene 48 reset", "marked")]
+    [InlineData("voice scene grub next", "marked")]
+    [InlineData("voice scene grub reset", "marked")]
+    [InlineData("voice scene 49 beat", "marked")]
+    [InlineData("voice scene 49 talk", "marked")]
+    [InlineData("voice scene 49 flower", "marked")]
+    [InlineData("voice scene 49 broken", "marked")]
+    [InlineData("voice scene 49 reset", "marked")]
+    [InlineData("voice scene lurker beat", "marked")]
+    [InlineData("voice scene lurker talk", "marked")]
+    [InlineData("voice scene lurker flower", "marked")]
+    [InlineData("voice scene lurker broken", "marked")]
+    [InlineData("voice scene lurker reset", "marked")]
+    [InlineData("voice extras credits ending", "marked")]
+    [InlineData("  VOICE  Scene 49   FLOWER ", "marked")]
+    [InlineData("Voice extras  CREDITS   Ending", "marked")]
+    [InlineData("voice scene 49 flower please", "marked")]
+    [InlineData("voice", "clean")]
+    [InlineData("voice off", "clean")]
+    [InlineData("voice play x", "clean")]
+    [InlineData("voice play voice scene 49 flower", "clean")]
+    [InlineData("voice list flower", "clean")]
+    [InlineData("voice page open", "clean")]
+    [InlineData("voice scene", "clean")]
+    [InlineData("voice scene status", "clean")]
+    [InlineData("voice scene 48", "clean")]
+    [InlineData("voice scene 49", "clean")]
+    [InlineData("voice scene lurker", "clean")]
+    [InlineData("voice scene 49 dream", "clean")]
+    [InlineData("voice scene 51 3", "clean")]
+    [InlineData("voice extras", "clean")]
+    [InlineData("voice extras credits", "clean")]
+    [InlineData("voice extras credits extras", "clean")]
+    [InlineData("voice extras title alt", "clean")]
+    [InlineData("voice extras achievements award Kindness", "clean")]
+    public void A_voice_command_that_changes_the_save_marks_it_at_once(string line, string expected)
+    {
+        _slot = 1;
+        Assert.Equal("clean", State(Write(1, "before")));
+        byte[] during = null;
+        string shared = null;
+        SaveMarks.RunCommand(line, given =>
+        {
+            Assert.Equal(line, given);
+            during = Write(1, "during");
+            shared = State(Earn("during"));
+            return "ok";
+        });
+        Assert.Equal(expected, State(during));
+        Assert.Equal(expected, shared);
+        Assert.Equal(expected, State(Write(1, "after")));
+        Assert.Equal(expected, State(Earn("after")));
+    }
+
     [Fact]
     public void A_save_the_command_writes_itself_is_marked_too()
     {

@@ -42,18 +42,31 @@ namespace DualSouls.Saves
             "picker_amount", "recall_slot", "state_slot",
         };
 
-        /// <summary>Test commands of either game that change what is played or saved.</summary>
-        static readonly HashSet<string> ChangingCommands = new HashSet<string>(StringComparer.Ordinal)
+        enum Effect
         {
-            "pdset", "pdlist", "mapsetup", "die", "hazard", "fly", "perform", "hit", "hurt", "dash", "travel",
-            "delivery give", "delivery hit", "delivery break", "geo", "shards", "charm give", "crest unlock", "fsm send", "fsm set", "fsm goto",
-        };
+            None,
+            Changes,
+            /// <summary>Checks a lot first and often changes nothing.</summary>
+            ChangesWhenOk,
+        }
 
-        /// <summary>Forms of those that only report.</summary>
-        static readonly HashSet<string> Reports = new HashSet<string>(StringComparer.Ordinal) { "dash state" };
-
-        /// <summary>The same, for those that check a lot first and often change nothing.</summary>
-        static readonly HashSet<string> ChangingWhenOk = new HashSet<string>(StringComparer.Ordinal) { "crest equip", "charm equip" };
+        /// <summary>
+        /// What the test commands of either game do to what is played or saved, by their first words: the
+        /// entry with the most words counts. One that is not here changes nothing.
+        /// </summary>
+        static readonly Dictionary<string, Effect> Commands = EffectsOf(
+            new[]
+            {
+                "pdset", "pdlist", "mapsetup", "die", "hazard", "fly", "perform", "hit", "hurt", "dash", "travel",
+                "delivery give", "delivery hit", "delivery break", "geo", "shards", "charm give", "crest unlock", "fsm send", "fsm set", "fsm goto",
+                "voice scene 48 next", "voice scene 48 reset", "voice scene grub next", "voice scene grub reset",
+                "voice scene 49 beat", "voice scene 49 talk", "voice scene 49 flower", "voice scene 49 broken", "voice scene 49 reset",
+                "voice scene lurker beat", "voice scene lurker talk", "voice scene lurker flower", "voice scene lurker broken", "voice scene lurker reset",
+                // The game saves itself as completed at the end of them.
+                "voice extras credits ending",
+            },
+            new[] { "crest equip", "charm equip" },
+            new[] { "dash state" });
 
         static readonly object Gate = new object();
         static readonly HashSet<string> Active = new HashSet<string>(StringComparer.Ordinal);
@@ -162,15 +175,35 @@ namespace DualSouls.Saves
         /// <summary>Runs a test command of either game, and marks the save when it changes the game.</summary>
         public static string RunCommand(string line, Func<string, string> run)
         {
-            string[] words = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
-            string name = words.Length > 0 ? words[0].ToLowerInvariant() : "";
-            string both = words.Length > 1 ? name + " " + words[1].ToLowerInvariant() : name;
-            bool changes = !Reports.Contains(both) && (ChangingCommands.Contains(name) || ChangingCommands.Contains(both));
-            if (changes) ToolUsed("test command");
-            string reply = changes || ChangingWhenOk.Contains(both) ? While("test command", () => run(line)) : run(line);
-            if (ChangingWhenOk.Contains(both) && reply != null && reply.StartsWith("ok", StringComparison.Ordinal))
+            Effect effect = EffectOf(line);
+            if (effect == Effect.None) return run(line);
+            if (effect == Effect.Changes) ToolUsed("test command");
+            string reply = While("test command", () => run(line));
+            if (effect == Effect.ChangesWhenOk && reply != null && reply.StartsWith("ok", StringComparison.Ordinal))
                 ToolUsed("test command");
             return reply;
+        }
+
+        static Effect EffectOf(string line)
+        {
+            var effect = Effect.None;
+            string words = "";
+            foreach (string word in line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries))
+            {
+                words += (words.Length == 0 ? "" : " ") + word.ToLowerInvariant();
+                Effect found;
+                if (Commands.TryGetValue(words, out found)) effect = found;
+            }
+            return effect;
+        }
+
+        static Dictionary<string, Effect> EffectsOf(string[] changing, string[] changingWhenOk, string[] reporting)
+        {
+            var effects = new Dictionary<string, Effect>(StringComparer.Ordinal);
+            foreach (string words in changing) effects.Add(words, Effect.Changes);
+            foreach (string words in changingWhenOk) effects.Add(words, Effect.ChangesWhenOk);
+            foreach (string words in reporting) effects.Add(words, Effect.None);
+            return effects;
         }
 
         /// <summary>
