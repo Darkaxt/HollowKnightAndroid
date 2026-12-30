@@ -98,6 +98,60 @@ public class VoiceSettingsTests : IDisposable
     }
 
     [Fact]
+    public void Options_have_the_original_defaults_and_are_kept()
+    {
+        string path = Path.Combine(_dir, "settings.txt");
+        var settings = new VoiceSettings(path);
+        Assert.False(settings.ScrollLock);
+        Assert.False(settings.AutoScroll);
+        Assert.Equal(VoiceScrollSpeed.Normal, settings.AutoScrollSpeed);
+        Assert.True(settings.DreamNail);
+        Assert.False(settings.BossShouts);
+        Assert.False(settings.Dampen);
+        Assert.True(settings.Shop);
+        Assert.True(settings.Inventory);
+
+        // A default needs no line.
+        Assert.True(settings.Save());
+        Assert.Equal("volume=10\n", File.ReadAllText(path));
+
+        settings.ScrollLock = settings.AutoScroll = settings.BossShouts = settings.Dampen = true;
+        settings.DreamNail = settings.Shop = settings.Inventory = false;
+        settings.AutoScrollSpeed = VoiceScrollSpeed.Slow;
+        Assert.True(settings.Save());
+        Assert.Equal(
+            "volume=10\nscroll_lock=true\nauto_scroll=true\ndream_nail=false\nboss_shouts=true\ndampen=true\n" +
+            "shop=false\ninventory=false\nauto_scroll_speed=slow\n", File.ReadAllText(path));
+
+        var again = new VoiceSettings(path);
+        Assert.True(again.ScrollLock && again.AutoScroll && again.BossShouts && again.Dampen);
+        Assert.False(again.DreamNail || again.Shop || again.Inventory);
+        Assert.Equal(VoiceScrollSpeed.Slow, again.AutoScrollSpeed);
+
+        // Back to the default, a line that is there says so.
+        again.DreamNail = true;
+        again.AutoScrollSpeed = VoiceScrollSpeed.Normal;
+        Assert.True(again.Save());
+        Assert.Contains("dream_nail=true\n", File.ReadAllText(path));
+        Assert.Contains("auto_scroll_speed=normal\n", File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void Options_that_cannot_be_read_are_the_default_and_the_last_line_counts()
+    {
+        string path = Path.Combine(_dir, "settings.txt");
+        File.WriteAllText(path, "shop=maybe\ndampen=true\ndampen=\nauto_scroll=false\nauto_scroll=1\nauto_scroll_speed=9\n");
+        var settings = new VoiceSettings(path);
+        Assert.True(settings.Shop);
+        Assert.False(settings.Dampen);
+        Assert.True(settings.AutoScroll);
+        Assert.Equal(VoiceScrollSpeed.Normal, settings.AutoScrollSpeed);
+
+        Assert.True(settings.Save());
+        Assert.Equal("shop=true\ndampen=false\nauto_scroll=true\nauto_scroll_speed=normal\nvolume=10\n", File.ReadAllText(path));
+    }
+
+    [Fact]
     public void Last_volume_line_alone_counts_and_invalid_last_resets_to_default()
     {
         string path = Path.Combine(_dir, "settings.txt");

@@ -6,6 +6,8 @@ using System.Text;
 
 namespace DualSouls.Voices
 {
+    public enum VoiceScrollSpeed { Instant, Fast, Normal, Slow }
+
     /// <summary>
     /// Reads and writes voices/settings.txt, shared with the launcher.
     /// Unknown lines are preserved and writes go through a temporary file and rename.
@@ -15,9 +17,17 @@ namespace DualSouls.Voices
         public const string FileName = "settings.txt";
         public const string VolumeKey = "volume";
         public const string PageOpenedKey = "page_opened";
+        public const string AutoScrollSpeedKey = "auto_scroll_speed";
         public const int MinVolume = 0;
         public const int MaxVolume = 10;
         public const int DefaultVolume = 10;
+
+        // The settings that are on or off, their defaults, and their places in _switches.
+        static readonly string[] SwitchKeys =
+            { "scroll_lock", "auto_scroll", "dream_nail", "boss_shouts", "dampen", "shop", "inventory" };
+        static readonly bool[] SwitchDefaults = { false, false, true, false, false, true, true };
+        const int ScrollLockAt = 0, AutoScrollAt = 1, DreamNailAt = 2, BossShoutsAt = 3, DampenAt = 4, ShopAt = 5, InventoryAt = 6;
+        static readonly string[] SpeedNames = { "instant", "fast", "normal", "slow" };
 
         static readonly UTF8Encoding Utf8NoBom = new UTF8Encoding(false);
 
@@ -25,6 +35,8 @@ namespace DualSouls.Voices
         readonly List<string> _lines = new List<string>();
         int _volume = DefaultVolume;
         bool _pageOpened;
+        readonly bool[] _switches = new bool[SwitchKeys.Length];
+        VoiceScrollSpeed _speed;
         bool _fileKnown;
         DateTime _lastWriteUtc;
         long _lastLength;
@@ -48,6 +60,18 @@ namespace DualSouls.Voices
             get { return _pageOpened; }
             set { _pageOpened = value; }
         }
+
+        /// <summary>A page heard for the first time cannot be passed until its recording ends.</summary>
+        public bool ScrollLock { get { return _switches[ScrollLockAt]; } set { _switches[ScrollLockAt] = value; } }
+        /// <summary>The next page follows when the recording has ended.</summary>
+        public bool AutoScroll { get { return _switches[AutoScrollAt]; } set { _switches[AutoScrollAt] = value; } }
+        public VoiceScrollSpeed AutoScrollSpeed { get { return _speed; } set { _speed = value; } }
+        public bool DreamNail { get { return _switches[DreamNailAt]; } set { _switches[DreamNailAt] = value; } }
+        /// <summary>Counts only while DreamNail is off: with it on, the shouts play anyway.</summary>
+        public bool BossShouts { get { return _switches[BossShoutsAt]; } set { _switches[BossShoutsAt] = value; } }
+        public bool Dampen { get { return _switches[DampenAt]; } set { _switches[DampenAt] = value; } }
+        public bool Shop { get { return _switches[ShopAt]; } set { _switches[ShopAt] = value; } }
+        public bool Inventory { get { return _switches[InventoryAt]; } set { _switches[InventoryAt] = value; } }
 
         /// <summary>Steps the volume bar by delta (e.g. -1 or +1 on pad), clamped to 0..10.</summary>
         public static int StepVolume(int current, int delta)
@@ -98,11 +122,18 @@ namespace DualSouls.Voices
             return voice * master;
         }
 
-        public bool Load()
+        void SetDefaults()
         {
             _lines.Clear();
             _volume = DefaultVolume;
             _pageOpened = false;
+            SwitchDefaults.CopyTo(_switches, 0);
+            _speed = VoiceScrollSpeed.Normal;
+        }
+
+        public bool Load()
+        {
+            SetDefaults();
             if (string.IsNullOrEmpty(_path) || !File.Exists(_path))
             {
                 _fileKnown = false;
@@ -122,8 +153,7 @@ namespace DualSouls.Voices
             }
             catch (Exception)
             {
-                _lines.Clear();
-                _volume = DefaultVolume;
+                SetDefaults();
                 return false;
             }
         }
@@ -200,12 +230,52 @@ namespace DualSouls.Voices
                 {
                     _pageOpened = val == "1" || string.Equals(val, "true", StringComparison.OrdinalIgnoreCase);
                 }
+                else ParseOption(key, val);
             }
+        }
+
+        // As with the volume, the last line of a key counts, and one that says nothing usable is the default.
+        void ParseOption(string key, string value)
+        {
+            if (key == AutoScrollSpeedKey)
+            {
+                int speed = Array.IndexOf(SpeedNames, value.ToLowerInvariant());
+                _speed = speed < 0 ? VoiceScrollSpeed.Normal : (VoiceScrollSpeed)speed;
+                return;
+            }
+            int at = Array.IndexOf(SwitchKeys, key);
+            if (at < 0) return;
+            if (value == "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase)) _switches[at] = true;
+            else if (value == "0" || string.Equals(value, "false", StringComparison.OrdinalIgnoreCase)) _switches[at] = false;
+            else _switches[at] = SwitchDefaults[at];
+        }
+
+        /// <summary>The option's line now, or null when the key is none of ours.</summary>
+        string OptionLine(string key, out bool isDefault)
+        {
+            isDefault = true;
+            if (key == AutoScrollSpeedKey)
+            {
+                isDefault = _speed == VoiceScrollSpeed.Normal;
+                return key + "=" + SpeedNames[(int)_speed];
+            }
+            int at = Array.IndexOf(SwitchKeys, key);
+            if (at < 0) return null;
+            isDefault = _switches[at] == SwitchDefaults[at];
+            return key + "=" + (_switches[at] ? "true" : "false");
+        }
+
+        void AppendNewOption(StringBuilder sb, HashSet<string> written, string key)
+        {
+            bool isDefault;
+            string line = OptionLine(key, out isDefault);
+            if (!isDefault && !written.Contains(key)) sb.Append(line).Append('\n');
         }
 
         string FormatLines()
         {
             var sb = new StringBuilder();
+            var written = new HashSet<string>(StringComparer.Ordinal);
             bool wroteVolume = false;
             bool wroteOpened = false;
             for (int i = 0; i < _lines.Count; i++)
@@ -233,6 +303,13 @@ namespace DualSouls.Voices
                         }
                         continue;
                     }
+                    bool isDefault;
+                    string option = OptionLine(key, out isDefault);
+                    if (option != null)
+                    {
+                        if (written.Add(key)) sb.Append(option).Append('\n');
+                        continue;
+                    }
                 }
                 sb.Append(line).Append('\n');
             }
@@ -240,6 +317,8 @@ namespace DualSouls.Voices
                 sb.Append(VolumeKey).Append('=').Append(_volume.ToString(CultureInfo.InvariantCulture)).Append('\n');
             if (_pageOpened && !wroteOpened)
                 sb.Append(PageOpenedKey).Append("=1\n");
+            for (int i = 0; i < SwitchKeys.Length; i++) AppendNewOption(sb, written, SwitchKeys[i]);
+            AppendNewOption(sb, written, AutoScrollSpeedKey);
             return sb.ToString();
         }
 

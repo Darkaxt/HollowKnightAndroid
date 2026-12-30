@@ -21,7 +21,7 @@ namespace DualSouls.Voices
     /// the voices are on and never modifies game audio volumes. In a port without
     /// the dialogue hooks it has one line that says so instead of the settings.
     /// </summary>
-    public sealed class VoicePage : MonoBehaviour
+    public sealed partial class VoicePage : MonoBehaviour
     {
         const float AudioRowFirstY = -80f;
         const float AudioRowStep = 120f;
@@ -39,12 +39,6 @@ namespace DualSouls.Voices
 
         static VoicePage _current;
 
-        struct RowSpec
-        {
-            public string Label;
-            public Func<int> GetValue;
-            public Action<int> SetValue;
-        }
 
         UIManager _ui;
         bool _buildAttemptedForUi;
@@ -318,6 +312,7 @@ namespace DualSouls.Voices
                 if (b == null || b is Animator || b is Graphic || b is CanvasGroup ||
                     b is MenuScreen || b is MenuButton || b is Slider || b is SliderRightStickInput ||
                     b is LayoutGroup || b is ContentSizeFitter || b is LayoutElement ||
+                    b.GetType() == typeof(Selectable) || b is VoicePageOptionDriver ||
                     b is VoicePageEntryDriver || b is VoicePageRowDriver || b is VoicePageBackDriver)
                     continue;
                 EventTrigger trigger = b as EventTrigger;
@@ -363,22 +358,9 @@ namespace DualSouls.Voices
             }
             else if (sliderRowTemplate != null)
             {
-                var specs = new List<RowSpec>
-                {
-                    new RowSpec
-                    {
-                        Label = "VOICE VOLUME",
-                        GetValue = () => HollowKnightVoices.CurrentVolume,
-                        SetValue = HollowKnightVoices.SetVolume,
-                    },
-                };
-                for (int i = 0; i < specs.Count; i++)
-                {
-                    GameObject rowObj = i == 0
-                        ? sliderRowTemplate
-                        : CloneOwned(sliderRowTemplate, sliderRowTemplate.transform.parent, inactive: true);
-                    ConfigureSliderRow(rowObj, specs[i], i);
-                }
+                List<GameObject> optionRows = CloneOptionRows(sliderRowTemplate);
+                ConfigureSliderRow(sliderRowTemplate);
+                BuildOptions(optionRows);
             }
 
             _pageBackButton = FindAudioBackButton(_voicesScreen, _ui);
@@ -433,12 +415,12 @@ namespace DualSouls.Voices
             DestroyImmediate(row);
         }
 
-        void ConfigureSliderRow(GameObject rowWrapper, RowSpec spec, int rowIndex)
+        void ConfigureSliderRow(GameObject rowWrapper)
         {
-            rowWrapper.name = "VoiceRow_" + rowIndex;
+            rowWrapper.name = "VoiceRow_Volume";
             RectTransform rowRect = rowWrapper.transform as RectTransform;
             if (rowRect != null)
-                rowRect.anchoredPosition = new Vector2(rowRect.anchoredPosition.x, AudioRowFirstY - AudioRowStep * rowIndex);
+                rowRect.anchoredPosition = new Vector2(rowRect.anchoredPosition.x, AudioRowFirstY);
 
             MenuAudioSlider audioSlider = rowWrapper.GetComponentInChildren<MenuAudioSlider>(true);
             Slider slider = audioSlider != null && SliderField != null ? SliderField.GetValue(audioSlider) as Slider : null;
@@ -463,7 +445,7 @@ namespace DualSouls.Voices
                     }
                 }
             }
-            if (labelText != null) labelText.text = spec.Label;
+            if (labelText != null) labelText.text = "VOICE VOLUME";
             _volumeValueText = valueText;
 
             if (slider != null)
@@ -472,7 +454,7 @@ namespace DualSouls.Voices
                 slider.minValue = VoiceSettings.MinVolume;
                 slider.maxValue = VoiceSettings.MaxVolume;
                 slider.wholeNumbers = true;
-                slider.onValueChanged.AddListener(raw => OnSliderChanged(raw, spec));
+                slider.onValueChanged.AddListener(OnSliderChanged);
 
                 EventTrigger trig = slider.GetComponent<EventTrigger>();
                 if (trig != null) trig.triggers = new List<EventTrigger.Entry>();
@@ -746,12 +728,14 @@ namespace DualSouls.Voices
 
         // ── Slider & cleanup ───────────────────────────────────────────────
 
-        void OnSliderChanged(float raw, RowSpec spec)
+        void OnSliderChanged(float raw)
         {
             if (_suppressSlider) return;
             int value = VoiceSettings.ClampVolume((int)Math.Round(raw, MidpointRounding.AwayFromZero));
-            spec.SetValue(value);
+            HollowKnightVoices.SetVolume(value);
             if (_volumeValueText != null) _volumeValueText.text = value.ToString();
+            // Dampen Audio depends on the voice volume.
+            RefreshOptions();
         }
 
         void SyncVolumeDisplay()
@@ -764,6 +748,7 @@ namespace DualSouls.Voices
                 if (_volumeValueText != null) _volumeValueText.text = vol.ToString();
             }
             finally { _suppressSlider = false; }
+            RefreshOptions();
         }
 
         bool BindingIsAlive(int generation)
@@ -794,6 +779,7 @@ namespace DualSouls.Voices
             _volumeValueText = null;
             _pageBackButton = null;
             _rows.Clear();
+            ForgetOptions();
         }
 
         void TeardownAll()
@@ -811,6 +797,7 @@ namespace DualSouls.Voices
             return "voice page: open=" + (_isOpen ? "true" : "false") +
                 (HollowKnightVoices.Unavailable ? " unavailable" : "") +
                 " volume=" + HollowKnightVoices.CurrentVolume +
+                " options=" + VoiceOptions.Describe(HollowKnightVoices.Settings, HollowKnightVoices.DampenAllowed) +
                 " pageOpened=" + (HollowKnightVoices.PageOpened ? "true" : "false") +
                 " entries=mods:" + (_modsVoicesSelectable != null ? "yes" : "no") +
                 ",audio:" + (_audioEntryRoot != null ? "yes" : "no");
@@ -935,6 +922,7 @@ namespace DualSouls.Voices
         {
             TriggerCursor(LeftCursor, show: true);
             TriggerCursor(RightCursor, show: true);
+            if (Owner != null) Owner.ShowVolumeHelp();
         }
 
         void IDeselectHandler.OnDeselect(BaseEventData eventData)
@@ -955,7 +943,7 @@ namespace DualSouls.Voices
             eventData.Use();
         }
 
-        static void TriggerCursor(Animator cursor, bool show)
+        internal static void TriggerCursor(Animator cursor, bool show)
         {
             if (cursor == null) return;
             cursor.ResetTrigger(show ? HideId : ShowId);
@@ -964,11 +952,16 @@ namespace DualSouls.Voices
     }
 
     sealed class VoicePageBackDriver : MonoBehaviour,
-        ISubmitHandler, IPointerClickHandler, ICancelHandler
+        ISelectHandler, ISubmitHandler, IPointerClickHandler, ICancelHandler
     {
         internal VoicePage Owner;
         internal MenuButton Selectable;
         internal int Generation;
+
+        void ISelectHandler.OnSelect(BaseEventData eventData)
+        {
+            if (Owner != null) Owner.ShowHelp(null);
+        }
 
         void ISubmitHandler.OnSubmit(BaseEventData eventData)
         {

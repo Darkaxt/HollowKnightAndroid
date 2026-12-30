@@ -77,9 +77,32 @@ namespace DualSouls.Voices
         /// <summary>Switched on, but this port has no dialogue hooks: only the Voices page is there, to say so.</summary>
         public static bool Unavailable { get; private set; }
 
-        public static int CurrentVolume
+        static readonly VoiceSettings Defaults = new VoiceSettings(null);
+
+        /// <summary>For reading; never null. Without voices these are the defaults, and nothing acts on them.</summary>
+        public static VoiceSettings Settings
         {
-            get { return _current != null && _current._settings != null ? _current._settings.Volume : VoiceSettings.DefaultVolume; }
+            get { return _current != null && _current._settings != null ? _current._settings : Defaults; }
+        }
+
+        public static int CurrentVolume { get { return Settings.Volume; } }
+
+        /// <summary>Applies at once and is kept.</summary>
+        public static void ChangeOption(VoiceOption option, int step)
+        {
+            if (_current != null && VoiceOptions.Change(option, Settings, DampenAllowed, step)) Settings.Save();
+        }
+
+        /// <summary>Row 47: the game's volumes leave room to lower the sound under a voice.</summary>
+        public static bool DampenAllowed
+        {
+            get
+            {
+                GameManager game = GameManager.UnsafeInstance;
+                GameSettings volumes = game != null ? game.gameSettings : null;
+                return volumes != null && VoiceDampen.Allowed(
+                    volumes.masterVolume, volumes.soundVolume, volumes.musicVolume, Settings.Volume);
+            }
         }
 
         public static bool PageOpened
