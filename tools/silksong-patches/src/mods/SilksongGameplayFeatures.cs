@@ -56,6 +56,7 @@ namespace DualSouls.Mods.Silksong
             public float x;
             public float y;
             public float z;
+            public int poisonHealth;
             public string saveJson;
         }
 
@@ -69,13 +70,14 @@ namespace DualSouls.Mods.Silksong
             public Vector3 Position;
             public Action<string> Completed;
             public bool NewData;
+            public int PoisonHealth;
             public override void NotifyFinished()
             {
                 base.NotifyFinished();
                 HeroController hero = HeroController.instance;
                 if (hero != null) hero.transform.position = Position;
                 // A row that cannot be drawn must not hold up the load.
-                try { if (NewData) SilksongHealthRow.Redraw(GameManager.instance, hero); }
+                try { if (NewData) SilksongHealthRow.Redraw(GameManager.instance, hero, PoisonHealth); }
                 catch (Exception problem) { Debug.LogWarning("[SS mods] health row after a load: " + problem); }
                 Completed?.Invoke(SceneName);
             }

@@ -230,6 +230,20 @@ public sealed class HollowKnightModsSourceContractTests
         }
     }
 
+    [Theory]
+    [InlineData(0, 5, 0, 5)]   // old state (no stored poisonHealth): all ordinary
+    [InlineData(2, 5, 2, 3)]   // mixed poisoned and ordinary masks
+    [InlineData(5, 5, 5, 0)]   // all poisoned
+    [InlineData(7, 4, 4, 0)]   // stored exceeds wanted: clamped
+    [InlineData(3, 0, 0, 0)]   // no blue masks
+    [InlineData(-1, 3, 0, 3)]  // negative stored treated as 0
+    public void SplitBlueMasksSeparatesPoisonedAndOrdinaryCounts(int stored, int wanted, int expectedPoison, int expectedOrdinary)
+    {
+        DualSouls.Saves.LiveSave.SplitBlueMasks(stored, wanted, out int poison, out int ordinary);
+        Assert.Equal(expectedPoison, poison);
+        Assert.Equal(expectedOrdinary, ordinary);
+    }
+
     [Fact]
     public void BothGamesKeepTheirBenchesPerSlot()
     {

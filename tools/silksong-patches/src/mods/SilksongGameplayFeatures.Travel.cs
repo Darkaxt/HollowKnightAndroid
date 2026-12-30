@@ -64,6 +64,7 @@ namespace DualSouls.Mods.Silksong
                 x = position.x,
                 y = position.y,
                 z = position.z,
+                poisonHealth = hero.PoisonHealthCount,
                 saveJson = saveJson,
             };
             string json = JsonUtility.ToJson(envelope);
@@ -113,6 +114,7 @@ namespace DualSouls.Mods.Silksong
                 Visualization = GameManager.SceneLoadVisualizations.ContinueFromSave,
                 Position = new Vector3(envelope.x, envelope.y, envelope.z),
                 NewData = true,
+                PoisonHealth = envelope.poisonHealth,
                 Completed = completed,
             });
         }
