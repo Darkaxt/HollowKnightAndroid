@@ -24,6 +24,7 @@
   "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.Commands*.cs",
   "tools/silksong-patches/src/dualscreen/DualScreenV2.Commands.cs",
   "tools/hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.Skins.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.Bench.cs",
   "tools/silksong-patches/src/mods/SilksongNativeModsMenu.Skins.cs"
  ],
  "checks": [

@@ -22,6 +22,7 @@
   "tools/silksong-patches/src/mods/SilksongTweakAdapter.cs",
   "tools/hollow-knight-patches/src/mods/HollowKnightGameplayFeatures.cs",
   "tools/silksong-patches/src/mods/SilksongGameplayFeatures.cs",
+  "tools/silksong-patches/src/mods/SilksongGameplayFeatures.Travel.cs",
   "tools/hollow-knight-patches/src/dualsouls/HkStageHooks.cs",
   "tools/shared-patches/src/DsFrame/DsCommandFile.cs",
   "tools/hollow-knight-patches/src/dualsouls/HKDualScreen.cs",

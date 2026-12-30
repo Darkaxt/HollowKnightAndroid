@@ -73,7 +73,9 @@ public sealed class HollowKnightModsSourceContractTests
         string api = Source("HollowKnightGameTweakApi.cs");
         string companion = Source("HKDualScreen.cs");
         string lowerMap = Source("HkMapScreen.cs");
-        string nativeMenu = NativeSource("HollowKnightNativeModsMenu.cs") + NativeSource("HollowKnightNativeModsMenu.Skins.cs");
+        string nativeMenu = NativeSource("HollowKnightNativeModsMenu.cs")
+            + NativeSource("HollowKnightNativeModsMenu.Skins.cs")
+            + NativeSource("HollowKnightNativeModsMenu.Bench.cs");
 
         Assert.Contains("dev.silksong.launcher.skins.ui.SkinsActivity", hooks, StringComparison.Ordinal);
         Assert.Contains("player.SetBenchRespawn", hooks, StringComparison.Ordinal);
@@ -192,9 +194,9 @@ public sealed class HollowKnightModsSourceContractTests
     [Fact]
     public void BothGamesMarkTheSaveBeforeABenchJourneyOrALoadChangesTheGame()
     {
-        foreach (string name in new[] { "HkStageHooks.cs", "SilksongGameplayFeatures.cs" })
+        foreach (string name in new[] { "HkStageHooks.cs", "SilksongGameplayFeatures.Travel.cs" })
             Assert.Matches(@"SaveMarks\.ToolUsed\(""bench_teleport""\);\s+(game\.playerData|player)\.SetBenchRespawn\(", Source(name));
-        foreach (string name in new[] { "HollowKnightGameplayFeatures.cs", "SilksongGameplayFeatures.cs" })
+        foreach (string name in new[] { "HollowKnightGameplayFeatures.cs", "SilksongGameplayFeatures.Travel.cs" })
             Assert.Matches(@"SaveMarks\.ToolUsed\(""load_from_slot""\);\s+\S+ = DualSouls\.Saves\.LiveSave\.Fill\(", Source(name));
     }
 
@@ -211,21 +213,42 @@ public sealed class HollowKnightModsSourceContractTests
     public void BothGamesEndThePauseBeforeEveryJourneyFromTheMenu()
     {
         // #215: also before the save is marked, so that a refused journey changes nothing.
-        foreach (string name in new[] { "HkStageHooks.cs", "SilksongGameplayFeatures.cs" })
+        foreach (string name in new[] { "HkStageHooks.cs", "SilksongGameplayFeatures.Travel.cs" })
             Assert.Matches(@"EndPause\(game\);\s+(//.*\s+)?DualSouls\.Saves\.SaveMarks\.ToolUsed\(""bench_teleport""\);", Source(name));
-        foreach (string name in new[] { "HollowKnightGameplayFeatures.cs", "SilksongGameplayFeatures.cs" })
+        foreach (string name in new[] { "HollowKnightGameplayFeatures.cs", "SilksongGameplayFeatures.Travel.cs" })
         {
             string features = Source(name);
             Assert.Matches(@"EndPause\(game\);\s+stateTransferPreparation\?\.Invoke\(\);\s+(//.*\s+)?DualSouls\.Saves\.SaveMarks\.ToolUsed\(""load_from_slot""\);", features);
             Assert.Matches(@"EndPause\(game\);\s+game\.BeginSceneTransition\(new StateSceneLoadInfo", features);
         }
+        // #253: same-room recall ends pause before Arrive, and cross-room recall arms arrival only after Transport succeeds.
+        foreach (string name in new[] { "HollowKnightExtraCheats.cs", "SilksongExtraCheats.cs" })
+        {
+            string extra = Source(name);
+            Assert.Matches(@"EndPause\(game\);\s+Arrive\(position\);", extra);
+            Assert.Matches(@"Transport\(target\.scene, position, null\);\s+_arriveScene = target\.scene;", extra);
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 5, 0, 5)]   // old state (no stored poisonHealth): all ordinary
+    [InlineData(2, 5, 2, 3)]   // mixed poisoned and ordinary masks
+    [InlineData(5, 5, 5, 0)]   // all poisoned
+    [InlineData(7, 4, 4, 0)]   // stored exceeds wanted: clamped
+    [InlineData(3, 0, 0, 0)]   // no blue masks
+    [InlineData(-1, 3, 0, 3)]  // negative stored treated as 0
+    public void SplitBlueMasksSeparatesPoisonedAndOrdinaryCounts(int stored, int wanted, int expectedPoison, int expectedOrdinary)
+    {
+        DualSouls.Saves.LiveSave.SplitBlueMasks(stored, wanted, out int poison, out int ordinary);
+        Assert.Equal(expectedPoison, poison);
+        Assert.Equal(expectedOrdinary, ordinary);
     }
 
     [Fact]
     public void BothGamesKeepTheirBenchesPerSlot()
     {
         // #183. Silksong's part runs only in the game, so its source is held against Hollow Knight's.
-        foreach (var (file, game) in new[] { ("HkStageHooks.cs", "hollow-knight"), ("SilksongGameplayFeatures.cs", "silksong") })
+        foreach (var (file, game) in new[] { ("HkStageHooks.cs", "hollow-knight"), ("SilksongGameplayFeatures.Travel.cs", "silksong") })
         {
             string source = Source(file);
             Assert.Contains("\"" + game + "-profile-\" + ", source, StringComparison.Ordinal);

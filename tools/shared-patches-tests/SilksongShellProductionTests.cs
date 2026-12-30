@@ -270,4 +270,52 @@ public partial class SilksongShellProductionTests
         Call(live.Owner,"OnApplicationPause",false);EngineBoundary.DrainBringup();live.Update();LogoOnly(live);
         replacement.Pause(false);live.Update();Assert.True(Child(live.Root,"body").gameObject.activeInHierarchy);
     }
+
+    [Fact]
+    public void Dialogue_box_moves_to_lower_screen_stays_between_pages_and_returns_with_input()
+    {
+        using var live=new Live();
+        var boxGo=new GameObject("DialogueBox"){layer=DsHudRouting.SourceLayer};
+        var box=boxGo.AddComponent<DialogueBox>();
+        var textGo=new GameObject("DialogueText"){layer=DsHudRouting.SourceLayer};
+        textGo.transform.SetParent(boxGo.transform,false);
+        textGo.AddComponent<RectTransform>();
+        var text=textGo.AddComponent<TmpText>();
+        var instanceField=typeof(DialogueBox).GetField("_instance",BindingFlags.Static|BindingFlags.NonPublic)!;
+        instanceField.SetValue(null,box);
+        Set(box,"textMesh",text);
+        try
+        {
+            // Open: box and its children move to the lower display and dialogue camera turns on.
+            Set(box,"isBoxOpen",true);Set(box,"isDialogueRunning",true);
+            Call(live.Owner,"LateUpdate");
+            Assert.Same(box,Field<DialogueBox>(live.Owner,"_dialogueBox"));
+            Assert.Equal(DsPresentation.CONTENT_LAYER,boxGo.layer);
+            Assert.Equal(DsPresentation.CONTENT_LAYER,textGo.layer);
+            var camera=Field<Camera>(live.Owner,"_dialogueCamera");
+            Assert.NotNull(camera);Assert.True(camera.enabled);
+            string before=live.Shell.ActiveId;
+            Tap(live.Owner,120,1010);
+            Assert.Equal(before,live.Shell.ActiveId);
+
+            // Between pages: box closes briefly while conversation is still running; it stays on the lower display.
+            Set(box,"isBoxOpen",false);
+            Call(live.Owner,"LateUpdate");
+            Assert.Same(box,Field<DialogueBox>(live.Owner,"_dialogueBox"));
+            Assert.Equal(DsPresentation.CONTENT_LAYER,boxGo.layer);
+            Assert.True(camera.enabled);
+
+            // Close: conversation ends, box returns to the main screen layer, and lower-screen input resumes.
+            Set(box,"isDialogueRunning",false);
+            Call(live.Owner,"LateUpdate");
+            Assert.Null(Field<DialogueBox>(live.Owner,"_dialogueBox"));
+            Assert.Equal(DsHudRouting.SourceLayer,boxGo.layer);
+            Assert.Equal(DsHudRouting.SourceLayer,textGo.layer);
+            Assert.False(camera.enabled);
+            live.Update();
+            Tap(live.Owner,120,1010);
+            Assert.NotEqual(before,live.Shell.ActiveId);
+        }
+        finally { instanceField.SetValue(null,null); }
+    }
 }

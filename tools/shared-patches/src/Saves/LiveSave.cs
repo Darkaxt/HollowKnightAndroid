@@ -25,5 +25,13 @@ namespace DualSouls.Saves
                 }
             return live;
         }
+
+        /// <summary>Splits loaded blue masks into poisoned (clamped to wanted) and ordinary counts; old states store 0.</summary>
+        public static void SplitBlueMasks(int storedPoison, int wantedBlue, out int poison, out int ordinary)
+        {
+            int wanted = wantedBlue > 0 ? wantedBlue : 0;
+            poison = storedPoison > 0 ? (storedPoison < wanted ? storedPoison : wanted) : 0;
+            ordinary = wanted - poison;
+        }
     }
 }

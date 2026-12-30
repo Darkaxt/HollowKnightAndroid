@@ -198,6 +198,9 @@ namespace DualSouls.Skins
                 : snapshot.Mode == "ON"
                     ? NativeSkinConfirmationIntent.EnableSole
                     : NativeSkinConfirmationIntent.ToggleRotationMembership;
+            if (intent != NativeSkinConfirmationIntent.ToggleRotationMembership &&
+                string.Equals(row.PackId, snapshot.SelectedPackId, StringComparison.Ordinal))
+                return new NativeSkinMutation(NativeSkinMutationKind.None, "");
             return new NativeSkinMutation(NativeSkinMutationKind.ConfirmPack, row.PackId, intent);
         }
 

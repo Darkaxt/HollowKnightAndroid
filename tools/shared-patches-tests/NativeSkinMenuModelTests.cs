@@ -143,6 +143,33 @@ public sealed class NativeSkinMenuModelTests
         Assert.Equal(expected, mutation.ConfirmationIntent);
     }
 
+    [Theory]
+    [InlineData("OFF")]
+    [InlineData("ON")]
+    public void SelectingCurrentSkinInFixedOrOffModeIsNoOp(string mode)
+    {
+        var model = new NativeSkinMenuModel(Snapshot(mode, "ALL", "p0", new[] { "p0" },
+            new NativeSkinPackDescriptor("p0", "Pack 0", "A"),
+            new NativeSkinPackDescriptor("p1", "Pack 1", "B")), 3);
+        model.SelectPack(0);
+
+        Assert.Equal(NativeSkinMutationKind.None, model.ConfirmSelected().Kind);
+        Assert.Equal(NativeSkinMutationKind.None, model.SubmitSelected().Kind);
+    }
+
+    [Fact]
+    public void SelectingCurrentSkinInRotateModeStillTogglesPoolMembership()
+    {
+        var model = new NativeSkinMenuModel(Snapshot("ROTATE", "ALL", "p0", new[] { "p0" },
+            new NativeSkinPackDescriptor("p0", "Pack 0", "A"),
+            new NativeSkinPackDescriptor("p1", "Pack 1", "B")), 3);
+        model.SelectPack(0);
+
+        NativeSkinMutation mutation = model.ConfirmSelected();
+        Assert.Equal(NativeSkinMutationKind.ConfirmPack, mutation.Kind);
+        Assert.Equal(NativeSkinConfirmationIntent.ToggleRotationMembership, mutation.ConfirmationIntent);
+    }
+
     [Fact]
     public void SkinValuesNeverClaimOffSelectionIsApplied()
     {
