@@ -395,6 +395,7 @@ public partial class DualScreenV2
                 return DsQaReport.Fields(PlayerData.instance, names);
             case "pdset":
                 if (a.Length != 3) return "error pdset <bool|int|enum|text field> <value>";
+                if (a[1] == "healthBlue") return SetBlueMasks(a[2], gm);
                 return DsQaReport.SetBool(PlayerData.instance, a[1], a[2]);
             case "pdlist":
                 return gm == null ? "error no GameManager" : DsQaReport.AddToList(PlayerData.instance, a);
@@ -610,7 +611,8 @@ public partial class DualScreenV2
     }
 
     // QA hooks for what injected input cannot reach (InControl ignores adb key events).
-    // hurt: non-lethal damage through the game's own TakeHealth, so the HUD follows.
+    // hurt: non-lethal damage through the hero's own TakeHealth: it also tells the masks, which
+    // PlayerData's does not (#203).
     string CommandHurt(string[] a, GameManager gm)
     {
         int amount;
@@ -618,8 +620,27 @@ public partial class DualScreenV2
         if (gm == null) return "error no GameManager";
         var pd = PlayerData.instance;
         if (pd == null) return "error no PlayerData";
-        pd.TakeHealth(Mathf.Min(amount, pd.health - 1), false, false);
+        var hero = HeroController.instance;
+        if (hero == null) return "error no HeroController";
+        int taken = Mathf.Min(amount, pd.health + pd.healthBlue - 1);
+        if (taken > 0) hero.TakeHealth(taken);
         return "ok " + DsQaReport.Fields(pd, "health", "maxHealth");
+    }
+
+    // pdset healthBlue: a blue mask is an object of its own, so the game itself adds and takes them.
+    // It adds them one after the other from its queue; read healthBlue again for the result.
+    static string SetBlueMasks(string value, GameManager gm)
+    {
+        int wanted;
+        if (!int.TryParse(value, out wanted) || wanted < 0) return "error value must be a number of masks";
+        var pd = PlayerData.instance;
+        var hero = HeroController.instance;
+        if (gm == null || pd == null || hero == null) return "error no HeroController";
+        if (gm.QueuedBlueHealth > 0) return "error masks are still being added";
+        int more = wanted - pd.healthBlue;
+        if (more < 0) hero.TakeHealth(-more);
+        for (int i = 0; i < more; i++) gm.AddBlueHealthQueued();
+        return "ok " + DsQaReport.Fields(pd, "healthBlue") + " queued=" + gm.QueuedBlueHealth;
     }
 
     // The tools the game itself answers "worn" for: those in the crest and those of the ACTIVE TOOLS rows.
