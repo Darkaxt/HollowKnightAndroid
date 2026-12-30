@@ -851,7 +851,7 @@ namespace DualSouls.Mods.Silksong
         // For every journey the pause menu can start: Silksong's scene change does not end a pause, so the game
         // stood still on arrival (#215). The first step of the toggle ends it at once. Called before the first
         // change, so that a refusal leaves everything as it was.
-        static void EndPause(GameManager game)
+        internal static void EndPause(GameManager game)
         {
             if (game.GameState != GameState.PAUSED) return;
             game.StartCoroutine(game.PauseGameToggle(false));

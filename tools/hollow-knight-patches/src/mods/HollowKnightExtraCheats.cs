@@ -344,6 +344,8 @@ namespace DualSouls.Mods.HollowKnight
             var position = new Vector3(target.x, target.y, target.z);
             if (target.scene == game.sceneName)
             {
+                // As in Silksong, where the end of a pause would put her back.
+                HollowKnightGameplayFeatures.EndPause(game);
                 Arrive(position);
                 return Text("recalled to slot " + _recallSlot + " in this room");
             }

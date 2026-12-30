@@ -322,6 +322,8 @@ namespace DualSouls.Mods.Silksong
             var position = new Vector3(target.x, target.y, target.z);
             if (target.scene == game.sceneName)
             {
+                // Before she moves: the end of a pause puts her back where the pause found her.
+                SilksongGameplayFeatures.EndPause(game);
                 Arrive(position);
                 return Text("recalled to slot " + _recallSlot + " in this room");
             }
