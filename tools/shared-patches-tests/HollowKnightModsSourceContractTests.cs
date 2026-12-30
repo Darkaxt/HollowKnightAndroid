@@ -172,6 +172,16 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
+    public void AMaskAboveTheMaximumStaysOutOfTheRowInBothGames()
+    {
+        // #270: it hides itself only after a pause, so the redraw must not switch it on before.
+        Assert.Contains("ShowOwnPicture(machine, data.maxHealth);", Source("HollowKnightHealthRow.cs"), StringComparison.Ordinal);
+        Assert.Contains("SetPicture(mask, number == null || number.Value <= maximum);", Source("HollowKnightHealthRow.cs"), StringComparison.Ordinal);
+        Assert.Contains("ShowOwnPicture(mask, data.CurrentMaxHealth);", Source("SilksongHealthRow.cs"), StringComparison.Ordinal);
+        Assert.Contains("picture.enabled = number == null || number.Value <= maximum;", Source("SilksongHealthRow.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void SilksongKeepsTheOrderOfTheBlueMasksInAState()
     {
         // #269

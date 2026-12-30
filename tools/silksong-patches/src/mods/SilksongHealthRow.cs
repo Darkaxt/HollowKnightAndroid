@@ -21,7 +21,7 @@ namespace DualSouls.Mods.Silksong
             // The state with many blue masks belongs to the save of before; the masks below start it again.
             hero.ResetLifebloodState();
             foreach (PlayMakerFSM mask in Object.FindObjectsByType<PlayMakerFSM>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                if (mask.FsmName == "health_display") ShowOwnPicture(mask);
+                if (mask.FsmName == "health_display") ShowOwnPicture(mask, data.CurrentMaxHealth);
             SilksongCheats.MarkSurplusMasks(data.CurrentMaxHealth);
             // Each white mask compares itself with the health and the maximum again, as after a tool change.
             SilksongCheats.TellMasks("CHARM INDICATOR CHECK");
@@ -44,12 +44,14 @@ namespace DualSouls.Mods.Silksong
         }
 
         // A mask that comes back empty plays its breaking clip, or expects the full picture to be off already.
-        static void ShowOwnPicture(PlayMakerFSM mask)
+        // One above the maximum stays out of the row: it only hides itself after a pause, and was seen until then (#270).
+        static void ShowOwnPicture(PlayMakerFSM mask, int maximum)
         {
             var wasFull = mask.FsmVariables.FindFsmBool("Was Full");
             if (wasFull != null) wasFull.Value = false;
+            var number = mask.FsmVariables.FindFsmInt("Health Number");
             MeshRenderer picture = mask.GetComponent<MeshRenderer>();
-            if (picture != null) picture.enabled = true;
+            if (picture != null) picture.enabled = number == null || number.Value <= maximum;
             Hide(mask.transform.Find("Idle"));
             Hide(mask.transform.Find("Idle Hive"));
             Hide(mask.transform.Find("Frost Idle Effect"));
