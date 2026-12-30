@@ -6,8 +6,21 @@ namespace DualSouls.Voices
     /// <summary>What follows a line: the next part of the same text, or nothing.</summary>
     public sealed partial class HollowKnightVoices
     {
-        readonly List<string> _parts = new List<string>();
-        VoiceEffect _partsEffect;
+        readonly VoiceLineOrder _order = new VoiceLineOrder();
+
+        /// <summary>The line that has just been asked for, to tell it from others later.</summary>
+        internal static int LineNumber { get { return _current != null ? _current._order.Line : 0; } }
+
+        /// <summary>That very line still plays or is read: it has neither ended nor been replaced.</summary>
+        internal static bool IsCurrent(int line) { return _current != null && _current._order.IsCurrent(line); }
+
+        /// <summary>Stops that very line, and nothing when another one plays by now.</summary>
+        internal static void Stop(int line)
+        {
+            if (IsCurrent(line)) Stop();
+        }
+
+        internal static bool InSeries(int series) { return _current != null && _current._order.InSeries(series); }
 
         /// <summary>
         /// Plays recordings one after the other, until another line, Stop or a new scene.
@@ -15,24 +28,24 @@ namespace DualSouls.Voices
         /// </summary>
         public static bool PlayParts(List<string> names, VoiceEffect effect)
         {
-            if (_current == null || names == null) return false;
-            for (int i = 0; i < names.Count; i++)
-            {
-                if (!Play(names[i], effect, 0f)) continue;
-                _current._parts.AddRange(names.GetRange(i + 1, names.Count - i - 1));
-                _current._partsEffect = effect;
-                return true;
-            }
-            return false;
+            return StartSeries(names, effect) != 0;
         }
 
-        // The line has ended by itself or could not be read. Nobody stopped it, so its next part follows.
+        /// <summary>The same, for telling later whether it is still these that play. 0 when none is there.</summary>
+        internal static int StartSeries(List<string> names, VoiceEffect effect)
+        {
+            return _current == null || names == null ? 0 : _current._order.PlayParts(names, effect, PlayPart);
+        }
+
+        static bool PlayPart(string name, VoiceEffect effect) { return Play(name, effect, 0f); }
+
         void LineOver()
         {
-            var rest = new List<string>(_parts);
-            LineStopped(true);
-            End();
-            PlayParts(rest, _partsEffect);
+            _order.LineOver(() =>
+            {
+                LineStopped(true);
+                End();
+            }, PlayPart);
         }
     }
 }

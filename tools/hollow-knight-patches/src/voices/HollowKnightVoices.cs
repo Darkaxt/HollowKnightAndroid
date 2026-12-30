@@ -56,7 +56,6 @@ namespace DualSouls.Voices
         string _lastConversation;
         int _lastLogicalPage = -1;
         bool _paleCourtSheoPending;
-        int _request;
         int _opening; // the opening whose poem the line is, or 0
         bool _started, _held, _appPaused;
         VoiceEffect _effect = VoiceEffect.None;
@@ -257,8 +256,8 @@ namespace DualSouls.Voices
                 _current._lastLogicalPage = -1;
                 _current._runtime.Mute.ClearHeldBack();
                 _current._runtime.UnmuteTrackedSources();
-                // A dialogue box also hides its text when it starts; the poem is not its page.
-                if (_current._opening == 0) Stop();
+                // A dialogue box also hides its text when it starts; the poem and the precepts are not its page.
+                if (_current._opening == 0 && !VoicePrecepts.Playing) Stop();
             }
             catch (Exception e) { HookFailed(e); }
         }
@@ -283,7 +282,7 @@ namespace DualSouls.Voices
                 {
                     _current._paleCourtSheoPending = true;
                 }
-                return VoiceDialogue.PatchText(key, value, HollowKnightVoiceRuntime.IsEnglish());
+                return VoiceStory.Text(key) ?? VoiceDialogue.PatchText(key, value, HollowKnightVoiceRuntime.IsEnglish());
             }
             catch (Exception e) { HookFailed(e); return value; }
         }
@@ -369,7 +368,8 @@ namespace DualSouls.Voices
             VoiceMenusHost.OnSceneLoaded(to.name);
             VoiceSaveDataHost.EnsureLoadedForCurrentSlot();
             VoiceDreamNail.SceneChanged();
-            End();
+            VoiceDreamNailHooks.Guard(() => VoiceLurkerNpc.SceneChanged(to));
+            if (!VoicePrecepts.Playing || !VoicePreceptList.GoesOnIn(to.name)) End();
         }
 
         internal static void OpeningSequenceBegan()
@@ -504,27 +504,27 @@ namespace DualSouls.Voices
             _opening = opening;
             _voicePeak = _outputPeak = 0f;
             SetEffect(effect);
-            StartCoroutine(ReadAndPlay(++_request, recording, trim, opening));
+            StartCoroutine(ReadAndPlay(_order.Begin(), recording, trim, opening));
         }
 
-        IEnumerator ReadAndPlay(int request, Recording recording, float trim, int opening)
+        IEnumerator ReadAndPlay(int line, Recording recording, float trim, int opening)
         {
             float began = Time.realtimeSinceStartup;
             AssetBundleRequest load = recording.Bundle.LoadAssetAsync<AudioClip>(recording.Asset);
             yield return load;
             var clip = load.asset as AudioClip;
-            if (clip != null && request == _request)
+            if (clip != null && _order.IsCurrent(line))
             {
                 if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
-                while (clip.loadState == AudioDataLoadState.Loading && request == _request) yield return null;
+                while (clip.loadState == AudioDataLoadState.Loading && _order.IsCurrent(line)) yield return null;
             }
             if (opening != 0)
             {
-                while (request == _request && _scenes.OpeningPending) yield return null;
+                while (_order.IsCurrent(line) && _scenes.OpeningPending) yield return null;
                 // The opening went on without the poem: too late to say it.
-                if (request == _request && !_scenes.OpeningPlaying) End();
+                if (_order.IsCurrent(line) && !_scenes.OpeningPlaying) End();
             }
-            if (request != _request)
+            if (!_order.IsCurrent(line))
             {
                 // Replaced while it was read. The same line may have been asked for again.
                 if (clip != null && clip != _clip && !IsWanted(recording)) Resources.UnloadAsset(clip);
@@ -560,10 +560,9 @@ namespace DualSouls.Voices
 
         void End()
         {
-            _request++;
+            _order.End();
             LineStopped(false);
             _wanted = null;
-            _parts.Clear();
             if (_opening != 0) _scenes.CancelOpening(_opening);
             _opening = 0;
             _started = _held = false;
@@ -581,7 +580,8 @@ namespace DualSouls.Voices
             if (_scenePatcher != null && _scenePatcher.HasPending) _scenePatcher.Poll();
             _runtime.Mute.DropExpired(Time.unscaledTime);
             Blend();
-            bool hold = _appPaused || AudioListener.pause || GamePaused();
+            // The precepts are started from the pause menu, and are to be heard there.
+            bool hold = _appPaused || AudioListener.pause || (GamePaused() && !VoicePrecepts.Playing);
             _lineElapsed += _clock.Advance(Time.unscaledDeltaTime, hold);
             _reading.Hold(ContinueHeld());
             DampenGame();
@@ -766,7 +766,8 @@ namespace DualSouls.Voices
                     return Play(parts[0].Trim(), effect, Mathf.Max(0f, trim)) ? "ok" : "error no recording " + parts[0];
                 }
                 default:
-                    return "error voice [on|off|state|stop|volume [0-10]|page [open|close|state]|scene [10|12|12 alt|13|14|15|16|abyss|status]|list <text>|play <name>[|effect[|trim]]|extras [load|video|scene|close]]";
+                    return "error voice [on|off|state|stop|volume [0-10]|page [open|close|state]|scene [10|12|12 alt|13|14|15|16|abyss|" + StoryHelp +
+                        "|status]|list <text>|play <name>[|effect[|trim]]|extras [style|title|credits|achievements]]";
             }
         }
 
@@ -777,8 +778,11 @@ namespace DualSouls.Voices
             {
                 string active = _current._scenePatcher != null ? _current._scenePatcher.ActiveSummary : "none";
                 string skipped = _current._scenePatcher != null ? _current._scenePatcher.SkippedSummary : "none";
-                return "scene active=" + active + " skipped=" + skipped + " woven=" + HollowKnightVoiceHooks.ScenesWoven;
+                return "scene active=" + active + " skipped=" + skipped + " woven=" + HollowKnightVoiceHooks.ScenesWoven +
+                    StoryStatus();
             }
+            string story = StoryCommand(arg);
+            if (story != null) return story;
             string recording;
             VoiceEffect effect = VoiceEffect.None;
             switch (arg)
@@ -823,7 +827,7 @@ namespace DualSouls.Voices
                     effect = VoiceEffect.Cave;
                     break;
                 default:
-                    return "error voice scene [10|12|12 alt|13|14|15|16|abyss|status]";
+                    return "error voice scene [10|12|12 alt|13|14|15|16|abyss|" + StoryHelp + "|status]";
             }
             return Play(recording, effect, 0f) ? "ok " + recording : "error no recording " + recording;
         }

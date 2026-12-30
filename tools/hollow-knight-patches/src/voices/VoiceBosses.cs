@@ -7,6 +7,8 @@ using UnityEngine;
 
 namespace DualSouls.Voices
 {
+    using SceneManager = UnityEngine.SceneManagement.SceneManager;
+
     /// <summary>
     /// Lets bosses shout at set moments and at health marks (V10). A boss is known from the start of its
     /// own health, so a retry or a loaded slot, which make a new boss, begin anew.
@@ -79,6 +81,8 @@ namespace DualSouls.Voices
                     _current.StartCoroutine(SaySequence(go, lines));
                 });
             }
+            string appears = VoiceOrdeal.StateFor(name);
+            if (appears != null && InOrdeal(go)) _current.WhenEntered(go, name, VoiceOrdeal.FsmName, appears, ZoteAppears);
             bool needsDreamNail;
             VoiceHealthMark[] marks = VoiceBossLines.MarksFor(
                 name, go.scene.name, VoiceDreamNail.RandomBelow, out needsDreamNail);
@@ -87,6 +91,21 @@ namespace DualSouls.Voices
                 {
                     Health = health, Marks = new VoiceBossHealth(marks, health.hp), NeedsDreamNail = needsDreamNail,
                 });
+        }
+
+        // One of them, by its name, also fights elsewhere. A copy from the game's pool is in no room of its own.
+        static bool InOrdeal(GameObject zote)
+        {
+            return zote.scene.name == VoiceOrdeal.SceneName || SceneManager.GetActiveScene().name == VoiceOrdeal.SceneName;
+        }
+
+        /// <summary>Row 50. Without a text, and in the sound of the arena, as it is no thought.</summary>
+        static void ZoteAppears()
+        {
+            VoiceSettings settings = HollowKnightVoices.Settings;
+            if (!VoiceBossLines.Allowed(settings.BossShouts, settings.DreamNail) || VoicePrecepts.Playing) return;
+            string shout = VoiceOrdeal.Shout(UnityEngine.Random.value, VoiceDreamNail.RandomBelow);
+            if (shout != null) HollowKnightVoices.Play(shout, VoiceRooms.ForScene(VoiceOrdeal.SceneName), 0f);
         }
 
         void WhenEntered(GameObject boss, string bossName, string fsmName, string stateName, Action run)
