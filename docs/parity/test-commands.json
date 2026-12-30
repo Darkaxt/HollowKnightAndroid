@@ -1134,6 +1134,14 @@
    }
   },
   {
+   "id": "menutouch",
+   "name": "menutouch: what became of the last finger on the main screen",
+   "commands": [
+    "menutouch"
+   ],
+   "verified": {}
+  },
+  {
    "id": "dual-screen-off",
    "name": "The test commands answer with Dual screen switched off",
    "verified": {
