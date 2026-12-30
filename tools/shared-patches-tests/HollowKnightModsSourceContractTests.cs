@@ -172,6 +172,16 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
+    public void SilksongKeepsTheOrderOfTheBlueMasksInAState()
+    {
+        // #269
+        string travel = Source("SilksongGameplayFeatures.Travel.cs");
+        Assert.Contains("blueMasks = SilksongHealthRow.BlueMaskOrder(game.playerData),", travel, StringComparison.Ordinal);
+        Assert.Contains("BlueMasks = envelope.blueMasks,", travel, StringComparison.Ordinal);
+        Assert.Contains("Redraw(GameManager.instance, hero, BlueMasks, PoisonHealth)", Source("SilksongGameplayFeatures.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheFirstTapAfterTheControllerCountsInBothGames()
     {
         // #228: the hand-over was written once without anything that starts it.

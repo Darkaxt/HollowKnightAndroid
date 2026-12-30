@@ -57,6 +57,8 @@ namespace DualSouls.Mods.Silksong
             public float y;
             public float z;
             public int poisonHealth;
+            // Empty in states saved before the order was kept; poisonHealth serves those.
+            public string blueMasks;
             public string saveJson;
         }
 
@@ -71,13 +73,14 @@ namespace DualSouls.Mods.Silksong
             public Action<string> Completed;
             public bool NewData;
             public int PoisonHealth;
+            public string BlueMasks;
             public override void NotifyFinished()
             {
                 base.NotifyFinished();
                 HeroController hero = HeroController.instance;
                 if (hero != null) hero.transform.position = Position;
                 // A row that cannot be drawn must not hold up the load.
-                try { if (NewData) SilksongHealthRow.Redraw(GameManager.instance, hero, PoisonHealth); }
+                try { if (NewData) SilksongHealthRow.Redraw(GameManager.instance, hero, BlueMasks, PoisonHealth); }
                 catch (Exception problem) { Debug.LogWarning("[SS mods] health row after a load: " + problem); }
                 Completed?.Invoke(SceneName);
             }
