@@ -198,6 +198,59 @@ public sealed class VoiceMenusTests
     }
 
     [Fact]
+    public void QuickSwitchFromJournalToInventoryCancelsDelayedJournalLookup()
+    {
+        var menus = new VoiceMenus();
+        menus.OnInventoryOpened(0.0f);
+
+        // Select a Journal entry at 2.0 s (lookup due at 2.3 s).
+        Assert.Equal(VoiceMenuActionKind.None, menus.BeginJournalLookup(2.0f, true, null).Kind);
+        Assert.True(menus.HasPendingJournalLookup);
+
+        // Within 0.3 s, select an Inventory item (due at 2.4 s).
+        Assert.Equal(VoiceMenuActionKind.None,
+            menus.Request(VoiceMenuSource.Inventory, "INV_DESC_LANTERN", VoiceEffect.Cave, 2.1f, true, true, AllExist, null).Kind);
+        Assert.False(menus.HasPendingJournalLookup);
+
+        // Even if the late lookup fires at 2.3 s, it is ignored and cannot replace the Inventory item.
+        Assert.False(menus.IsJournalLookupDue(2.3f));
+        Assert.Equal(VoiceMenuActionKind.None,
+            menus.CompleteJournalLookup("DESC_CRAWLID", VoiceEffect.Cave, 2.3f, true, true, AllExist, null).Kind);
+
+        var play = menus.Tick(2.4f, true, true, null);
+        Assert.Equal(VoiceMenuActionKind.Play, play.Kind);
+        Assert.Equal("INV_DESC_LANTERN_0", play.Recording);
+    }
+
+    [Fact]
+    public void QuickSwitchFromInventoryToJournalCancelsPendingItem()
+    {
+        var menus = new VoiceMenus();
+        menus.OnInventoryOpened(0.0f);
+
+        // Select an Inventory item at 2.0 s (due at 2.3 s).
+        Assert.Equal(VoiceMenuActionKind.None,
+            menus.Request(VoiceMenuSource.LowerInventory, "INV_DESC_LANTERN", VoiceEffect.Cave, 2.0f, true, true, AllExist, null).Kind);
+        Assert.True(menus.HasPending);
+
+        // Within 0.3 s, switch to a Journal entry at 2.1 s (lookup due at 2.4 s).
+        Assert.Equal(VoiceMenuActionKind.None, menus.BeginJournalLookup(2.1f, true, null).Kind);
+        Assert.False(menus.HasPending);
+        Assert.True(menus.HasPendingJournalLookup);
+
+        // The old Inventory item does not fire at 2.3 s.
+        Assert.Equal(VoiceMenuActionKind.None, menus.Tick(2.3f, true, true, null).Kind);
+
+        // Lookup completes at 2.4 s and speaks the Journal entry after the normal selection delay (2.7 s).
+        Assert.True(menus.IsJournalLookupDue(2.4f));
+        Assert.Equal(VoiceMenuActionKind.None,
+            menus.CompleteJournalLookup("DESC_CRAWLID", VoiceEffect.Cave, 2.4f, true, true, AllExist, null).Kind);
+        var play = menus.Tick(2.7f, true, true, null);
+        Assert.Equal(VoiceMenuActionKind.Play, play.Kind);
+        Assert.Equal("DESC_CRAWLID_0", play.Recording);
+    }
+
+    [Fact]
     public void LatePatchSpeaksFirstItemOnceWithRemainingOpenDelayAndIgnoresFollowUpState()
     {
         var menus = new VoiceMenus();

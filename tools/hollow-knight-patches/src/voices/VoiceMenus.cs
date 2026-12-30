@@ -82,11 +82,14 @@ namespace DualSouls.Voices
         float _pendingFireAt;
 
         bool _journalNotesUnlocked;
+        bool _journalLookupPending;
+        float _journalLookupAt;
 
         public bool IsShopOpen { get { return _shopOpen; } }
         public bool IsInventoryOpen { get { return _inventoryOpen; } }
         public bool IsDialogueActive { get { return _dialogueActive; } }
         public bool HasPending { get { return _pending; } }
+        public bool HasPendingJournalLookup { get { return _journalLookupPending; } }
         public bool JournalNotesUnlocked { get { return _journalNotesUnlocked; } }
 
         public static string BuildRecordingName(string convoKey)
@@ -138,6 +141,47 @@ namespace DualSouls.Voices
             _journalNotesUnlocked = unlocked;
         }
 
+        /// <summary>
+        /// Starts the 0.3 s deferred lookup for a native Journal selection (row 37).
+        /// Cancels any pending menu item so an older selection cannot fire while waiting.
+        /// </summary>
+        public VoiceMenuAction BeginJournalLookup(float now, bool inventoryEnabled, string currentLine)
+        {
+            CancelJournalLookup();
+            if (!inventoryEnabled)
+                return VoiceMenuAction.None();
+
+            bool ourLine = IsOurLine(currentLine);
+            if (!ourLine) _playingRecording = null;
+            bool foreignLine = !string.IsNullOrEmpty(currentLine) && !ourLine;
+            if (_dialogueActive || foreignLine)
+                return VoiceMenuAction.None();
+
+            CancelPending();
+            _journalLookupPending = true;
+            _journalLookupAt = now + JournalExtraDelaySeconds;
+            return StopIfOurLine(currentLine);
+        }
+
+        public bool IsJournalLookupDue(float now)
+        {
+            return _journalLookupPending && now >= _journalLookupAt;
+        }
+
+        /// <summary>
+        /// Submits the deferred Journal entry only if it is still the active selection.
+        /// </summary>
+        public VoiceMenuAction CompleteJournalLookup(
+            string convoKey, VoiceEffect sceneEffect, float now,
+            bool shopEnabled, bool inventoryEnabled, Func<string, bool> hasRecording, string currentLine)
+        {
+            if (!_journalLookupPending)
+                return VoiceMenuAction.None();
+            _journalLookupPending = false;
+            return Request(VoiceMenuSource.Journal, convoKey, sceneEffect, now,
+                shopEnabled, inventoryEnabled, hasRecording, currentLine);
+        }
+
         public void OnShopOpened(float now = 0f)
         {
             _shopOpen = true;
@@ -150,6 +194,7 @@ namespace DualSouls.Voices
             _shopOpen = false;
             _shopJustOpened = false;
             CancelPending();
+            CancelJournalLookup();
             return StopIfOurLine(currentLine);
         }
 
@@ -165,12 +210,14 @@ namespace DualSouls.Voices
             _inventoryOpen = false;
             _inventoryJustOpened = false;
             CancelPending();
+            CancelJournalLookup();
             return StopIfOurLine(currentLine);
         }
 
         public VoiceMenuAction OnLowerPageHidden(string currentLine)
         {
             CancelPending();
+            CancelJournalLookup();
             // Do not interrupt a voice owned by the game's own open shop or inventory.
             if (_shopOpen || _inventoryOpen) return VoiceMenuAction.None();
             return StopIfOurLine(currentLine);
@@ -180,6 +227,7 @@ namespace DualSouls.Voices
         {
             _dialogueActive = true;
             CancelPending();
+            CancelJournalLookup();
             _playingRecording = null;
         }
 
@@ -198,6 +246,7 @@ namespace DualSouls.Voices
             _playingRecording = null;
             _journalNotesUnlocked = false;
             CancelPending();
+            CancelJournalLookup();
         }
 
         /// <summary>
@@ -208,6 +257,9 @@ namespace DualSouls.Voices
             VoiceMenuSource source, string convoKey, VoiceEffect sceneEffect, float now,
             bool shopEnabled, bool inventoryEnabled, Func<string, bool> hasRecording, string currentLine)
         {
+            // Any new selection invalidates a pending deferred Journal lookup.
+            CancelJournalLookup();
+
             bool isShop = source == VoiceMenuSource.Shop;
             if (isShop ? !shopEnabled : !inventoryEnabled)
                 return VoiceMenuAction.None();
@@ -310,6 +362,12 @@ namespace DualSouls.Voices
         {
             _pending = false;
             _pendingRecording = null;
+        }
+
+        void CancelJournalLookup()
+        {
+            _journalLookupPending = false;
+            _journalLookupAt = -1f;
         }
     }
 }

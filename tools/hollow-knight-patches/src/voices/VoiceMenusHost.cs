@@ -48,9 +48,8 @@ namespace DualSouls.Voices
         float _lateShopCheckAt = -1f;
         int _patchedCount;
 
-        // Pending 0.3 s journal lookup (row 37: Hunter's Journal waits 0.3 s before reading the unlocked key).
+        // Native Journal FSM whose deferred 0.3 s lookup is tracked by _menus.
         PlayMakerFSM _journalFsm;
-        float _journalReadAt = -1f;
 
         public static bool MenuOpen
         {
@@ -119,7 +118,6 @@ namespace DualSouls.Voices
         {
             _menus.OnSceneChanged();
             _journalFsm = null;
-            _journalReadAt = -1f;
             _seenShopStocks.Clear();
             _pendingShopFsms.Clear();
             TryPatchInventory();
@@ -135,7 +133,7 @@ namespace DualSouls.Voices
             if (HollowKnightVoiceHooks.Pages != _lastDialoguePages)
             {
                 _lastDialoguePages = HollowKnightVoiceHooks.Pages;
-                _journalReadAt = -1f;
+                _journalFsm = null;
                 _menus.OnDialogueStarted();
             }
 
@@ -157,15 +155,18 @@ namespace DualSouls.Voices
                 TryPatchPendingShopFsms(_menus.IsShopOpen);
             }
 
-            if (_journalReadAt >= 0f && now >= _journalReadAt)
+            if (_menus.IsJournalLookupDue(now))
             {
                 PlayMakerFSM fsm = _journalFsm;
-                _journalReadAt = -1f;
                 _journalFsm = null;
                 if (fsm != null)
                 {
                     string varName = _menus.JournalNotesUnlocked ? "Item Notes Convo" : "Item Desc Convo";
-                    RequestMenu(VoiceMenuSource.Journal, ReadFsmString(fsm, varName));
+                    string scene = SceneManager.GetActiveScene().name;
+                    VoiceEffect sceneEffect = VoiceRooms.ForScene(scene);
+                    Execute(_menus.CompleteJournalLookup(
+                        ReadFsmString(fsm, varName), sceneEffect, now,
+                        ShopEnabled(), InventoryEnabled(), HollowKnightVoices.Has, HollowKnightVoices.CurrentLine));
                 }
             }
 
@@ -226,7 +227,7 @@ namespace DualSouls.Voices
                     },
                     () =>
                     {
-                        _journalReadAt = -1f;
+                        _journalFsm = null;
                         Execute(_menus.OnInventoryClosed(HollowKnightVoices.CurrentLine));
                     });
                 _invControlPatched = true;
@@ -393,7 +394,7 @@ namespace DualSouls.Voices
             AppendAction(details, new DelegateAction(() =>
             {
                 _journalFsm = fsm;
-                _journalReadAt = Time.unscaledTime + VoiceMenus.JournalExtraDelaySeconds;
+                Execute(_menus.BeginJournalLookup(Time.unscaledTime, InventoryEnabled(), HollowKnightVoices.CurrentLine));
             }));
             _patchedFsms.Add(id);
             _patchedCount++;
