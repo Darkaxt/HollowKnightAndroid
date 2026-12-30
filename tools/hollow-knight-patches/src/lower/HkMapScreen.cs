@@ -44,8 +44,8 @@ namespace HollowKnightPatches.Lower
         int _markerPick = -1;
         readonly List<int> _stripTypes = new List<int>();
 
-        string _zoneName = "", _zoneFor;
-        float _nextHeader, _nextSymbolHunt;
+        string _zoneName = "", _zoneFor, _drawnZone;
+        float _nextSymbolCheck, _nextSymbolHunt;
 
         readonly Action _toggleMode, _enterMarkers, _exitMarkers, _resetView;
 
@@ -130,7 +130,8 @@ namespace HollowKnightPatches.Lower
             if (_view == null) return;
             _view.Show();
             _raw.texture = _view.Texture;
-            _nextHeader = 0f;
+            _drawnZone = null;
+            _nextSymbolCheck = 0f;
         }
 
         public void OnHide()
@@ -167,7 +168,8 @@ namespace HollowKnightPatches.Lower
             }
             Apply(want, false);
             if (_state != State.Map && _markerMode) _markerMode = false;
-            RefreshHeader();
+            FollowPicture();
+            RefreshSymbol();
             PaintSlider();
         }
 
@@ -211,13 +213,28 @@ namespace HollowKnightPatches.Lower
             DsWidgets.SetActive(_noMapBox, s != State.Map);
         }
 
-        void RefreshHeader()
+        /// <summary>
+        /// The name changes with the outline, not before it: after a door the old picture stays until the new
+        /// room's map is ready, while the game already names the new area (#237). What is drawn in one frame is
+        /// on the panel in the next.
+        /// </summary>
+        void FollowPicture()
         {
-            if (Time.unscaledTime < _nextHeader) return;
-            _nextHeader = Time.unscaledTime + 0.5f;
-            if (_state != State.Map) { HuntSymbol(); return; }
-            string zone = HkMapView.CurrentZone();
-            if (zone != _zoneFor) { _zoneFor = zone; _zoneName = ZoneName(zone); }
+            if (_state != State.Map || _view.WorldMode) { _drawnZone = null; _zoneFor = null; _zoneName = ""; return; }
+            if (_drawnZone != null && (_drawnZone != _zoneFor || string.IsNullOrEmpty(_zoneName)))
+            {
+                _zoneFor = _drawnZone;
+                _zoneName = ZoneName(_drawnZone);
+            }
+            if (!_view.Drawing) return;
+            _drawnZone = HkMapView.CurrentZone();
+        }
+
+        void RefreshSymbol()
+        {
+            if (Time.unscaledTime < _nextSymbolCheck) return;
+            _nextSymbolCheck = Time.unscaledTime + 0.5f;
+            if (_state != State.Map) HuntSymbol();
         }
 
         void PaintSlider()
