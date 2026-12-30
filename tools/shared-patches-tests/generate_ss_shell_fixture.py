@@ -71,6 +71,9 @@ def generate(output, source_root, manifest, shared_source_root=None, frame_sourc
             parts.append(adapted if 'class ' + name in value else value)
             record(file,name,value,parts[-1])
     whole('DualScreenV2.cs',('DualScreenV2','DsHudReleasePump'))
+    # Absent from replay snapshots that predate the dialogue on the lower screen.
+    if src('DualScreenV2.Dialogue.cs').exists():
+        whole('DualScreenV2.Dialogue.cs',('DualScreenV2',))
     whole('DsPresentation.cs',('DsPresentation',))
     touch = class_text(src('DsTouch.cs').read_text(encoding='utf-8'), 'DsTouch')
     mapping = member(touch, 'MapToCanvas')
@@ -175,7 +178,8 @@ def generate(output, source_root, manifest, shared_source_root=None, frame_sourc
             identity.append(dict(source=str(src('DsMapView.cs')),member='DsMapView.'+field,
                 source_file_sha256=hashlib.sha256(src('DsMapView.cs').read_bytes()).hexdigest(),
                 declaration_utf8_lf_sha256=hashlib.sha256(value.encode()).hexdigest(),declaration_identical=True))
-    for name in ('SetVisible','LateTick','Mode','Pan','Zoom','ZoomLevel','SetZoom','ResetPan','ResetZoom','ViewMoved','ResetView','Fling','StopMotion','ClampPan','Animate','ResetAnimated','SetMode','Poll','Rebind','FindSourceCameras','Classify'):
+    for name in ('SetVisible','LateTick','Mode','Pan','Zoom','ZoomLevel','SetZoom','ResetPan','ResetZoom','ViewMoved','ResetView','Fling','StopMotion','ClampPan','Animate','ResetAnimated','SetMode','Poll','Rebind','FindSourceCameras','Classify','Drawing'):
+        if name=='Drawing' and 'bool Drawing' not in text: continue
         value=member(class_text(text,'DsMapView'),name)
         adapted=value.replace('Poll(', 'PollSources(', 1) if name=='Poll' else value
         bodies.append(adapted)
@@ -225,7 +229,7 @@ def generate(output, source_root, manifest, shared_source_root=None, frame_sourc
     generated=('// Generated SS production bodies; namespace-isolated from HK.\n'
                '#pragma warning disable CS0649, CS0414, CS0169 // Typed native-data boundaries retain original fields.\n'
                'namespace SsShellContracts;\n'
-               'using System;\nusing System.Collections;\nusing System.Collections.Generic;\n'
+               'using System;\nusing System.Collections;\nusing System.Collections.Generic;\nusing System.Reflection;\n'
                'using DualSouls.DualScreen;\nusing SsShellContracts.Engine;\n'
                'using UnityEngine = SsShellContracts.Engine;\n'
                'using SsShellContracts.GlobalEnums;\n'

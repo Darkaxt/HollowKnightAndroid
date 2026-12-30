@@ -36,23 +36,28 @@ object SourceCheck {
             context.assets,
             "profiles/${profile.id}-${profile.currentGameVersion}.json",
         )
-        accept(profile, manifest, data, File(root, STAMP)) {
+        accept(profile, manifest, data, File(root, STAMP), DepotLocation.isAppOwned(context, profile, data)) {
             MonoRuntime.stage(context).collect { send(PlayerImage.Progress(it.step, it.fraction, it.detail)) }
             send(PlayerImage.Progress("Checking the game files", -1f, "this takes a few minutes"))
             inspect(context, data, root)
         }
     }.flowOn(Dispatchers.IO)
 
-    /** Reads several gigabytes, so files that passed are not read again until one of them changes. */
+    /**
+     * Reads several gigabytes, so files in the app's own storage ([ownCopy]) that passed are not read again until one
+     * of them changes. A folder of the player's own is read at every port: anything may have changed it, and neither
+     * its names nor its sizes and times would have to show it.
+     */
     internal suspend fun accept(
         profile: GameProfile,
         manifest: ProfileManifest,
         data: File,
         stamp: File,
+        ownCopy: Boolean,
         readFiles: suspend () -> HollowKnightSourceReport,
     ) {
-        val identity = identity(manifest, data)
-        if (stamp.isFile && stamp.readText() == identity) return
+        val identity = if (ownCopy) identity(manifest, data) else null
+        if (identity != null && stamp.isFile && stamp.readText() == identity) return
         stamp.delete()
         val report = readFiles()
         val result = HollowKnightSourceValidator(profile, HollowKnightSourceReporter { report }).validate(data, manifest)
@@ -60,7 +65,7 @@ object SourceCheck {
             LauncherLog.log("source: refused: $result")
             throw IOException(it)
         }
-        BuildInstallation.writeAtomic(stamp, identity)
+        if (identity != null) BuildInstallation.writeAtomic(stamp, identity)
         LauncherLog.log("source: ${profile.displayName} ${manifest.gameVersion}, every file as expected")
     }
 
@@ -115,16 +120,12 @@ object SourceCheck {
         }
     }
 
+    /** Every file by its path, size and time: sums over all of them would hide a renamed file. */
     private fun identity(manifest: ProfileManifest, data: File): String {
-        var count = 0
-        var bytes = 0L
-        var newest = 0L
-        for (file in data.walkTopDown().filter(File::isFile)) {
-            count++
-            bytes += file.length()
-            newest = maxOf(newest, file.lastModified())
-        }
-        return "${manifest.manifestSha256}\n${data.absolutePath}\n$count/$bytes/$newest"
+        val files = data.walkTopDown().filter(File::isFile)
+            .map { "${it.relativeTo(data).invariantSeparatorsPath}\t${it.length()}\t${it.lastModified()}" }
+            .sorted()
+        return (sequenceOf(manifest.manifestSha256, data.absolutePath) + files).joinToString("\n")
     }
 
     /** New game files are checked even when they look like the old ones. */
