@@ -1,4 +1,5 @@
 using System.Text;
+using DualSouls.Mods;
 
 namespace DualSouls.Voices
 {
@@ -24,12 +25,12 @@ namespace DualSouls.Voices
             VoiceOption.Shop, VoiceOption.Inventory,
         };
 
-        // Places below the top of the page's content, for a screen 1080 high. The volume bar is above
-        // the first one and the Back button begins at about 700.
-        public const float RowStep = 54f;
-        public const float HelpY = -631f;
-        public const float HelpHeight = 60f;
-        const float VolumeY = -80f;
+        // Places below the top of the page's content, in units of the game's menu pages. Those are drawn
+        // at 0.7, so the screen ends at -1164. The Back button stays where the game has it, from -928 on.
+        public const float RowStep = TweakMenuPresenterLayout.MaximumAdaptiveRowStep;
+        public const float HelpY = -860f;
+        public const float HelpHeight = 90f;
+        public const float VolumeY = -80f;
         const float GroupGap = 18f;
 
         public static float RowY(int index)

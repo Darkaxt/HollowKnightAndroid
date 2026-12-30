@@ -49,6 +49,16 @@ public class VoicePageContractTests
         Assert.DoesNotContain("musicVolume =", page);
     }
 
+    // On the device the game's layout moved every line, and the values were cut off to nothing.
+    [Fact]
+    public void Voice_page_places_its_own_lines_and_never_cuts_a_value()
+    {
+        Assert.Contains("StopLayout(_voicesScreen);", ReadContract("VoicePage.cs"));
+        string options = ReadContract("VoicePageOptions.cs");
+        Assert.Contains("groups[i].enabled = false;", options);
+        Assert.Contains("value.verticalOverflow = VerticalWrapMode.Overflow;", options);
+    }
+
     [Fact]
     public void Runtime_mutes_tracked_sources_by_current_clip()
     {

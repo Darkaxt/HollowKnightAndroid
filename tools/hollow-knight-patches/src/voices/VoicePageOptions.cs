@@ -1,5 +1,6 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
 using System.Collections.Generic;
+using DualSouls.Mods;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -12,7 +13,9 @@ namespace DualSouls.Voices
     /// </summary>
     public sealed partial class VoicePage
     {
-        const float OptionRowWidth = 960f;
+        // From the start of the labels to the end of the values.
+        const float TouchWidth = 1190f;
+        const float TouchX = -15f;
         const float HelpWidth = 1200f;
         const float LockedAlpha = 0.45f;
 
@@ -21,6 +24,7 @@ namespace DualSouls.Voices
             public VoiceOption Option;
             public Text Label;
             public Text Value;
+            public Graphic Touch;
             public Color LabelColor;
             public Color ValueColor;
         }
@@ -28,6 +32,18 @@ namespace DualSouls.Voices
         readonly List<OptionRow> _optionRows = new List<OptionRow>();
         Text _helpText;
         VoiceOption? _helpOption;
+
+        // The game's page places its rows itself, 120 apart, and would do so with ours and the help text.
+        static void StopLayout(MenuScreen screen)
+        {
+            if (screen.content == null)
+            {
+                LogMissing("Content");
+                return;
+            }
+            LayoutGroup[] groups = screen.content.GetComponents<LayoutGroup>();
+            for (int i = 0; i < groups.Length; i++) groups[i].enabled = false;
+        }
 
         // The copies have to be made before the bar's row gets listeners and drivers of its own.
         List<GameObject> CloneOptionRows(GameObject sliderRow)
@@ -42,6 +58,7 @@ namespace DualSouls.Voices
         {
             for (int i = 0; i < rows.Count; i++) ConfigureOptionRow(rows[i], VoiceOptions.All[i], i);
             if (_optionRows.Count > 0) BuildHelp(rows[0].transform.parent, _optionRows[0].Label);
+            else LogMissing("any line to take the font of the help text from");
             RefreshOptions();
         }
 
@@ -57,26 +74,32 @@ namespace DualSouls.Voices
             if (value == null || label == null || rect == null)
             {
                 // It stays hidden; the page still has its volume.
-                Debug.LogWarning("[HK voices] the page has no line for " + option);
+                LogMissing((audioSlider == null ? "MenuAudioSlider" : slider == null ? "MenuAudioSlider.slider"
+                    : value == null ? "MenuAudioSlider.textUI" : label == null ? "Label" : "RectTransform") +
+                    " for the line " + option);
                 return;
             }
             rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, VoiceOptions.RowY(index));
 
             Animator leftCursor, rightCursor;
             FindSliderCursors(slider.transform, out leftCursor, out rightCursor);
+            if (leftCursor == null || rightCursor == null) LogMissing("CursorHotspot cursors for the line " + option);
             KeepLabelAndValue(slider, audioSlider, label.transform, value.transform);
             DisableForeignDrivers(row);
 
             label.text = VoiceOptions.Label(option);
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            label.raycastTarget = false;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
             // A word needs more room than the number: it grows to the left from where the number ended.
             value.font = label.font;
             value.fontSize = label.fontSize;
             value.alignment = TextAnchor.MiddleRight;
             value.horizontalOverflow = HorizontalWrapMode.Overflow;
-            value.raycastTarget = false;
+            // Its box is made for the smaller number: Truncate would draw nothing at all.
+            value.verticalOverflow = VerticalWrapMode.Overflow;
 
+            // The cursors' area is higher than a line and would take taps meant for the next one.
+            foreach (Graphic graphic in row.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
             Image hit = AddHitArea(row.transform);
             Selectable selectable = row.AddComponent<Selectable>();
             selectable.transition = Selectable.Transition.None;
@@ -90,7 +113,8 @@ namespace DualSouls.Voices
 
             _optionRows.Add(new OptionRow
             {
-                Option = option, Label = label, Value = value, LabelColor = label.color, ValueColor = value.color,
+                Option = option, Label = label, Value = value, Touch = hit,
+                LabelColor = label.color, ValueColor = value.color,
             });
             _rows.Add(selectable);
             row.SetActive(true);
@@ -121,8 +145,8 @@ namespace DualSouls.Voices
             rect.SetParent(row, false);
             rect.SetAsFirstSibling();
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = Vector2.zero;
-            rect.sizeDelta = new Vector2(OptionRowWidth, VoiceOptions.RowStep);
+            rect.anchoredPosition = new Vector2(TouchX, 0f);
+            rect.sizeDelta = new Vector2(TouchWidth, VoiceOptions.RowStep);
             var image = area.AddComponent<Image>();
             image.color = Color.clear;
             return image;
@@ -143,10 +167,10 @@ namespace DualSouls.Voices
             _helpText.color = style.color;
             _helpText.alignment = TextAnchor.MiddleCenter;
             _helpText.raycastTarget = false;
-            // Two lines at most; a font that is wider than expected gets smaller instead of cut.
+            // Three lines at most; a font that is wider than expected gets smaller instead of cut.
             _helpText.resizeTextForBestFit = true;
-            _helpText.resizeTextMinSize = 16;
-            _helpText.resizeTextMaxSize = 25;
+            _helpText.resizeTextMinSize = TweakMenuPresenterLayout.DescriptionMinimumFontSize;
+            _helpText.resizeTextMaxSize = TweakMenuPresenterLayout.DescriptionFontSize;
         }
 
         void RefreshOptions()

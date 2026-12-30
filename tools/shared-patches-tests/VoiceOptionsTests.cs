@@ -1,4 +1,5 @@
 using System;
+using DualSouls.Mods;
 using DualSouls.Voices;
 using Xunit;
 
@@ -71,18 +72,59 @@ public class VoiceOptionsTests
         Assert.Equal("ON", VoiceOptions.Value(VoiceOption.Dampen, settings, true));
     }
 
+    // Where the game's Back button begins and the screen ends, in the units of the page.
+    const float BackTop = -928f;
+    const float ScreenBottom = -1164f;
+
     [Fact]
-    public void Lines_stand_below_each_other_and_above_the_help_and_the_back_button()
+    public void Lines_help_and_back_stand_below_each_other_on_the_screen()
     {
-        float above = -80f;
+        float half = VoiceOptions.RowStep / 2f;
+        float above = VoiceOptions.VolumeY;
         for (int i = 0; i < VoiceOptions.All.Length; i++)
         {
             float y = VoiceOptions.RowY(i);
             Assert.True(above - y >= VoiceOptions.RowStep);
             above = y;
         }
-        Assert.True(above - VoiceOptions.RowStep / 2 >= VoiceOptions.HelpY + VoiceOptions.HelpHeight / 2);
-        Assert.True(VoiceOptions.HelpY - VoiceOptions.HelpHeight / 2 > -670f);
+        float helpTop = VoiceOptions.HelpY + VoiceOptions.HelpHeight / 2f;
+        float helpBottom = VoiceOptions.HelpY - VoiceOptions.HelpHeight / 2f;
+        Assert.True(above - half >= helpTop);
+        Assert.True(helpBottom >= BackTop);
+        Assert.True(BackTop > ScreenBottom);
+    }
+
+    [Fact]
+    public void Groups_have_a_wider_gap()
+    {
+        foreach (VoiceOption first in new[] { VoiceOption.ScrollLock, VoiceOption.DreamNail, VoiceOption.Shop })
+        {
+            int i = Array.IndexOf(VoiceOptions.All, first);
+            Assert.True(VoiceOptions.RowY(i - 1) - VoiceOptions.RowY(i) > VoiceOptions.RowStep);
+        }
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void Every_line_has_a_value_and_a_help_text_that_fits(bool dreamNail, bool dampenAllowed)
+    {
+        var settings = new VoiceSettings(null) { DreamNail = dreamNail };
+        foreach (VoiceOption option in VoiceOptions.All)
+        {
+            Assert.False(string.IsNullOrEmpty(VoiceOptions.Value(option, settings, dampenAllowed)));
+            AssertHelpFits(VoiceOptions.Help(option, settings, dampenAllowed));
+        }
+        AssertHelpFits(VoiceOptions.VolumeHelp);
+    }
+
+    static void AssertHelpFits(string help)
+    {
+        Assert.False(string.IsNullOrEmpty(help));
+        int lines = TweakMenuPresenterLayout.DescriptionLineCount(help);
+        Assert.True(lines * TweakMenuPresenterLayout.DescriptionLineHeight <= VoiceOptions.HelpHeight, help);
     }
 
     [Fact]

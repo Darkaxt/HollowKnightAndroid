@@ -61,6 +61,7 @@ namespace DualSouls.Voices
         Selectable _audioLastSlider;
 
         Slider _volumeSlider;
+        Text _volumeLabelText;
         Text _volumeValueText;
         MenuButton _pageBackButton;
         readonly List<Selectable> _rows = new List<Selectable>();
@@ -259,7 +260,11 @@ namespace DualSouls.Voices
             try
             {
                 _audioScreen = ui.audioMenuScreen;
-                if (_audioScreen == null || ui.UICanvas == null) return;
+                if (_audioScreen == null || ui.UICanvas == null)
+                {
+                    LogMissing(_audioScreen == null ? "AudioMenuScreen" : "UICanvas");
+                    return;
+                }
                 BuildVoicesScreen(_audioScreen, ui.UICanvas.transform);
                 _audioBackButton = FindAudioBackButton(_audioScreen, ui);
                 if (_audioBackButton == null)
@@ -268,14 +273,18 @@ namespace DualSouls.Voices
                     return;
                 }
                 Transform content = _audioScreen.content != null ? _audioScreen.content.transform : null;
-                if (content == null) return;
+                if (content == null)
+                {
+                    LogMissing("Content of AudioMenuScreen, so no VOICES entry there");
+                    return;
+                }
                 _audioLastSlider = FindLastAudioSlider(_audioScreen);
                 _audioEntryRoot = BuildAudioEntryButton(content, _audioBackButton, "VOICES", out _audioEntrySelectable);
                 EnsureAudioEntryNavigation(_audioScreen, _audioEntrySelectable, _audioBackButton);
             }
             catch (Exception e)
             {
-                Debug.LogError("[HK voices] failed to build Voices page: " + e.Message);
+                Debug.LogError("[HK voices] failed to build Voices page: " + e);
             }
         }
 
@@ -326,7 +335,11 @@ namespace DualSouls.Voices
             GameObject root = CloneOwned(audioTemplate.gameObject, canvasRoot, inactive: true);
             root.name = "VoicesMenuScreen";
             _voicesScreen = root.GetComponent<MenuScreen>();
-            if (_voicesScreen == null) return;
+            if (_voicesScreen == null)
+            {
+                LogMissing("MenuScreen of the copied AudioMenuScreen");
+                return;
+            }
 
             MenuButtonList oldList = root.GetComponent<MenuButtonList>();
             if (oldList != null) DestroyImmediate(oldList);
@@ -336,6 +349,8 @@ namespace DualSouls.Voices
                 DisableForeignDrivers(_voicesScreen.title.gameObject);
                 SetFirstText(_voicesScreen.title.gameObject, "VOICES");
             }
+            else LogMissing("Title");
+            StopLayout(_voicesScreen);
 
             _rows.Clear();
             MenuAudioSlider[] sliders = root.GetComponentsInChildren<MenuAudioSlider>(true);
@@ -352,6 +367,7 @@ namespace DualSouls.Voices
                     DestroyImmediate(rowWrapper);
             }
 
+            if (sliderRowTemplate == null) LogMissing("row with a MenuAudioSlider");
             if (sliderRowTemplate != null && HollowKnightVoices.Unavailable)
             {
                 ReplaceRowWithLine(sliderRowTemplate, UnavailableLine);
@@ -364,6 +380,7 @@ namespace DualSouls.Voices
             }
 
             _pageBackButton = FindAudioBackButton(_voicesScreen, _ui);
+            if (_pageBackButton == null) LogMissing("ApplyButton (Back)");
             MenuButton[] allButtons = root.GetComponentsInChildren<MenuButton>(true);
             for (int i = 0; i < allButtons.Length; i++)
             {
@@ -446,6 +463,10 @@ namespace DualSouls.Voices
                 }
             }
             if (labelText != null) labelText.text = "VOICE VOLUME";
+            else LogMissing("Label of the volume row");
+            if (valueText == null) LogMissing("MenuAudioSlider.textUI of the volume row");
+            if (slider == null) LogMissing("Slider of the volume row");
+            _volumeLabelText = labelText;
             _volumeValueText = valueText;
 
             if (slider != null)
@@ -463,6 +484,7 @@ namespace DualSouls.Voices
 
                 Animator leftCursor, rightCursor;
                 FindSliderCursors(slider.transform, out leftCursor, out rightCursor);
+                if (leftCursor == null || rightCursor == null) LogMissing("CursorHotspot cursors of the volume row");
 
                 var rowDriver = slider.gameObject.AddComponent<VoicePageRowDriver>();
                 rowDriver.Owner = this;
@@ -776,6 +798,7 @@ namespace DualSouls.Voices
             _audioBackButton = null;
             _audioLastSlider = null;
             _volumeSlider = null;
+            _volumeLabelText = null;
             _volumeValueText = null;
             _pageBackButton = null;
             _rows.Clear();
@@ -800,7 +823,8 @@ namespace DualSouls.Voices
                 " options=" + VoiceOptions.Describe(HollowKnightVoices.Settings, HollowKnightVoices.DampenAllowed) +
                 " pageOpened=" + (HollowKnightVoices.PageOpened ? "true" : "false") +
                 " entries=mods:" + (_modsVoicesSelectable != null ? "yes" : "no") +
-                ",audio:" + (_audioEntryRoot != null ? "yes" : "no");
+                ",audio:" + (_audioEntryRoot != null ? "yes" : "no") +
+                DescribeLines();
         }
 
         static void SetFirstText(GameObject root, string text)
