@@ -9,7 +9,9 @@
 //                    cancelled; then the switch asks for them again
 //   the menu extras  until they are there, cancelled or removed; a failure
 //                    keeps them wanted, and they are tried again at the next
-//                    opening while the voices are on
+//                    opening while the voices are on. Extras from before the
+//                    launcher knew the mod's pictures are fetched again the
+//                    same way, once
 
 package dev.silksong.launcher
 
@@ -43,7 +45,9 @@ internal class VoiceSetup(
     }
 
     /** Whether something was cut off, or is still missing, that goes on without being asked for. */
-    fun hasWork(): Boolean = files.incoming.isFile || files.wants(Kind.RECORDINGS) || (files.wants(Kind.MENU) && isOn())
+    fun hasWork(): Boolean = files.incoming.isFile || files.wants(Kind.RECORDINGS) || menuIsDue()
+
+    private fun menuIsDue() = (files.wants(Kind.MENU) || files.menuIsOld) && isOn()
 
     /** The player turned the voices on: whatever is not there is fetched. */
     suspend fun start(): VoiceImport.State.Done {
@@ -76,7 +80,7 @@ internal class VoiceSetup(
         }
 
         var missing = false
-        if (waitingFor == Kind.MENU || (files.wants(Kind.MENU) && isOn())) {
+        if (waitingFor == Kind.MENU || menuIsDue()) {
             work(Kind.MENU)
             try {
                 if (waitingFor == Kind.MENU || !files.hasMenu) {
@@ -113,7 +117,10 @@ internal class VoiceSetup(
             switch(false)
             files.forget(Kind.RECORDINGS)
         }
-        if (what != null) files.forget(Kind.MENU)
+        if (what != null) {
+            files.forget(Kind.MENU)
+            files.leaveMenuOld()
+        }
         files.discardIncoming()
     }
 

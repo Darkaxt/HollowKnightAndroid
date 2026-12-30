@@ -6,6 +6,9 @@
 //                              and the last one wins, so the newest has the
 //                              highest number
 //   extras/*.bundle            the main mod's credits and menu video
+//   extras/*.png               its pictures, under the names they have in the mod
+//   extras/pictures.txt        says that they were looked for. Extras without it are
+//                              from before the launcher knew the pictures
 //   settings.txt               see VoiceSettings; never removed with the recordings
 //
 // While an import runs (see VoiceImport):
@@ -48,7 +51,7 @@ class VoiceFiles(val dir: File) {
         if (recordings.isFile) add(Item(Kind.RECORDINGS, "", listOf(recordings)))
         for (file in added()) add(Item(Kind.ADDED, nameOf(file), listOf(file)))
         val extras = bundles(menu)
-        if (extras.isNotEmpty()) add(Item(Kind.MENU, "", extras))
+        if (extras.isNotEmpty()) add(Item(Kind.MENU, "", extras + pictures()))
     }
 
     /** Whether there is anything the voices could play. The menu's extras are not. */
@@ -57,13 +60,27 @@ class VoiceFiles(val dir: File) {
     /** The mod's own recordings, or a full set the player gave instead. */
     val hasMain: Boolean get() = recordings.isFile
 
-    val hasMenu: Boolean get() = bundles(menu).isNotEmpty()
+    /** The credits, the video and the pictures. */
+    val hasMenu: Boolean get() = bundles(menu).isNotEmpty() && pictureNote() == TAKEN
+
+    /** There without the pictures, which an earlier version left out: they are fetched without being asked for. */
+    val menuIsOld: Boolean get() = bundles(menu).isNotEmpty() && pictureNote() == null
+
+    /** The player stopped that. From now on only the switch asks for them. */
+    fun leaveMenuOld() {
+        if (menuIsOld) File(menu, PICTURE_NOTE).writeText(DECLINED)
+    }
+
+    private fun pictureNote(): String? = File(menu, PICTURE_NOTE).takeIf { it.isFile }?.readText()
+
+    private fun pictures(): List<File> =
+        menu.listFiles().orEmpty().filter { it.isFile && it.name.endsWith(".png") }.sortedBy { it.name }
 
     fun remove(items: List<Item>) {
         for (file in items.flatMap { it.files }) {
             if (!file.delete() && file.exists()) throw IOException("cannot delete ${file.name}")
         }
-        if (!hasMenu) menu.deleteRecursively()
+        if (bundles(menu).isEmpty()) menu.deleteRecursively()
         // Removed on purpose: it comes back with the switch and not by itself.
         items.forEach { forget(it.kind) }
         if (!hasRecordings) forget(Kind.MENU)
@@ -142,14 +159,14 @@ class VoiceFiles(val dir: File) {
      * Puts what the converter made of one file in place and says what it was;
      * nothing when none of it is ours. The converter names a bundle after what
      * is in it: "recordings", "lines", "credits", "video", or "bundle" for
-     * anything else.
+     * anything else; "picture-<name>.png" is a picture of the main mod.
      */
     fun install(converted: List<File>, name: String): Set<Kind> {
         fun of(kind: String) = converted.filter { it.name.startsWith("$kind-") }
         val done = sortedSetOf<Kind>()
         // Another mod can have a menu video too; ours comes with the credits.
         if (of("credits").isNotEmpty()) {
-            installMenu(of("credits") + of("video"))
+            installMenu(of("credits") + of("video"), of("picture"))
             done += Kind.MENU
         }
         for (lines in of("lines").sortedBy { it.name }) {
@@ -174,11 +191,16 @@ class VoiceFiles(val dir: File) {
         same.forEach { it.delete() }
     }
 
-    private fun installMenu(bundles: List<File>) {
+    private fun installMenu(bundles: List<File>, pictures: List<File>) {
         val next = File(working, "extras")
         val old = File(working, "extras-old")
         next.mkdirs()
         for (bundle in bundles) move(bundle, File(next, "${bundle.parentFile?.name}-${bundle.name}.bundle"))
+        for (picture in pictures) {
+            val name = PICTURE.matchEntire(picture.name)?.groupValues?.get(1) ?: continue
+            move(picture, File(next, name))
+        }
+        File(next, PICTURE_NOTE).writeText(TAKEN)
         if (menu.exists()) move(menu, old)
         try {
             move(next, menu)
@@ -216,6 +238,10 @@ class VoiceFiles(val dir: File) {
 
     private companion object {
         const val LONGEST_NAME = 60
+        const val PICTURE_NOTE = "pictures.txt"
+        const val TAKEN = "taken"
+        const val DECLINED = "declined"
+        val PICTURE = Regex("""picture-([A-Za-z0-9_]+\.png)""")
         val NUMBERED = Regex("""added-(\d{4,})-(.*)\.bundle""")
         val UNSAFE = Regex("""[^\p{L}\p{N} ._()+-]+""")
     }

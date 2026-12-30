@@ -66,7 +66,8 @@ internal static class VoiceBundle
     /// <summary>
     /// convert-voices &lt;file&gt; &lt;output folder&gt; [most bytes to write]: the mod's recordings
     /// become recordings-N, a smaller set of voice lines lines-N, the main mod's credits
-    /// credits-N, a bundle with a video video-N, any other bundle-N.
+    /// credits-N, a bundle with a video video-N, any other bundle-N. The main mod's pictures
+    /// become picture-&lt;name&gt;.png.
     /// </summary>
     internal static int Run(string input, string outputFolder, long room = long.MaxValue)
     {
@@ -100,6 +101,8 @@ internal static class VoiceBundle
                     if (File.Exists(part)) File.Delete(part);
                 }
             }
+            int pictures = VoicePictures.Write(source, outputFolder);
+            if (pictures > 0) Console.Error.WriteLine($"  ✓ {pictures} pictures");
             return 0;
         }
         catch (Exception e) when (e is InvalidDataException or EndOfStreamException or OverflowException)

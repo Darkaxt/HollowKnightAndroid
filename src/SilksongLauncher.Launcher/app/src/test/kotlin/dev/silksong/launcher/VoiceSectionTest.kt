@@ -91,6 +91,7 @@ class VoiceSectionTest {
     private fun installMenu() {
         File(voices, "extras").mkdirs()
         File(voices, "extras/credits.bundle").writeText("scene")
+        File(voices, "extras/pictures.txt").writeText("taken")
     }
 
     private fun exported(profile: GameProfile): List<String> {
