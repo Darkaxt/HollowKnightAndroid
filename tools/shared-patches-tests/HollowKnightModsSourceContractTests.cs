@@ -154,6 +154,18 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
+    public void BothGamesDrawTheHealthRowAfterALoadedState()
+    {
+        // #209: only a load replaces the save; a journey to a recall point keeps it, and the row with it.
+        foreach (string name in new[] { "HollowKnight", "Silksong" })
+        {
+            string features = Source(name + "GameplayFeatures.cs");
+            Assert.Contains("if (NewData) " + name + "HealthRow.Redraw(", features, StringComparison.Ordinal);
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(features, @"NewData = true,"));
+        }
+    }
+
+    [Fact]
     public void SilksongHidesTheMaskAboveALoweredMaximum()
     {
         // #175: the mark comes before the event that makes the masks compare.

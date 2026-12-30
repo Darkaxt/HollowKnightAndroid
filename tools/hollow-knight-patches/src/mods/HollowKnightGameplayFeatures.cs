@@ -95,11 +95,15 @@ namespace DualSouls.Mods.HollowKnight
         {
             public Vector3 Position;
             public Action<string> Completed;
+            public bool NewData;
             public override void NotifyFinished()
             {
                 base.NotifyFinished();
                 HeroController hero = HeroController.UnsafeInstance;
                 if (hero != null) hero.transform.position = Position;
+                // A row that cannot be drawn must not hold up the load.
+                try { if (NewData) HollowKnightHealthRow.Redraw(PlayerData.instance); }
+                catch (Exception problem) { Debug.LogWarning("[HK mods] health row after a load: " + problem); }
                 Completed?.Invoke(SceneName);
             }
         }
@@ -395,6 +399,7 @@ namespace DualSouls.Mods.HollowKnight
                 AlwaysUnloadUnusedAssets = true,
                 Visualization = GameManager.SceneLoadVisualizations.ContinueFromSave,
                 Position = new Vector3(envelope.x, envelope.y, envelope.z),
+                NewData = true,
                 Completed = completed,
             });
         }

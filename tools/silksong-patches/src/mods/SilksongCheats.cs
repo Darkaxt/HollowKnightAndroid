@@ -537,7 +537,7 @@ namespace DualSouls.Mods.Silksong
 
         // A mask at rest or hidden has switched its state machine off, and a broadcast passes it by. The
         // game's own event registers wake it first, and let it sleep on when it has no use for the event (#175).
-        static void TellMasks(string what)
+        internal static void TellMasks(string what)
         {
             foreach (PlayMakerFSM mask in UnityEngine.Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None))
             {
@@ -552,7 +552,7 @@ namespace DualSouls.Mods.Silksong
 
         // A mask above the maximum hides only when it knows that it was above it before. Otherwise it waits
         // for a crest change that never comes, and stays in the row (#175).
-        static void MarkSurplusMasks(int maximum)
+        internal static void MarkSurplusMasks(int maximum)
         {
             foreach (PlayMakerFSM mask in UnityEngine.Object.FindObjectsByType<PlayMakerFSM>(FindObjectsSortMode.None))
             {
