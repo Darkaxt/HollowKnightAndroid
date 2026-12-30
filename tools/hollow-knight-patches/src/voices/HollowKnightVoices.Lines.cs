@@ -30,6 +30,7 @@ namespace DualSouls.Voices
         void LineOver()
         {
             var rest = new List<string>(_parts);
+            LineStopped(true);
             End();
             PlayParts(rest, _partsEffect);
         }

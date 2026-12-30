@@ -111,6 +111,22 @@ namespace DualSouls.Voices
         }
 
         /// <summary>
+        /// How much of its &lt;page&gt; is shown when the next page of the box begins at nextChar,
+        /// 0 to 1. 1 when nothing of it follows, or when the layout is not known (-1).
+        /// </summary>
+        public static float ShareShown(string rawText, int firstChar, int nextChar)
+        {
+            if (string.IsNullOrEmpty(rawText) || firstChar < 0 || nextChar <= firstChar || nextChar >= rawText.Length ||
+                LogicalPageForCharIndex(rawText, firstChar) != LogicalPageForCharIndex(rawText, nextChar))
+                return 1f;
+            int start = rawText.Substring(0, firstChar).LastIndexOf("<page>", StringComparison.OrdinalIgnoreCase);
+            start = start < 0 ? 0 : start + 6;
+            int end = rawText.IndexOf("<page>", nextChar, StringComparison.OrdinalIgnoreCase);
+            if (end < 0) end = rawText.Length;
+            return (nextChar - start) / (float)(end - start);
+        }
+
+        /// <summary>
         /// Counts consecutive English recordings for a conversation starting from page 0.
         /// </summary>
         public static int CountRecordingPages(

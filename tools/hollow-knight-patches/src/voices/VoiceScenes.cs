@@ -60,12 +60,12 @@ namespace DualSouls.Voices
         public bool ElderbugAltIntro { get { return _elderbugAltIntro; } }
 
         /// <summary>
-        /// Single place for Scroll Lock on the opening poem (V5 row 11, V12).
-        /// Scroll Lock is a later stage, so this is always false for now.
+        /// Row 11: with Scroll Lock the opening cannot be skipped while the poem is due or heard.
+        /// ShouldHoldChainSequence ends both, also for a poem that never starts.
         /// </summary>
-        public static bool IsOpeningScrollLocked()
+        public bool IsOpeningScrollLocked(bool scrollLock)
         {
-            return false;
+            return scrollLock && (_openingPending || _openingPlaying);
         }
 
         public int OnOpeningBegin(string sceneName)
@@ -96,9 +96,9 @@ namespace DualSouls.Voices
             return true;
         }
 
-        public bool OnOpeningSkip(Action stopVoice)
+        public bool OnOpeningSkip(bool scrollLock, Action stopVoice)
         {
-            if (IsOpeningScrollLocked()) return true;
+            if (IsOpeningScrollLocked(scrollLock)) return true;
             CancelOpening();
             if (stopVoice != null) stopVoice();
             return false;

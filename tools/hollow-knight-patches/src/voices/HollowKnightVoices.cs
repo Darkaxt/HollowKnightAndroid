@@ -201,10 +201,15 @@ namespace DualSouls.Voices
                 bool isOverflow;
                 int page = VoiceDialogue.ResolveRecordingPage(
                     shown, rawText, firstCharIdx, englishPages, v._lastLogicalPage, out isOverflow, isEnglish);
-                if (isOverflow) return;
+                if (isOverflow)
+                {
+                    v._reading.PageContinued(ShareShown(box, shown, rawText, firstCharIdx), ContinueHeld());
+                    return;
+                }
                 if (page < 0)
                 {
                     Stop();
+                    v.ReadPage(null, 1f);
                     if (shown == 1) v._runtime.Mute.ResolveFirstPage(false, Time.unscaledTime);
                     return;
                 }
@@ -215,13 +220,18 @@ namespace DualSouls.Voices
                 string recording = VoiceDialogue.BuildRecordingName(
                     effectiveConversation, page, scene, hasDreamNail,
                     usePaleCourtSheo, count => UnityEngine.Random.Range(0, count));
-                if (recording == null) return;
+                if (recording == null)
+                {
+                    v.ReadPage(null, 1f);
+                    return;
+                }
 
                 VoiceEffect effect = VoiceRooms.ForConversation(conversation,
                     InDreamBox(box) ? VoiceEffect.Dream : VoiceRooms.ForScene(scene));
                 // A page without a recording is silent, never the end of the page before it.
                 bool played = VoiceDreamNail.AllowsPage(InDreamBox(box)) && Play(recording, effect, VoiceRooms.TrimForPage(page));
                 if (!played) Stop();
+                v.ReadPage(played ? recording : null, ShareShown(box, shown, rawText, firstCharIdx));
                 if (shown == 1)
                 {
                     v._runtime.Mute.ResolveFirstPage(played, Time.unscaledTime);
@@ -237,7 +247,12 @@ namespace DualSouls.Voices
             if (_current == null) return;
             try
             {
-                if (!_current._runtime.ShouldStopOnHide(box)) return;
+                // The box hides its text when it starts. That is early enough for its first page, which
+                // may end before we hear of it.
+                _current._runtime.EnsureDialogueFsm(box, false);
+                bool closed = _current._runtime.ShouldStopOnHide(box);
+                _current._reading.BoxHidden(closed);
+                if (!closed) return;
                 VoiceMenusHost.OnDialogueHidden();
                 _current._lastLogicalPage = -1;
                 _current._runtime.Mute.ClearHeldBack();
@@ -348,6 +363,7 @@ namespace DualSouls.Voices
             _lastConversation = null;
             _scenes.ResetScene();
             _runtime.ResetScene();
+            _reading.BoxHidden(true);
             if (_scenePatcher != null) _scenePatcher.OnSceneLoaded(to.name);
             VoiceMenusHost.OnSceneLoaded(to.name);
             VoiceSaveDataHost.EnsureLoadedForCurrentSlot();
@@ -388,7 +404,7 @@ namespace DualSouls.Voices
         internal static bool OpeningSequenceSkipping()
         {
             if (_current == null) return false;
-            try { return _current._scenes.OnOpeningSkip(Stop); }
+            try { return _current._scenes.OnOpeningSkip(Settings.ScrollLock, Stop); }
             catch (Exception e) { HookFailed(e); return false; }
         }
 
@@ -397,7 +413,7 @@ namespace DualSouls.Voices
             if (_current == null) return false;
             try
             {
-                bool poemHeard = _current._started && _current._opening != 0;
+                bool poemHeard = IsHeard && _current._opening != 0;
                 return _current._scenes.ShouldHoldChainSequence(poemHeard, _current._clock.Now);
             }
             catch (Exception e) { HookFailed(e); return false; }
@@ -511,10 +527,12 @@ namespace DualSouls.Voices
             _source.clip = clip;
             _source.volume = Volume();
             // A line shorter than its trim still has to be heard.
-            _source.time = trim < clip.length ? trim : 0f;
+            float from = trim < clip.length ? trim : 0f;
+            _source.time = from;
             _source.Play();
             _started = true;
             _held = false;
+            LineBegan(clip.length - from);
             _startSeconds = Time.realtimeSinceStartup - began;
         }
 
@@ -528,6 +546,7 @@ namespace DualSouls.Voices
         void End()
         {
             _request++;
+            LineStopped(false);
             _wanted = null;
             _parts.Clear();
             if (_opening != 0) _scenes.CancelOpening(_opening);
@@ -548,7 +567,8 @@ namespace DualSouls.Voices
             _runtime.Mute.DropExpired(Time.unscaledTime);
             Blend();
             bool hold = _appPaused || AudioListener.pause || GamePaused();
-            _clock.Advance(Time.unscaledDeltaTime, hold);
+            _lineElapsed += _clock.Advance(Time.unscaledDeltaTime, hold);
+            _reading.Hold(ContinueHeld());
             if (!_started) return;
             if (hold != _held)
             {

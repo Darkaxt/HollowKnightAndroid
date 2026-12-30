@@ -113,6 +113,19 @@ public class VoiceDialogueTests
     }
 
     [Fact]
+    public void Share_shown_counts_the_text_of_one_page_break()
+    {
+        const string raw = "0123456789<page>abcdefghij";
+        Assert.Equal(0.4f, VoiceDialogue.ShareShown(raw, 0, 4), 3);
+        Assert.Equal(0.7f, VoiceDialogue.ShareShown(raw, 4, 7), 3);
+        Assert.Equal(1f, VoiceDialogue.ShareShown(raw, 7, 16));
+        Assert.Equal(0.5f, VoiceDialogue.ShareShown(raw, 16, 21), 3);
+        Assert.Equal(1f, VoiceDialogue.ShareShown(raw, 21, -1));
+        Assert.Equal(1f, VoiceDialogue.ShareShown(null, -1, -1));
+        Assert.Equal(1f, VoiceDialogue.ShareShown(raw, -1, 4));
+    }
+
+    [Fact]
     public void Two_part_conversation_continues_when_use_stop_is_false()
     {
         Assert.False(VoiceDialogue.ShouldStopOnHide(false));

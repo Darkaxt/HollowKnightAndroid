@@ -24,7 +24,8 @@ namespace DualSouls.Voices
 
         PlayMakerFSM _dialogueFsm;
         bool _dialogueFsmPatched;
-        SetBoolValue _useStopReset;
+        readonly List<SetBoolValue> _useStopResets = new List<SetBoolValue>();
+        readonly VoiceReadingFsm _reading = new VoiceReadingFsm();
         bool _replayingHeldBack;
 
         public VoiceAudioMute Mute { get { return _mute; } }
@@ -78,18 +79,20 @@ namespace DualSouls.Voices
         /// Patches Text|"Dialogue Page Control"|"End Conversation" by state and action type
         /// so Use Stop is not reset before BeforeHideText reads it (V3 row 2, V20).
         /// </summary>
-        public void EnsureDialogueFsm(MonoBehaviour box)
+        public void EnsureDialogueFsm(MonoBehaviour box, bool pageShown = true)
         {
             if (box == null) return;
             PlayMakerFSM fsm = FSMUtility.LocateFSM(box.gameObject, DialogueFsmName);
             if (fsm == null)
             {
-                _skippedFsmEdits.Add(DialogueFsmName + "/" + EndConversationState);
+                // A box that only starts may be another kind of box.
+                if (pageShown) _skippedFsmEdits.Add(DialogueFsmName + "/" + EndConversationState);
                 return;
             }
-            if (ReferenceEquals(fsm, _dialogueFsm)) return;
+            if (ReferenceEquals(fsm, _dialogueFsm) || fsm.Fsm == null || !fsm.Fsm.Initialized) return;
             _dialogueFsm = fsm;
             _dialogueFsmPatched = false;
+            _reading.Patch(fsm, fsm.FsmVariables.FindFsmBool(UseStopVariable), _skippedFsmEdits);
 
             FsmState state = FindState(fsm, EndConversationState);
             if (state == null || state.Actions == null)
@@ -117,7 +120,7 @@ namespace DualSouls.Voices
             }
 
             target.Enabled = false;
-            _useStopReset = target;
+            if (!_useStopResets.Contains(target)) _useStopResets.Add(target);
             _dialogueFsmPatched = true;
             _skippedFsmEdits.Remove(DialogueFsmName + "/" + EndConversationState);
         }
@@ -265,13 +268,14 @@ namespace DualSouls.Voices
         public void Undo()
         {
             ResetScene();
-            if (_useStopReset != null) _useStopReset.Enabled = true;
-            _useStopReset = null;
+            _reading.Undo();
+            foreach (SetBoolValue reset in _useStopResets) reset.Enabled = true;
+            _useStopResets.Clear();
             _dialogueFsm = null;
             _dialogueFsmPatched = false;
         }
 
-        static FsmState FindState(PlayMakerFSM fsm, string name)
+        internal static FsmState FindState(PlayMakerFSM fsm, string name)
         {
             FsmState[] states = fsm.FsmStates;
             if (states == null) return null;

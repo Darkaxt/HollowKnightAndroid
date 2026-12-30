@@ -72,7 +72,7 @@ namespace SharedPatches.Tests
             Assert.True(scenes.ShouldHoldChainSequence(true, 2f));
 
             bool stopped = false;
-            Assert.False(scenes.OnOpeningSkip(() => stopped = true));
+            Assert.False(scenes.OnOpeningSkip(false, () => stopped = true));
             Assert.True(stopped);
             Assert.False(scenes.OpeningPlaying);
             Assert.False(scenes.ShouldHoldChainSequence(true, 2.1f));
@@ -85,7 +85,7 @@ namespace SharedPatches.Tests
             int gen = scenes.OnOpeningBegin(Opening);
 
             bool stopped = false;
-            Assert.False(scenes.OnOpeningSkip(() => stopped = true));
+            Assert.False(scenes.OnOpeningSkip(false, () => stopped = true));
             Assert.True(stopped);
             Assert.False(scenes.OpeningPending);
             Assert.False(scenes.ShouldHoldChainSequence(false, 0.5f));
@@ -175,9 +175,28 @@ namespace SharedPatches.Tests
         }
 
         [Fact]
-        public void OpeningPoem_ScrollLockHookPointIsOffForNow()
+        public void OpeningPoem_ScrollLockKeepsItFromBeingSkippedWhileItIsDueOrHeard()
         {
-            Assert.False(VoiceScenes.IsOpeningScrollLocked());
+            var scenes = new VoiceScenes();
+            Assert.False(scenes.IsOpeningScrollLocked(true));
+            int gen = scenes.OnOpeningBegin(Opening);
+            bool stopped = false;
+            Assert.True(scenes.OnOpeningSkip(true, () => stopped = true));
+            Assert.True(scenes.OnOpeningDelayElapsed(gen, Opening, 1f));
+            Assert.True(scenes.ShouldHoldChainSequence(true, 1.5f));
+            Assert.True(scenes.OnOpeningSkip(true, () => stopped = true));
+            Assert.False(stopped);
+
+            // Heard to the end.
+            Assert.False(scenes.ShouldHoldChainSequence(false, 30f));
+            Assert.False(scenes.IsOpeningScrollLocked(true));
+
+            // A poem that never starts holds the player for its two seconds only.
+            gen = scenes.OnOpeningBegin(Opening);
+            Assert.True(scenes.OnOpeningDelayElapsed(gen, Opening, 1f));
+            Assert.False(scenes.ShouldHoldChainSequence(false, 3f));
+            Assert.False(scenes.OnOpeningSkip(true, () => stopped = true));
+            Assert.True(stopped);
         }
 
         [Fact]
