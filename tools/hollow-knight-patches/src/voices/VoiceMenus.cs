@@ -67,11 +67,9 @@ namespace DualSouls.Voices
         public const float JournalExtraDelaySeconds = 0.3f;
 
         bool _shopOpen;
-        bool _shopJustOpened;
-        float _shopOpenedAt;
+        float _shopOpenUntil;
         bool _inventoryOpen;
-        bool _inventoryJustOpened;
-        float _inventoryOpenedAt;
+        float _inventoryOpenUntil;
         bool _dialogueActive;
         string _playingRecording;
 
@@ -185,14 +183,13 @@ namespace DualSouls.Voices
         public void OnShopOpened(float now = 0f)
         {
             _shopOpen = true;
-            _shopJustOpened = true;
-            _shopOpenedAt = now;
+            _shopOpenUntil = now + OpenDelaySeconds;
         }
 
         public VoiceMenuAction OnShopClosed(string currentLine)
         {
             _shopOpen = false;
-            _shopJustOpened = false;
+            _shopOpenUntil = 0f;
             CancelPending();
             CancelJournalLookup();
             return StopIfOurLine(currentLine);
@@ -201,14 +198,13 @@ namespace DualSouls.Voices
         public void OnInventoryOpened(float now = 0f)
         {
             _inventoryOpen = true;
-            _inventoryJustOpened = true;
-            _inventoryOpenedAt = now;
+            _inventoryOpenUntil = now + OpenDelaySeconds;
         }
 
         public VoiceMenuAction OnInventoryClosed(string currentLine)
         {
             _inventoryOpen = false;
-            _inventoryJustOpened = false;
+            _inventoryOpenUntil = 0f;
             CancelPending();
             CancelJournalLookup();
             return StopIfOurLine(currentLine);
@@ -239,9 +235,9 @@ namespace DualSouls.Voices
         public void OnSceneChanged()
         {
             _shopOpen = false;
-            _shopJustOpened = false;
+            _shopOpenUntil = 0f;
             _inventoryOpen = false;
-            _inventoryJustOpened = false;
+            _inventoryOpenUntil = 0f;
             _dialogueActive = false;
             _playingRecording = null;
             _journalNotesUnlocked = false;
@@ -281,14 +277,14 @@ namespace DualSouls.Voices
             if (recording == null || (hasRecording != null && !hasRecording(recording)))
                 return StopIfOurLine(currentLine);
 
-            float delay = ComputeDelay(source, now);
+            float fireAt = ComputeFireAt(source, now);
             VoiceEffect effect = isShop ? sceneEffect : VoiceEffect.Cliffs;
 
             _pending = true;
             _pendingRecording = recording;
             _pendingEffect = effect;
             _pendingIsShop = isShop;
-            _pendingFireAt = now + delay;
+            _pendingFireAt = fireAt;
 
             return StopIfOurLine(currentLine);
         }
@@ -317,23 +313,16 @@ namespace DualSouls.Voices
             return VoiceMenuAction.Play(recording, effect);
         }
 
-        float ComputeDelay(VoiceMenuSource source, float now)
+        float ComputeFireAt(VoiceMenuSource source, float now)
         {
-            if (source == VoiceMenuSource.Shop && _shopJustOpened)
-            {
-                _shopJustOpened = false;
-                float remaining = (_shopOpenedAt + OpenDelaySeconds) - now;
-                return remaining > 0f ? remaining : 0f;
-            }
-            if ((source == VoiceMenuSource.Inventory || source == VoiceMenuSource.Charms ||
-                 source == VoiceMenuSource.Journal) &&
-                _inventoryJustOpened)
-            {
-                _inventoryJustOpened = false;
-                float remaining = (_inventoryOpenedAt + OpenDelaySeconds) - now;
-                return remaining > 0f ? remaining : 0f;
-            }
-            return SelectDelaySeconds;
+            float fireAt = now + SelectDelaySeconds;
+            if (source == VoiceMenuSource.Shop && _shopOpen && fireAt < _shopOpenUntil)
+                fireAt = _shopOpenUntil;
+            else if ((source == VoiceMenuSource.Inventory || source == VoiceMenuSource.Charms ||
+                      source == VoiceMenuSource.Journal) &&
+                     _inventoryOpen && fireAt < _inventoryOpenUntil)
+                fireAt = _inventoryOpenUntil;
+            return fireAt;
         }
 
         bool IsOurLine(string currentLine)

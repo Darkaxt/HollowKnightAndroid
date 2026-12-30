@@ -23,7 +23,7 @@ public sealed class VoiceMenusTests
     public void InventoryOpenWaitsOneSecondThenSelectWaitsPointThree()
     {
         var menus = new VoiceMenus();
-        menus.OnInventoryOpened();
+        menus.OnInventoryOpened(10.0f);
 
         var r1 = menus.Request(VoiceMenuSource.Inventory, "INV_DESC_NAIL1", VoiceEffect.Cave, 10.0f, true, true, AllExist, null);
         Assert.Equal(VoiceMenuActionKind.None, r1.Kind);
@@ -49,7 +49,7 @@ public sealed class VoiceMenusTests
     public void ShopUsesSceneEffectAndRespectsShopSetting()
     {
         var menus = new VoiceMenus();
-        menus.OnShopOpened();
+        menus.OnShopOpened(1.0f);
 
         var disabled = menus.Request(VoiceMenuSource.Shop, "SHOP_DESC_LANTERN", VoiceEffect.Room, 1.0f, false, true, AllExist, null);
         Assert.Equal(VoiceMenuActionKind.None, disabled.Kind);
@@ -269,6 +269,43 @@ public sealed class VoiceMenusTests
         var play = menus.Tick(11.0f, true, true, null);
         Assert.Equal(VoiceMenuActionKind.Play, play.Kind);
         Assert.Equal("SHOP_DESC_LANTERN_0", play.Recording);
+    }
+
+    [Fact]
+    public void ChangingItemsDuringOpeningKeepsOneSecondDeadlineInShopAndInventory()
+    {
+        // Shop: open at 0, select A at 0, B at 0.1 s -> B waits until 1.0 s (not 0.4 s).
+        var shop = new VoiceMenus();
+        shop.OnShopOpened(0.0f);
+        shop.Request(VoiceMenuSource.Shop, "SHOP_DESC_LANTERN", VoiceEffect.Room, 0.0f, true, true, AllExist, null);
+        shop.Request(VoiceMenuSource.Shop, "SHOP_DESC_QUILL", VoiceEffect.Room, 0.1f, true, true, AllExist, null);
+
+        Assert.Equal(VoiceMenuActionKind.None, shop.Tick(0.4f, true, true, null).Kind);
+        Assert.Equal(VoiceMenuActionKind.None, shop.Tick(0.95f, true, true, null).Kind);
+        var shopPlay = shop.Tick(1.0f, true, true, null);
+        Assert.Equal(VoiceMenuActionKind.Play, shopPlay.Kind);
+        Assert.Equal("SHOP_DESC_QUILL_0", shopPlay.Recording);
+
+        // Inventory: open at 0, select A at 0, B at 0.1 s -> B waits until 1.0 s (not 0.4 s).
+        var inv = new VoiceMenus();
+        inv.OnInventoryOpened(0.0f);
+        inv.Request(VoiceMenuSource.Inventory, "INV_DESC_NAIL1", VoiceEffect.Cave, 0.0f, true, true, AllExist, null);
+        inv.Request(VoiceMenuSource.Inventory, "INV_DESC_LANTERN", VoiceEffect.Cave, 0.1f, true, true, AllExist, null);
+
+        Assert.Equal(VoiceMenuActionKind.None, inv.Tick(0.4f, true, true, null).Kind);
+        Assert.Equal(VoiceMenuActionKind.None, inv.Tick(0.95f, true, true, null).Kind);
+        var invPlay = inv.Tick(1.0f, true, true, null);
+        Assert.Equal(VoiceMenuActionKind.Play, invPlay.Kind);
+        Assert.Equal("INV_DESC_LANTERN_0", invPlay.Recording);
+
+        // Selecting late in the opening window still waits the full 0.3 s selection delay.
+        var late = new VoiceMenus();
+        late.OnInventoryOpened(0.0f);
+        late.Request(VoiceMenuSource.Inventory, "INV_DESC_NAIL1", VoiceEffect.Cave, 0.85f, true, true, AllExist, null);
+        Assert.Equal(VoiceMenuActionKind.None, late.Tick(1.0f, true, true, null).Kind);
+        var latePlay = late.Tick(1.15f, true, true, null);
+        Assert.Equal(VoiceMenuActionKind.Play, latePlay.Kind);
+        Assert.Equal("INV_DESC_NAIL1_0", latePlay.Recording);
     }
 
     [Fact]
