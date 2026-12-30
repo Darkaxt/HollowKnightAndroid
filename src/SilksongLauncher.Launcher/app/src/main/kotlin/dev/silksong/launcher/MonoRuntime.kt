@@ -250,6 +250,58 @@ object MonoRuntime {
         }
     }
 
+    /** One historical process exit from Android, reduced to what budget recovery needs. */
+    internal data class ExitRecord(
+        val processName: String,
+        val reason: Int,
+        val timestamp: Long,
+    )
+
+    /** An il2cpp attempt recorded before starting, so a low-memory kill can be recognised on resume. */
+    internal data class BudgetAttempt(
+        val startedAt: Long,
+        val budget: Budget,
+        val inputHash: String,
+    )
+
+    /**
+     * Picks the starting budget for an il2cpp conversion.
+     *
+     * Keeps [initial] unless [previous] belongs to this exact input ([inputHash])
+     * and Android recorded a [android.app.ApplicationExitInfo.REASON_LOW_MEMORY]
+     * exit of the launcher ([packageName]) or a builder process after
+     * [previous.startedAt]. In that case steps one level down from
+     * [previous.budget], staying at the floor when already there.
+     */
+    internal fun resumeBudget(
+        initial: Budget,
+        previous: BudgetAttempt?,
+        inputHash: String,
+        packageName: String,
+        exits: List<ExitRecord>,
+    ): Pair<Budget, String?> {
+        if (previous == null || previous.inputHash != inputHash) return initial to null
+        val lowMem = exits.firstOrNull { exit ->
+            exit.timestamp >= previous.startedAt &&
+                exit.reason == android.app.ApplicationExitInfo.REASON_LOW_MEMORY &&
+                (exit.processName == packageName || isBuilder(exit.processName, null))
+        } ?: return initial to null
+        val tighter = previous.budget.tighter() ?: previous.budget
+        val who = if (lowMem.processName == packageName) "launcher" else "builder"
+        return tighter to "previous conversion ended for low memory ($who); starting with $tighter"
+    }
+
+    internal fun recentExits(context: Context): List<ExitRecord> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return emptyList()
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            ?: return emptyList()
+        return runCatching {
+            am.getHistoricalProcessExitReasons(context.packageName, 0, 20).map {
+                ExitRecord(it.processName, it.reason, it.timestamp)
+            }
+        }.getOrDefault(emptyList())
+    }
+
     /**
      * Runs a .NET program in a builder process and collects what it printed.
      *
