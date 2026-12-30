@@ -267,6 +267,13 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
+    public void TheAreasNameWaitsForItsOutline()
+    {
+        // #222: only a map drawn in this frame names the next one.
+        Assert.Matches(@"_zoneName = _drawnName;\s+if \(!_view\.Drawing\) return;", Source("DsMapScreen.cs"));
+    }
+
+    [Fact]
     public void DualScreenIsOnInBothGamesWithoutTheSetting()
     {
         // #200: the launcher starts the game even when it could not write the settings; its own default is on.

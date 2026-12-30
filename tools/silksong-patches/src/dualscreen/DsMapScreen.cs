@@ -56,8 +56,9 @@ public class DsMapScreen : IDsScreen, IDsActionBar, IDsHeaderTitle, IDsTabStrip,
     State _state = State.Idle;
     bool _stateApplied;
     bool _buttonsShown;
-    // The area's name, shown by the shell in the header.
+    // The area's name, shown by the shell in the header, and that of the picture drawn in the last frame.
     string _zoneName = "";
+    string _drawnName;
     // Marker mode: which pin is chosen, whether the bin is, and the types the
     // strip last offered (so a strip index maps back to a marker type).
     bool _markerMode, _erasing;
@@ -76,9 +77,8 @@ public class DsMapScreen : IDsScreen, IDsActionBar, IDsHeaderTitle, IDsTabStrip,
     DsZoomSlider _slider;
     Image _sliderTrack, _sliderThumb;
     bool _sliderGesture;
-    MapZone _zone = MapZone.NONE;
     float _nextSymbolHunt;
-    float _nextHeader;
+    float _nextSymbolCheck;
     readonly Action _toggleMode, _enterMarkers, _exitMarkers, _resetView;
 
 
@@ -205,7 +205,7 @@ public class DsMapScreen : IDsScreen, IDsActionBar, IDsHeaderTitle, IDsTabStrip,
     {
         _view.ResetPan();
         _view.StopMotion();
-        _nextHeader = 0f;
+        _nextSymbolCheck = 0f;
     }
 
     public void OnHide()
@@ -267,7 +267,8 @@ public class DsMapScreen : IDsScreen, IDsActionBar, IDsHeaderTitle, IDsTabStrip,
         }
 
         Apply(want, force: false);
-        RefreshText();
+        FollowPicture();
+        RefreshSymbol();
         PaintSlider();
     }
 
@@ -328,55 +329,31 @@ public class DsMapScreen : IDsScreen, IDsActionBar, IDsHeaderTitle, IDsTabStrip,
             _raw.texture = _view.Texture;
     }
 
-    void RefreshText()
+    /// <summary>
+    /// The name changes with the outline, not before it: after a door the old picture stays until the new
+    /// room's map is ready, while the game already names the new area (#222). What is drawn in one frame is
+    /// on the panel in the next.
+    /// </summary>
+    void FollowPicture()
     {
-        if (Time.unscaledTime < _nextHeader) return;
-        _nextHeader = Time.unscaledTime + 0.5f;
+        // Without a map there is no area to name, and the full map is not an area.
+        if (_state != State.Map || _view.Mode != DsMapView.Frame.Area) { _drawnName = null; _zoneName = ""; return; }
+        if (_drawnName != null) _zoneName = _drawnName;
+        if (!_view.Drawing) return;
 
-        if (_state == State.Idle)
-        {
-            // No zone to name, and the symbol says the rest.
-            _zoneName = "";
-            HuntSymbol();
-            return;
-        }
+        // TryOpenQuickMap hands back the name the game itself would print, including the per-zone
+        // NameOverride that lives on a private ZoneInfo and is unreachable from here. Fall back to the
+        // localisation sheet until the map has been opened once.
+        _drawnName = _view.ZoneName;
+        if (string.IsNullOrEmpty(_drawnName)) _drawnName = ZoneName(_view.CurrentZone);
+    }
 
-        if (_state == State.NoMap)
-        {
-            // Nothing to title. The name comes from TryOpenQuickMap, which
-            // refuses for a zone with no map, so anything shown here would be
-            // the PREVIOUS area's name -- which is worse than a blank, because
-            // it is confidently wrong about where you are.
-            _zoneName = "";
-            _zone = MapZone.NONE;
-            HuntSymbol();
-            return;
-        }
+    void RefreshSymbol()
+    {
+        if (Time.unscaledTime < _nextSymbolCheck) return;
+        _nextSymbolCheck = Time.unscaledTime + 0.5f;
 
-        // The full map is not an area, so it has no area name. Showing the zone
-        // Hornet happens to be standing in, over a view of the whole of
-        // Pharloom, labels the wrong thing.
-        if (_view.Mode == DsMapView.Frame.World)
-        {
-            _zoneName = "";
-            _zone = MapZone.NONE;      // force a refresh on the way back
-            return;
-        }
-
-        var zone = _view.CurrentZone;
-        if (zone != _zone || string.IsNullOrEmpty(_zoneName))
-        {
-            _zone = zone;
-            // TryOpenQuickMap hands back the name the game itself would print,
-            // including the per-zone NameOverride that lives on a private
-            // ZoneInfo and is unreachable from here. Fall back to the
-            // localisation sheet until the map has been opened once.
-            string named = _view.ZoneName;
-            if (string.IsNullOrEmpty(named)) named = ZoneName(zone);
-            _zoneName = named;
-        }
-
-        if (_state == State.NoMap) HuntSymbol();
+        if (_state != State.Map) HuntSymbol();
     }
 
     /// <summary>

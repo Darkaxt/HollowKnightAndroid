@@ -820,6 +820,9 @@ public partial class DsMapView
     /// </summary>
     public string ZoneName { get { return _zoneName; } }
 
+    /// <summary>The map is drawn anew this frame. Otherwise the texture keeps the picture it has.</summary>
+    public bool Drawing { get { return _rooms != null && _rooms.enabled; } }
+
     string _zoneName;
 
     /// <summary>
