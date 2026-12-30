@@ -351,6 +351,7 @@ namespace DualSouls.Voices
             SceneManager.activeSceneChanged -= SceneChanged;
             End();
             _runtime.Undo();
+            GiveSoundBack();
             foreach (AssetBundle bundle in _bundles)
                 if (bundle != null) bundle.Unload(true);
             _bundles.Clear();
@@ -569,6 +570,7 @@ namespace DualSouls.Voices
             bool hold = _appPaused || AudioListener.pause || GamePaused();
             _lineElapsed += _clock.Advance(Time.unscaledDeltaTime, hold);
             _reading.Hold(ContinueHeld());
+            DampenGame();
             if (!_started) return;
             if (hold != _held)
             {
@@ -594,7 +596,8 @@ namespace DualSouls.Voices
             if (_game == null) _game = GameManager.instance;
             float master = _game != null && _game.gameSettings != null ? _game.gameSettings.masterVolume : VolumeSteps;
             int voice = _settings != null ? _settings.Volume : VoiceSettings.DefaultVolume;
-            return VoiceSettings.EffectiveVolume(voice, master);
+            // While the game is lowered the source does not follow the listener by itself.
+            return VoiceSettings.EffectiveVolume(voice, master) * (_lowered ? _listenerVolume : 1f);
         }
 
         // ── Room sound ─────────────────────────────────────────────────────
@@ -826,6 +829,8 @@ namespace DualSouls.Voices
                 .Append(" heldBack=").Append(v._runtime.Mute.HeldBackCount)
                 .Append(" skippedFsm=").Append(v._runtime.SkippedFsmSummary)
                 .Append(" sceneSkipped=").Append(v._scenePatcher != null ? v._scenePatcher.SkippedSummary : "none")
+                .Append(" heard=").Append(v.LineHeard).Append(" locked=").Append(PageLocked)
+                .Append(" dampened=").Append(v.DescribeDampen())
                 .Append(" dream=").Append(VoiceDreamNail.Report)
                 .Append(" menus=").Append(VoiceMenusHost.ReportSummary)
                 .Append(" start=").Append((v._startSeconds * 1000f).ToString("0")).Append("ms")
