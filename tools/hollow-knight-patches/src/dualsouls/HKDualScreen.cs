@@ -46,6 +46,7 @@ public partial class HKDualScreen : MonoBehaviour
 
     Transform dlgBoxT; PlayMakerFSM dlgBoxFsm; bool loreDialogueOpen;   // B4/B5: DialogueManager/DialogueBox ("Box Open" FSM) -> route to bottom + hide companion while reading a lore tablet
     Transform dlgDreamT; PlayMakerFSM dlgDreamFsm; MeshRenderer dlgDreamMr;   // #246: DialogueManager "Box Open Dream" / "Box Dream" -> hide companion while a dream thought shows
+    Transform dlgYnT; PlayMakerFSM dlgYnFsm;                                  // #248: DialogueManager "Box Open YN" -> hide companion while a yes/no prompt shows
     Transform dlgNameT; int dlgNameOrigLayer = -1; Vector3 dlgNameOrigLocal; bool dlgNameRouted; float dlgNameHoldT = -1f; float dlgBoxDownT = -1f;   // fix#4(157-fb): the SPEAKER NAME plate follows the box to the bottom
     bool creditNow;                                     // fix#3(157-fb): attribution overlays the live companion
 
@@ -267,8 +268,9 @@ public partial class HKDualScreen : MonoBehaviour
     // FSM enters state "Box Up" while a line is displayed. That path does NOT drop the Hud Canvas alpha, so
     // the HUD-alpha sync (compHudSync) never caught it -> the bottom companion stayed up over the lore, and
     // the lore never moved to the bottom. Here: find that box once, and while it is UP route it to the
-    // bottom (promptCam) + set loreDialogueOpen so the companion hides. The Yes/No prompt uses a SEPARATE
-    // "Box Open YN" FSM, so bench/shop confirmations are untouched.
+    // bottom (promptCam) + set loreDialogueOpen so the companion hides. "Box Open Dream" (#246) and
+    // "Box Open YN" (#248) share DialogueManager and also hide the lower page while up; shop and
+    // inventory menus live outside DialogueManager and stay untouched.
     static bool IsBoxUp(PlayMakerFSM fsm)
     {
         if (fsm == null) return false;
@@ -291,6 +293,7 @@ public partial class HKDualScreen : MonoBehaviour
                     if (f == null) continue;
                     if (f.FsmName == "Box Open") { dlgBoxFsm = f; dlgBoxT = f.transform; }
                     else if (f.FsmName == "Box Open Dream") { dlgDreamFsm = f; dlgDreamT = f.transform; }
+                    else if (f.FsmName == "Box Open YN") { dlgYnFsm = f; dlgYnT = f.transform; }
                 }
                 var dreamBox = m.transform.Find("Box Dream");
                 if (dreamBox != null) dlgDreamMr = dreamBox.GetComponent<MeshRenderer>();
@@ -299,9 +302,16 @@ public partial class HKDualScreen : MonoBehaviour
         if (dlgBoxFsm == null || dlgBoxT == null) return;
         bool up = IsBoxUp(dlgBoxFsm);
         bool dreamUp = IsBoxUp(dlgDreamFsm) || (dlgDreamMr != null && dlgDreamMr.enabled && dlgDreamMr.gameObject.activeInHierarchy);
+        bool ynUp = IsBoxUp(dlgYnFsm);
         if (dreamUp)
         {
             if (dlgDreamT != null && dlgDreamT.gameObject.layer != tutLayer) RouteToLayer(dlgDreamT, tutLayer);
+            if (dlgBoxT.gameObject.layer != tutLayer) RouteToLayer(dlgBoxT, tutLayer);
+            loreDialogueOpen = true;
+        }
+        if (ynUp)
+        {
+            if (dlgYnT != null && dlgYnT.gameObject.layer != tutLayer) RouteToLayer(dlgYnT, tutLayer);
             if (dlgBoxT.gameObject.layer != tutLayer) RouteToLayer(dlgBoxT, tutLayer);
             loreDialogueOpen = true;
         }
