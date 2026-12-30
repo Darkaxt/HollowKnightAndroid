@@ -32,15 +32,18 @@ public sealed class PlayerData
     }
 }
 
+// The tool slots share the hook; they are not held here.
+internal static class SilksongExtraSlots
+{
+    public static void BeforeAuthoritativeBoolSet(string boolName) { }
+}
+
 internal static partial class SilksongAutoMap
 {
     static PlayerData owner;
     static readonly HashSet<string> mappedScenesOwned = new(StringComparer.Ordinal);
     static readonly List<string> mappedScenesUnderAuthoritativeUpdate = new();
     static readonly Dictionary<string, bool> mapFlagsOwned = new(StringComparer.Ordinal);
-    // The tool slots share the hook; they are not held here.
-    static readonly bool extraSlotsCaptured = false;
-    static bool extraBlueBaseline, extraYellowBaseline;
     public static void Tick(GameManager game, PlayerData player, bool enabled)
     {
         if (!ReferenceEquals(owner, player)) { RestoreMap(owner); owner = player; }
