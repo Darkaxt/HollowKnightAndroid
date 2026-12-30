@@ -23,6 +23,8 @@ namespace DualSouls.Voices
         public const string OpeningSceneName = "Opening_Sequence";
         public const string OpeningPoemRecording = "RANDOM_POEM_STUFF_0";
         public const float OpeningPoemDelaySeconds = 1.164f;
+        /// <summary>How long the opening waits, after the poem's moment, for a poem that has not started.</summary>
+        public const float OpeningPoemWaitSeconds = 2f;
 
         public const string ElderbugIntroKey = "ELDERBUG_INTRO_MAIN";
         public const string ElderbugIntroAltKey = "ELDERBUG_INTRO_MAIN_ALT";
@@ -41,6 +43,8 @@ namespace DualSouls.Voices
 
         bool _openingPending;
         bool _openingPlaying;
+        bool _openingHeard;
+        float _openingDeadline;
         bool _openingSkipped;
         int _openingGeneration;
         bool _elderbugAltIntro;
@@ -48,6 +52,7 @@ namespace DualSouls.Voices
         bool _kingsoulPickupPending;
 
         public bool OpeningPending { get { return _openingPending; } }
+        /// <summary>The poem's moment has come and the opening still waits for it: it may start or be heard.</summary>
         public bool OpeningPlaying { get { return _openingPlaying; } }
         public bool ElderbugAltIntro { get { return _elderbugAltIntro; } }
 
@@ -70,11 +75,12 @@ namespace DualSouls.Voices
             _openingGeneration++;
             _openingPending = true;
             _openingPlaying = false;
+            _openingHeard = false;
             _openingSkipped = false;
             return _openingGeneration;
         }
 
-        public bool OnOpeningDelayElapsed(int generation, string sceneName)
+        public bool OnOpeningDelayElapsed(int generation, string sceneName, float nowSeconds)
         {
             if (generation != _openingGeneration || !_openingPending || _openingSkipped ||
                 !string.Equals(sceneName, OpeningSceneName, StringComparison.Ordinal))
@@ -83,6 +89,7 @@ namespace DualSouls.Voices
             }
             _openingPending = false;
             _openingPlaying = true;
+            _openingDeadline = nowSeconds + OpeningPoemWaitSeconds;
             return true;
         }
 
@@ -94,7 +101,11 @@ namespace DualSouls.Voices
             return false;
         }
 
-        public bool ShouldHoldChainSequence(bool voiceStillPlaying)
+        /// <summary>
+        /// poemHeard: the poem has started and not ended, also while it is paused. A poem that is
+        /// still being read does not count: its load may be waiting for the opening to go on.
+        /// </summary>
+        public bool ShouldHoldChainSequence(bool poemHeard, float nowSeconds)
         {
             if (_openingSkipped)
             {
@@ -104,10 +115,21 @@ namespace DualSouls.Voices
             if (_openingPending) return true;
             if (_openingPlaying)
             {
-                if (voiceStillPlaying) return true;
+                if (poemHeard)
+                {
+                    _openingHeard = true;
+                    return true;
+                }
+                if (!_openingHeard && nowSeconds < _openingDeadline) return true;
                 _openingPlaying = false;
             }
             return false;
+        }
+
+        /// <summary>The poem of this opening ended or was replaced. A newer opening is left alone.</summary>
+        public void CancelOpening(int generation)
+        {
+            if (generation == _openingGeneration) CancelOpening();
         }
 
         public void CancelOpening()

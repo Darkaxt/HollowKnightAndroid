@@ -56,6 +56,7 @@ namespace DualSouls.Voices
         int _lastLogicalPage = -1;
         bool _paleCourtSheoPending;
         int _request;
+        int _opening; // the opening whose poem the line is, or 0
         bool _started, _held, _appPaused;
         VoiceEffect _effect = VoiceEffect.None;
         VoiceReverb _from, _now, _to;
@@ -101,9 +102,6 @@ namespace DualSouls.Voices
             _current._settings.PageOpened = true;
             _current._settings.Save();
         }
-
-        /// <summary>A line is being read or heard, or waits for the game to go on.</summary>
-        public static bool IsPlaying { get { return _current != null && _current._wanted != null; } }
 
         public static void EnsureStarted()
         {
@@ -217,7 +215,8 @@ namespace DualSouls.Voices
                 _current._lastLogicalPage = -1;
                 _current._runtime.Mute.ClearHeldBack();
                 _current._runtime.UnmuteTrackedSources();
-                Stop();
+                // A dialogue box also hides its text when it starts; the poem is not its page.
+                if (_current._opening == 0) Stop();
             }
             catch (Exception e) { HookFailed(e); }
         }
@@ -328,19 +327,29 @@ namespace DualSouls.Voices
             if (_current == null) return;
             try
             {
+                HollowKnightVoices v = _current;
                 string scene = SceneManager.GetActiveScene().name;
-                int gen = _current._scenes.OnOpeningBegin(scene);
-                if (gen > 0) _current.StartCoroutine(_current.PlayOpeningPoemDelayed(gen));
+                int opening = v._scenes.OnOpeningBegin(scene);
+                if (opening == 0) return;
+                // Right after this call the game queues scenes it holds back, and Unity finishes loads in
+                // order. The poem has to be asked for now; one asked for later comes after the opening.
+                Recording poem;
+                if (!v._recordings.TryGetValue(VoiceScenes.OpeningPoemRecording, out poem))
+                {
+                    v._scenes.CancelOpening(opening);
+                    return;
+                }
+                v.Begin(VoiceScenes.OpeningPoemRecording, poem, VoiceRooms.ForScene(scene), 0f, opening);
+                v.StartCoroutine(v.WaitForPoemMoment(opening));
             }
             catch (Exception e) { HookFailed(e); }
         }
 
-        IEnumerator PlayOpeningPoemDelayed(int generation)
+        IEnumerator WaitForPoemMoment(int opening)
         {
             yield return new WaitForSeconds(VoiceScenes.OpeningPoemDelaySeconds);
             string scene = SceneManager.GetActiveScene().name;
-            if (_scenes.OnOpeningDelayElapsed(generation, scene))
-                Play(VoiceScenes.OpeningPoemRecording, VoiceRooms.ForScene(scene), 0f);
+            if (!_scenes.OnOpeningDelayElapsed(opening, scene, Time.unscaledTime)) _scenes.CancelOpening(opening);
         }
 
         internal static bool OpeningSequenceSkipping()
@@ -353,7 +362,11 @@ namespace DualSouls.Voices
         internal static bool HoldChainSequence()
         {
             if (_current == null) return false;
-            try { return _current._scenes.ShouldHoldChainSequence(IsPlaying); }
+            try
+            {
+                bool poemHeard = _current._started && _current._opening != 0;
+                return _current._scenes.ShouldHoldChainSequence(poemHeard, Time.unscaledTime);
+            }
             catch (Exception e) { HookFailed(e); return false; }
         }
 
@@ -420,16 +433,17 @@ namespace DualSouls.Voices
 
         // ── One line ───────────────────────────────────────────────────────
 
-        void Begin(string name, Recording recording, VoiceEffect effect, float trim)
+        void Begin(string name, Recording recording, VoiceEffect effect, float trim, int opening = 0)
         {
             End();
             _wanted = name;
+            _opening = opening;
             _voicePeak = _outputPeak = 0f;
             SetEffect(effect);
-            StartCoroutine(ReadAndPlay(++_request, recording, trim));
+            StartCoroutine(ReadAndPlay(++_request, recording, trim, opening));
         }
 
-        IEnumerator ReadAndPlay(int request, Recording recording, float trim)
+        IEnumerator ReadAndPlay(int request, Recording recording, float trim, int opening)
         {
             float began = Time.realtimeSinceStartup;
             AssetBundleRequest load = recording.Bundle.LoadAssetAsync<AudioClip>(recording.Asset);
@@ -439,6 +453,12 @@ namespace DualSouls.Voices
             {
                 if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
                 while (clip.loadState == AudioDataLoadState.Loading && request == _request) yield return null;
+            }
+            if (opening != 0)
+            {
+                while (request == _request && _scenes.OpeningPending) yield return null;
+                // The opening went on without the poem: too late to say it.
+                if (request == _request && !_scenes.OpeningPlaying) End();
             }
             if (request != _request)
             {
@@ -450,7 +470,7 @@ namespace DualSouls.Voices
             {
                 Debug.LogError("[HK voices] cannot read the recording " + _wanted);
                 if (clip != null) Resources.UnloadAsset(clip);
-                _wanted = null;
+                End();
                 yield break;
             }
             _clip = clip;
@@ -475,6 +495,8 @@ namespace DualSouls.Voices
         {
             _request++;
             _wanted = null;
+            if (_opening != 0) _scenes.CancelOpening(_opening);
+            _opening = 0;
             _started = _held = false;
             if (_source != null)
             {
