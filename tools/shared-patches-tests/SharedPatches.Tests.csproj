@@ -44,6 +44,7 @@
     <Content Include="../silksong-patches/src/dualscreen/DsMapView.cs" Link="source-contracts/DsMapView.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/dualscreen/DsPresentation.cs" Link="source-contracts/DsPresentation.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/lower/HkMapScreen.cs" Link="source-contracts/HkMapScreen.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../hollow-knight-patches/src/lower/HkMapView.cs" Link="source-contracts/HkMapView.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/lower/HkCharmsScreen.cs" Link="source-contracts/HkCharmsScreen.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/mods/HollowKnightCheats.cs" Link="source-contracts/HollowKnightCheats.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/mods/HollowKnightExtraCheats.cs" Link="source-contracts/HollowKnightExtraCheats.cs" CopyToOutputDirectory="PreserveNewest" />

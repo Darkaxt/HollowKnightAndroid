@@ -38,6 +38,16 @@ public sealed class HkShellPolicyTests
         Assert.Equal(-1.5f, cy, 3); // view spans -3.5..0.5: the HUD's top edge is the view's top edge
     }
 
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]   // #266: a white box
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    public void The_map_surface_never_shows_without_its_texture(bool wanted, bool texture, bool shown)
+    {
+        Assert.Equal(shown, HkShellPolicy.MapPicture(wanted, texture));
+    }
+
     [Fact]
     public void Hud_band_converts_header_space_to_bottom_panel_pixels()
     {

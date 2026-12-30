@@ -129,7 +129,7 @@ namespace HollowKnightPatches.Lower
         {
             if (_view == null) return;
             _view.Show();
-            _raw.texture = _view.Texture;
+            ShowPicture();
             _drawnZone = null;
             _nextSymbolCheck = 0f;
         }
@@ -139,8 +139,8 @@ namespace HollowKnightPatches.Lower
             _markerMode = false;
             _sliderGesture = false;
             if (_slider != null) _slider.Release();
+            // The picture stays: at a change of room the page is still on screen while it fades.
             if (_view != null) _view.Hide();
-            if (_raw != null) _raw.texture = null;
         }
 
         public void SuspendPresentation()
@@ -202,15 +202,25 @@ namespace HollowKnightPatches.Lower
 
         void Apply(State s, bool force)
         {
-            // Re-read every tick: the RenderTexture is released on OnHide and
-            // recreated on OnShow, so the handle can change.
-            if (_raw != null && _view != null && _raw.texture != _view.Texture) _raw.texture = _view.Texture;
             _buttonsShown = s == State.Map || (s == State.NoMap && _view != null && _view.HasAnyMap);
-            if (!force && s == _state && _stateApplied) return;
+            bool changed = force || s != _state || !_stateApplied;
             _state = s;
+            ShowPicture();
+            if (!changed) return;
             _stateApplied = true;
-            DsWidgets.SetActive(_raw, s == State.Map);
             DsWidgets.SetActive(_noMapBox, s != State.Map);
+        }
+
+        /// <summary>
+        /// Every tick, as the view can make its texture anew. An image without one is a white box, so it is
+        /// shown only with its picture (#266).
+        /// </summary>
+        void ShowPicture()
+        {
+            if (_raw == null) return;
+            Texture picture = _view != null ? _view.Texture : null;
+            if (_raw.texture != picture) _raw.texture = picture;
+            DsWidgets.SetActive(_raw, HkShellPolicy.MapPicture(_state == State.Map, picture != null));
         }
 
         /// <summary>

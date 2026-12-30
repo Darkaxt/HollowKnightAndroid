@@ -333,6 +333,19 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
+    public void TheHollowKnightMapFadesOutWithItsPicture()
+    {
+        // #266: a change of room hides the page while it is still seen.
+        string screen = Source("HkMapScreen.cs"), view = Source("HkMapView.cs");
+        Assert.DoesNotContain("_raw.texture = null", screen, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(screen, @"SetActive\(_raw,"));
+        int start = view.IndexOf("public void Hide()", StringComparison.Ordinal);
+        string hide = view.Substring(start, view.IndexOf("public void Dispose()", start, StringComparison.Ordinal) - start);
+        Assert.DoesNotContain("ReleaseTexture", hide, StringComparison.Ordinal);
+        Assert.Contains("_cam.enabled = false;", hide, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void DualScreenIsOnInBothGamesWithoutTheSetting()
     {
         // #200: the launcher starts the game even when it could not write the settings; its own default is on.

@@ -247,11 +247,17 @@ namespace HollowKnightPatches.Lower
                 _rt.antiAliasing = 1;
             }
             _rt.Create();
+            ClearPicture();
+            if (_cam != null) _cam.targetTexture = _rt;
+        }
+
+        void ClearPicture()
+        {
+            if (_rt == null || !_rt.IsCreated()) return;
             var prev = RenderTexture.active;
             RenderTexture.active = _rt;
             GL.Clear(true, true, DsTheme.Ground);
             RenderTexture.active = prev;
-            if (_cam != null) _cam.targetTexture = _rt;
             _forceFrames = Mathf.Max(_forceFrames, 1);
         }
 
@@ -291,6 +297,7 @@ namespace HollowKnightPatches.Lower
             _forceFrames = Mathf.Max(_forceFrames, 1);
         }
 
+        /// <summary>Stops the view. The texture keeps its picture, as on Silksong: the page may still be fading out.</summary>
         public void Hide()
         {
             _presenting = false;
@@ -300,7 +307,7 @@ namespace HollowKnightPatches.Lower
                 _stowStamp = ContentStamp();
                 if (_clone.activeSelf) _clone.SetActive(false);
             }
-            ReleaseTexture();
+            if (_cam != null) _cam.enabled = false;
         }
 
         public void Dispose()
@@ -323,6 +330,7 @@ namespace HollowKnightPatches.Lower
             _clone = null; _map = null; _realMap = null; _source = null;
             _compassRsFor = null; _compassRs = null; _compassAlphaApplied = -1f;
             _contentVisible = false; _areaBValid = false; _fallbackValid = false; _areaBFor = null;
+            ClearPicture();   // it was of another save
         }
 
         // ── clone ───────────────────────────────────────────────────────────
