@@ -123,7 +123,7 @@ class AchievementRuns(
                 withContext(Dispatchers.IO) { files.awards().settle() }
                 showNotice()
                 // With the switch off there is no connection that the player did not ask for.
-                if (account !is CloudAccount.Steam || !settings.sendAchievements) return@launch
+                if (account !is CloudAccount.Steam || !settings.sendsAchievements(account.key(activity))) return@launch
                 if (played) askAboutSaves()
                 // Opening the launcher often leads straight into the game.
                 if (!played) delay(3_000)
@@ -131,7 +131,7 @@ class AchievementRuns(
                 if (!played && tried != null && SystemClock.elapsedRealtime() - tried < RETRY) return@launch
                 val whose = withContext(Dispatchers.IO) { files.state.change { label(account.key(activity)) } }
                 waiting = withContext(Dispatchers.IO) { files.awards().ready(whose).isNotEmpty() }
-                if (!withContext(Dispatchers.IO) { files.due(whose, settings.sendAchievements, waiting) }) return@launch
+                if (!withContext(Dispatchers.IO) { files.due(whose, settings.sendsAchievements(account.key(activity)), waiting) }) return@launch
                 lastTry[profile.id] = SystemClock.elapsedRealtime()
                 var outcome = look(account, whose, send = true) ?: return@launch
                 if (outcome.result == AchievementSync.Result.EMPTY && played && emptyIsRight(whose)) {
@@ -191,6 +191,7 @@ class AchievementRuns(
     /** Null when another look is under way. */
     private suspend fun look(account: CloudAccount.Steam, label: String, send: Boolean): AchievementSync.Outcome? {
         if (!running.tryLock()) return null
+        val key = account.key(activity)
         try {
             return runInterruptible(Dispatchers.IO) {
                 val wasOwned = !files.state.read().account(label).notOwned
@@ -199,8 +200,8 @@ class AchievementRuns(
                     awards = files.awards(),
                     state = files.state,
                     open = { SteamAchievements(account.credentials, profile.steamAppId) },
-                    maySend = { settings.sendAchievements && CloudAccount.current(activity) == account },
-                    stopSending = { settings.sendAchievements = false },
+                    maySend = { settings.sendsAchievements(key) && CloudAccount.current(activity) == account },
+                    stopSending = { settings.sendAchievements(key, false) },
                     log = LauncherLog::log,
                 ).run(send)
                 val notice = when (outcome.result) {

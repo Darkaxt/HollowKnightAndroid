@@ -194,19 +194,20 @@ class SettingsActivity : Activity() {
 
     private fun bindAchievements() {
         val account = CloudAccount.current(this) as? CloudAccount.Steam ?: return
+        val key = account.key(this)
         val profile = buildPaths.profile
         findViewById<View>(R.id.group_achievements).visibility = View.VISIBLE
         val send = findViewById<Switch>(R.id.sw_send_achievements)
-        send.isChecked = settings.sendAchievements
+        send.isChecked = settings.sendsAchievements(key)
         send.setOnCheckedChangeListener { _, checked ->
-            settings.sendAchievements = checked
+            settings.sendAchievements(key, checked)
             if (checked) AchievementRuns.turnedOn(this)
             LauncherLog.log("Settings: send achievements to Steam → $checked")
         }
         val runs = AchievementRuns(this, profile, settings, achievementScope)
         findViewById<Button>(R.id.btn_check_achievements).setOnClickListener {
             // A lost bit switches the sending off.
-            runs.check(account) { send.isChecked = settings.sendAchievements }
+            runs.check(account) { send.isChecked = settings.sendsAchievements(key) }
         }
     }
 

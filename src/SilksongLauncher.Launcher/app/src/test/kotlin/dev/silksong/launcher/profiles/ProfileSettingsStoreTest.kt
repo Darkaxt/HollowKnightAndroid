@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import dev.silksong.launcher.AchievementRuns
 import dev.silksong.launcher.BuildReset
+import dev.silksong.launcher.CloudAccount
 import dev.silksong.launcher.SettingsStore
+import dev.silksong.launcher.TokenStore
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -50,6 +52,26 @@ class ProfileSettingsStoreTest {
         assertFalse(silksong.autoPull)
         assertEquals(SettingsStore.PerfOverlayMode.OFF, silksong.perfOverlayMode)
         assertTrue(silksong.directPresent)
+    }
+
+    @Test
+    fun `sending achievements belongs to one steam account in one game`() {
+        fun key(name: String) = CloudAccount.Steam(TokenStore.Credentials(name, "token of $name")).key(context)
+        for (profile in GameProfiles.all) {
+            SettingsStore(context, profile).sendAchievements(key("first"), true)
+
+            val later = SettingsStore(context, profile)
+            assertTrue(later.sendsAchievements(key("first")))
+            assertFalse(later.sendsAchievements(key("second")))
+            for (other in GameProfiles.all - profile) {
+                assertFalse(SettingsStore(context, other).sendsAchievements(key("first")))
+            }
+
+            later.sendAchievements(key("second"), false)
+            assertTrue(later.sendsAchievements(key("first")))
+            later.sendAchievements(key("first"), false)
+            assertFalse(later.sendsAchievements(key("first")))
+        }
     }
 
     @Test

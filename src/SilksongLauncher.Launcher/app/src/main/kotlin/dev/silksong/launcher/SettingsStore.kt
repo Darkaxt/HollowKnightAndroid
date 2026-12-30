@@ -46,10 +46,15 @@ class SettingsStore(
         get() = prefs.getBoolean(KEY_AUTO_PUSH, false)
         set(value) { prefs.edit().putBoolean(KEY_AUTO_PUSH, value).apply() }
 
-    /** Only with a Steam sign-in, and only for the launcher. */
-    var sendAchievements: Boolean
-        get() = prefs.getBoolean(KEY_SEND_ACHIEVEMENTS, false)
-        set(value) { prefs.edit().putBoolean(KEY_SEND_ACHIEVEMENTS, value).apply() }
+    /**
+     * Only for the launcher. The choice is the Steam account's ([account] is CloudAccount.key): another one that signs
+     * in later has not agreed to anything.
+     */
+    fun sendsAchievements(account: String): Boolean = prefs.getBoolean("$KEY_SEND_ACHIEVEMENTS.$account", false)
+
+    fun sendAchievements(account: String, on: Boolean) {
+        prefs.edit().putBoolean("$KEY_SEND_ACHIEVEMENTS.$account", on).apply()
+    }
 
     enum class PerfOverlayMode { OFF, MINIMAL, DETAILED }
 
