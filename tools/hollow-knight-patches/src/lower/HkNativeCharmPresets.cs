@@ -146,21 +146,23 @@ namespace HollowKnightPatches.Lower
                               string name, int step, params string[] events)
         {
             var s = AddState(fsm, name);
-            SetActions(s, new FsmStateAction[] { Clone(boundTest), Clone(benchTest), Clone(sound), new DsInvoke { Method = () => Step(step) } });
+            SetActions(s, new FsmStateAction[] { Clone(boundTest), Clone(benchTest), Clone(sound), new DsInvoke { Method = () => { string said; Step(step, out said); } } });
             foreach (string e in events) AddTransition(fsm, idle, e, s.Name);
             AddTransition(fsm, s, "NOT BENCH", bench.Name);
             AddTransition(fsm, s, "CHARM BOUND", bound.Name);
             AddTransition(fsm, s, FsmEvent.Finished.Name, idle.Name);
         }
 
-        static void Step(int step)
+        static bool Step(int step, out string result)
         {
             int from = HkCharmPresets.Active;
             int to = (from - 1 + step + HkCharmPresets.Count) % HkCharmPresets.Count + 1;
-            string result = HkCharmPresets.SwitchTo(to);
+            bool switched;
+            result = HkCharmPresets.SwitchTo(to, out switched);
             Debug.Log("[HkPresets] " + result);
             ShowActive();
             UpdateCharmUI();
+            return switched;
         }
 
         /// <summary>QA: the selector's state; "set x y" moves it.</summary>
@@ -178,7 +180,8 @@ namespace HollowKnightPatches.Lower
             {
                 int s;
                 if (!int.TryParse(a[2], out s)) return "error preset step <+1|-1>";
-                Step(s);
+                string said = HkCharmPresets.PaneBlockReason(PlayerData.instance);
+                if (said != null || !Step(s, out said)) return "error " + said;
             }
             if (a.Length >= 2 && a[1] == "tree" && _pane != null)
             {

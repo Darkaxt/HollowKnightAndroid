@@ -475,6 +475,12 @@ public sealed class SaveMarksTests : IDisposable
     [InlineData("PRESET load 1", true, "error Preset 1 could not be loaded", "marked")]
     [InlineData("preset load 1", false, "error Preset 1 is empty", "clean")]
     [InlineData("preset load 1", false, "error Rest at a bench", "clean")]
+    [InlineData("preset step 1", true, "preset built=True active=2", "marked")]
+    [InlineData("preset step -1", true, "error Preset 3 could not be loaded", "marked")]
+    [InlineData("preset step 1", false, "error Rest at a bench", "clean")]
+    [InlineData("preset step 1", false, "preset built=True active=2", "clean")]   // never used before: a copy of what is worn
+    [InlineData("preset pos 1 2", false, "preset built=True active=1", "clean")]
+    [InlineData("preset tree", false, "tree of Tools", "clean")]
     [InlineData("preset save 1", false, "ok Preset 1 saved (3 tools)", "clean")]
     [InlineData("preset", false, "preset built=True active=1", "clean")]
     public void A_preset_loaded_by_command_marks_once_it_changes_the_equipment(string line, bool begins, string reply, string expected)
@@ -498,6 +504,8 @@ public sealed class SaveMarksTests : IDisposable
         _slot = 1;
         SaveMarks.EquipmentChanges();
         SaveMarks.RunCommand("preset load 1", _ => "error Preset 1 is empty");
+        SaveMarks.EquipmentChanges();
+        SaveMarks.RunCommand("preset step 1", _ => "error Rest at a bench");
         SaveMarks.EquipmentChanges();
         Assert.Throws<IOException>(() => SaveMarks.RunCommand("preset load 1", _ => throw new IOException("unreadable")));
         SaveMarks.EquipmentChanges();
