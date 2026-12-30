@@ -369,6 +369,7 @@ namespace DualSouls.Mods.Silksong
             MethodInfo load = typeof(GameManager).GetMethod("SetLoadedGameData", BindingFlags.Instance | BindingFlags.NonPublic,
                 null, new[] { typeof(SaveGameData), typeof(int) }, null);
             if (load == null) throw new MissingMethodException("GameManager.SetLoadedGameData(SaveGameData,int)");
+            EndPause(game);
             stateTransferPreparation?.Invoke();
             // Before the first change: a load that fails from here on has still used the tool.
             DualSouls.Saves.SaveMarks.ToolUsed("load_from_slot");
@@ -399,6 +400,7 @@ namespace DualSouls.Mods.Silksong
         public static void Transport(string scene, Vector3 position, Action<string> completed)
         {
             GameManager game = RequireGame();
+            EndPause(game);
             game.BeginSceneTransition(new StateSceneLoadInfo
             {
                 SceneName = scene,
@@ -846,9 +848,10 @@ namespace DualSouls.Mods.Silksong
             if (result.Count > MaximumBenches) result.RemoveRange(MaximumBenches, result.Count - MaximumBenches);
             return result;
         }
-        // The list opens from the pause menu, and Silksong's respawn does not end a pause as Hollow Knight's
-        // does: the game stood still on arrival (#215). The first step of the toggle ends it at once.
-        static void EndPause(GameManager game)
+        // For every journey the pause menu can start: Silksong's scene change does not end a pause, so the game
+        // stood still on arrival (#215). The first step of the toggle ends it at once. Called before the first
+        // change, so that a refusal leaves everything as it was.
+        internal static void EndPause(GameManager game)
         {
             if (game.GameState != GameState.PAUSED) return;
             game.StartCoroutine(game.PauseGameToggle(false));

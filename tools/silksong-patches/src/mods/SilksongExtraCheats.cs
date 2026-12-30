@@ -322,14 +322,17 @@ namespace DualSouls.Mods.Silksong
             var position = new Vector3(target.x, target.y, target.z);
             if (target.scene == game.sceneName)
             {
+                // Before she moves: the end of a pause puts her back where the pause found her.
+                SilksongGameplayFeatures.EndPause(game);
                 Arrive(position);
                 return Text("recalled to slot " + _recallSlot + " in this room");
             }
+            // First, as it can refuse: a refused journey must not leave an arrival waiting.
+            SilksongGameplayFeatures.Transport(target.scene, position, null);
             _arriveScene = target.scene;
             _arriveFrom = game.sceneName;
             _arrivePosition = position;
             _arriveDeadline = Time.realtimeSinceStartup + 30f;
-            SilksongGameplayFeatures.Transport(target.scene, position, null);
             return Text("recalling to slot " + _recallSlot + " in " + target.scene);
         }
 

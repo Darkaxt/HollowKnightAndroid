@@ -434,6 +434,8 @@ namespace NativeMenuFixture.PROFILE.Engine
         public static bool AtBench(PlayerData player) => player.atBench;
         public const int BenchType = 1;
         public static bool RespawnIsBenchHere(GameManager game, PlayerData player) => player.respawnType == BenchType;
+        public static bool PauseCannotEnd;
+        public static void EndPause(GameManager game) { if (PauseCannotEnd) throw new InvalidOperationException("pause refused"); }
         public static void RestoreAll() { }
         public static float FadeDelta() => Time.unscaledDeltaTime;
         public static void NoteEnemyHit(HealthManager target, HitInstance hit) { }

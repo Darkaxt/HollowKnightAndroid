@@ -170,7 +170,12 @@ public sealed class HollowKnightModsSourceContractTests
     {
         // #228: the hand-over was written once without anything that starts it.
         Assert.Contains("MenuTouchHandOver.Begin();", Source("ControllerRecovery.cs"), StringComparison.Ordinal);
-        Assert.Contains("GetField(MenuTouchGame.ControllerPressed,", Source("MenuTouchHandOver.cs"), StringComparison.Ordinal);
+        string handOver = Source("MenuTouchHandOver.cs");
+        Assert.Contains("GetField(MenuTouchGame.ControllerPressed,", handOver, StringComparison.Ordinal);
+        // After the event system's Update, or the game has not had its chance with the press yet.
+        Assert.Contains("void LateUpdate()", handOver, StringComparison.Ordinal);
+        foreach (string commands in new[] { "HKDualScreen.Commands.cs", "DualScreenV2.Commands.cs" })
+            Assert.Contains("case \"menutouch\": return DualSouls.Controllers.MenuTouchHandOver.Describe();", Source(commands), StringComparison.Ordinal);
         Assert.Contains("ControllerPressed = \"controllerPressed\";", Source("HkMenuTouch.cs"), StringComparison.Ordinal);
         Assert.Contains("ControllerPressed = \"_controllerPressed\";", Source("SsMenuTouch.cs"), StringComparison.Ordinal);
     }
@@ -201,10 +206,17 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
-    public void SilksongEndsThePauseBeforeABenchJourney()
+    public void BothGamesEndThePauseBeforeEveryJourneyFromTheMenu()
     {
         // #215: also before the save is marked, so that a refused journey changes nothing.
-        Assert.Matches(@"EndPause\(game\);\s+(//.*\s+)?DualSouls\.Saves\.SaveMarks\.ToolUsed\(""bench_teleport""\);", Source("SilksongGameplayFeatures.cs"));
+        foreach (string name in new[] { "HkStageHooks.cs", "SilksongGameplayFeatures.cs" })
+            Assert.Matches(@"EndPause\(game\);\s+(//.*\s+)?DualSouls\.Saves\.SaveMarks\.ToolUsed\(""bench_teleport""\);", Source(name));
+        foreach (string name in new[] { "HollowKnightGameplayFeatures.cs", "SilksongGameplayFeatures.cs" })
+        {
+            string features = Source(name);
+            Assert.Matches(@"EndPause\(game\);\s+stateTransferPreparation\?\.Invoke\(\);\s+(//.*\s+)?DualSouls\.Saves\.SaveMarks\.ToolUsed\(""load_from_slot""\);", features);
+            Assert.Matches(@"EndPause\(game\);\s+game\.BeginSceneTransition\(new StateSceneLoadInfo", features);
+        }
     }
 
     [Fact]

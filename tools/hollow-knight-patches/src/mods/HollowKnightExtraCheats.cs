@@ -344,14 +344,17 @@ namespace DualSouls.Mods.HollowKnight
             var position = new Vector3(target.x, target.y, target.z);
             if (target.scene == game.sceneName)
             {
+                // As in Silksong, where the end of a pause would put her back.
+                HollowKnightGameplayFeatures.EndPause(game);
                 Arrive(position);
                 return Text("recalled to slot " + _recallSlot + " in this room");
             }
+            // First, as it can refuse: a refused journey must not leave an arrival waiting.
+            HollowKnightGameplayFeatures.Transport(target.scene, position, null);
             _arriveScene = target.scene;
             _arriveFrom = game.sceneName;
             _arrivePosition = position;
             _arriveDeadline = Time.realtimeSinceStartup + 30f;
-            HollowKnightGameplayFeatures.Transport(target.scene, position, null);
             return Text("recalling to slot " + _recallSlot + " in " + target.scene);
         }
 

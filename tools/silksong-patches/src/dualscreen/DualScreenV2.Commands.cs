@@ -19,7 +19,7 @@ public partial class DualScreenV2
     const string CommandHelp =
         "help | report | state | assists | fonts | sprites [text] | gates <scene> | pdtests <scene> [text] | pd <field>... | " +
         "pause | mods | skins | skin <list|detail|row N|left N|right N|close> | tab <id> | companion <0|1|config> | " +
-        "mods-list | mod <id> <value> | preset [pos <x> <y>|step N|save N|load N|tree] | collect [why <scene>] | mapsetup | touch | " +
+        "mods-list | mod <id> <value> | preset [pos <x> <y>|step N|save N|load N|tree] | collect [why <scene>] | mapsetup | touch | menutouch | " +
         "pdset <field> <value> | pdlist <field> <value>... | crest [tools <type>|equip <slot> <tool>|unlock <tool>] | geo <amount> | shards <amount> | " +
         "delivery <list|give <name>|hit [masks]|break|state> | " +
         "die | hit <damage> [hp] [near] | hurt <n> | hazard | fly <x> <y> | dash [hit|state] | perform <on|off> | travel <scene> <gate> | " +
@@ -458,6 +458,7 @@ public partial class DualScreenV2
             case "load": return CommandLoad(a, gm);
             case "newgame": return CommandNewGame(a, gm);
             case "touch": return InventoryTouchInput.Describe() + "\n" + DsTouch.Describe();
+            case "menutouch": return DualSouls.Controllers.MenuTouchHandOver.Describe();
             case "quit-menu": return CommandQuitMenu(gm);
             case "fonts": return DsTheme.Report();
             case "sprites":
