@@ -585,7 +585,7 @@ internal static class Program
     static void SaveMarksBuiltin(bool silksong)
     {
         using var fixture = new Fixture();
-        if (silksong) PrepareSilksongGameplayFixture(fixture); else PrepareHollowKnightRequiredFixture(fixture);
+        if (silksong) SilksongGameplayFixture.Prepare(fixture); else PrepareHollowKnightRequiredFixture(fixture);
         AddSaveFixture(fixture, silksong);
         Builtin.Apply(fixture.Staged);
         var path = Path.Combine(fixture.Staged, "Assembly-CSharp.dll");
@@ -910,7 +910,7 @@ internal static class Program
     static void SilksongGameplayBuiltins(bool current)
     {
         using var fixture = new Fixture();
-        PrepareSilksongGameplayFixture(fixture, current);
+        SilksongGameplayFixture.Prepare(fixture, current);
 
         var notes = Builtin.Apply(fixture.Staged);
         True(notes.Any(n => n.Contains("Silksong gameplay hooks", StringComparison.Ordinal)),
@@ -1080,7 +1080,7 @@ internal static class Program
     static void SilksongPartialGameplayWeaveFailsClosed()
     {
         using var fixture = new Fixture();
-        PrepareSilksongGameplayFixture(fixture);
+        SilksongGameplayFixture.Prepare(fixture);
         Builtin.Apply(fixture.Staged);
         string path = Path.Combine(fixture.Staged, "Assembly-CSharp.dll");
         using (var game = AssemblyDefinition.ReadAssembly(path, new ReaderParameters { InMemory = true }))
@@ -1101,7 +1101,7 @@ internal static class Program
     static void SilksongMissingGameplaySignatureFailsClosed()
     {
         using var fixture = new Fixture();
-        PrepareSilksongGameplayFixture(fixture);
+        SilksongGameplayFixture.Prepare(fixture);
         string path = Path.Combine(fixture.Staged, "SilksongPatches.dll");
         using (var patches = AssemblyDefinition.ReadAssembly(path, new ReaderParameters { InMemory = true }))
         {
@@ -1132,7 +1132,7 @@ internal static class Program
     static void BuiltinUnwritableGame()
     {
         using var fixture = new Fixture();
-        PrepareSilksongGameplayFixture(fixture);
+        SilksongGameplayFixture.Prepare(fixture);
         var path = Path.Combine(fixture.Staged, "Assembly-CSharp.dll");
         File.SetAttributes(path, FileAttributes.ReadOnly);
         try
@@ -1148,7 +1148,7 @@ internal static class Program
     static void BuiltinNamesItsFailure()
     {
         using var fixture = new Fixture();
-        PrepareSilksongGameplayFixture(fixture);
+        SilksongGameplayFixture.Prepare(fixture);
         string path = Path.Combine(fixture.Staged, "Assembly-CSharp.dll");
         using (var game = AssemblyDefinition.ReadAssembly(path, new ReaderParameters { InMemory = true }))
         {
@@ -1160,324 +1160,6 @@ internal static class Program
         Equal(1, code, "a gameplay weave that does not fit ends with exit 1");
         Equal("mod-weaver misfit: Silksong gameplay target signature is missing or ambiguous: HeroController.TakeDamage",
             line, "the last line names the target");
-    }
-
-    static void PrepareSilksongGameplayFixture(Fixture fixture, bool current = false)
-    {
-        var game = fixture.Game.MainModule;
-        TypeDefinition Class(string name, string ns = "")
-        {
-            var type = new TypeDefinition(ns, name, TypeAttributes.Public, game.TypeSystem.Object);
-            game.Types.Add(type);
-            return type;
-        }
-        TypeDefinition Enum(string name, string ns = "")
-        {
-            var type = new TypeDefinition(ns, name,
-                TypeAttributes.Public | TypeAttributes.Sealed, game.ImportReference(typeof(Enum)));
-            game.Types.Add(type);
-            return type;
-        }
-        MethodDefinition Method(TypeDefinition type, string name, TypeReference returns, bool isStatic,
-            params (string Name, TypeReference Type)[] parameters)
-        {
-            var method = Fixture.Method(type, name, returns, isStatic);
-            foreach (var parameter in parameters) Fixture.Parameter(method, parameter.Name, parameter.Type);
-            return method;
-        }
-        void Ret(MethodDefinition method)
-        {
-            var il = method.Body.GetILProcessor();
-            if (method.ReturnType.MetadataType == MetadataType.Boolean ||
-                method.ReturnType.MetadataType == MetadataType.ValueType) il.Emit(OpCodes.Ldc_I4_0);
-            else if (method.ReturnType.MetadataType == MetadataType.Single) il.Emit(OpCodes.Ldc_R4, 1f);
-            else if (method.ReturnType.MetadataType != MetadataType.Void) il.Emit(OpCodes.Ldnull);
-            il.Emit(OpCodes.Ret);
-        }
-
-        var gameObject = Class("GameObject", "UnityEngine");
-        var collision = Enum("CollisionSide", "GlobalEnums");
-        var hazard = Enum("HazardType", "GlobalEnums");
-        var properties = Enum("DamagePropertyFlags", "GlobalEnums");
-        var currencyType = Enum("CurrencyType");
-        var hitResponder = Class("IHitResponder");
-        var hitResponse = new TypeDefinition("", "HitResponse",
-            TypeAttributes.NestedPublic | TypeAttributes.Sealed, game.ImportReference(typeof(Enum)));
-        hitResponder.NestedTypes.Add(hitResponse);
-        var hitInstance = new TypeDefinition("", "HitInstance",
-            TypeAttributes.Public | TypeAttributes.SequentialLayout | TypeAttributes.Sealed,
-            game.ImportReference(typeof(ValueType)));
-        game.Types.Add(hitInstance);
-        var player = Class("PlayerData");
-        var playerSilk = Fixture.Field(player, "silk", game.TypeSystem.Int32, isStatic: false);
-        var playerSilkParts = Fixture.Field(player, "silkParts", game.TypeSystem.Int32, isStatic: false);
-        var playerCtor = Method(player, ".ctor", game.TypeSystem.Void, false);
-        playerCtor.IsSpecialName = playerCtor.IsRuntimeSpecialName = true;
-        var playerCtorIl = playerCtor.Body.GetILProcessor();
-        playerCtorIl.Emit(OpCodes.Ldarg_0);
-        playerCtorIl.Emit(OpCodes.Call, game.ImportReference(typeof(object).GetConstructor(System.Type.EmptyTypes)!));
-        playerCtorIl.Emit(OpCodes.Ret);
-        Ret(Method(player, "SetBool", game.TypeSystem.Void, false,
-            ("boolName", game.TypeSystem.String), ("value", game.TypeSystem.Boolean)));
-        var addSilk = Method(player, "AddSilk", game.TypeSystem.Boolean, false,
-            ("amount", game.TypeSystem.Int32));
-        var addSilkIl = addSilk.Body.GetILProcessor();
-        var silkAdded = addSilkIl.Create(OpCodes.Ldc_I4_1);
-        addSilkIl.Emit(OpCodes.Ldarg_0);
-        addSilkIl.Emit(OpCodes.Dup);
-        addSilkIl.Emit(OpCodes.Ldfld, playerSilk);
-        addSilkIl.Emit(OpCodes.Ldarg_1);
-        addSilkIl.Emit(OpCodes.Add);
-        addSilkIl.Emit(OpCodes.Stfld, playerSilk);
-        addSilkIl.Emit(OpCodes.Ldarg_1);
-        addSilkIl.Emit(OpCodes.Ldc_I4_0);
-        addSilkIl.Emit(OpCodes.Bge, silkAdded);
-        addSilkIl.Emit(OpCodes.Newobj, game.ImportReference(
-            typeof(InvalidOperationException).GetConstructor(System.Type.EmptyTypes)!));
-        addSilkIl.Emit(OpCodes.Throw);
-        addSilkIl.Append(silkAdded);
-        addSilkIl.Emit(OpCodes.Ret);
-        var gameMap = Class("GameMap");
-        var updateMap = Method(gameMap, "UpdateGameMap", game.TypeSystem.Boolean, false);
-        var mapIl = updateMap.Body.GetILProcessor();
-        var mapped = mapIl.Create(OpCodes.Ldc_I4_1);
-        mapIl.Emit(OpCodes.Ldc_I4_0);
-        mapIl.Emit(OpCodes.Brtrue, mapped);
-        mapIl.Emit(OpCodes.Ldc_I4_0);
-        mapIl.Emit(OpCodes.Ret);
-        mapIl.Append(mapped);
-        mapIl.Emit(OpCodes.Ret);
-        var toolCrestsData = Class("ToolCrestsData");
-        var slotData = new TypeDefinition("", "SlotData",
-            TypeAttributes.NestedPublic | TypeAttributes.SequentialLayout | TypeAttributes.Sealed,
-            game.ImportReference(typeof(ValueType)));
-        toolCrestsData.NestedTypes.Add(slotData);
-        var crestSlot = Class("InventoryToolCrestSlot");
-        Ret(Method(crestSlot, "set_SaveData", game.TypeSystem.Void, false,
-            ("value", slotData)));
-        var deliveryItem = Class("DeliveryQuestItem");
-        Ret(Method(deliveryItem, "TakeHit", game.TypeSystem.Void, true, ("hits", game.TypeSystem.Int32)));
-        Ret(Method(deliveryItem, "BreakAll", game.TypeSystem.Void, true));
-        Ret(Method(deliveryItem, "BreakAllNoEffects", game.TypeSystem.Void, true));
-        var sceneData = Class("SceneData");
-        var saveGameData = Class("SaveGameData");
-        var saveCtor = Method(saveGameData, ".ctor", game.TypeSystem.Void, false,
-            ("playerData", player), ("sceneData", sceneData));
-        saveCtor.IsSpecialName = saveCtor.IsRuntimeSpecialName = true;
-        var saveCtorIl = saveCtor.Body.GetILProcessor();
-        saveCtorIl.Emit(OpCodes.Ldarg_0);
-        saveCtorIl.Emit(OpCodes.Call, game.ImportReference(typeof(object).GetConstructor(System.Type.EmptyTypes)!));
-        saveCtorIl.Emit(OpCodes.Ret);
-        var stateAction = Class("FsmStateAction", "HutongGames.PlayMaker");
-        var finish = Method(stateAction, "Finish", game.TypeSystem.Void, false);
-        Ret(finish);
-        var constantsValue = Class("GetConstantsValue");
-        constantsValue.BaseType = stateAction;
-        var constantsEnter = Method(constantsValue, "OnEnter", game.TypeSystem.Void, false);
-        var constantsIl = constantsEnter.Body.GetILProcessor();
-        constantsIl.Emit(OpCodes.Ldarg_0);
-        constantsIl.Emit(OpCodes.Call, finish);
-        constantsIl.Emit(OpCodes.Ret);
-        var fleaScore = Fixture.Field(player, "fleaScore", game.TypeSystem.Int32, isStatic: false);
-        foreach (var (getter, stock) in new[] {
-            ("get_FleaGamesIsJugglingChampion", 30), ("get_FleaGamesIsJugglingSethChampion", 55),
-            ("get_FleaGamesIsBouncingChampion", 42), ("get_FleaGamesIsBouncingSethChampion", 68),
-            ("get_FleaGamesIsDodgingChampion", 65), ("get_FleaGamesIsDodgingSethChampion", 90) })
-        {
-            var champion = Method(player, getter, game.TypeSystem.Boolean, false);
-            var championIl = champion.Body.GetILProcessor();
-            championIl.Emit(OpCodes.Ldarg_0);
-            championIl.Emit(OpCodes.Ldfld, fleaScore);
-            championIl.Emit(OpCodes.Ldc_I4_S, (sbyte)stock);
-            championIl.Emit(OpCodes.Cgt);
-            championIl.Emit(OpCodes.Ret);
-        }
-        var health = Class("HealthManager");
-        Ret(Method(health, "Hit", hitResponse, false, ("hit", hitInstance)));
-        var hero = Class("HeroController");
-        var heroPlayerData = Fixture.Field(hero, "playerData", player, isStatic: false);
-        var heroCtor = Method(hero, ".ctor", game.TypeSystem.Void, false,
-            ("player", player));
-        heroCtor.IsSpecialName = heroCtor.IsRuntimeSpecialName = true;
-        var heroCtorIl = heroCtor.Body.GetILProcessor();
-        heroCtorIl.Emit(OpCodes.Ldarg_0);
-        heroCtorIl.Emit(OpCodes.Call, game.ImportReference(typeof(object).GetConstructor(System.Type.EmptyTypes)!));
-        heroCtorIl.Emit(OpCodes.Ldarg_0);
-        heroCtorIl.Emit(OpCodes.Ldarg_1);
-        heroCtorIl.Emit(OpCodes.Stfld, heroPlayerData);
-        heroCtorIl.Emit(OpCodes.Ret);
-        // "current" is the shape of 1.1.33502; the default is 1.0.29980.
-        var deathTypes = new TypeDefinition("", "DeathTypes",
-            TypeAttributes.NestedPrivate | TypeAttributes.Sealed, game.ImportReference(typeof(Enum)));
-        if (current) hero.NestedTypes.Add(deathTypes);
-        var takeDamage = Method(hero, "TakeDamage", game.TypeSystem.Void, false,
-            ("source", gameObject), ("side", collision), ("amount", game.TypeSystem.Int32),
-            ("hazard", hazard), ("properties", properties));
-        if (current) Fixture.Parameter(takeDamage, "playWoundAudio", game.TypeSystem.Boolean);
-        Ret(takeDamage);
-        Ret(Method(hero, "Die", game.ImportReference(typeof(System.Collections.IEnumerator)), false,
-            ("nonLethal", game.TypeSystem.Boolean),
-            current ? ("deathTypes", deathTypes) : ("frostDeath", game.TypeSystem.Boolean)));
-        var addSilkParts = Method(hero, "AddSilkParts", game.TypeSystem.Void, false,
-            ("amount", game.TypeSystem.Int32));
-        var partsIl = addSilkParts.Body.GetILProcessor();
-        var mutateParts = partsIl.Create(OpCodes.Ldarg_0);
-        var grantParts = partsIl.Create(OpCodes.Ldarg_0);
-        partsIl.Emit(OpCodes.Ldarg_1);
-        partsIl.Emit(OpCodes.Brtrue, mutateParts);
-        partsIl.Emit(OpCodes.Ret);
-        partsIl.Append(mutateParts);
-        partsIl.Emit(OpCodes.Ldfld, heroPlayerData);
-        partsIl.Emit(OpCodes.Dup);
-        partsIl.Emit(OpCodes.Ldfld, playerSilkParts);
-        partsIl.Emit(OpCodes.Ldarg_1);
-        partsIl.Emit(OpCodes.Add);
-        partsIl.Emit(OpCodes.Stfld, playerSilkParts);
-        partsIl.Emit(OpCodes.Ldarg_1);
-        partsIl.Emit(OpCodes.Ldc_I4_0);
-        partsIl.Emit(OpCodes.Bge, grantParts);
-        partsIl.Emit(OpCodes.Newobj, game.ImportReference(
-            typeof(InvalidOperationException).GetConstructor(System.Type.EmptyTypes)!));
-        partsIl.Emit(OpCodes.Throw);
-        partsIl.Append(grantParts);
-        partsIl.Emit(OpCodes.Ldfld, heroPlayerData);
-        partsIl.Emit(OpCodes.Ldarg_1);
-        partsIl.Emit(OpCodes.Callvirt, addSilk);
-        partsIl.Emit(OpCodes.Pop);
-        partsIl.Emit(OpCodes.Ret);
-        var currency = Class("CurrencyManager");
-        Ret(Method(currency, "ChangeCurrency", game.TypeSystem.Void, true,
-            ("amount", game.TypeSystem.Int32), ("type", currencyType), ("show", game.TypeSystem.Boolean)));
-        Ret(Method(currency, "AddGeoQuietly", game.TypeSystem.Void, true,
-            ("amount", game.TypeSystem.Int32)));
-        var journalRecord = Class("EnemyJournalRecord");
-        var journal = Class("EnemyJournalManager");
-        Ret(Method(journal, "RecordKill", game.TypeSystem.Void, true,
-            ("record", journalRecord), ("show", game.TypeSystem.Boolean), ("force", game.TypeSystem.Boolean)));
-        var tool = Class("ToolItem");
-        Ret(Method(tool, "get_IsEquipped", game.TypeSystem.Boolean, false));
-        var multiplier = Method(tool, "get_ReplenishUsageMultiplier", game.TypeSystem.Single, false);
-        Ret(multiplier);
-        var tools = Class("ToolItemManager");
-        var replenishMethod = new TypeDefinition("", "ReplenishMethod",
-            TypeAttributes.NestedPublic | TypeAttributes.Sealed, game.ImportReference(typeof(Enum)));
-        tools.NestedTypes.Add(replenishMethod);
-        var replenish = Method(tools, "TryReplenishTools", game.TypeSystem.Boolean, true,
-            ("doReplenish", game.TypeSystem.Boolean), ("method", replenishMethod));
-        replenish.Body.InitLocals = true;
-        var cost = new VariableDefinition(game.TypeSystem.Single);
-        replenish.Body.Variables.Add(cost);
-        var ril = replenish.Body.GetILProcessor();
-        ril.Emit(OpCodes.Ldc_R4, 2f);
-        ril.Emit(OpCodes.Ldnull);
-        ril.Emit(OpCodes.Callvirt, multiplier);
-        ril.Emit(OpCodes.Mul);
-        ril.Emit(OpCodes.Stloc, cost);
-        ril.Emit(OpCodes.Ldc_I4_0);
-        ril.Emit(OpCodes.Ret);
-        fixture.Game.Write(Path.Combine(fixture.Staged, "Assembly-CSharp.dll"));
-
-        using var patches = Fixture.NewAssembly("SilksongPatches");
-        var hooks = new TypeDefinition("DualSouls.Mods.Silksong", "SilksongGameplayHooks",
-            TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed,
-            patches.MainModule.TypeSystem.Object);
-        patches.MainModule.Types.Add(hooks);
-        var hookDepth = Fixture.Field(hooks, "Depth", patches.MainModule.TypeSystem.Int32);
-        var hookMaxDepth = Fixture.Field(hooks, "MaxDepth", patches.MainModule.TypeSystem.Int32);
-        var hookBeginCalls = Fixture.Field(hooks, "BeginCalls", patches.MainModule.TypeSystem.Int32);
-        var hookEndCalls = Fixture.Field(hooks, "EndCalls", patches.MainModule.TypeSystem.Int32);
-        AddHook("BeforeEnemyHit", patches.MainModule.TypeSystem.Void,
-            ("target", patches.MainModule.ImportReference(health)),
-            ("hit", new ByReferenceType(patches.MainModule.ImportReference(hitInstance))));
-        AddHook("BeforeHeroDamage", patches.MainModule.TypeSystem.Void,
-            ("amount", new ByReferenceType(patches.MainModule.TypeSystem.Int32)),
-            ("hazard", patches.MainModule.ImportReference(hazard)));
-        AddHook("BeforeCurrencyChange", patches.MainModule.TypeSystem.Void,
-            ("amount", new ByReferenceType(patches.MainModule.TypeSystem.Int32)),
-            ("type", patches.MainModule.ImportReference(currencyType)));
-        AddHook("BeforeAddGeoQuietly", patches.MainModule.TypeSystem.Void,
-            ("amount", new ByReferenceType(patches.MainModule.TypeSystem.Int32)));
-        AddHook("BeforeJournalKill", patches.MainModule.TypeSystem.Void,
-            ("record", patches.MainModule.ImportReference(journalRecord)));
-        AddHook("BeforeHeroDeath", patches.MainModule.TypeSystem.Void,
-            ("nonLethal", patches.MainModule.TypeSystem.Boolean));
-        AddHook("ShouldForceToolEquipped", patches.MainModule.TypeSystem.Boolean,
-            ("tool", patches.MainModule.ImportReference(tool)));
-        AddHook("BeforeToolReplenishCost", patches.MainModule.TypeSystem.Void,
-            ("cost", new ByReferenceType(patches.MainModule.TypeSystem.Single)));
-        AddHook("BeforeAuthoritativeBoolSet", patches.MainModule.TypeSystem.Void,
-            ("player", patches.MainModule.ImportReference(player)),
-            ("boolName", patches.MainModule.TypeSystem.String),
-            ("value", patches.MainModule.TypeSystem.Boolean));
-        AddHook("BeginAuthoritativeSilkGrant", patches.MainModule.TypeSystem.Void,
-            ("player", patches.MainModule.ImportReference(player)));
-        AddHook("EndAuthoritativeSilkGrant", patches.MainModule.TypeSystem.Void,
-            ("player", patches.MainModule.ImportReference(player)));
-        AddHook("BeginAuthoritativeSilkPartsGrant", patches.MainModule.TypeSystem.Void,
-            ("player", patches.MainModule.ImportReference(player)));
-        AddHook("EndAuthoritativeSilkPartsGrant", patches.MainModule.TypeSystem.Void,
-            ("player", patches.MainModule.ImportReference(player)));
-        AddHook("BeginAuthoritativeMapUpdate", patches.MainModule.TypeSystem.Void);
-        AddHook("EndAuthoritativeMapUpdate", patches.MainModule.TypeSystem.Void);
-        AddHook("BeforeAuthoritativeCrestSlotSet", patches.MainModule.TypeSystem.Void,
-            ("slot", patches.MainModule.ImportReference(crestSlot)),
-            ("value", patches.MainModule.ImportReference(slotData)));
-        AddHook("BeforeDeliveryHit", patches.MainModule.TypeSystem.Void,
-            ("hits", new ByReferenceType(patches.MainModule.TypeSystem.Int32)));
-        AddHook("ShouldKeepDeliveries", patches.MainModule.TypeSystem.Boolean);
-        AddHook("BeforeSaveGameData", patches.MainModule.TypeSystem.Void,
-            ("playerData", new ByReferenceType(patches.MainModule.ImportReference(player))));
-        AddHook("FinishConstantsValue", patches.MainModule.TypeSystem.Void,
-            ("action", patches.MainModule.ImportReference(constantsValue)));
-        {
-            var target = Fixture.Method(hooks, "FleaGameTarget", patches.MainModule.TypeSystem.Int32);
-            Fixture.Parameter(target, "stock", patches.MainModule.TypeSystem.Int32);
-            var targetIl = target.Body.GetILProcessor();
-            targetIl.Emit(OpCodes.Ldarg_0);
-            targetIl.Emit(OpCodes.Ret);
-        }
-        InstrumentGrantHook("BeginAuthoritativeSilkGrant", begin: true);
-        InstrumentGrantHook("EndAuthoritativeSilkGrant", begin: false);
-        InstrumentGrantHook("BeginAuthoritativeSilkPartsGrant", begin: true);
-        InstrumentGrantHook("EndAuthoritativeSilkPartsGrant", begin: false);
-        patches.Write(Path.Combine(fixture.Staged, "SilksongPatches.dll"));
-
-        void InstrumentGrantHook(string name, bool begin)
-        {
-            var method = hooks.Methods.Single(candidate => candidate.Name == name);
-            method.Body.Instructions.Clear();
-            var il = method.Body.GetILProcessor();
-            void Increment(FieldReference field, int amount)
-            {
-                il.Emit(OpCodes.Ldsfld, field);
-                il.Emit(OpCodes.Ldc_I4, amount);
-                il.Emit(OpCodes.Add);
-                il.Emit(OpCodes.Stsfld, field);
-            }
-            Increment(begin ? hookBeginCalls : hookEndCalls, 1);
-            Increment(hookDepth, begin ? 1 : -1);
-            if (begin)
-            {
-                var done = il.Create(OpCodes.Ret);
-                il.Emit(OpCodes.Ldsfld, hookDepth);
-                il.Emit(OpCodes.Ldsfld, hookMaxDepth);
-                il.Emit(OpCodes.Ble, done);
-                il.Emit(OpCodes.Ldsfld, hookDepth);
-                il.Emit(OpCodes.Stsfld, hookMaxDepth);
-                il.Append(done);
-            }
-            else il.Emit(OpCodes.Ret);
-        }
-
-        void AddHook(string name, TypeReference returns,
-            params (string Name, TypeReference Type)[] parameters)
-        {
-            var method = Fixture.Method(hooks, name, returns);
-            foreach (var parameter in parameters) Fixture.Parameter(method, parameter.Name, parameter.Type);
-            var il = method.Body.GetILProcessor();
-            if (returns.MetadataType == MetadataType.Boolean) il.Emit(OpCodes.Ldc_I4_0);
-            il.Emit(OpCodes.Ret);
-        }
     }
 
     static void BuiltinComposition()
