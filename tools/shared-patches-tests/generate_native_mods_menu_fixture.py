@@ -49,7 +49,8 @@ def generate(root, output):
     template = testroot / 'NativeModsMenuNativeModel.cs'
     parts, identities = [], []
     for profile, folder, filenames in (
-        ('Hk', 'hollow-knight-patches', ('HollowKnightNativeModsMenu.cs', 'HollowKnightNativeModsMenu.Skins.cs', 'HollowKnightNativeModsMenu.Bench.cs')),
+        ('Hk', 'hollow-knight-patches', ('HollowKnightNativeModsMenu.cs', 'HollowKnightNativeModsMenu.Skins.cs', 'HollowKnightNativeModsMenu.Bench.cs',
+                                          'HollowKnightNativeModsMenu.Buttons.cs')),
         ('Ss', 'silksong-patches', ('SilksongNativeModsMenu.cs', 'SilksongNativeModsMenu.Skins.cs'))):
         model = template.read_text(encoding='utf-8').replace('NativeMenuFixture.PROFILE', 'NativeMenuFixture.' + profile)
         if profile == 'Hk':
@@ -61,8 +62,8 @@ def generate(root, output):
         parts.append(model)
         for filename in filenames:
             path = root / 'tools' / folder / 'src/mods' / filename
-            if (filename.endswith('.Skins.cs') or filename.endswith('.Bench.cs')) and not path.exists():
-                continue  # Original replay: the page was still inside the menu.
+            if filename.endswith(('.Skins.cs', '.Bench.cs', '.Buttons.cs')) and not path.exists():
+                continue  # Original replay: the part was still inside the menu.
             source = path.read_text(encoding='utf-8')
             namespace = 'DualSouls.Mods.' + ('HollowKnight' if profile == 'Hk' else 'Silksong')
             text = source.replace('#if UNITY_ANDROID && !UNITY_EDITOR', '').replace('#endif', '')

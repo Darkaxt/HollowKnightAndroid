@@ -37,6 +37,7 @@
   "tools/shared-patches/src/Mods/BenchRest.cs",
   "tools/hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.cs",
   "tools/hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.Bench.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.Buttons.cs",
   "tools/silksong-patches/src/mods/SilksongNativeModsMenu.cs",
   "tools/shared-patches/src/Saves/SaveMarks.cs",
   "tools/hollow-knight-patches/src/saves/*.cs",
