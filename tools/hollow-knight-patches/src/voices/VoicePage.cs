@@ -162,6 +162,8 @@ namespace DualSouls.Voices
             DontDestroyOnLoad(_stagingRoot);
             _note = gameObject.AddComponent<VoiceFirstTimeNote>();
             _note.enabled = false;
+            // On the voices' own object: it goes when they are switched off.
+            if (HollowKnightVoices.Active) gameObject.AddComponent<HollowKnightVoiceExtras>();
             SceneManager.activeSceneChanged += OnSceneChanged;
         }
 
@@ -189,6 +191,7 @@ namespace DualSouls.Voices
             }
             SyncUiManager(forceScan: false);
             UpdateFirstTimeNote();
+            FollowPrecepts();
 
             if (!_isOpen && !_transitioning && Time.unscaledTime < _suppressHiddenUntil &&
                 _voicesScreen != null && _voicesScreen.gameObject.activeSelf)
@@ -820,7 +823,7 @@ namespace DualSouls.Voices
             return "voice page: open=" + (_isOpen ? "true" : "false") +
                 (HollowKnightVoices.Unavailable ? " unavailable" : "") +
                 " volume=" + HollowKnightVoices.CurrentVolume +
-                " options=" + VoiceOptions.Describe(HollowKnightVoices.Settings, HollowKnightVoices.DampenAllowed) +
+                " options=" + VoiceOptions.Describe(HollowKnightVoices.Settings, HollowKnightVoices.DampenAllowed, Precepts) +
                 " pageOpened=" + (HollowKnightVoices.PageOpened ? "true" : "false") +
                 " entries=mods:" + (_modsVoicesSelectable != null ? "yes" : "no") +
                 ",audio:" + (_audioEntryRoot != null ? "yes" : "no") +

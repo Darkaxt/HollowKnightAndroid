@@ -49,6 +49,9 @@
     <Content Include="../hollow-knight-patches/src/voices/VoicePageOptions.cs" Link="source-contracts/VoicePageOptions.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/lower/HkInventoryScreen.cs" Link="source-contracts/HkInventoryScreen.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/voices/HollowKnightVoiceRuntime.cs" Link="source-contracts/HollowKnightVoiceRuntime.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../hollow-knight-patches/src/voices/VoiceAchievements.cs" Link="source-contracts/VoiceAchievements.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../hollow-knight-patches/src/voices/VoiceAchievementBook.cs" Link="source-contracts/VoiceAchievementBook.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../hollow-knight-patches/src/voices/VoiceExtrasHooks.cs" Link="source-contracts/VoiceExtrasHooks.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/mods/SilksongCheats.cs" Link="source-contracts/SilksongCheats.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../silksong-patches/src/dualscreen/DsLoadoutScreen.cs" Link="source-contracts/DsLoadoutScreen.cs" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../hollow-knight-patches/src/mods/HollowKnightNativeModsMenu.cs" Link="native-skin-contracts/HollowKnightNativeModsMenu.cs" CopyToOutputDirectory="PreserveNewest" />
@@ -69,6 +72,12 @@
     <Compile Include="../hollow-knight-patches/src/voices/VoiceSettings.cs" Link="HollowKnight/VoiceSettings.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceReading.cs" Link="HollowKnight/VoiceReading.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceOptions.cs" Link="HollowKnight/VoiceOptions.cs" />
+    <Compile Include="../hollow-knight-patches/src/voices/VoiceExtraChoices.cs" Link="HollowKnight/VoiceExtraChoices.cs" />
+    <Compile Include="../hollow-knight-patches/src/voices/VoiceAchievementBook.cs" Link="HollowKnight/VoiceAchievementBook.cs" />
+    <Compile Include="../hollow-knight-patches/src/voices/VoiceAchievementLines.cs" Link="HollowKnight/VoiceAchievementLines.cs" />
+    <Compile Include="../hollow-knight-patches/src/voices/VoiceAchievementLines.Speech.cs" Link="HollowKnight/VoiceAchievementLines.Speech.cs" />
+    <Compile Include="../hollow-knight-patches/src/voices/VoiceAchievementLines.Dreams.cs" Link="HollowKnight/VoiceAchievementLines.Dreams.cs" />
+    <Compile Include="../hollow-knight-patches/src/voices/VoiceAchievementLines.Things.cs" Link="HollowKnight/VoiceAchievementLines.Things.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceDampen.cs" Link="HollowKnight/VoiceDampen.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceLoading.cs" Link="HollowKnight/VoiceLoading.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceClock.cs" Link="HollowKnight/VoiceClock.cs" />

@@ -32,6 +32,7 @@ namespace DualSouls.Voices
         readonly List<OptionRow> _optionRows = new List<OptionRow>();
         Text _helpText;
         VoiceOption? _helpOption;
+        VoicePreceptsState _shownPrecepts;
 
         // The game's page places its rows itself, 120 apart, and would do so with ours and the help text.
         static void StopLayout(MenuScreen screen)
@@ -177,11 +178,12 @@ namespace DualSouls.Voices
         {
             VoiceSettings settings = HollowKnightVoices.Settings;
             bool dampenAllowed = HollowKnightVoices.DampenAllowed;
+            VoicePreceptsState precepts = _shownPrecepts = Precepts;
             foreach (OptionRow row in _optionRows)
             {
                 if (row.Label == null || row.Value == null) continue;
-                row.Value.text = VoiceOptions.Value(row.Option, settings, dampenAllowed);
-                float alpha = VoiceOptions.Locked(row.Option, settings, dampenAllowed) ? LockedAlpha : 1f;
+                row.Value.text = VoiceOptions.Value(row.Option, settings, dampenAllowed, precepts);
+                float alpha = VoiceOptions.Locked(row.Option, settings, dampenAllowed, precepts) ? LockedAlpha : 1f;
                 row.Label.color = Faded(row.LabelColor, alpha);
                 row.Value.color = Faded(row.ValueColor, alpha);
             }
@@ -198,7 +200,8 @@ namespace DualSouls.Voices
         {
             _helpOption = option;
             if (!option.HasValue) ShowHelpText("");
-            else ShowHelpText(VoiceOptions.Help(option.Value, HollowKnightVoices.Settings, HollowKnightVoices.DampenAllowed));
+            else ShowHelpText(VoiceOptions.Help(option.Value, HollowKnightVoices.Settings,
+                HollowKnightVoices.DampenAllowed, Precepts));
         }
 
         internal void ShowVolumeHelp()
@@ -214,8 +217,24 @@ namespace DualSouls.Voices
 
         internal void ChangeOption(VoiceOption option, int step)
         {
-            HollowKnightVoices.ChangeOption(option, step);
+            if (option != VoiceOption.Precepts) HollowKnightVoices.ChangeOption(option, step);
+            else if (VoicePrecepts.Available) VoicePrecepts.Toggle();
             RefreshOptions();
+        }
+
+        static VoicePreceptsState Precepts
+        {
+            get
+            {
+                if (!HollowKnightVoices.Active || !VoicePrecepts.Available) return VoicePreceptsState.Unavailable;
+                return VoicePrecepts.Playing ? VoicePreceptsState.Playing : VoicePreceptsState.Silent;
+            }
+        }
+
+        // They end by themselves, and are there only once the recordings are loaded.
+        void FollowPrecepts()
+        {
+            if (_isOpen && _shownPrecepts != Precepts) RefreshOptions();
         }
 
         void ForgetOptions()

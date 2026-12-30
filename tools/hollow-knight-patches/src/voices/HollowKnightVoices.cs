@@ -545,6 +545,7 @@ namespace DualSouls.Voices
             _source.time = from;
             _source.Play();
             _started = true;
+            VoiceAchievements.LineHeard(_wanted);
             _held = false;
             LineBegan(clip.length - from);
             _startSeconds = Time.realtimeSinceStartup - began;

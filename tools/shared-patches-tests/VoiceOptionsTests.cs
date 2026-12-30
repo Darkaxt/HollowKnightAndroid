@@ -13,6 +13,8 @@ public class VoiceOptionsTests
         Assert.Equal(Enum.GetValues(typeof(VoiceOption)).Length, VoiceOptions.All.Length);
         foreach (VoiceOption option in VoiceOptions.All)
         {
+            // Started and stopped, not set: below.
+            if (option == VoiceOption.Precepts) continue;
             var settings = new VoiceSettings(null);
             if (option == VoiceOption.BossShouts) settings.DreamNail = false;
             string before = VoiceOptions.Describe(settings, true);
@@ -25,7 +27,7 @@ public class VoiceOptionsTests
             Assert.False(string.IsNullOrEmpty(VoiceOptions.Help(option, settings, true)));
         }
         Assert.Equal(
-            "Dampen:OFF,ScrollLock:OFF,AutoScroll:OFF,AutoScrollSpeed:NORMAL,DreamNail:ON,BossShouts:ON(locked),Shop:ON,Inventory:ON",
+            "Dampen:OFF,ScrollLock:OFF,AutoScroll:OFF,AutoScrollSpeed:NORMAL,DreamNail:ON,BossShouts:ON(locked),Shop:ON,Inventory:ON,Precepts:OFF(locked)",
             VoiceOptions.Describe(new VoiceSettings(null), true));
     }
 
@@ -97,7 +99,7 @@ public class VoiceOptionsTests
     [Fact]
     public void Groups_have_a_wider_gap()
     {
-        foreach (VoiceOption first in new[] { VoiceOption.ScrollLock, VoiceOption.DreamNail, VoiceOption.Shop })
+        foreach (VoiceOption first in new[] { VoiceOption.ScrollLock, VoiceOption.DreamNail, VoiceOption.Shop, VoiceOption.Precepts })
         {
             int i = Array.IndexOf(VoiceOptions.All, first);
             Assert.True(VoiceOptions.RowY(i - 1) - VoiceOptions.RowY(i) > VoiceOptions.RowStep);
@@ -118,6 +120,20 @@ public class VoiceOptionsTests
             AssertHelpFits(VoiceOptions.Help(option, settings, dampenAllowed));
         }
         AssertHelpFits(VoiceOptions.VolumeHelp);
+    }
+
+    [Theory]
+    [InlineData(VoicePreceptsState.Unavailable, "OFF", true)]
+    [InlineData(VoicePreceptsState.Silent, "OFF", false)]
+    [InlineData(VoicePreceptsState.Playing, "ON", false)]
+    public void The_precepts_show_whether_they_run_and_are_no_setting(VoicePreceptsState state, string value, bool locked)
+    {
+        var settings = new VoiceSettings(null);
+        Assert.Equal(value, VoiceOptions.Value(VoiceOption.Precepts, settings, true, state));
+        Assert.Equal(locked, VoiceOptions.Locked(VoiceOption.Precepts, settings, true, state));
+        Assert.Equal(locked, VoiceOptions.Help(VoiceOption.Precepts, settings, true, state).Contains("not there"));
+        AssertHelpFits(VoiceOptions.Help(VoiceOption.Precepts, settings, true, state));
+        Assert.False(VoiceOptions.Change(VoiceOption.Precepts, settings, true, 1));
     }
 
     static void AssertHelpFits(string help)

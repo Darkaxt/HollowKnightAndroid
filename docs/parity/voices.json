@@ -4,7 +4,9 @@
  "sources": [
   "tools/hollow-knight-patches/src/voices/*.cs",
   "tools/mod-weaver/Builtin.Voices.cs",
+  "tools/mod-weaver/Builtin.VoicesExtras.cs",
   "tools/bundle-surgery/VoiceBundle.cs",
+  "tools/bundle-surgery/VoicePictures.cs",
   "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/VoiceImport.kt",
   "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/VoiceDownload.kt",
   "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/VoiceSetup.kt",

@@ -38,6 +38,7 @@ internal static partial class Builtin
         changed |= WeaveVoiceAudioActions(game, hooks, notes);
         changed |= WeaveVoiceScenes(game, hooks, notes);
         changed |= WeaveVoiceDream(game, patches, notes);
+        changed |= WeaveVoiceExtras(game, patches, notes);
         changed |= WeaveVoiceLanguage(game, hooks, assemblies, resolver, notes);
         return changed;
     }
