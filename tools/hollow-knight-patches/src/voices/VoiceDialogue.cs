@@ -138,7 +138,8 @@ namespace DualSouls.Voices
         /// <summary>
         /// Resolves which 0-based English recording page corresponds to a displayed page.
         /// In non-English languages, if the text's &lt;page&gt; count differs from the English
-        /// recording count, returns -1 so no mismatched recording plays.
+        /// recording count, returns -1 so no mismatched recording plays. The same without the
+        /// text layout, except for a page 1 that is certain: shown pages are not &lt;page&gt; segments.
         /// </summary>
         public static int ResolveRecordingPage(
             int shownPageOneBased,
@@ -152,15 +153,18 @@ namespace DualSouls.Voices
             isOverflowContinuation = false;
             if (shownPageOneBased < 1) return -1;
 
-            if (!isEnglish && !string.IsNullOrEmpty(rawText) && englishLogicalPages > 0 &&
+            bool hasText = !string.IsNullOrEmpty(rawText);
+            if (!isEnglish && hasText && englishLogicalPages > 0 &&
                 CountLogicalPages(rawText) != englishLogicalPages)
                 return -1;
 
             int segment;
-            if (!string.IsNullOrEmpty(rawText) && firstCharStringIndex >= 0)
+            if (hasText && firstCharStringIndex >= 0)
                 segment = LogicalPageForCharIndex(rawText, firstCharStringIndex);
+            else if (shownPageOneBased == 1 && (isEnglish || hasText))
+                segment = 0;
             else
-                segment = shownPageOneBased - 1;
+                return -1;
 
             if (englishLogicalPages > 0 && segment >= englishLogicalPages)
                 return -1;

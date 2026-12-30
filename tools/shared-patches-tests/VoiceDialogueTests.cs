@@ -93,6 +93,26 @@ public class VoiceDialogueTests
     }
 
     [Fact]
+    public void Without_the_text_layout_only_a_certain_first_page_plays()
+    {
+        const string raw = "One.<page>Two.";
+        bool overflow;
+        Assert.Equal(0, VoiceDialogue.ResolveRecordingPage(1, raw, -1, 0, -1, out overflow));
+        Assert.Equal(0, VoiceDialogue.ResolveRecordingPage(1, null, -1, 0, -1, out overflow));
+
+        // The second shown page may still be the first <page>.
+        Assert.Equal(-1, VoiceDialogue.ResolveRecordingPage(2, raw, -1, 0, 0, out overflow));
+        Assert.False(overflow);
+        Assert.Equal(-1, VoiceDialogue.ResolveRecordingPage(2, null, -1, 0, 0, out overflow));
+        Assert.False(overflow);
+
+        // A translation counts only once its text could be compared.
+        Assert.Equal(0, VoiceDialogue.ResolveRecordingPage(1, raw, -1, 2, -1, out overflow, isEnglish: false));
+        Assert.Equal(-1, VoiceDialogue.ResolveRecordingPage(1, null, -1, 2, -1, out overflow, isEnglish: false));
+        Assert.Equal(-1, VoiceDialogue.ResolveRecordingPage(1, raw, -1, 3, -1, out overflow, isEnglish: false));
+    }
+
+    [Fact]
     public void Two_part_conversation_continues_when_use_stop_is_false()
     {
         Assert.False(VoiceDialogue.ShouldStopOnHide(false));
