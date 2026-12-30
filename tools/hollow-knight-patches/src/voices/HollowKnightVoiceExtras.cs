@@ -26,6 +26,8 @@ namespace DualSouls.Voices
 
         static readonly Dictionary<string, Sprite> Pictures = new Dictionary<string, Sprite>();
         static HollowKnightVoiceExtras _current;
+        static bool _quitting;
+        bool _titleStood;
 
         internal static string FolderPath { get { return Path.Combine(Application.persistentDataPath, Folder); } }
 
@@ -74,6 +76,7 @@ namespace DualSouls.Voices
         void Awake()
         {
             _current = this;
+            _titleStood = VoiceLiveSwitch.TitleStands(SceneManager.GetActiveScene().name);
             SceneManager.activeSceneChanged += SceneChanged;
         }
 
@@ -86,6 +89,16 @@ namespace DualSouls.Voices
             VoiceCreditsEntry.Remove();
             VoiceMenuStyle.Remove();
             VoiceTitle.Remove();
+        }
+
+        void OnApplicationQuit() { _quitting = true; }
+
+        /// <summary>The hooks answer as the game does again; what they filled before is filled anew.</summary>
+        internal static void VoicesWentOff()
+        {
+            if (_quitting) return;
+            try { VoiceLiveSwitch.RefreshRows(); }
+            catch (Exception e) { VoiceExtrasHooks.Failed(e); }
         }
 
         void SceneChanged(Scene from, Scene to)
@@ -105,6 +118,11 @@ namespace DualSouls.Voices
                 VoiceAchievements.ShowAnnounced();
                 if (SceneManager.GetActiveScene().name == VoiceExtraChoices.TitleScene)
                 {
+                    if (_titleStood)
+                    {
+                        _titleStood = false;
+                        VoiceLiveSwitch.CameOn();
+                    }
                     VoiceTitle.Tick();
                     VoiceCreditsEntry.Tick();
                 }

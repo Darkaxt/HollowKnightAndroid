@@ -27,6 +27,12 @@ namespace DualSouls.Voices
             return !gameUnlockedOne && choice != StyleGame;
         }
 
+        /// <summary>
+        /// The voices came on when the title was there already, so its hooks saw nothing. Before the title
+        /// and in play they still will.
+        /// </summary>
+        public static bool FollowsTitle(string scene, bool titleMade) { return titleMade && scene == TitleScene; }
+
         public static bool IsVoicedEnding(string scene)
         {
             return scene == "Cinematic_Ending_C" || scene == "Cinematic_Ending_D" || scene == "Cinematic_Ending_E";
