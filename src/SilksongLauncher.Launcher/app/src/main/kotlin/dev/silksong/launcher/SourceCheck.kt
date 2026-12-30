@@ -26,7 +26,8 @@ import kotlinx.coroutines.flow.flowOn
  * Unity engine is known.
  */
 object SourceCheck {
-    private const val STAMP = "source-checked.stamp"
+    /** Earlier builds remembered here that the files had passed. */
+    private const val OLD_STAMP = "source-checked.stamp"
 
     /** [root] is the profile's build directory. The report is made by the tool that converts the files later. */
     fun run(context: Context, profile: GameProfile, depot: File, root: File): Flow<PlayerImage.Progress> = channelFlow {
@@ -36,7 +37,7 @@ object SourceCheck {
             context.assets,
             "profiles/${profile.id}-${profile.currentGameVersion}.json",
         )
-        accept(profile, manifest, data, File(root, STAMP), DepotLocation.isAppOwned(context, profile, data)) {
+        accept(profile, manifest, data, root) {
             MonoRuntime.stage(context).collect { send(PlayerImage.Progress(it.step, it.fraction, it.detail)) }
             send(PlayerImage.Progress("Checking the game files", -1f, "this takes a few minutes"))
             inspect(context, data, root)
@@ -44,28 +45,23 @@ object SourceCheck {
     }.flowOn(Dispatchers.IO)
 
     /**
-     * Reads several gigabytes, so files in the app's own storage ([ownCopy]) that passed are not read again until one
-     * of them changes. A folder of the player's own is read at every port: anything may have changed it, and neither
-     * its names nor its sizes and times would have to show it.
+     * Reads every file at every port, also when an interrupted one goes on. Nothing is remembered: the player can
+     * change the files in the app's own storage as well, and a replaced file can have the same name, size and time.
      */
     internal suspend fun accept(
         profile: GameProfile,
         manifest: ProfileManifest,
         data: File,
-        stamp: File,
-        ownCopy: Boolean,
+        root: File,
         readFiles: suspend () -> HollowKnightSourceReport,
     ) {
-        val identity = if (ownCopy) identity(manifest, data) else null
-        if (identity != null && stamp.isFile && stamp.readText() == identity) return
-        stamp.delete()
+        File(root, OLD_STAMP).delete()
         val report = readFiles()
         val result = HollowKnightSourceValidator(profile, HollowKnightSourceReporter { report }).validate(data, manifest)
         problem(profile, result)?.let {
             LauncherLog.log("source: refused: $result")
             throw IOException(it)
         }
-        if (identity != null) BuildInstallation.writeAtomic(stamp, identity)
         LauncherLog.log("source: ${profile.displayName} ${manifest.gameVersion}, every file as expected")
     }
 
@@ -118,18 +114,5 @@ object SourceCheck {
         } finally {
             report.delete()
         }
-    }
-
-    /** Every file by its path, size and time: sums over all of them would hide a renamed file. */
-    private fun identity(manifest: ProfileManifest, data: File): String {
-        val files = data.walkTopDown().filter(File::isFile)
-            .map { "${it.relativeTo(data).invariantSeparatorsPath}\t${it.length()}\t${it.lastModified()}" }
-            .sorted()
-        return (sequenceOf(manifest.manifestSha256, data.absolutePath) + files).joinToString("\n")
-    }
-
-    /** New game files are checked even when they look like the old ones. */
-    fun invalidate(root: File) {
-        File(root, STAMP).delete()
     }
 }

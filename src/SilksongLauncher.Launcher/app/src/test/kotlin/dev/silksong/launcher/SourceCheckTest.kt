@@ -41,14 +41,14 @@ class SourceCheckTest {
     ).withComputedSha256()
 
     private lateinit var data: File
-    private lateinit var stamp: File
+    private lateinit var root: File
     private var looks = 0
 
     @Before
     fun setUp() {
         data = temp.newFolder("hollow_knight_Data")
         File(data, "globalgamemanagers").writeText("game")
-        stamp = File(temp.root, "build/checked")
+        root = temp.newFolder("build")
     }
 
     private fun report(
@@ -67,93 +67,84 @@ class SourceCheckTest {
         diagnostics = emptyList(),
     )
 
-    private fun check(report: HollowKnightSourceReport, ownCopy: Boolean = true) = runBlocking {
-        SourceCheck.accept(profile, manifest, data, stamp, ownCopy) {
+    /** What the tool would say of the files as they are now. */
+    private fun reportOfContents(): HollowKnightSourceReport {
+        val file = File(data, "globalgamemanagers")
+        if (!file.isFile) return report().copy(files = emptyList())
+        return report(sha256 = (if (file.readText() == "game") "a" else "b").repeat(64))
+    }
+
+    private fun check(readFiles: () -> HollowKnightSourceReport) = runBlocking {
+        SourceCheck.accept(profile, manifest, data, root) {
             looks++
-            report
+            readFiles()
         }
     }
 
-    private fun refusal(report: HollowKnightSourceReport, ownCopy: Boolean = true): String {
-        val message = assertThrows(IOException::class.java) { check(report, ownCopy) }.message.orEmpty()
-        assertFalse(stamp.exists())
+    private fun refusal(readFiles: () -> HollowKnightSourceReport): String {
+        val message = assertThrows(IOException::class.java) { check(readFiles) }.message.orEmpty()
         assertTrue(message, message.contains(wanted))
         return message.substringBefore(". ")
     }
 
     @Test
     fun `wrong files are refused in words the player understands`() {
-        assertEquals("that is the Windows version of Hollow Knight", refusal(report(platform = "WindowsPlayer")))
-        assertEquals("those files are build 12459 of Hollow Knight", refusal(report(revision = 12459)))
-        assertEquals("the version of those game files is not known", refusal(report(revision = null)))
+        assertEquals("that is the Windows version of Hollow Knight", refusal { report(platform = "WindowsPlayer") })
+        assertEquals("those files are build 12459 of Hollow Knight", refusal { report(revision = 12459) })
+        assertEquals("the version of those game files is not known", refusal { report(revision = null) })
         assertEquals(
             "\"globalgamemanagers\" is from another version or was changed",
-            refusal(report(sha256 = "b".repeat(64))),
+            refusal { report(sha256 = "b".repeat(64)) },
         )
         assertEquals(
             "\"mod.dll\" does not belong to the game",
-            refusal(report(extra = listOf(SourceReportFile("mod.dll", 1, "c".repeat(64), null)))),
+            refusal { report(extra = listOf(SourceReportFile("mod.dll", 1, "c".repeat(64), null))) },
         )
-        assertEquals("\"globalgamemanagers\" is missing or damaged", refusal(report().copy(files = emptyList())))
+        assertEquals("\"globalgamemanagers\" is missing or damaged", refusal { report().copy(files = emptyList()) })
     }
 
     @Test
-    fun `right files are read once until one of them changes`() {
-        check(report())
-        check(report())
-        assertEquals(1, looks)
-
-        File(data, "globalgamemanagers").writeText("other")
-        refusal(report(revision = 12459))
-        assertEquals(2, looks)
-
-        check(report())
-        assertEquals(3, looks)
-    }
-
-    @Test
-    fun `a renamed file is noticed though number, sizes and times stay`() {
-        for (ownCopy in listOf(true, false)) {
-            looks = 0
-            val file = File(data, "globalgamemanagers")
-            val renamed = File(data, "globalgamemanagers.old")
-            val time = file.lastModified()
-            check(report(), ownCopy)
-
-            assertTrue(file.renameTo(renamed))
-            assertTrue(renamed.setLastModified(time))
-            assertEquals(
-                "\"globalgamemanagers\" is missing or damaged",
-                refusal(report().copy(files = emptyList()), ownCopy),
-            )
-            assertEquals(2, looks)
-            assertTrue(renamed.renameTo(file))
-        }
-    }
-
-    @Test
-    fun `a folder of the player's own is read at every port`() {
+    fun `a file replaced with the same size and time is refused when the port is tried again`() {
         val file = File(data, "globalgamemanagers")
         val time = file.lastModified()
-        check(report(), ownCopy = false)
-        assertFalse(stamp.exists())
+        check { reportOfContents() }
 
         file.writeText("mods")
         assertTrue(file.setLastModified(time))
         assertEquals(
             "\"globalgamemanagers\" is from another version or was changed",
-            refusal(report(sha256 = "b".repeat(64)), ownCopy = false),
+            refusal { reportOfContents() },
         )
         assertEquals(2, looks)
     }
 
     @Test
-    fun `a stamp of the app's own copy does not count for the player's folder`() {
-        check(report())
-        assertTrue(stamp.isFile)
-
-        check(report(), ownCopy = false)
+    fun `right files are read again at every port`() {
+        check { report() }
+        check { report() }
         assertEquals(2, looks)
+        assertEquals(emptyList<String>(), root.list().orEmpty().toList())
+    }
+
+    @Test
+    fun `a renamed file is noticed though number, sizes and times stay`() {
+        val file = File(data, "globalgamemanagers")
+        val renamed = File(data, "globalgamemanagers.old")
+        val time = file.lastModified()
+        check { reportOfContents() }
+
+        assertTrue(file.renameTo(renamed))
+        assertTrue(renamed.setLastModified(time))
+        assertEquals("\"globalgamemanagers\" is missing or damaged", refusal { reportOfContents() })
+        assertEquals(2, looks)
+    }
+
+    @Test
+    fun `the stamp of an earlier build counts for nothing and is deleted`() {
+        val stamp = File(root, "source-checked.stamp")
+        stamp.writeText("checked")
+        check { report() }
+        assertEquals(1, looks)
         assertFalse(stamp.exists())
     }
 }

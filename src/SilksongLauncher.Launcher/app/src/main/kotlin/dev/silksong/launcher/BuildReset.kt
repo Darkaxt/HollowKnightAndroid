@@ -127,7 +127,6 @@ object BuildReset {
         PackageCompiler.invalidate(root)
         PlayerImage.invalidateImage(root)
         PlayerImage.invalidateContent(root)
-        SourceCheck.invalidate(root)
     }
 
     /**
