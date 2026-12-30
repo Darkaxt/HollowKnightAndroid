@@ -216,7 +216,6 @@ class SetupActivity : Activity() {
     // this screen asks rather than knowing.
     private val depotDirs: List<File> get() = DepotLocation.candidates(this, buildPaths)
     private val depotDir: File? get() = DepotLocation.resolve(this, buildPaths)
-    private val depotStagingDir: File? get() = buildPaths.depotStaging
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
