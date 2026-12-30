@@ -145,6 +145,7 @@ public partial class HKDualScreen
             case "pdset":
                 if (a.Length != 3) return "error pdset <bool|int|enum|text field> <value>";
                 if (a[1] == "healthBlue") return SaveSlotGuard(gm) ?? SetBlueMasks(a[2]);
+                if (a[1] == "MPCharge") return SaveSlotGuard(gm) ?? SetMpCharge(a[2]);
                 return SaveSlotGuard(gm) ?? DsQaReport.SetBool(PlayerData.instance, a[1], a[2]);
             case "pdlist": return SaveSlotGuard(gm) ?? DsQaReport.AddToList(PlayerData.instance, a);
             case "charm": return CommandCharm(a, gm);
@@ -350,6 +351,17 @@ public partial class HKDualScreen
         if (more < 0) hero.TakeHealth(-more);
         for (int i = 0; i < more; i++) EventRegister.SendEvent("ADD BLUE HEALTH");
         return (pd.healthBlue == wanted ? "ok " : "error the health row is not ready ") + DsQaReport.Fields(pd, "healthBlue");
+    }
+
+    static string SetMpCharge(string value)
+    {
+        int wanted;
+        if (!int.TryParse(value, out wanted) || wanted < 0) return "error value must be a non-negative integer";
+        var pd = PlayerData.instance;
+        var hero = HeroController.instance;
+        if (pd == null || hero == null) return "error no HeroController";
+        hero.SetMPCharge(wanted);
+        return "ok " + DsQaReport.Fields(pd, "MPCharge");
     }
 
     // dash: the hero's own dash start, as the dash button would trigger it.
