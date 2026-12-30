@@ -11,10 +11,10 @@ namespace DualSouls.Controllers
     ///
     /// While the controller is in use the game hides and locks the cursor, and its input module takes a
     /// press only in the one frame it lands, and only with the cursor shown and free. The finger brings the
-    /// cursor back a frame later, so the tap only moved the menu's highlight. Showing the cursor earlier did
-    /// not help on the device. So this looks after the game's module has run: a press it did not take is
-    /// given to the control under the finger here, with the same events. What differs per game is in its
-    /// MenuTouchGame.
+    /// cursor back a frame later, so the tap only moved the menu's highlight. So this looks after the game's
+    /// module has run: a press it did not take is given to the control under the finger here, with the same
+    /// events. With the cursor hidden the menu's raycaster is off too (UIManager.Start), so the game has to
+    /// show the cursor before there is a control to find. What differs per game is in its MenuTouchGame.
     /// </summary>
     sealed class MenuTouchHandOver : MonoBehaviour
     {
@@ -22,6 +22,8 @@ namespace DualSouls.Controllers
 
         static readonly FieldInfo ControllerPressed = Field(typeof(InputHandler).GetField(MenuTouchGame.ControllerPressed,
             BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic), typeof(bool));
+        static readonly MethodInfo SetCursorVisible = typeof(InputHandler).GetMethod("SetCursorVisible",
+            BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(bool) }, null);
         static readonly FieldInfo GamePointers = Field(typeof(PointerInputModule).GetField("m_PointerData",
             BindingFlags.Instance | BindingFlags.NonPublic), typeof(Dictionary<int, PointerEventData>));
 
@@ -40,8 +42,8 @@ namespace DualSouls.Controllers
         // ControllerRecovery starts it, so it needs no line of its own in the games' lists of startup methods.
         internal static void Begin()
         {
-            if (GamePointers == null)
-                Debug.LogWarning("[MenuTouch] the input module's pointers are not readable; " +
+            if (GamePointers == null || SetCursorVisible == null)
+                Debug.LogWarning("[MenuTouch] the game's pointers or its cursor are out of reach; " +
                     "the first tap after the controller stays with the game");
             var go = new GameObject("__MenuTouchHandOver__");
             DontDestroyOnLoad(go);
@@ -65,7 +67,8 @@ namespace DualSouls.Controllers
                 ? EventSystem.current.currentInputModule as InControl.HollowKnightInputModule : null;
             bool shown = MenuTouchGame.MenuShown();
             // The game switches allowMouseInput off while one of its menus opens or closes.
-            bool open = shown && module != null && module.allowMouseInput && GamePointers != null;
+            bool open = shown && module != null && module.allowMouseInput &&
+                GamePointers != null && SetCursorVisible != null;
             if (landing)
             {
                 _finger = touch.fingerId;
@@ -121,6 +124,8 @@ namespace DualSouls.Controllers
             // As after a move of the mouse: the cursor comes back, and the next tap is the game's own.
             if (ControllerPressed != null)
                 ControllerPressed.SetValue(ControllerPressed.IsStatic ? null : MenuTouchGame.Handler, false);
+            // The game does this itself only after this frame; until then nothing is found under the finger.
+            SetCursorVisible.Invoke(MenuTouchGame.Handler, new object[] { true });
 
             _data = new PointerEventData(EventSystem.current)
             {

@@ -172,6 +172,8 @@ public sealed class HollowKnightModsSourceContractTests
         Assert.Contains("MenuTouchHandOver.Begin();", Source("ControllerRecovery.cs"), StringComparison.Ordinal);
         string handOver = Source("MenuTouchHandOver.cs");
         Assert.Contains("GetField(MenuTouchGame.ControllerPressed,", handOver, StringComparison.Ordinal);
+        // With the cursor hidden the game's raycaster is off: shown first, looked for after.
+        Assert.Matches(@"(?s)SetCursorVisible\.Invoke\(MenuTouchGame\.Handler, new object\[\] \{ true \}\);.*GameObject under = Aim\(at\);", handOver);
         // After the event system's Update, or the game has not had its chance with the press yet.
         Assert.Contains("void LateUpdate()", handOver, StringComparison.Ordinal);
         foreach (string commands in new[] { "HKDualScreen.Commands.cs", "DualScreenV2.Commands.cs" })
