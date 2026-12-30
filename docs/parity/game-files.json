@@ -11,7 +11,8 @@
   "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/TokenStore.kt",
   "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/PortInterruption.kt",
   "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/BuildReset.kt",
-  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SourceCheck.kt"
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SourceCheck.kt",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SourcePreparation.kt"
  ],
  "checks": [
   {

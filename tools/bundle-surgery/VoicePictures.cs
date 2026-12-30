@@ -22,15 +22,29 @@ internal static class VoicePictures
     // Up to here a PNG file says how large the picture is.
     private const int Head = 24;
 
+    /// <summary>Total bytes of the valid pictures that <see cref="Write"/> would emit.</summary>
+    internal static long Size(Stream source)
+    {
+        long total = 0;
+        ForEach(source, TextWriter.Null, (_, picture) => total += picture.Length);
+        return total;
+    }
+
     /// <summary>
     /// Writes them as picture-&lt;name&gt;.png and says how many there were. A file without any, or
     /// one that cannot be read as an assembly, gives none: the recordings do not depend on them.
     /// What is named like a picture of the mod and left out is said, on stderr by default.
     /// </summary>
-    internal static int Write(Stream source, string outputFolder, TextWriter? report = null)
+    internal static int Write(Stream source, string outputFolder, TextWriter? report = null) =>
+        ForEach(source, report ?? Console.Error, (name, picture) =>
+        {
+            Directory.CreateDirectory(outputFolder);
+            File.WriteAllBytes(Path.Combine(outputFolder, "picture-" + name + Ending), picture);
+        });
+
+    private static int ForEach(Stream source, TextWriter report, Action<string, byte[]> take)
     {
-        report ??= Console.Error;
-        int written = 0;
+        int count = 0;
         try
         {
             source.Position = 0;
@@ -53,18 +67,17 @@ internal static class VoicePictures
                     report.WriteLine("  ! picture left out: " + Printable(full));
                     continue;
                 }
-                if (++written > Most) throw new InvalidDataException("too many, left out from " + Printable(full) + " on");
-                Directory.CreateDirectory(outputFolder);
-                File.WriteAllBytes(Path.Combine(outputFolder, "picture-" + name + Ending), picture);
+                if (++count > Most) throw new InvalidDataException("too many, left out from " + Printable(full) + " on");
+                take(name, picture);
             }
         }
         catch (Exception e) when (e is BadImageFormatException or InvalidDataException or EndOfStreamException
             or OverflowException or ArgumentException or InvalidOperationException)
         {
             report.WriteLine("  ! pictures: " + e.Message);
-            return Math.Min(written, Most);
+            return Math.Min(count, Most);
         }
-        return written;
+        return count;
     }
 
     /// <summary>The name without the mod's prefix, or null when it could be more than the name of a file.</summary>

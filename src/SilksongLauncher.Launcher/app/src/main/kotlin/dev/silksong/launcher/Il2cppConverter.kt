@@ -180,6 +180,7 @@ object Il2cppConverter {
     /** Makes the next build convert again: the game's own assemblies have been replaced. */
     fun invalidate(root: File) {
         invalidateCompletion(root)
+        clearBudgetAttempt(root)
     }
 
     /**
@@ -488,19 +489,38 @@ object Il2cppConverter {
             }
         }
 
-        var budget = MonoRuntime.budget(context)
-        var result = attempt(budget)
-        // Reclaimed rather than failed: the settings were too generous for
-        // this device as it stood, so the same work is offered a smaller share
-        // of it. Only for that one cause -- a conversion that threw is a
-        // conversion that will throw again, and retrying it costs the user
-        // another six minutes to reach the same message.
-        while (result.outOfMemory) {
-            val next = budget.tighter() ?: break
-            budget = next
-            LauncherLog.log("il2cpp: reclaimed for memory; retrying with $budget")
-            send(Progress("Converting to C++", 0f, "retrying with less memory"))
+        val inputHash = inputFingerprint(asmDir(root))
+        val resumed = readBudgetAttempt(root)?.takeIf {
+            it.inputHash == inputHash && it.resolvedBudget != null
+        }?.resolvedBudget
+        var budget = if (resumed != null) {
+            LauncherLog.log("il2cpp: previous conversion ended for low memory; starting with $resumed")
+            resumed
+        } else {
+            MonoRuntime.budget(context)
+        }
+        var result: Toolchain.Result
+        try {
+            writeBudgetAttempt(root, MonoRuntime.BudgetAttempt(System.currentTimeMillis(), budget, inputHash))
             result = attempt(budget)
+            // Reclaimed rather than failed: the settings were too generous for
+            // this device as it stood, so the same work is offered a smaller share
+            // of it. Only for that one cause -- a conversion that threw is a
+            // conversion that will throw again, and retrying it costs the user
+            // another six minutes to reach the same message.
+            while (result.outOfMemory) {
+                val next = budget.tighter() ?: break
+                budget = next
+                LauncherLog.log("il2cpp: reclaimed for memory; retrying with $budget")
+                send(Progress("Converting to C++", 0f, "retrying with less memory"))
+                writeBudgetAttempt(root, MonoRuntime.BudgetAttempt(System.currentTimeMillis(), budget, inputHash))
+                result = attempt(budget)
+            }
+        } finally {
+            // Clear whenever the launcher survived to see the attempt end
+            // (success, failure, or cancellation). The marker only remains when
+            // Android killed the launcher process mid-conversion.
+            clearBudgetAttempt(root)
         }
         val seconds = (System.currentTimeMillis() - started) / 1000
 
@@ -538,6 +558,69 @@ object Il2cppConverter {
         markComplete(root)
         send(Progress("Converted", 1f, "$cpp C++ files in ${seconds}s"))
     }.flowOn(Dispatchers.IO)
+
+    /**
+     * Resolves any interrupted il2cpp attempt before the port starts any
+     * builder process, while Android's recent exit ring still holds the
+     * launcher's exit record.
+     */
+    fun resolveInterruptedBudget(context: Context, root: File) {
+        val attempt = readBudgetAttempt(root) ?: return
+        if (attempt.resolvedBudget != null) return
+        val next = MonoRuntime.resolveInterruptedBudget(
+            attempt = attempt,
+            packageName = context.packageName,
+            exits = MonoRuntime.recentExits(context),
+        )
+        if (next != null) {
+            writeBudgetAttempt(root, attempt.copy(resolvedBudget = next))
+        } else {
+            clearBudgetAttempt(root)
+        }
+    }
+
+    internal fun budgetAttemptMarker(root: File): File = File(root, "il2cpp.attempt")
+
+    internal fun readBudgetAttempt(root: File): MonoRuntime.BudgetAttempt? = runCatching {
+        val lines = budgetAttemptMarker(root).takeIf { it.isFile }?.readLines() ?: return null
+        if (lines.size < 4) return null
+        val resolved = if (lines.size >= 6) {
+            MonoRuntime.Budget(lines[4].toInt(), lines[5].toInt())
+        } else {
+            null
+        }
+        MonoRuntime.BudgetAttempt(
+            startedAt = lines[0].toLong(),
+            budget = MonoRuntime.Budget(lines[1].toInt(), lines[2].toInt()),
+            inputHash = lines[3],
+            resolvedBudget = resolved,
+        )
+    }.getOrNull()
+
+    internal fun writeBudgetAttempt(root: File, attempt: MonoRuntime.BudgetAttempt) {
+        runCatching {
+            val resolvedLines = attempt.resolvedBudget?.let { "\n${it.cores}\n${it.heapMb}" }.orEmpty()
+            budgetAttemptMarker(root).writeText(
+                "${attempt.startedAt}\n${attempt.budget.cores}\n${attempt.budget.heapMb}\n${attempt.inputHash}$resolvedLines\n",
+            )
+        }
+    }
+
+    internal fun clearBudgetAttempt(root: File) {
+        runCatching { budgetAttemptMarker(root).delete() }
+    }
+
+    private fun inputFingerprint(asmDir: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val files = asmDir.listFiles()?.filter { it.isFile }?.sortedBy { it.name }.orEmpty()
+        for (file in files) {
+            digest.update(file.name.toByteArray())
+            digest.update(0)
+            digest.update(sha256(file).toByteArray())
+            digest.update('\n'.code.toByte())
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
 
     internal fun invalidateCompletion(root: File) {
         val marker = completionMarker(root)

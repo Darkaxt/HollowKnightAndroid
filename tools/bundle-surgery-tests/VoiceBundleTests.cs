@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using Mono.Cecil;
 using Xunit;
 
 namespace BundleSurgery.Tests;
@@ -135,6 +136,30 @@ public sealed class VoiceBundleTests : IDisposable
     }
 
     [Fact]
+    public void Pictures_count_against_the_space_limit_and_keep_earlier_recordings()
+    {
+        var picture = Png(10, 10);
+        var input = Write(Assembly(
+            ("HKVocals.Resources.Title.png", picture),
+            ("HKVocals.Resources.voices.bundle", Bundle(1))));
+        var output = Path.Combine(_folder, "tight");
+        Directory.CreateDirectory(output);
+        var kept = Path.Combine(output, "recordings-0");
+        File.WriteAllText(kept, "earlier");
+
+        long unpacked = 400 + Sound.Length;
+        Assert.Equal(VoiceBundle.TooLarge, VoiceBundle.Run(input, output, unpacked));
+        Assert.Equal(VoiceBundle.TooLarge, VoiceBundle.Run(input, output, unpacked + picture.Length - 1));
+        Assert.Equal("earlier", File.ReadAllText(kept));
+        Assert.False(File.Exists(Path.Combine(output, "bundle-0")));
+        Assert.False(File.Exists(Path.Combine(output, "picture-Title.png")));
+
+        Assert.Equal(0, VoiceBundle.Run(input, output, unpacked + picture.Length));
+        Assert.True(File.Exists(Path.Combine(output, "bundle-0")));
+        Assert.Equal(picture, File.ReadAllBytes(Path.Combine(output, "picture-Title.png")));
+    }
+
+    [Fact]
     public void Dictionary_that_would_fill_the_memory_is_refused()
     {
         var bundle = Bundle(1);
@@ -265,6 +290,26 @@ public sealed class VoiceBundleTests : IDisposable
         var bytes = new byte[4];
         BinaryPrimitives.WriteUInt32BigEndian(bytes, value);
         stream.Write(bytes);
+    }
+
+    private static byte[] Assembly(params (string Name, byte[] Content)[] resources)
+    {
+        using var assembly = AssemblyDefinition.CreateAssembly(new AssemblyNameDefinition("Mod", new Version(1, 0)), "Mod", ModuleKind.Dll);
+        foreach (var (name, content) in resources)
+            assembly.MainModule.Resources.Add(new EmbeddedResource(name, ManifestResourceAttributes.Public, content));
+        using var file = new MemoryStream();
+        assembly.Write(file);
+        return file.ToArray();
+    }
+
+    private static byte[] Png(int width, int height)
+    {
+        var file = new byte[60];
+        byte[] head = [0x89, .. "PNG\r\n"u8, 0x1A, 0x0A, 0, 0, 0, 13, .. "IHDR"u8];
+        head.CopyTo(file, 0);
+        BinaryPrimitives.WriteInt32BigEndian(file.AsSpan(16), width);
+        BinaryPrimitives.WriteInt32BigEndian(file.AsSpan(20), height);
+        return file;
     }
 
     private static void Big(Stream stream, long value)

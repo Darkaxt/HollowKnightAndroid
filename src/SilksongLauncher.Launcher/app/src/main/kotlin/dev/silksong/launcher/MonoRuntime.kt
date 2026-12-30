@@ -250,6 +250,56 @@ object MonoRuntime {
         }
     }
 
+    /** One historical process exit from Android, reduced to what budget recovery needs. */
+    internal data class ExitRecord(
+        val processName: String,
+        val reason: Int,
+        val timestamp: Long,
+    )
+
+    /** An il2cpp attempt recorded before starting, so a low-memory kill can be recognised on resume. */
+    internal data class BudgetAttempt(
+        val startedAt: Long,
+        val budget: Budget,
+        val inputHash: String,
+        val resolvedBudget: Budget? = null,
+    )
+
+    /**
+     * Checks whether an interrupted il2cpp attempt ended because Android
+     * stopped the launcher process (`<package>:launcher`) for low memory.
+     *
+     * Only the FIRST exit of the launcher process at or after
+     * [attempt.startedAt] counts: if that exit was not [android.app.ApplicationExitInfo.REASON_LOW_MEMORY],
+     * a later background low-memory kill of an idle launcher does not count.
+     * Returns the next tighter budget (staying at the floor when already there),
+     * or null when the full budget should be kept.
+     */
+    internal fun resolveInterruptedBudget(
+        attempt: BudgetAttempt,
+        packageName: String,
+        exits: List<ExitRecord>,
+    ): Budget? {
+        val launcher = "$packageName:launcher"
+        val firstExit = exits
+            .filter { it.processName == launcher && it.timestamp >= attempt.startedAt }
+            .minByOrNull { it.timestamp }
+            ?: return null
+        if (firstExit.reason != android.app.ApplicationExitInfo.REASON_LOW_MEMORY) return null
+        return attempt.budget.tighter() ?: attempt.budget
+    }
+
+    internal fun recentExits(context: Context): List<ExitRecord> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return emptyList()
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            ?: return emptyList()
+        return runCatching {
+            am.getHistoricalProcessExitReasons(context.packageName, 0, 20).map {
+                ExitRecord(it.processName, it.reason, it.timestamp)
+            }
+        }.getOrDefault(emptyList())
+    }
+
     /**
      * Runs a .NET program in a builder process and collects what it printed.
      *
