@@ -3,7 +3,9 @@
  "name": "Controller input",
  "sources": [
   "tools/shared-patches/src/Input/*.cs",
-  "tools/depot-to-apk/shell/*.java"
+  "tools/depot-to-apk/shell/*.java",
+  "tools/hollow-knight-patches/src/dualsouls/HkMenuTouch.cs",
+  "tools/silksong-patches/src/dualscreen/SsMenuTouch.cs"
  ],
  "checks": [
   {

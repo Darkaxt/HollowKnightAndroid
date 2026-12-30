@@ -14,7 +14,10 @@
   "tools/silksong-patches/src/dualscreen/DsPresentation.cs",
   "tools/silksong-patches/src/dualscreen/DsThemeTools.cs",
   "tools/silksong-patches/src/dualscreen/DsGameData.cs",
-  "tools/shared-patches/src/DualScreen/DirectDisplayPresentation.cs"
+  "tools/shared-patches/src/DualScreen/DirectDisplayPresentation.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightHealthRow.cs",
+  "tools/silksong-patches/src/mods/SilksongHealthRow.cs",
+  "tools/silksong-patches/src/dualscreen/DualScreenV2.Dialogue.cs"
  ],
  "checks": [
   {

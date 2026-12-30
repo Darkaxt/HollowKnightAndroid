@@ -28,7 +28,10 @@
   "tools/silksong-patches/src/dualscreen/DualScreenV2.cs",
   "tools/mod-weaver/Builtin.cs",
   "tools/hollow-knight-patches/entrypoints.json",
-  "tools/silksong-patches/entrypoints.json"
+  "tools/silksong-patches/entrypoints.json",
+  "tools/hollow-knight-patches/src/mods/HollowKnightHealthRow.cs",
+  "tools/silksong-patches/src/mods/SilksongHealthRow.cs",
+  "tools/silksong-patches/src/mods/SilksongExtraSlots.cs"
  ],
  "checks": [
   {

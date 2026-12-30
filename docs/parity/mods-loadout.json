@@ -35,7 +35,10 @@
   "tools/mod-weaver/Program.cs",
   "tools/hollow-knight-patches/src/dualsouls/HkDirectDisplayAdapter.cs",
   "tools/hollow-knight-patches/src/mods/HollowKnightMainScreen.cs",
-  "tools/shared-patches/src/Mods/FrameSteps.cs"
+  "tools/shared-patches/src/Mods/FrameSteps.cs",
+  "tools/silksong-patches/src/mods/SilksongExtraSlots.cs",
+  "tools/hollow-knight-patches/src/mods/HollowKnightHealthRow.cs",
+  "tools/silksong-patches/src/mods/SilksongHealthRow.cs"
  ],
  "checks": [
   {

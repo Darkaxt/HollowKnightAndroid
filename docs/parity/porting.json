@@ -26,7 +26,8 @@
   "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/Depot*.kt",
   "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/profiles/*.kt",
   "tools/mod-weaver/Program.cs",
-  "tools/bundle-surgery/Program.cs"
+  "tools/bundle-surgery/Program.cs",
+  "src/SilksongLauncher.Launcher/app/src/main/kotlin/dev/silksong/launcher/SourceCheck.kt"
  ],
  "checks": [
   {
