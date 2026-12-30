@@ -608,6 +608,7 @@ namespace DualSouls.Mods.Silksong
             text.resizeTextMinSize = DescriptionMinimumFontSize;
             text.resizeTextMaxSize = DescriptionFontSize;
             text.fontSize = DescriptionFontSize;
+            text.lineSpacing = 1f;
         }
 
         static Transform FindDescendant(Transform parent, string exactName)

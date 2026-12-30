@@ -153,6 +153,7 @@ namespace DualSouls.Mods.HollowKnight
                 if (uiText != null)
                 {
                     uiText.fontSize = (int)DescriptionFontSize;
+                    uiText.lineSpacing = 1f;
                     uiText.resizeTextForBestFit = true;
                     uiText.resizeTextMinSize = (int)DescriptionMinimumFontSize;
                     uiText.resizeTextMaxSize = (int)DescriptionFontSize;
@@ -167,6 +168,7 @@ namespace DualSouls.Mods.HollowKnight
                 TrySetProperty("fontSizeMin", DescriptionMinimumFontSize);
                 TrySetProperty("fontSizeMax", DescriptionFontSize);
                 TrySetProperty("fontSize", DescriptionFontSize);
+                TrySetProperty("lineSpacing", 0f);
                 TrySetEnumProperty("overflowMode", "Truncate");
                 TrySetEnumProperty("alignment", "Center");
             }
