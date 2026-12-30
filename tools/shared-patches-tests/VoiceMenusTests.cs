@@ -408,4 +408,40 @@ public sealed class VoiceMenusTests
         foreach (string key in shopKeys)
             Assert.Equal((key + "_0").ToLowerInvariant(), VoiceMenus.BuildRecordingName(key).ToLowerInvariant());
     }
+
+    [Fact]
+    public void MenuDampenHoldsAndReleasesEvenWithShopAndInventoryNarrationOff()
+    {
+        var menus = new VoiceMenus();
+        var dampen = new VoiceDampen();
+        bool allowed = VoiceDampen.Allowed(10f, 10f, 10f, 10);
+        Assert.True(allowed);
+
+        // Open inventory with both Shop and Inventory narration off: menu stays silent, but dampening holds.
+        menus.OnInventoryOpened(1.0f);
+        Assert.Equal(VoiceMenuActionKind.None,
+            menus.Request(VoiceMenuSource.Inventory, "INV_DESC_NAIL1", VoiceEffect.Cave, 1.0f, false, false, AllExist, null).Kind);
+        Assert.False(menus.HasPending);
+
+        bool menuOpen = menus.IsShopOpen || menus.IsInventoryOpen;
+        Assert.True(VoiceDampen.Wanted(true, allowed, false, menuOpen, false));
+        Assert.Equal(VoiceDampen.LowGain, dampen.Advance(VoiceDampen.Seconds, true), 3);
+
+        // Closing inventory releases dampening.
+        menus.OnInventoryClosed(null);
+        menuOpen = menus.IsShopOpen || menus.IsInventoryOpen;
+        Assert.False(VoiceDampen.Wanted(true, allowed, false, menuOpen, false));
+        Assert.Equal(1.0f, dampen.Advance(VoiceDampen.Seconds, false), 3);
+
+        // Same for shop with both switches off.
+        menus.OnShopOpened(5.0f);
+        menuOpen = menus.IsShopOpen || menus.IsInventoryOpen;
+        Assert.True(VoiceDampen.Wanted(true, allowed, false, menuOpen, false));
+        Assert.Equal(VoiceDampen.LowGain, dampen.Advance(VoiceDampen.Seconds, true), 3);
+
+        menus.OnShopClosed(null);
+        menuOpen = menus.IsShopOpen || menus.IsInventoryOpen;
+        Assert.False(VoiceDampen.Wanted(true, allowed, false, menuOpen, false));
+        Assert.Equal(1.0f, dampen.Advance(VoiceDampen.Seconds, false), 3);
+    }
 }

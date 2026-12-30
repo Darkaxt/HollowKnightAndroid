@@ -21,9 +21,10 @@ namespace DualSouls.Voices
         static bool DampenWanted()
         {
             if (!Settings.Dampen || !DampenAllowed) return false;
-            if (IsHeard || (VoiceMenusHost.MenuOpen && (Settings.Shop || Settings.Inventory))) return true;
             // Asked only for an open conversation: without a hero the game searches for one.
-            return _current._reading.InConversation(false) && _current._reading.InConversation(PlayerIsFree());
+            bool inConversation = !IsHeard && !VoiceMenusHost.MenuOpen &&
+                _current._reading.InConversation(false) && _current._reading.InConversation(PlayerIsFree());
+            return VoiceDampen.Wanted(Settings.Dampen, DampenAllowed, IsHeard, VoiceMenusHost.MenuOpen, inConversation);
         }
 
         static bool PlayerIsFree()

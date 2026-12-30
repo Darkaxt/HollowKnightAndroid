@@ -23,6 +23,15 @@ namespace DualSouls.Voices
             return Fits(master, voice) && Fits(sound, voice) && Fits(music, voice);
         }
 
+        /// <summary>
+        /// Dampening holds while Dampen is on, volumes are eligible, and either a voice is heard,
+        /// the shop or inventory is open, or a conversation is open (independent of Shop/Inventory narration switches, row 46).
+        /// </summary>
+        public static bool Wanted(bool dampenEnabled, bool allowed, bool isHeard, bool menuOpen, bool inConversation)
+        {
+            return dampenEnabled && allowed && (isHeard || menuOpen || inConversation);
+        }
+
         static bool Fits(float volume, int voice)
         {
             return volume >= LowestGameVolume && volume <= voice;
