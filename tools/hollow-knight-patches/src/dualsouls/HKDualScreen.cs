@@ -45,6 +45,7 @@ public partial class HKDualScreen : MonoBehaviour
     Transform dreamLoreT;                                       // cached tk2dCamera/Audio/Dream Dialogue (focus-tablet lore)
 
     Transform dlgBoxT; PlayMakerFSM dlgBoxFsm; bool loreDialogueOpen;   // B4/B5: DialogueManager/DialogueBox ("Box Open" FSM) -> route to bottom + hide companion while reading a lore tablet
+    Transform dlgDreamT; PlayMakerFSM dlgDreamFsm; MeshRenderer dlgDreamMr;   // #246: DialogueManager "Box Open Dream" / "Box Dream" -> hide companion while a dream thought shows
     Transform dlgNameT; int dlgNameOrigLayer = -1; Vector3 dlgNameOrigLocal; bool dlgNameRouted; float dlgNameHoldT = -1f; float dlgBoxDownT = -1f;   // fix#4(157-fb): the SPEAKER NAME plate follows the box to the bottom
     bool creditNow;                                     // fix#3(157-fb): attribution overlays the live companion
 
@@ -268,6 +269,13 @@ public partial class HKDualScreen : MonoBehaviour
     // the lore never moved to the bottom. Here: find that box once, and while it is UP route it to the
     // bottom (promptCam) + set loreDialogueOpen so the companion hides. The Yes/No prompt uses a SEPARATE
     // "Box Open YN" FSM, so bench/shop confirmations are untouched.
+    static bool IsBoxUp(PlayMakerFSM fsm)
+    {
+        if (fsm == null) return false;
+        try { var st = fsm.ActiveStateName; return !string.IsNullOrEmpty(st) && st.StartsWith("Box Up", StringComparison.Ordinal); }
+        catch { return false; }
+    }
+
     void RouteLoreDialogue()
     {
         loreDialogueOpen = false;
@@ -277,12 +285,26 @@ public partial class HKDualScreen : MonoBehaviour
             if ((Time.frameCount % 30) != 0) return;   // PERF: GameObject.Find walks the whole hierarchy — retry ~2x/s, not per frame (it stays null the entire main menu)
             var m = GameObject.Find("_GameCameras/HudCamera/DialogueManager");
             if (m != null)
+            {
                 foreach (var f in m.GetComponentsInChildren<PlayMakerFSM>(true))
-                    if (f != null && f.FsmName == "Box Open") { dlgBoxFsm = f; dlgBoxT = f.transform; break; }
+                {
+                    if (f == null) continue;
+                    if (f.FsmName == "Box Open") { dlgBoxFsm = f; dlgBoxT = f.transform; }
+                    else if (f.FsmName == "Box Open Dream") { dlgDreamFsm = f; dlgDreamT = f.transform; }
+                }
+                var dreamBox = m.transform.Find("Box Dream");
+                if (dreamBox != null) dlgDreamMr = dreamBox.GetComponent<MeshRenderer>();
+            }
         }
         if (dlgBoxFsm == null || dlgBoxT == null) return;
-        bool up = false;
-        try { var st = dlgBoxFsm.ActiveStateName; up = !string.IsNullOrEmpty(st) && st.StartsWith("Box Up"); } catch { }
+        bool up = IsBoxUp(dlgBoxFsm);
+        bool dreamUp = IsBoxUp(dlgDreamFsm) || (dlgDreamMr != null && dlgDreamMr.enabled && dlgDreamMr.gameObject.activeInHierarchy);
+        if (dreamUp)
+        {
+            if (dlgDreamT != null && dlgDreamT.gameObject.layer != tutLayer) RouteToLayer(dlgDreamT, tutLayer);
+            if (dlgBoxT.gameObject.layer != tutLayer) RouteToLayer(dlgBoxT, tutLayer);
+            loreDialogueOpen = true;
+        }
         // Keep the cached speaker name ACROSS the segments of one conversation (HK closes and reopens the box
         // between lines), and only drop it once the box has stayed down long enough to be a real end.
         if (!up)

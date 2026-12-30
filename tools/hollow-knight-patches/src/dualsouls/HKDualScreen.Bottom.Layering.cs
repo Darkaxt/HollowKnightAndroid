@@ -59,11 +59,11 @@ public partial class HKDualScreen
     bool AnyRendererDrawing(Transform root)
     {
         if (Time.frameCount - _rootRsFrame > 30) { _rootRs.Clear(); _rootRsFrame = Time.frameCount; }
-        if (!_rootRs.TryGetValue(root, out var rs)) { rs = root.GetComponentsInChildren<Renderer>(false); _rootRs[root] = rs; }
+        if (!_rootRs.TryGetValue(root, out var rs)) { rs = root.GetComponentsInChildren<Renderer>(true); _rootRs[root] = rs; }
         for (int i = 0; i < rs.Length; i++)
         {
             var r = rs[i];
-            if (r == null || !r.enabled || !r.isVisible || r.bounds.size.sqrMagnitude <= 1e-4f) continue;
+            if (r == null || !r.enabled || !r.gameObject.activeInHierarchy || !r.isVisible || r.bounds.size.sqrMagnitude <= 1e-4f) continue;
             if (EffectiveAlpha(r) < 0.08f) continue;   // faded-but-active: HK parks tutorials/lore at alpha ~0 after dismiss; without this they read as "drawing" and the companion never comes back (stuck-black bug)
             return true;
         }
