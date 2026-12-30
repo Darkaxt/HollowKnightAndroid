@@ -206,13 +206,17 @@ public sealed class HollowKnightModsSourceContractTests
     }
 
     [Fact]
-    public void SilksongEndsThePauseBeforeEveryJourneyFromTheMenu()
+    public void BothGamesEndThePauseBeforeEveryJourneyFromTheMenu()
     {
         // #215: also before the save is marked, so that a refused journey changes nothing.
-        string features = Source("SilksongGameplayFeatures.cs");
-        Assert.Matches(@"EndPause\(game\);\s+(//.*\s+)?DualSouls\.Saves\.SaveMarks\.ToolUsed\(""bench_teleport""\);", features);
-        Assert.Matches(@"EndPause\(game\);\s+stateTransferPreparation\?\.Invoke\(\);\s+(//.*\s+)?DualSouls\.Saves\.SaveMarks\.ToolUsed\(""load_from_slot""\);", features);
-        Assert.Matches(@"EndPause\(game\);\s+game\.BeginSceneTransition\(new StateSceneLoadInfo", features);
+        foreach (string name in new[] { "HkStageHooks.cs", "SilksongGameplayFeatures.cs" })
+            Assert.Matches(@"EndPause\(game\);\s+(//.*\s+)?DualSouls\.Saves\.SaveMarks\.ToolUsed\(""bench_teleport""\);", Source(name));
+        foreach (string name in new[] { "HollowKnightGameplayFeatures.cs", "SilksongGameplayFeatures.cs" })
+        {
+            string features = Source(name);
+            Assert.Matches(@"EndPause\(game\);\s+stateTransferPreparation\?\.Invoke\(\);\s+(//.*\s+)?DualSouls\.Saves\.SaveMarks\.ToolUsed\(""load_from_slot""\);", features);
+            Assert.Matches(@"EndPause\(game\);\s+game\.BeginSceneTransition\(new StateSceneLoadInfo", features);
+        }
     }
 
     [Fact]

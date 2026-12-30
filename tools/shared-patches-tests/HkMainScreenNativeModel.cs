@@ -209,6 +209,7 @@ namespace HkMainScreenModel
         // Whether the marker of that name belongs to a bench of the room the player is in.
         internal static bool BenchHere = true;
         internal static bool RespawnIsBenchHere(GameManager game, PlayerData player) => BenchHere;
+        internal static void EndPause(GameManager game) { }
         internal static void Tick(bool equipAnywhere)
         {
             PlayerData player = GameManager.UnsafeInstance?.playerData;

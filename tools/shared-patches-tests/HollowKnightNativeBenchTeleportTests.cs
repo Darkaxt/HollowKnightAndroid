@@ -80,7 +80,7 @@ public sealed class HollowKnightNativeBenchTeleportTests
     }
     [Theory]
     [InlineData("removed")] [InlineData("no-bench")] [InlineData("missing-game")] [InlineData("missing-player")]
-    [InlineData("respawn-exception")] [InlineData("ready-exception")]
+    [InlineData("respawn-exception")] [InlineData("ready-exception")] [InlineData("pause-refused")]
     public void InvalidDestinationAndTypedDependenciesRetireOnceWithoutRecordWrites(string failure)
     {
         var f = new NativeMenuFixture(false); f.Record("Room_A"); f.Bind(); f.Open(); Begin(f);
@@ -92,7 +92,9 @@ public sealed class HollowKnightNativeBenchTeleportTests
         if (failure == "missing-player") game.playerData = null;
         if (failure == "respawn-exception") player.ThrowRespawn = true;
         if (failure == "ready-exception") game.ThrowReady = true;
-        f.Call("Submit", f.Row(0));
+        H.HollowKnightGameplayFeatures.PauseCannotEnd = failure == "pause-refused";
+        try { f.Call("Submit", f.Row(0)); }
+        finally { H.HollowKnightGameplayFeatures.PauseCannotEnd = false; }
         Assert.Equal(failure.EndsWith("exception") ? 1 : 0, player.RespawnCalls);
         Assert.Equal(failure == "ready-exception" ? 1 : 0, game.ReadyCalls);
         AssertTerminalFailure(f); Assert.Equal(writes, f.Store.Writes); Assert.True(f.Menu.IsOpen);

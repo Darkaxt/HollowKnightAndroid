@@ -378,6 +378,7 @@ namespace DualSouls.Mods.HollowKnight
                 "SetLoadedGameData", BindingFlags.Instance | BindingFlags.NonPublic,
                 null, new[] { typeof(SaveGameData), typeof(int) }, null);
             if (load == null) throw new MissingMethodException("GameManager.SetLoadedGameData(SaveGameData,int)");
+            EndPause(game);
             stateTransferPreparation?.Invoke();
             // Before the first change: a load that fails from here on has still used the tool.
             DualSouls.Saves.SaveMarks.ToolUsed("load_from_slot");
@@ -409,6 +410,7 @@ namespace DualSouls.Mods.HollowKnight
         public static void Transport(string scene, Vector3 position, Action<string> completed)
         {
             GameManager game = RequireGame();
+            EndPause(game);
             game.BeginSceneTransition(new StateSceneLoadInfo
             {
                 SceneName = scene,
@@ -419,6 +421,17 @@ namespace DualSouls.Mods.HollowKnight
                 Position = position,
                 Completed = completed,
             });
+        }
+
+        // For every journey the pause menu can start: a scene change does not end a pause, so the Knight could
+        // not move on arrival and the screen stayed black (#215). The first step of the toggle ends it at once.
+        // Called before the first change, so that a refusal leaves everything as it was.
+        internal static void EndPause(GameManager game)
+        {
+            if (game.gameState != GlobalEnums.GameState.PAUSED) return;
+            game.StartCoroutine(game.PauseGameToggle());
+            if (game.gameState == GlobalEnums.GameState.PAUSED)
+                throw new InvalidOperationException("The game cannot end the pause right now.");
         }
 
         public static void DeleteState(int slot)
