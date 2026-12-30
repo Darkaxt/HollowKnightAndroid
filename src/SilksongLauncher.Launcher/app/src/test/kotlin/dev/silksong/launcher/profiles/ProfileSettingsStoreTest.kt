@@ -2,6 +2,7 @@ package dev.silksong.launcher.profiles
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import dev.silksong.launcher.AchievementRuns
 import dev.silksong.launcher.BuildReset
 import dev.silksong.launcher.SettingsStore
 import java.io.File
@@ -49,6 +50,17 @@ class ProfileSettingsStoreTest {
         assertFalse(silksong.autoPull)
         assertEquals(SettingsStore.PerfOverlayMode.OFF, silksong.perfOverlayMode)
         assertTrue(silksong.directPresent)
+    }
+
+    @Test
+    fun `a check without unlocked achievements names no names in the log`() {
+        val none = context.getString(AchievementRuns.checkedMessage(0), 0, 63)
+        assertEquals("Your Steam account has 0 of 63 achievements. Nothing was changed on the account.", none)
+        val some = context.getString(AchievementRuns.checkedMessage(1), 1, 63)
+        assertEquals(
+            "Your Steam account has 1 of 63 achievements. Their names are in the log. Nothing was changed on the account.",
+            some,
+        )
     }
 
     @Test

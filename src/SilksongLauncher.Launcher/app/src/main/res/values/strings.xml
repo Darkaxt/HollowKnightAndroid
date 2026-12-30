@@ -110,6 +110,7 @@
     <string name="achievements_check_subtitle">Reads what your Steam account has unlocked, lists it in the log and shows it as unlocked in the game. Changes nothing on the account.</string>
     <string name="achievements_checking">Reading the achievements from Steam…</string>
     <string name="achievements_checked">Your Steam account has %1$d of %2$d achievements. Their names are in the log. Nothing was changed on the account.</string>
+    <string name="achievements_checked_none">Your Steam account has %1$d of %2$d achievements. Nothing was changed on the account.</string>
     <string name="achievements_check_failed">The achievements could not be read from Steam. The log says why. Nothing was changed on the account.</string>
     <string name="achievements_busy">Steam is in use for saves or achievements right now. Try again in a moment.</string>
     <string name="achievements_doubtful">Steam did not show all achievements of your account. Nothing is sent until it does.</string>

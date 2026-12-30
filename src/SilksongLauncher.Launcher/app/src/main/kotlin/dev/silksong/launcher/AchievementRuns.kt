@@ -174,7 +174,7 @@ class AchievementRuns(
                     AchievementSync.Result.NOT_OWNED -> activity.getString(R.string.achievements_not_owned, profile.displayName)
                     AchievementSync.Result.LOST -> activity.getString(R.string.achievements_lost)
                     AchievementSync.Result.DOUBTFUL -> activity.getString(R.string.achievements_doubtful)
-                    else -> activity.getString(R.string.achievements_checked, outcome.unlocked, outcome.total)
+                    else -> activity.getString(checkedMessage(outcome.unlocked), outcome.unlocked, outcome.total)
                 }
             } catch (t: Throwable) {
                 explain(t, account)
@@ -269,6 +269,10 @@ class AchievementRuns(
 
     companion object {
         private const val RETRY = 10 * 60 * 1000L
+
+        /** With nothing unlocked the log has no names to point to. */
+        internal fun checkedMessage(unlocked: Int): Int =
+            if (unlocked == 0) R.string.achievements_checked_none else R.string.achievements_checked
 
         /** One look at a time, whichever screen started it. */
         private val running = Mutex()
