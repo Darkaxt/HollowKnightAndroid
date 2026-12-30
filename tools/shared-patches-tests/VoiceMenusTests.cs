@@ -23,7 +23,7 @@ public sealed class VoiceMenusTests
     public void InventoryOpenWaitsOneSecondThenSelectWaitsPointThree()
     {
         var menus = new VoiceMenus();
-        menus.OnInventoryOpened();
+        menus.OnInventoryOpened(10.0f);
 
         var r1 = menus.Request(VoiceMenuSource.Inventory, "INV_DESC_NAIL1", VoiceEffect.Cave, 10.0f, true, true, AllExist, null);
         Assert.Equal(VoiceMenuActionKind.None, r1.Kind);

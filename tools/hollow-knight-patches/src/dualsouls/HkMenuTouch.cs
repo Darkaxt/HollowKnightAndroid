@@ -1,8 +1,9 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
-using UnityEngine.SceneManagement;
-
 namespace DualSouls.Controllers
 {
+    // The game has a SceneManager of its own.
+    using SceneManager = UnityEngine.SceneManagement.SceneManager;
+
     /// <summary>What MenuTouchHandOver needs to know of Hollow Knight.</summary>
     static class MenuTouchGame
     {

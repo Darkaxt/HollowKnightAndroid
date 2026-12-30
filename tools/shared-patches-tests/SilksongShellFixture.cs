@@ -256,7 +256,12 @@ public static class DsMarkers
 public class HUDCamera:Component{public GameObject GameplayChild;}
 public class GameCameras
 {
-    public static GameCameras instance=new();public Camera hudCamera,mainCamera;public bool IsHudVisible=true;
+    public static GameCameras instance=new();public static GameCameras SilentInstance=>instance;public Camera hudCamera,mainCamera;public bool IsHudVisible=true;
+}
+// The members the lower screen reads by name; no conversation is open unless a test opens one.
+public class DialogueBox:MonoBehaviour
+{
+    static DialogueBox _instance;bool isBoxOpen,isDialogueRunning;TmpText textMesh;
 }
 public static class HudGlobalHide{public static bool IsHidden=false;}
 public class InventoryPaneList{public enum PaneTypes{Inv,Tools,Quests,Journal,Map}}
