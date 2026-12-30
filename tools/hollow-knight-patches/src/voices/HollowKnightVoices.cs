@@ -71,7 +71,7 @@ namespace DualSouls.Voices
         public static bool Active { get { return _current != null; } }
 
         /// <summary>Switched on, but this port has no dialogue hooks: only the Voices page is there, to say so.</summary>
-        internal static bool Unavailable { get; private set; }
+        public static bool Unavailable { get; private set; }
 
         public static int CurrentVolume
         {

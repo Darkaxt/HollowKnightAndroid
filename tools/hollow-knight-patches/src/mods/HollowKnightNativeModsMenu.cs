@@ -671,7 +671,7 @@ namespace DualSouls.Mods.HollowKnight
             CreateDescription(content, rowTemplate, DescriptionVisualIndex, firstY, rowStep);
             CreateButton(content, rowTemplate, ButtonRole.Reset, ResetVisualIndex,
                          firstY, rowStep, "RESET ALL MODS");
-            bool withVoices = HollowKnightVoices.Active;
+            bool withVoices = HollowKnightVoices.Active || HollowKnightVoices.Unavailable;
             CreateButton(content, rowTemplate, ButtonRole.Back,
                 withVoices ? TweakMenuPresenterLayout.BackWithVoicesVisualIndex : BackVisualIndex,
                 firstY, rowStep, "BACK");

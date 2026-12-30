@@ -54,7 +54,7 @@ namespace NativeMenuFixture.PROFILE.Engine
             HeroController.UnsafeInstance = GameManager.UnsafeInstance.hero_ctrl;
             EventSystems.EventSystem.current = new EventSystems.EventSystem();
             HollowKnightModsRuntime.Current = null; SilksongModsRuntime.Current = null;
-            HollowKnightVoices.Active = false; VoicePage.Reset();
+            HollowKnightVoices.Active = HollowKnightVoices.Unavailable = false; VoicePage.Reset();
             JsonUtility.Value = null; AndroidJavaClass.Snapshot = null;
         }
         public static void Invoke(object receiver, string method)
@@ -101,7 +101,7 @@ namespace NativeMenuFixture.PROFILE.Engine
     }
     public static class HollowKnightVoices
     {
-        public static bool Active;
+        public static bool Active, Unavailable;
     }
     public static class VoicePage
     {

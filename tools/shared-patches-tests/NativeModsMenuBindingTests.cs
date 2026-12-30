@@ -872,4 +872,21 @@ public sealed class NativeModsMenuBindingTests
         Assert.Same((object)voicesButton.Selectable, H.VoicePage.LastOpener);
         on.Call("CancelAndClearBinding"); on.Static("World", "FlushDestroy");
     }
+
+    [Fact]
+    public void HollowKnightModsMenuKeepsVoicesButtonWhenThePortHasNoVoices()
+    {
+        var f = new NativeMenuFixture(false);
+        H.HollowKnightVoices.Unavailable = true;
+        f.Bind();
+        OpenThroughOwnedEntry(f, false);
+        dynamic voicesButton = f.Field("_voicesButton");
+        Assert.NotNull((object)voicesButton);
+        dynamic buttons = f.Field("_buttons");
+        f.Call("Move", buttons[TweakMenuPresenterLayout.ResetButtonIndex], H.EventSystems.MoveDirection.Down);
+        Assert.Same((object)voicesButton.gameObject, H.EventSystems.EventSystem.current.currentSelectedGameObject);
+        f.Call("Submit", voicesButton);
+        Assert.Equal(1, H.VoicePage.OpenCalls);
+        f.Call("CancelAndClearBinding"); f.Static("World", "FlushDestroy");
+    }
 }
