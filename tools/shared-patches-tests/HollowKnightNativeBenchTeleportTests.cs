@@ -30,6 +30,18 @@ public sealed class HollowKnightNativeBenchTeleportTests
         Assert.Equal("Room_B", evidence.Readback.Value);
     }
     [Fact]
+    public void ATeleportFromABenchHasEndedTheRestBeforeItLeaves()
+    {
+        var f = new NativeMenuFixture(false); f.Record("Room_B"); f.Bind(); f.Open();
+        f.SelectTweak("bench_teleport"); f.Call("Submit", f.Row());
+        var player = H.GameManager.UnsafeInstance.playerData;
+        player.atBench = true;
+        bool? seated = null;
+        player.BeforeRespawn = () => seated = player.atBench;
+        f.Call("Submit", f.Row(0));
+        Assert.False(seated);
+    }
+    [Fact]
     public void ReentrantDuplicateUpperWarpCannotCallTypedAuthorityTwice()
     {
         var f = new NativeMenuFixture(false); f.Record("Room_A"); f.Bind(); f.Open();

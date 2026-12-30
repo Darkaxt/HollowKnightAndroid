@@ -678,6 +678,7 @@ public partial class DualScreenV2
         if (a.Length < 3) return "error travel <scene> <gate>";
         if (gm == null) return "error no GameManager";
         if (gm.GameState != GlobalEnums.GameState.PLAYING || gm.IsInSceneTransition || gm.isPaused) return "error not playing";
+        DualSouls.Mods.Silksong.SilksongGameplayFeatures.EndRest(gm.playerData);
         gm.BeginSceneTransition(new GameManager.SceneLoadInfo
         {
             SceneName = a[1],

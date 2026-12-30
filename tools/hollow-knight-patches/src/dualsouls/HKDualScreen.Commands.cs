@@ -395,6 +395,7 @@ public partial class HKDualScreen
         string guard = SaveSlotGuard(gm);
         if (guard != null) return guard;
         if (gm.gameState != GlobalEnums.GameState.PLAYING || gm.IsInSceneTransition || gm.isPaused) return "error not playing";
+        DualSouls.Mods.HollowKnight.HollowKnightGameplayFeatures.EndRest(gm.playerData);
         gm.BeginSceneTransition(new GameManager.SceneLoadInfo
         {
             SceneName = a[1],

@@ -1,5 +1,5 @@
 """Hollow Knight's Mods runtime, its main screen functions, the hero light and the bench list, complete and unchanged, plus
-the bodies of EQUIP ANYWHERE. What they call in the game is modeled in HkMainScreenNativeModel.cs.
+the bodies of EQUIP ANYWHERE and of the end of a rest. What they call in the game is modeled in HkMainScreenNativeModel.cs.
 """
 from pathlib import Path
 import argparse, re
@@ -29,6 +29,7 @@ def cut(text, start, end):
 
 features = (source / 'mods/HollowKnightGameplayFeatures.cs').read_text(encoding='utf-8')
 bench = [cut(features, '        internal static bool AtBench(PlayerData player) =>', ';\n'),
+         cut(features, '        static void ClearRest(PlayerData player)', '\n        }\n'),
          cut(features, '        static void MaintainEquipAnywhere(PlayerData player, bool enabled)', '\n        }\n')]
 parts = [unit('mods/HollowKnightModsRuntime.cs'), unit('mods/HollowKnightMainScreen.cs'),
          unit('dualsouls/HkStageHooks.cs'), unit('dualsouls/HkHeroLight.cs'),

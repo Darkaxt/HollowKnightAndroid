@@ -72,6 +72,7 @@
     <Compile Remove="..\shared-patches\src\Port\PortSettings.cs" />
     <Compile Include="../silksong-patches/src/dualscreen/DsHudLifecycle.cs" Link="Silksong/DsHudLifecycle.cs" />
     <Compile Include="../hollow-knight-patches/src/lower/HkShellPolicy.cs" Link="HollowKnight/HkShellPolicy.cs" />
+    <Compile Include="../hollow-knight-patches/src/lower/HkItemArt.cs" Link="HollowKnight/HkItemArt.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceRooms.cs" Link="HollowKnight/VoiceRooms.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceSettings.cs" Link="HollowKnight/VoiceSettings.cs" />
     <Compile Include="../hollow-knight-patches/src/voices/VoiceReading.cs" Link="HollowKnight/VoiceReading.cs" />

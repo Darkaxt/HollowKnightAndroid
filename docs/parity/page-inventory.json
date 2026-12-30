@@ -3,6 +3,7 @@
  "name": "Lower page: inventory",
  "sources": [
   "tools/hollow-knight-patches/src/lower/HkInventoryScreen.cs",
+  "tools/hollow-knight-patches/src/lower/HkItemArt.cs",
   "tools/hollow-knight-patches/src/lower/HkKnightPanel.cs",
   "tools/silksong-patches/src/dualscreen/DsHornetPanel.cs",
   "tools/silksong-patches/src/dualscreen/DsScreens.cs",

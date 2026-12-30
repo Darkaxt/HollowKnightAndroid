@@ -96,6 +96,9 @@ namespace DualSouls.Mods.Silksong
             stateTransferPreparation?.Invoke();
             // Before the first change: a load that fails from here on has still used the tool.
             DualSouls.Saves.SaveMarks.ToolUsed("load_from_slot");
+            EndRest(game.playerData);
+            // A state saved on a bench is loaded standing beside it.
+            save.playerData.atBench = false;
             save.playerData = DualSouls.Saves.LiveSave.Fill(game.playerData, save.playerData);
             load.Invoke(game, new object[] { save, profile });
             // The hero reads PlayerData.instance only in Start and Respawn, so without
@@ -125,6 +128,7 @@ namespace DualSouls.Mods.Silksong
         {
             GameManager game = RequireGame();
             EndPause(game);
+            EndRest(game.playerData);
             game.BeginSceneTransition(new StateSceneLoadInfo
             {
                 SceneName = scene,
@@ -223,6 +227,17 @@ namespace DualSouls.Mods.Silksong
             game.StartCoroutine(game.PauseGameToggle(false));
             if (game.GameState == GameState.PAUSED) throw new InvalidOperationException("The game cannot end the pause right now.");
         }
+        /// <summary>For every journey that can start on a bench: Hornet has got up before she leaves (#256). The game
+        /// ends a rest itself only when the bench's room is unloaded, so not for a recall within the room.</summary>
+        internal static void EndRest(PlayerData player)
+        {
+            foreach (RespawnMarker place in RespawnMarker.Markers)
+            {
+                PlayMakerFSM bench = place != null ? FSMUtility.LocateFSM(place.gameObject, BenchRest.Machine) : null;
+                if (bench != null) BenchRest.GetUp(bench.ActiveStateName, player.atBench, bench.SetState);
+            }
+            player.atBench = false;
+        }
         public static void WarpToBench(string scene)
         {
             GameManager game = RequireGame(); int slot = BenchSlot(); EnsureBenches(slot); BenchRecord record;
@@ -231,6 +246,7 @@ namespace DualSouls.Mods.Silksong
             EndPause(game);
             // Before the first change: a journey that fails or is cut off has still used the tool.
             DualSouls.Saves.SaveMarks.ToolUsed("bench_teleport");
+            EndRest(game.playerData);
             game.playerData.SetBenchRespawn(record.marker, record.scene, record.type, true); game.ReadyForRespawn(false);
         }
     }

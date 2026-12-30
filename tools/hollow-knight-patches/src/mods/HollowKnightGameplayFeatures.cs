@@ -382,6 +382,9 @@ namespace DualSouls.Mods.HollowKnight
             stateTransferPreparation?.Invoke();
             // Before the first change: a load that fails from here on has still used the tool.
             DualSouls.Saves.SaveMarks.ToolUsed("load_from_slot");
+            EndRest(game.playerData);
+            // A state saved on a bench is loaded standing beside it.
+            envelope.save.playerData.atBench = false;
             envelope.save.playerData = DualSouls.Saves.LiveSave.Fill(game.playerData, envelope.save.playerData);
             load.Invoke(game, new object[] { envelope.save, currentProfileId });
             if (stateSlot > 0) DualSouls.Voices.VoiceSaveDataHost.OnSaveStateLoaded(currentProfileId, stateSlot);
@@ -411,6 +414,7 @@ namespace DualSouls.Mods.HollowKnight
         {
             GameManager game = RequireGame();
             EndPause(game);
+            EndRest(game.playerData);
             game.BeginSceneTransition(new StateSceneLoadInfo
             {
                 SceneName = scene,
@@ -696,6 +700,25 @@ namespace DualSouls.Mods.HollowKnight
             foreach (GameObject place in GameObject.FindGameObjectsWithTag("RespawnPoint"))
                 if (place.name == player.respawnMarkerName && FSMUtility.LocateFSM(place, "Bench Control") != null) return true;
             return false;
+        }
+
+        /// <summary>For every journey that can start on a bench: the Knight has got up before he leaves (#256).</summary>
+        internal static void EndRest(PlayerData player)
+        {
+            foreach (GameObject place in GameObject.FindGameObjectsWithTag("RespawnPoint"))
+            {
+                PlayMakerFSM bench = FSMUtility.LocateFSM(place, BenchRest.Machine);
+                if (bench != null) BenchRest.GetUp(bench.ActiveStateName, AtBench(player), bench.SetState);
+            }
+            ClearRest(player);
+        }
+
+        // EQUIP ANYWHERE keeps the flag it holds, but must not put the rest back when it lets go.
+        static void ClearRest(PlayerData player)
+        {
+            bool held = benchOwned && ReferenceEquals(owner, player);
+            if (held) benchBaseline = false;
+            player.atBench = held;
         }
 
         static void MaintainEquipAnywhere(PlayerData player, bool enabled)

@@ -324,6 +324,7 @@ namespace DualSouls.Mods.Silksong
             {
                 // Before she moves: the end of a pause puts her back where the pause found her.
                 SilksongGameplayFeatures.EndPause(game);
+                SilksongGameplayFeatures.EndRest(game.playerData);
                 Arrive(position);
                 return Text("recalled to slot " + _recallSlot + " in this room");
             }

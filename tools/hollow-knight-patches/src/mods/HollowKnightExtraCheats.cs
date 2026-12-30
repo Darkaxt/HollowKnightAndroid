@@ -346,6 +346,7 @@ namespace DualSouls.Mods.HollowKnight
             {
                 // As in Silksong, where the end of a pause would put her back.
                 HollowKnightGameplayFeatures.EndPause(game);
+                HollowKnightGameplayFeatures.EndRest(game.playerData);
                 Arrive(position);
                 return Text("recalled to slot " + _recallSlot + " in this room");
             }
