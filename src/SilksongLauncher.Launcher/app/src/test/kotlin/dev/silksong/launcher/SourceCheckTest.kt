@@ -67,15 +67,15 @@ class SourceCheckTest {
         diagnostics = emptyList(),
     )
 
-    private fun check(report: HollowKnightSourceReport) = runBlocking {
-        SourceCheck.accept(profile, manifest, data, stamp) {
+    private fun check(report: HollowKnightSourceReport, ownCopy: Boolean = true) = runBlocking {
+        SourceCheck.accept(profile, manifest, data, stamp, ownCopy) {
             looks++
             report
         }
     }
 
-    private fun refusal(report: HollowKnightSourceReport): String {
-        val message = assertThrows(IOException::class.java) { check(report) }.message.orEmpty()
+    private fun refusal(report: HollowKnightSourceReport, ownCopy: Boolean = true): String {
+        val message = assertThrows(IOException::class.java) { check(report, ownCopy) }.message.orEmpty()
         assertFalse(stamp.exists())
         assertTrue(message, message.contains(wanted))
         return message.substringBefore(". ")
@@ -109,5 +109,51 @@ class SourceCheckTest {
 
         check(report())
         assertEquals(3, looks)
+    }
+
+    @Test
+    fun `a renamed file is noticed though number, sizes and times stay`() {
+        for (ownCopy in listOf(true, false)) {
+            looks = 0
+            val file = File(data, "globalgamemanagers")
+            val renamed = File(data, "globalgamemanagers.old")
+            val time = file.lastModified()
+            check(report(), ownCopy)
+
+            assertTrue(file.renameTo(renamed))
+            assertTrue(renamed.setLastModified(time))
+            assertEquals(
+                "\"globalgamemanagers\" is missing or damaged",
+                refusal(report().copy(files = emptyList()), ownCopy),
+            )
+            assertEquals(2, looks)
+            assertTrue(renamed.renameTo(file))
+        }
+    }
+
+    @Test
+    fun `a folder of the player's own is read at every port`() {
+        val file = File(data, "globalgamemanagers")
+        val time = file.lastModified()
+        check(report(), ownCopy = false)
+        assertFalse(stamp.exists())
+
+        file.writeText("mods")
+        assertTrue(file.setLastModified(time))
+        assertEquals(
+            "\"globalgamemanagers\" is from another version or was changed",
+            refusal(report(sha256 = "b".repeat(64)), ownCopy = false),
+        )
+        assertEquals(2, looks)
+    }
+
+    @Test
+    fun `a stamp of the app's own copy does not count for the player's folder`() {
+        check(report())
+        assertTrue(stamp.isFile)
+
+        check(report(), ownCopy = false)
+        assertEquals(2, looks)
+        assertFalse(stamp.exists())
     }
 }
